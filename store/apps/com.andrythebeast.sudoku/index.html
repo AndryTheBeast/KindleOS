@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Sudoku</title>
+<link rel="stylesheet" href="/sdk/kos-app.css">
+<link rel="stylesheet" href="style.css">
+<script src="/sdk/kos-sdk.js"></script>
+</head>
+<body class="wait">
+<table class="bar" id="bar">
+  <tr>
+    <td id="lvl">Sudoku</td>
+    <td id="time" class="center">0 min</td>
+    <td id="miss" class="right">&nbsp;</td>
+  </tr>
+</table>
+
+<div id="wrap"><table id="board" cellspacing="0" cellpadding="0"></table></div>
+
+<div class="tools-wrap" id="keys"><table class="pad" id="pad" cellspacing="0" cellpadding="0">
+  <tr>
+    <td data-n="1">1</td><td data-n="2">2</td><td data-n="3">3</td>
+    <td data-n="4">4</td><td data-n="5">5</td><td data-n="6">6</td>
+    <td data-n="7">7</td><td data-n="8">8</td><td data-n="9">9</td>
+  </tr>
+</table>
+
+<table class="tools" id="tools" cellspacing="0" cellpadding="0">
+  <tr>
+    <td data-t="pencil" id="t-pencil">Pencil</td>
+    <td data-t="erase">Erase</td>
+    <td data-t="undo">Undo</td>
+    <td data-t="hint">Hint</td>
+    <td data-t="check" id="t-check">Check</td>
+    <td data-t="new">New</td>
+  </tr>
+</table></div>
+
+<div id="panel" class="overlay" style="display:none">
+  <div class="sheet">
+    <h2 id="p-title">New game</h2>
+    <p id="p-text" class="muted"></p>
+    <div id="p-levels">
+      <div class="btn block" data-l="easy">Easy <span class="small" id="best-easy"></span></div>
+      <div class="btn block" data-l="medium">Medium <span class="small" id="best-medium"></span></div>
+      <div class="btn block" data-l="hard">Hard <span class="small" id="best-hard"></span></div>
+    </div>
+    <div class="btn block primary" id="p-close">Continue</div>
+  </div>
+</div>
+
+<div id="busy" class="overlay" style="display:none"><div class="sheet center"><h2>Making a puzzle…</h2></div></div>
+
+<script src="app.js"></script>
+</body>
+</html>

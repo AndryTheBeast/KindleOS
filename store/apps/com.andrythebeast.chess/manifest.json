@@ -1,0 +1,14 @@
+{
+  "id": "com.andrythebeast.chess",
+  "name": "Chess",
+  "kind": "game",
+  "version": "1.0.2",
+  "author": "AndryTheBeast",
+  "entry": "index.html",
+  "icon": "chess",
+  "category": "games",
+  "description": "Play chess against KindleOS's own engine, from Beginner to Strong, as white or black. Tap a piece to see where it can go and tap again to move; the last move stays marked, so you can look away and come back. Full rules: castling, en passant, promotion, and every kind of draw. Undo, hints and the move list are there when you want them, and an unfinished game waits for you.",
+  "permissions": [
+    "storage"
+  ]
+}

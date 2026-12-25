@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Send to Kindle</title>
+<style>
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font: 16px/1.4 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #000; background: #fff; }
+  header { display: flex; align-items: flex-end; border-bottom: 2px solid #000; height: 3.2rem; }
+  header .tab { background: #000; color: #fff; border-top-right-radius: 0.8rem; padding: 0 1.1rem; height: 2.6rem; display: flex; align-items: center; gap: 0.6rem; }
+  header .tab b { font-size: 1.2rem; }
+  header .tab span { font-size: 0.85rem; color: #ddd; }
+  main { max-width: 34rem; margin: 0 auto; padding: 1.1rem 1.1rem 2.5rem; }
+  h2 { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 1.7rem 0 0.7rem; padding-bottom: 0.35rem; border-bottom: 1px solid #000; }
+  h2:first-child { margin-top: 0.3rem; }
+  p { margin: 0 0 0.8rem; }
+  .muted { color: #444; font-size: 0.85rem; }
+  input, textarea { width: 100%; font: inherit; font-size: 1rem; color: #000; background: #fff; border: 2px solid #000; border-radius: 0.4rem; padding: 0.65rem 0.75rem; }
+  textarea { min-height: 7.5rem; resize: vertical; }
+  input:focus, textarea:focus { outline: 3px solid #000; outline-offset: 1px; }
+  .pin { font-size: 1.9rem; letter-spacing: 0.35em; text-align: center; font-weight: bold; font-variant-numeric: tabular-nums; }
+  button, .pick { display: block; width: 100%; min-height: 2.9rem; margin-top: 0.7rem; font: inherit; font-weight: bold; color: #fff; background: #000; border: 2px solid #000; border-radius: 0.55rem; cursor: pointer; text-align: center; padding: 0.6rem; }
+  button:disabled { background: #fff; color: #777; border-color: #777; }
+  .pick { color: #000; background: #fff; border-style: dashed; padding: 1.1rem 0.6rem; }
+  .pick small { display: block; font-weight: normal; color: #444; margin-top: 0.2rem; }
+  .pick input { display: none; }
+  .msg { min-height: 1.4rem; margin-top: 0.5rem; font-size: 0.9rem; }
+  .msg.err { font-weight: bold; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: center; gap: 0.7rem; padding: 0.7rem 0; border-bottom: 1px dotted #777; }
+  li .ic { flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: #000; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; font-weight: bold; }
+  li.busy .ic { background: #fff; color: #000; border: 2px solid #000; }
+  li.bad .ic { background: #fff; color: #000; border: 2px solid #000; }
+  li div { min-width: 0; flex: 1; }
+  li b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  li span { display: block; font-size: 0.8rem; color: #444; }
+  .bar { height: 0.45rem; border: 2px solid #000; border-radius: 0.3rem; margin-top: 0.3rem; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: #000; }
+  .hidden { display: none !important; }
+  .stop { text-align: center; padding-top: 2.5rem; }
+  .stop h1 { font-size: 1.3rem; }
+</style>
+</head>
+<body>
+<header><div class="tab"><b>Send to Kindle</b><span id="dev"></span></div></header>
+<main>
+  <section id="signin">
+    <h2>Connect</h2>
+    <p>Enter the PIN shown on your Kindle’s Receive screen.</p>
+    <form id="pinform" novalidate>
+      <input id="pin" class="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="••••••" aria-label="PIN">
+      <button id="pinbtn" type="submit">Connect</button>
+      <div id="pinmsg" class="msg" role="alert"></div>
+    </form>
+  </section>
+
+  <section id="send" class="hidden">
+    <h2>Books and documents</h2>
+    <label class="pick">Choose files<small>EPUB, MOBI, AZW3, PDF or TXT, up to 200 MB each. A CSV of questions and answers becomes a Flashcards deck.</small>
+      <input id="files" type="file" multiple accept=".epub,.mobi,.azw3,.azw,.pdf,.txt,.prc,.kfx,.csv,.tsv"></label>
+
+    <h2>Link</h2>
+    <p class="muted">A web page becomes a clean article to read on the Kindle, and a recipe page is saved to Cooking. A link to a PDF or an EPUB is saved as it is, and a calendar link (webcal:// or .ics) is added to the Calendar as a subscription.</p>
+    <input id="link" type="url" inputmode="url" placeholder="https://" autocomplete="off" aria-label="Link">
+    <button id="linkbtn" type="button">Send link</button>
+
+    <h2>Note</h2>
+    <textarea id="note" placeholder="Anything you want on the Kindle: it goes to Notes." aria-label="Note"></textarea>
+    <button id="notebtn" type="button">Send note</button>
+
+    <h2 id="senthead" class="hidden">Sent</h2>
+    <ul id="sent"></ul>
+  </section>
+
+  <section id="stopped" class="stop hidden">
+    <h1>Receiving has stopped</h1>
+    <p class="muted" id="stopmsg">Open Receive on the Kindle again, then reload this page.</p>
+  </section>
+</main>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+
+  function stopped(msg) {
+    $('signin').classList.add('hidden');
+    $('send').classList.add('hidden');
+    $('stopped').classList.remove('hidden');
+    if (msg) $('stopmsg').textContent = msg;
+  }
+
+  // POST JSON; cb(error message or null, response)
+  function post(path, body, cb) {
+    var x = new XMLHttpRequest();
+    x.open('POST', path);
+    x.setRequestHeader('Content-Type', 'application/json');
+    x.setRequestHeader('X-Drop', '1');
+    x.onload = function () { done(x, cb); };
+    x.onerror = function () { cb('The Kindle didn’t answer. Is it still on the Receive screen?'); };
+    x.send(JSON.stringify(body));
+  }
+  function done(x, cb) {
+    var r = {};
+    try { r = JSON.parse(x.responseText); } catch (e) {}
+    if (x.status === 410) { stopped(r.error); return; }
+    if (x.status === 401) { show(false); $('pinmsg').textContent = r.error || ''; return; }
+    if (x.status >= 400) return cb(r.error || 'Something went wrong (' + x.status + ').');
+    cb(null, r);
+  }
+
+  function show(signedIn) {
+    $('signin').classList.toggle('hidden', signedIn);
+    $('send').classList.toggle('hidden', !signedIn);
+  }
+
+  // ---- PIN
+  function signIn(pin) {
+    $('pinbtn').disabled = true;
+    $('pinmsg').textContent = '';
+    $('pinmsg').className = 'msg';
+    post('/drop/pin', { pin: pin }, function (err, r) {
+      $('pinbtn').disabled = false;
+      if (err) { $('pinmsg').textContent = err; $('pinmsg').className = 'msg err'; $('pin').select(); return; }
+      $('dev').textContent = r.name || '';
+      show(true);
+    });
+  }
+  $('pinform').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var pin = $('pin').value.replace(/\D/g, '');
+    if (pin.length !== 6) { $('pinmsg').textContent = 'The PIN has 6 digits.'; $('pinmsg').className = 'msg err'; return; }
+    signIn(pin);
+  });
+  // the Kindle's QR code carries the PIN after #, which never reaches a server
+  var m = /pin=(\d{6})/.exec(location.hash);
+  if (m) {
+    history.replaceState(null, '', location.pathname);
+    $('pin').value = m[1];
+    signIn(m[1]);
+  }
+
+  // ---- the sent list
+  function row(name, info) {
+    var li = document.createElement('li');
+    li.className = 'busy';
+    li.innerHTML = '<span class="ic">…</span><div><b></b><span></span></div>';
+    li.querySelector('b').textContent = name;
+    li.querySelector('div span').textContent = info || '';
+    var list = $('sent');
+    list.insertBefore(li, list.firstChild);
+    $('senthead').classList.remove('hidden');
+    return {
+      li: li,
+      info: function (t) { li.querySelector('div span').textContent = t; },
+      ok: function (name, info) {
+        li.className = '';
+        li.querySelector('.ic').textContent = '✓';
+        if (name) li.querySelector('b').textContent = name;
+        li.querySelector('div span').textContent = info || 'On the Kindle';
+      },
+      fail: function (msg) {
+        li.className = 'bad';
+        li.querySelector('.ic').textContent = '!';
+        li.querySelector('div span').textContent = msg;
+      }
+    };
+  }
+
+  // ---- files, one at a time so each has its own progress and result
+  var queue = [], busy = false;
+  $('files').addEventListener('change', function () {
+    for (var i = 0; i < this.files.length; i++) queue.push(this.files[i]);
+    this.value = '';
+    next();
+  });
+  function next() {
+    if (busy || !queue.length) return;
+    busy = true;
+    var f = queue.shift(), r = row(f.name, 'Waiting…');
+    var bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.innerHTML = '<i></i>';
+    r.li.querySelector('div').appendChild(bar);
+    var fd = new FormData();
+    fd.append('file', f, f.name);
+    var x = new XMLHttpRequest();
+    x.open('POST', '/drop/file');
+    x.setRequestHeader('X-Drop', '1');
+    x.upload.onprogress = function (e) {
+      if (!e.lengthComputable) return;
+      var p = Math.round(e.loaded * 100 / e.total);
+      bar.firstChild.style.width = p + '%';
+      r.info(p < 100 ? 'Sending… ' + p + '%' : 'Saving…');
+    };
+    function finish() { bar.parentNode && bar.parentNode.removeChild(bar); busy = false; next(); }
+    x.onload = function () {
+      done(x, function (err, res) {
+        if (err) r.fail(err); else { var s = res.saved[0]; r.ok(s.name, s.info + ' · in the Library'); }
+      });
+      finish();
+    };
+    x.onerror = function () { r.fail('The upload stopped. Is the Kindle still on the Receive screen?'); finish(); };
+    x.send(fd);
+  }
+
+  // ---- link
+  $('linkbtn').addEventListener('click', function () {
+    var u = $('link').value.trim();
+    if (!u) return $('link').focus();
+    var r = row(u, 'Making an article…');
+    $('linkbtn').disabled = true;
+    post('/drop/link', { url: u }, function (err, res) {
+      $('linkbtn').disabled = false;
+      if (err) return r.fail(err);
+      var s = res.saved[0];
+      r.ok(s.name, s.kind === 'calendar' ? s.info + ' · in the Calendar' : s.info + ' · in the Library');
+      $('link').value = '';
+    });
+  });
+
+  // ---- note
+  $('notebtn').addEventListener('click', function () {
+    var t = $('note').value;
+    if (!t.trim()) return $('note').focus();
+    var r = row(t.trim().split('\n')[0].slice(0, 60), 'Sending…');
+    $('notebtn').disabled = true;
+    post('/drop/note', { text: t }, function (err, res) {
+      $('notebtn').disabled = false;
+      if (err) return r.fail(err);
+      r.ok(res.title, 'In Notes');
+      $('note').value = '';
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1165 @@
+/*
+ * KindleOS design system — "Tab"
+ *
+ * Our take on the Palm OS look: black title tabs sitting on a rule, crisp
+ * 1-bit outlines, push buttons, dotted-underline fields, a bottom bar in
+ * place of the silkscreen, dialogs with a black title strip.
+ *
+ * Built for E-Ink and for the Kindle's old WebKit:
+ *  - no flexbox, no grid, no CSS variables, no vh/vw: tables, inline-block
+ *    and absolute positioning only
+ *  - no gradients, blur or animation; solid fills and crisp 2px lines
+ *  - only a few grays (#000 #444 #777 #aaa #ddd #fff) that the panel can
+ *    show without dithering noise
+ *  - sizes are in rem; kos.js sets the root size from the screen width,
+ *    so the same layout fits 1072px and 1236px wide panels
+ */
+
+* { margin: 0; padding: 0; -webkit-box-sizing: border-box; box-sizing: border-box; -webkit-tap-highlight-color: rgba(0,0,0,0); }
+/* the Kindle's browser draws a dotted frame round the button tapped last (seen round Home, 2026-12-23) */
+:focus { outline: none; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  font-family: "Amazon Ember", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 1rem; line-height: 1.35; color: #000; background: #fff;
+  -webkit-user-select: none; -webkit-text-size-adjust: none;
+}
+body.f-serif { font-family: "Bookerly", "Caecilia", Georgia, serif; }
+body.f-mono { font-family: "Courier New", Courier, monospace; }
+input, textarea, select, button { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; }
+a { color: inherit; }
+.ic { width: 1.25em; height: 1.25em; display: inline-block; vertical-align: middle; }
+.ic .f { fill: currentColor; stroke: none; }
+.hidden { display: none !important; }
+
+/* ------------------------------------------------------------ frame */
+#os { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
+/* bottom bar: system buttons, favourite apps, status (tap = quick settings) */
+#silk {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 3.2rem; z-index: 20;
+  border-top: 2px solid #000; background: #fff;
+  display: table; table-layout: auto; width: 100%;
+}
+#silk > div { display: table-cell; vertical-align: middle; white-space: nowrap; font-size: 0; }
+#silk .sk-sys { padding-left: 0.25rem; }
+#silk .sk-sys .sk-btn + .sk-btn { margin-left: 0.2rem; }
+#silk .sk-stat { padding-left: 0.6rem; padding-right: 0.85rem; text-align: right; font-size: 0.85rem; font-weight: bold; cursor: pointer; }
+#silk .sk-sep { width: 2px; padding: 0 0.75rem; }
+#silk .sk-sep i { display: block; width: 2px; height: 1.6rem; background: #000; }
+/* favourites fill the middle; each sits centred in an equal share of it */
+#silk .sk-favs { width: 100%; }
+#silk .sk-row { display: table; width: 100%; table-layout: fixed; }
+#silk .sk-fav { display: table-cell; text-align: center; vertical-align: middle; }
+#silk .sk-btn { display: inline-block; width: 2.6rem; height: 2.6rem; line-height: 2.6rem; padding: 0; text-align: center; vertical-align: middle; border-radius: 0.4rem; }
+#silk .sk-btn .ic, #silk .sk-btn img { width: 1.45rem; height: 1.45rem; vertical-align: middle; }
+#silk .sk-btn:active { background: #000; color: #fff; }
+#silk .sk-fav .sk-btn { max-width: 100%; } /* a crowded bar: the button fits its cell and stays centred in it */
+#silk .sk-nav .sk-btn { max-width: none; } /* one-hand mode's three buttons hold their room (the status gives way) */
+/* status cluster: every piece is an inline-block of the same height (1.5rem)
+   with its content centred inside it, so text and glyphs share one midline */
+.tc { position: relative; } /* a time's colon: ui.times, lifted by ui.liftColons */
+#silk .sk-clock, #silk .sk-item, #silk .sk-pct { display: inline-block; vertical-align: middle; height: 1.5rem; line-height: 1.5rem; }
+#silk .sk-clock, #silk .sk-pct { position: relative; } /* ui.inkCentre moves them to centre their digits */
+#silk .sk-clock { font-size: 1rem; letter-spacing: 0.01em; }
+#silk .sk-item { margin-left: 0.55rem; font-size: 0; }
+#silk .sk-pct { font-size: 0.85rem; margin-right: 0.3rem; }
+#silk .sk-item .ic { display: block; width: 1.15rem; height: 1.15rem; margin-top: 0.175rem; }
+/* unread notifications: a 0.5rem dot centred on the clock's 1.5rem line. It sits in
+   the 1.35rem between the separator and the clock (0.425rem each side), taking no
+   width, so the favourites never change when it comes and goes. */
+#silk .sk-dot { display: inline-block; vertical-align: middle; position: relative; width: 0.5rem; height: 1.5rem; margin: 0 0.425rem 0 -0.925rem; }
+/* centred by offsets: the Kindle's WebKit stretched it to the bar's height with top/bottom 0 and margin auto (a tall oval, seen on the device) */
+#silk .sk-dot i { position: absolute; left: 50%; top: 50%; margin: -0.25rem 0 0 -0.25rem; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #000; }
+body.t-ink #silk .sk-dot i { background: #fff; }
+#silk .sk-stat.mirror .sk-dot { margin: 0 0.425rem 0 0; } /* mirrored, at the screen edge: in the flow */
+#silk .sk-bat { display: inline-block; width: 1.75rem; height: 0.875rem; vertical-align: middle; }
+#view { position: absolute; left: 0; right: 0; top: 0; bottom: 3.2rem; overflow: hidden; background: #fff; }
+#overlay { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 50; display: none; }
+#overlay.on { display: block; }
+#sim-flash { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: #000; z-index: 999; display: none; }
+#toast {
+  position: absolute; left: 10%; right: 10%; bottom: 1rem; z-index: 60; display: none; /* + a margin: what it stands on (ui.toast) */
+  background: #000; color: #fff; border-radius: 0.55rem; padding: 0.75rem 1.1rem; text-align: center; font-weight: bold;
+  box-shadow: 0 0 0 0.2rem #fff; /* on a black button it looked like part of it */
+}
+body.t-ink #toast { box-shadow: 0 0 0 0.2rem #000; }
+/* a toast with an action (Undo): the message on the left, the button 0.4rem
+   in from the top, right and bottom edges */
+#toast.act { padding: 0.4rem 0.4rem 0.4rem 1.1rem; text-align: left; }
+#toast .toast-row { display: table; width: 100%; }
+#toast .toast-msg, #toast .toast-end { display: table-cell; vertical-align: middle; }
+#toast .toast-end { width: 1%; padding-left: 0.6rem; white-space: nowrap; }
+#toast .toast-act {
+  display: block; height: 2.6rem; padding: 0 1.1rem; border: 2px solid #fff; border-radius: 0.55rem;
+  background: #fff; color: #000; font-weight: bold; font-size: 1rem;
+}
+#toast .toast-act:active { background: #bbb; border-color: #bbb; }
+body.t-ink #toast .toast-act { background: #000; color: #fff; border-color: #000; }
+body.t-ink #toast .toast-act:active { background: #444; border-color: #444; }
+
+/* ------------------------------------------------------------ pages */
+.page { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: #fff; }
+/* title: a black tab on a 2px rule */
+.bar { position: absolute; left: 0; right: 0; top: 0; height: 2.9rem; border-bottom: 2px solid #000; background: #fff; }
+.bar-tab {
+  position: absolute; left: 0; bottom: -2px; height: 2.55rem; line-height: 2.55rem; max-width: 68%;
+  background: #000; color: #fff; padding: 0 1.1rem 0 0.9rem; border-radius: 0 0.75rem 0 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.bar-tab.can-back { padding-left: 0.45rem; }
+.bar-tab .bar-back { display: inline-block; vertical-align: top; position: relative; width: 1.25rem; height: 2.55rem; margin-right: 0.15rem; line-height: 0; }
+/* centred on the tab's full height, not the text's x-height */
+.bar-tab .bar-back .ic { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: auto; width: 1.25rem; height: 1.25rem; stroke-width: 2.6; }
+.bar-tab.can-back:active { background: #444; }
+.bar-t { font-size: 1.15rem; font-weight: bold; vertical-align: middle; position: relative; } /* top: ui.inkCentre */
+.bar-t small { font-size: 0.8rem; line-height: 1; font-weight: normal; color: #ddd; margin-left: 0.55rem; } /* 1: or it makes the line taller, and the title moves when the subtitle is left out */
+.bar-r { position: absolute; right: 0.35rem; top: 0; height: 2.9rem; line-height: 2.9rem; white-space: nowrap; }
+.bar-r .btn.small { vertical-align: middle; line-height: 1.2; } /* not the bar's 2.9rem line */
+.bar-r .btn.small:last-child { margin-right: 0.75rem; } /* a button with words ends on the page's margin, as the text under it */
+.bar-r .btn-ic.off, .bar-r .btn-ic.off:active { color: #aaa; background: transparent; } /* nothing to undo */
+.bar-r .btn-ic.on + .btn-ic.on { margin-left: 0.2rem; } /* two that are on stay two */
+.btn-ic {
+  display: inline-block; width: 2.5rem; height: 2.5rem; line-height: 2.5rem; text-align: center;
+  border-radius: 0.4rem; vertical-align: middle;
+}
+.btn-ic .ic { width: 1.4rem; height: 1.4rem; }
+/* centre the icon on the box itself: vertical-align:middle follows the font's x-height and lands ~1.5px high */
+.btn-ic { position: relative; }
+.btn-ic .ic { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: auto; } /* any icon size */
+.btn-ic.on, .btn-ic:active { background: #000; color: #fff; }
+/* Palm-style popup trigger: "All ▾" */
+.popup-trigger { font-weight: bold; font-size: 1rem; padding: 0 0.5rem; vertical-align: middle; }
+.popup-trigger .tri, .tri { display: inline-block; width: 0; height: 0; border-left: 0.35rem solid transparent; border-right: 0.35rem solid transparent; border-top: 0.45rem solid #000; vertical-align: middle; margin-left: 0.2rem; }
+/* (a category of the user's own can have a long name) */
+.popup-trigger .pt-name { display: inline-block; max-width: 13rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.popup-trigger .tri { position: relative; } /* top: shell.js */
+.popup-trigger:active { background: #000; color: #fff; }
+.body { position: absolute; left: 0; right: 0; top: 2.9rem; bottom: 0; overflow: hidden; }
+.body.no-bar { top: 0; }
+.body.with-foot { bottom: 3.8rem; }
+/* command buttons along the bottom of a form */
+.foot {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 3.8rem; border-top: 1px solid #000;
+  background: #fff; display: table; width: 100%; table-layout: fixed; padding: 0 0.4rem;
+}
+.foot > * { display: table-cell; vertical-align: middle; text-align: center; }
+/* a page of pictures (ui.pictures): Previous, "2 of 5", Next. The outer cells
+ * pad to the page gutter (the foot has 0.4rem of its own), the buttons fill them */
+.pic-img { display: block; width: 100%; border: 2px solid #000; border-radius: 0.55rem; background: #fff; }
+.pic-pos { font-size: 0.8rem; font-weight: bold; color: #444; }
+.foot .pic-nav { width: 36%; }
+.foot .pic-nav:first-child { padding-left: 0.7rem; }
+.foot .pic-nav:last-child { padding-right: 0.7rem; }
+.foot .pic-nav .btn { width: 100%; }
+.btn .ic.pic-trail { margin: 0 -0.2rem 0 0.35rem; }
+body.big-text .foot .pic-nav .btn { padding-left: 0; padding-right: 0; }
+body.big-text .foot .pic-nav .btn .ic { display: none; } /* "Previous" whole */
+/* larger targets: taller buttons, the same room above and below them */
+body.a-big .foot { height: 4.4rem; }
+body.a-big .body.with-foot { bottom: 4.4rem; }
+.pad { padding: 0.9rem 1.1rem 1.4rem; }
+
+/* pager: Palm-style scroll arrows, one screen per tap */
+.pager {
+  position: absolute; right: 0.5rem; bottom: 0.5rem; z-index: 5; background: #fff;
+  border: 2px solid #000; border-radius: 0.55rem; padding: 0.1rem; white-space: nowrap;
+}
+.pager .btn-ic { width: 2.3rem; height: 2.3rem; line-height: 2.3rem; border-radius: 0.4rem; }
+.pager .pg-n { position: relative; display: inline-block; font-size: 0.72rem; font-weight: bold; min-width: 2.6rem; text-align: center; vertical-align: middle; }
+.pager.off .btn-ic { color: #aaa; }
+/* under the last line of what is turned page by page: the buttons' room */
+.pg-end { position: absolute; left: 0; top: 0; width: 1px; height: 1px; visibility: hidden; }
+.body.pg-lines, .pg-lines { padding-bottom: 3.15rem; }
+body.a-big .body.pg-lines, body.a-big .pg-lines { padding-bottom: 3.8rem; }
+
+/* ------------------------------------------------------------ type */
+h1 { font-size: 2rem; line-height: 1.15; font-weight: bold; }
+h2 { font-size: 1.4rem; font-weight: bold; }
+h3 { font-size: 1.15rem; font-weight: bold; }
+.muted { color: #444; }
+.faint { color: #767676; }
+.small { font-size: 0.8rem; }
+.tiny { font-size: 0.72rem; }
+.big { font-size: 1.15rem; }
+.caps { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; font-weight: bold; color: #000; }
+.section-title { border-bottom: 1px solid #000; padding-bottom: 0.2rem; }
+/* centred, the white after its last letter isn't part of the word: with it
+   "FEELS" stood 2 px left of its card's middle (on the Kindle, 25 Dec 2026) */
+.center .caps, .caps.center, .stat .caps { margin-right: -0.08em; }
+.section-title + .list, .section-title + div > .list:first-child:not(.boxed), .search + .list:not(.boxed), .adder + .list:not(.boxed), .seg + .list:not(.boxed), .seg + div > .list:first-child:not(.boxed), .seg + .sp + .list:not(.boxed), .seg + .sp + div > .list:first-child:not(.boxed), .search + div > .list:first-child:not(.boxed), .search + .sp + div > .list:first-child:not(.boxed), .sheet h2 + div > .list:first-child:not(.boxed), .sheet h2 + div > div:first-child > .list:first-child:not(.boxed), .btn.block + .list:not(.boxed), .card.action + .list:not(.boxed), .list.bare, .pad > .list:first-child:not(.boxed) { border-top: 0; } /* no second line under a title, a search field, a wide button or the bar */
+.center { text-align: center; }
+.right { text-align: right; }
+.bold { font-weight: bold; }
+.nowrap { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.section-title { margin: 1.4rem 0 0.6rem; }
+.section-title:first-child { margin-top: 0.2rem; }
+.sheet h2 + div > .section-title:first-child { margin-top: 0.5rem; } /* with the title's own 0.6rem: 1.1rem */
+.find-res > .section-title:first-child { margin-top: 1.1rem; } /* under the search field, not at the top of a page */
+.sp { height: 1rem; }
+.sp2 { height: 2rem; }
+
+/* ------------------------------------------------------------ controls */
+.btn {
+  display: inline-block; padding: 0.55rem 1.2rem; border: 2px solid #000; border-radius: 0.55rem;
+  font-weight: bold; text-align: center; background: #fff; color: #000; white-space: nowrap; vertical-align: middle;
+  line-height: 1.35; /* its own, not an article's 1.55: the icon's box is 1.35em too */
+}
+/* the icon's box is the text's whole line box (1.35em high, 1.25em wide):
+   the SVG centres its square drawing in it with fractions, where the
+   Kindle's CSS would drop them, and the line box is centred by the
+   button's even padding, so is the text in it. Before, vertical-align:
+   middle (the x-height) left icons 2 px high on the Kindle, and an em
+   margin was even at 100% text only (71 - 66 px at 140%: 3 px high).
+   Pixel audit on the Kindle, 2026-12-21: even to the pixel at 100% and at
+   140% with large targets */
+.btn .ic { vertical-align: top; height: 1.35em; margin: 0 0.35rem 0 -0.2rem; }
+.bar-r .btn.small .ic { height: 1.2em; } /* its 1.2 line */
+.btn.primary, .btn:active { background: #000; color: #fff; }
+.btn.primary:active { background: #444; }
+.btn.small { padding: 0.35rem 0.9rem; font-size: 0.85rem; }
+.btn.block { display: block; width: 100%; margin-top: 0.7rem; }
+.btn.danger { border-style: dashed; }
+.btn[disabled] { border-color: #777; color: #767676; background: #fff; } /* 4.5:1, plainly lighter than black */
+body.t-ink .btn[disabled] { border-color: #444; color: #767676; background: #000; }
+/* buttons side by side at their own widths; big text puts them on lines */
+.btns { margin-bottom: -0.6rem; }
+.btns > .btn { margin: 0 0.6rem 0.6rem 0; }
+.btn-row { font-size: 0; white-space: nowrap; }
+.btn-row > * { display: inline-block; width: 48%; margin-right: 4%; font-size: 1rem; vertical-align: middle; }
+.btn-row > *:last-child { margin-right: 0; }
+.btn-row.uneven > *:first-child { width: 36%; }
+.btn-row.uneven > *:last-child { width: 60%; }
+.btn-row > *:only-child { width: 100%; } /* a lone button fills the row */
+.btn-row > *:first-child:nth-last-child(3), .btn-row > *:first-child:nth-last-child(3) ~ * { width: 31%; margin-right: 3.5%; }
+.btn-row > *:first-child:nth-last-child(3) ~ *:last-child { margin-right: 0; }
+
+.field { display: block; margin: 0.4rem 0 1rem; }
+.field > span { display: block; font-size: 0.8rem; font-weight: bold; margin-bottom: 0.3rem; color: #444; }
+.input, textarea.input {
+  display: block; width: 100%; border: 0; border-bottom: 2px dotted #000; border-radius: 0; padding: 0.55rem 0; /* text lines up with labels */
+  background: transparent; -webkit-appearance: none; outline: none; -webkit-user-select: text; user-select: text;
+}
+textarea.input { resize: none; line-height: 1.4; border: 2px solid #000; border-radius: 0.4rem; padding: 0.55rem 0.7rem; }
+/* a field's hint: the dimmed grey, as an unchosen date's. The Kindle's browser
+   draws it in a grey of its own that E-Ink hardly shows (seen there, 2026-12-25). */
+::-webkit-input-placeholder { color: #767676; }
+.input:focus { border-bottom-style: solid; }
+textarea.input:focus { box-shadow: inset 0 0 0 1px #000; } /* thicker by one, inwards: its lines don't break anew */
+body.t-ink textarea.input:focus { box-shadow: inset 0 0 0 1px #fff; }
+.search { position: relative; }
+.search { margin-bottom: 0.4rem; }
+.search > span:first-child { position: absolute; left: 0; top: 50%; margin-top: -0.65rem; } /* half its 1.25em, and half of the field's line under the words: on their middle at every field's height (with larger targets it stood 8 px high, 2026-12-24) */
+.search > span:first-child .ic { display: block; }
+.search .input { padding-left: 1.8rem; }
+
+/* segmented control */
+.seg { width: 100%; border: 2px solid #000; border-radius: 0.55rem; overflow: hidden; white-space: nowrap; font-size: 0; }
+.seg > button { display: inline-block; vertical-align: top; overflow: hidden; text-overflow: ellipsis; padding: 0.55rem 0.3rem; font-weight: bold; font-size: 0.85rem; border-left: 2px solid #000; }
+.seg > button:first-child { border-left: 0; }
+.seg > button.on { background: #000; color: #fff; }
+/* the Kindle drops the fraction of each button's width: the last one ended 2 px
+   short of the frame, a white line beside it when it is the chosen one */
+.seg > button.on:last-child { box-shadow: 0.2rem 0 0 #000; }
+.seg.col > button { display: block; border-left: 0; border-top: 2px solid #000; }
+.seg.col > button:first-child { border-top: 0; }
+body.t-ink .seg > button.on:last-child { box-shadow: 0.2rem 0 0 #fff; }
+
+/* a line to add something with, and its + */
+.city-q { display: table; width: 100%; }
+.city-q > div { display: table-cell; vertical-align: middle; }
+.city-q > .cq-b { width: 7rem; text-align: right; }
+.city-found { margin-top: 1rem; }
+.adder { display: table; width: 100%; margin-bottom: 1rem; }
+.adder > div { display: table-cell; vertical-align: middle; }
+.adder > .a-plus { width: 3.4rem; text-align: right; }
+
+/* Settings › Lock screen: the styles beside what they look like */
+.lk-top { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.lk-top td { vertical-align: top; padding: 0; }
+.lk-top td.lk-show { padding-left: 1.1rem; }
+.btn.lk-now { padding-left: 0.3rem; padding-right: 0.3rem; }
+.lk-img { display: block; width: 100%; border: 2px solid #000; border-radius: 0.55rem; background: #fff; margin-bottom: 0.8rem; }
+
+/* switch */
+/* The track is the knob plus the same 0.15rem padding all round (its height
+   comes from them): the Kindle's browser drops each length's fraction on its
+   own, so a fixed track height with a knob placed by top + height left 7 px
+   above it and 9 below (2026-12-21). Now every gap is the one rounded 0.15rem
+   and the knob stays square; "on" pushes it right with an auto margin, worked
+   out from the rounded widths. content-box: the 2px border sits outside. */
+.switch { display: inline-block; -webkit-box-sizing: content-box; box-sizing: content-box; width: 2.6rem; padding: 0.15rem; border: 2px solid #000; border-radius: 0.4rem; position: relative; vertical-align: middle; background: #fff; }
+.switch:after { content: ""; display: block; width: 1.2rem; height: 1.2rem; border-radius: 0.2rem; background: #000; }
+.switch.on { background: #000; }
+.switch.on:after { margin-left: auto; background: #fff; }
+
+/* stepper: E-Ink friendly replacement for range sliders */
+.stepper { display: table; width: 100%; table-layout: fixed; border: 2px solid #000; border-radius: 0.55rem; }
+.stepper > * { display: table-cell; vertical-align: middle; text-align: center; }
+.stepper .st-b { width: 3.2rem; }
+.stepper .st-b .btn-ic { width: 2.6rem; height: 2.6rem; line-height: 2.6rem; }
+.stepper .st-val { font-weight: bold; }
+/* the page's own name, when the tab had to cut it */
+.whole-t { margin-bottom: 0.9rem; word-wrap: break-word; }
+.whole-t.end { margin: 0.7rem 0 0; }
+.whole-n { font-size: 1.25rem; font-weight: bold; line-height: 1.25; }
+.stepper .st-w, .pk-said { position: relative; } /* ui.midCell: up and down by the figures' ink */
+/* a level to slide (ui.slider): as tall as a stepper; the icon at one end and
+   the grip at the other have the same room around them */
+.slider { position: relative; box-sizing: content-box; height: 2.6rem; border: 2px solid #000; border-radius: 0.55rem; overflow: hidden; cursor: pointer; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.slider .ic { position: absolute; left: 0.6rem; top: 0; bottom: 0; margin: auto 0; width: 1.4rem; height: 1.4rem; }
+.sl-f { position: absolute; left: 0; top: 0; bottom: 0; background: #000; color: #fff; border-radius: 0.35rem; overflow: hidden; }
+.sl-f i { position: absolute; right: 0.7rem; top: 0; bottom: 0; margin: auto 0; width: 4px; height: 1.2rem; background: #fff; border-radius: 2px; }
+.slider.low .sl-f i { display: none; }
+.level > .section-title { margin-top: 1.4rem; }
+.level > .small { margin: 0.8rem 0 0.4rem; }
+.level:first-child > .small { margin-top: 0; }
+.sl-h b { float: right; margin-left: 0.6rem; font-weight: bold; }
+.caps.sl-h b { margin-right: -0.08em; } /* the spacing after the last letter */
+.muted.sl-h b { color: #000; }
+.meter { height: 0.7rem; border: 2px solid #000; border-radius: 0.4rem; overflow: hidden; margin-top: 0.35rem; }
+.meter > i { display: block; height: 100%; background: #000; border-radius: 0.35rem; } /* round by itself: the Kindle doesn't clip it to the frame's corners */
+
+.check { display: inline-block; width: 1.6rem; height: 1.6rem; border: 2px solid #000; border-radius: 0.2rem; vertical-align: middle; text-align: center; line-height: 1.3rem; }
+.check { position: relative; }
+.check .ic { visibility: hidden; position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: auto; }
+.check .ic, .row .r-ic .check .ic { width: 1.2rem; height: 1.2rem; } /* row icons are 1.5rem; the tick keeps its size */
+.check.on { background: #000; color: #fff; }
+.check.on .ic { visibility: visible; }
+.check.round { border-radius: 50%; }
+.chip { display: inline-block; border: 2px solid #000; border-radius: 0.4rem; padding: 0.15rem 0.65rem; font-size: 0.8rem; font-weight: bold; margin: 0 0.3rem 0.3rem 0; white-space: nowrap; }
+.chip.on { background: #000; color: #fff; }
+.chip.ghost { border-color: #aaa; color: #444; }
+/* names somebody typed: one longer than the page ends in … */
+.chips-cut .chip { max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+body.t-ink .chip.ghost { border-color: #777; color: #bbb; }
+.badge { display: inline-block; min-width: 1.3rem; padding: 0 0.35rem; border-radius: 0.4rem; background: #000; color: #fff; font-size: 0.72rem; font-weight: bold; text-align: center; line-height: 1.3rem; }
+
+/* ------------------------------------------------------------ lists & cards */
+.list:empty { border: 0; } /* results that aren't there yet: no line of their own */
+.list { border-top: 1px solid #000; }
+.list.boxed { border: 2px solid #000; border-radius: 0.55rem; overflow: hidden; }
+.row { display: table; width: 100%; table-layout: fixed; border-bottom: 1px dotted #777; min-height: 3.4rem; }
+.list.boxed .row:last-child { border-bottom: 0; }
+.row > * { display: table-cell; vertical-align: middle; padding: 0.7rem 0; }
+.row .r-ic { width: 2.6rem; padding-left: 0.2rem; }
+.row .r-ic .ic { width: 1.5rem; height: 1.5rem; vertical-align: top; }
+.row .r-ic { line-height: 0; } /* the icon alone sets the cell's height: "middle" is the font's, 2.5 px low in the serif */
+/* a block: on the text's baseline a number sat 2.5 px low in its row */
+.row .r-ic .badge { display: block; width: 1.3rem; padding: 0; }
+.list.boxed .row > :first-child { padding-left: 0.9rem; }
+.list.boxed .row > .r-ic:first-child { width: 3.3rem; } /* the box's own room comes on top: the words stand as far from the icon as in a plain list */
+.list.boxed .row > :last-child { padding-right: 0.9rem; }
+.row .r-main { overflow: hidden; }
+.row .r-title { font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .r-sub { font-size: 0.8rem; color: #444; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .r-sub.wrap, body.big-text .row .r-sub.facts, body.f-mono .row .r-sub.facts, .row .r-title.wrap { white-space: normal; word-wrap: break-word; } /* an address has no spaces: broken, not cut in its middle */
+.r-sub .nb, td .nb { white-space: nowrap; }
+.row .r-end { width: 7.5rem; text-align: right; white-space: nowrap; font-size: 0.85rem; color: #444; }
+.row .r-end.wide { width: 11rem; }
+.row .r-end.narrow { width: 3.6rem; } /* a 3.2rem switch + 0.4rem gap */
+.row .r-end.chev { width: 2rem; line-height: 0; } /* (the arrow, or the tick, alone sets its height, as r-ic: it stood 3.5 px low in the serif at 140%) */
+.row .r-end.chev .ic { vertical-align: top; }
+/* boxed lists pad the last cell by 0.9rem: widen end cells so content keeps its room */
+.list.boxed .row .r-end { width: 8.4rem; }
+.list.boxed .row .r-end.wide { width: 11.9rem; }
+.list.boxed .row .r-end.flow { width: 60%; white-space: normal; } /* a long value goes on in a second line (About) */
+.list.boxed .row .r-end.narrow { width: 4.5rem; }
+.list.boxed .row .r-end.chev { width: 2.9rem; }
+.row .r-end .ic { width: 1.2rem; height: 1.2rem; }
+/* large text: narrow boxes give their sides and spacing to the words */
+body.big-text .btn-row > .btn { padding-left: 0.3rem; padding-right: 0.3rem; }
+body.big-text .kb-sug .kb-w { padding: 0 0.15rem; }
+body.big-text .btn-row > *:first-child:nth-last-child(3), body.big-text .btn-row > *:first-child:nth-last-child(3) ~ * { width: 32%; margin-right: 2%; }
+body.big-text .btn-row > *:first-child:nth-last-child(3) ~ *:last-child { margin-right: 0; }
+body.big-text .cols .stat { padding-left: 0.2rem; padding-right: 0.2rem; }
+body.big-text .cols .stat .caps { letter-spacing: 0; margin-right: 0; font-size: 0.67rem; }
+body.big-text.f-serif .cols .stat .caps { font-size: 0.63rem; } /* "Used in 24 h", "Best streak" touched their card */
+body.big-text.f-mono .cols .stat .caps { font-size: 0.58rem; } /* and in Mono they ran over it (on the Kindle, 25 Dec 2026) */
+body.big-text .cols .stat b { font-size: 1.6rem; line-height: 1.375; } /* "112%" kept off the edge */
+body.big-text .qs-tile { width: 33.33%; }
+body.big-text .app .a-name { font-size: 0.72rem; }
+body.big-text.f-mono .app .a-name { font-size: 0.62rem; padding: 0; } /* "Calculator", "Word Search" whole */
+/* large text, bold High contrast and the wide Mono: a settings row says all it has to say, on more lines */
+body.big-text .list.boxed .row .r-title, body.big-text .list.boxed .row .r-sub, body.t-contrast .list.boxed .row .r-sub, body.f-mono .list.boxed .row .r-title, body.f-mono .list.boxed .row .r-sub, body.f-serif .list.boxed .row .r-title, body.f-serif .list.boxed .row .r-sub { white-space: normal; }
+.row.tap:active { background: #000; color: #fff; }
+.row.tap:active .r-sub, .row.tap:active .r-end { color: #fff; }
+/* an empty section on a dashboard page: one quiet row (Today, Wikipedia) */
+.row.quiet .r-title { font-weight: normal; color: #444; white-space: normal; } /* our own words, never cut: "Nothing scheduled …", "Pages you visit show h…" in Mono at 140% (seen on the Kindle, 25 Dec 2026) */
+.row.tap.quiet:active .r-title { color: #fff; }
+.row.done .r-title { text-decoration: line-through; color: #767676; }
+
+.card { border: 2px solid #000; border-radius: 0.55rem; padding: 0.9rem 1rem; background: #fff; margin-bottom: 0.8rem; position: relative; }
+.card.fill { background: #000; color: #fff; }
+.card.fill .muted { color: #ddd; }
+/* stat card: a big value over a caps label, three to a .cols row (Battery, Reading) */
+.stat { text-align: center; }
+/* as much white over the number's ink as under the label's (the Kindle's framebuffer) */
+.card.stat { padding-top: 0.83rem; padding-bottom: 0.97rem; } /* (ui.js, sizeRules: measured from the font) */
+body.big-text .card.stat { padding-top: 0.76rem; padding-bottom: 1.04rem; }
+.stat b { display: block; font-size: 2rem; line-height: 1.1; }
+.stat .caps { white-space: nowrap; } /* one line, so the three cards stay the same height */
+.cols .stat { margin-bottom: 0; } /* the row is the block: the next title's margin is the only gap */
+/* a .meter on a black .card.fill turns white (and back to black in ink) */
+.card.fill .meter { border-color: #fff; }
+.card.fill .meter > i { background: #fff; }
+body.t-ink .card.fill .meter { border-color: #000; }
+body.t-ink .card.fill .meter > i { background: #000; }
+.card.soft { border-color: #aaa; }
+/* ui.action: the black call-to-action card, icon on the right centred exactly */
+.action .a-wrap { display: table; width: 100%; table-layout: fixed; }
+.action .a-main { display: table-cell; vertical-align: middle; }
+.action .a-ic { display: table-cell; vertical-align: middle; width: 3rem; }
+.action .a-ic .ic { display: block; margin-left: auto; } /* a block centres exactly; inline sits on the x-height */
+/* (a book's or an article's name takes two lines: “The Left Hand of Darkne…” in Mono and at 140%) */
+.action h2 { margin: 0.2rem 0 0.1rem; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+/* (three at a large text: “Unser Mund sei voll Lachens, BWV 110” ended after “Lachens,”) */
+body.big-text .action h2 { -webkit-line-clamp: 3; }
+.action .meter { margin: 0.45rem 0 0.35rem; }
+.action.fill .caps { color: #ddd; }
+body.t-ink .action.fill .caps { color: #444; }
+.card.tap:active { background: #000; color: #fff; }
+/* equal columns with a 0.7rem gutter; outer edges flush with the content box.
+   (A negative-margin block expands; children split it by count.) */
+.cols { display: block; margin-left: -0.35rem; margin-right: -0.35rem; font-size: 0; white-space: nowrap; }
+.cols > * { display: inline-block; vertical-align: top; width: 100%; padding: 0 0.35rem; font-size: 1rem; white-space: normal; }
+.cols > :first-child:nth-last-child(2), .cols > :first-child:nth-last-child(2) ~ * { width: 50%; }
+.cols > :first-child:nth-last-child(3), .cols > :first-child:nth-last-child(3) ~ * { width: 33.333%; }
+.cols > :first-child:nth-last-child(4), .cols > :first-child:nth-last-child(4) ~ * { width: 25%; }
+.cols > :first-child:nth-last-child(5), .cols > :first-child:nth-last-child(5) ~ * { width: 20%; }
+
+/* word-wrap: an address in the message (the Store's, when it can't be
+   reached) ran past the right edge and pushed the lines off centre */
+.empty { text-align: center; padding: 3rem 1.5rem; color: #444; font-size: 1rem; word-wrap: break-word; } /* the same also inside a text of its own size */
+/* KOS.qrView (qrview.js): the code and its caption, in the middle of the page */
+.qr-view { display: table; width: 100%; }
+.qr-cell { display: table-cell; vertical-align: middle; text-align: center; }
+.qr-box { font-size: 0; line-height: 0; }
+.qr-code { display: inline-block; position: relative; background: #fff; overflow: hidden; } /* boxes, not a canvas (qrview.js) */
+.qr-code i { position: absolute; background: #000; }
+.qr-cap { margin: 1rem 0 0; line-height: 1.35; word-wrap: break-word; }
+.ab-top { padding: 1rem 0 1.2rem; } /* Settings > About */
+.ab-top .ic { width: 3.6rem; height: 3.6rem; stroke-width: 1.6; }
+.empty .e-ic { color: #000; }
+.empty .e-ic .ic { width: 3.6rem; height: 3.6rem; margin-bottom: 0.8rem; stroke-width: 1.6; }
+.empty h3, .page .empty h3 { color: #000; font-size: 1.15rem; margin: 0 0 0.3rem; } /* the same inside an article */
+
+/* ------------------------------------------------------------ overlay: sheets & dialogs */
+.scrim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: #fff; opacity: 0.55; }
+.sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-top: 3px solid #000;
+  border-radius: 0.55rem 0.55rem 0 0; padding: 0.5rem 1.1rem 1.3rem; max-height: 85%; overflow: hidden;
+}
+.sheet-body { position: relative; overflow: hidden; margin: 0 -1.1rem -1.3rem; padding: 0 1.1rem 1.3rem; } /* a sheet taller than the screen: this part of it scrolls, from side to side and down to the edge */
+.sheet .grab { width: 2.6rem; height: 0.3rem; border-radius: 0.15rem; background: #000; margin: 0 auto 0.6rem; }
+.sheet h2 { display: inline-block; background: #000; color: #fff; font-size: 1rem; padding: 0.3rem 1.1rem 0.3rem 1.1rem; border-radius: 0 0.75rem 0 0; margin: 0 0 0.6rem -1.1rem; }
+.dialog {
+  position: absolute; left: 7%; right: 7%; top: 22%; background: #fff; border: 3px solid #000;
+  border-radius: 0.55rem; padding: 0 1.1rem 1.1rem; overflow: hidden; word-wrap: break-word;
+}
+/* taller than the screen: what is between the title and the buttons scrolls (ui.fitDialog) */
+.dialog-body { position: relative; overflow: hidden; margin: 0 -1.1rem 1.1rem; padding: 0 1.1rem; }
+.dialog-body > :last-child { margin-bottom: 0; }
+.dialog h2 { background: #000; color: #fff; text-align: center; font-size: 1.15rem; margin: 0 -1.1rem 0.9rem; padding: 0.45rem 1.1rem; border-radius: 0.42rem 0.42rem 0 0; } /* its own round corners: the Kindle doesn't clip it to the frame's, and it stuck out square */
+.dialog p { margin-bottom: 1.1rem; color: #000; }
+.dialog p.wrong { font-weight: bold; }
+/* taller than the room over the keyboard (keyboard.js): its text gives way, the field and the buttons stay in sight */
+.dialog.tight h2 { margin-bottom: 0.6rem; }
+body .dialog.tighter h2 { display: none; }
+.dialog.tighter { padding-top: 0.7rem; }
+.dialog.tight p { font-size: 0.75rem; line-height: 1.3; margin-bottom: 0.5rem; }
+/* ui.prompt sits higher, leaving room for the keyboard (one-hand mode still puts it low) */
+.dialog.prompt { top: 12%; }
+/* PIN pad (ui.pinPad): every gap 0.9rem; the table's own 0.5rem spacing is
+   pulled back so the keys line up with the dialog's padding */
+.pin-pad { top: 8%; }
+.pin-pad p { margin-bottom: 0.9rem; min-height: 1.3rem; }
+.pin-pad p.strong { font-weight: bold; }
+.pin-dots { text-align: center; font-size: 0; height: 1.1rem; margin-bottom: 0.9rem; }
+.pin-dots i { display: inline-block; width: 1.1rem; height: 1.1rem; margin: 0 0.35rem; border: 2px solid #000; border-radius: 50%; }
+.pin-dots i.on { background: #000; }
+.pin-wrap { margin: -0.5rem -0.5rem 0.4rem; }
+.keys.pin-keys td { height: 2.6rem; font-size: 1.3rem; }
+.keys.pin-keys td.word { font-size: 0.9rem; }
+/* little room (big text and large targets): keys closer together */
+.pin-pad.tight .keys.pin-keys { border-spacing: 0.3rem; }
+.pin-pad.tight .pin-wrap { margin: -0.3rem -0.3rem 0.6rem; }
+.keys.pin-keys.resting td { color: #767676; border-color: #777; }
+body.t-ink .keys.pin-keys.resting td { color: #767676; border-color: #777; }
+body.t-ink .pin-dots i { border-color: #fff; }
+body.t-ink .pin-dots i.on { background: #fff; }
+body.t-ink .dialog p { color: #fff; }
+/* sketch thumbnails in lists (Sketch's gallery, a note's sketch pages) */
+.sk-thumb { display: block; width: 4.6rem; height: 3.4rem; border: 2px solid #000; border-radius: 0.4rem; background: #fff; }
+.sk-gallery .r-ic { width: 5.4rem; }
+body.t-ink .sk-thumb { border-color: #fff; }
+/* buttons that share a row and may need two (To-Do with larger text): each keeps its gap to the right and below */
+.list-foot { margin: 1rem -0.6rem -0.6rem 0; }
+.list-foot .btn { margin: 0 0.6rem 0.6rem 0; }
+.menu-item { display: block; width: 100%; text-align: left; padding: 0.85rem 0.4rem; border-bottom: 1px dotted #777; font-weight: bold; }
+.menu-item .ic { margin-right: 0.7rem; vertical-align: top; height: 1.35em; } /* on the text's line, as .btn .ic: "middle" sat 4 px low and pushed the words up */
+.menu-item.hang { position: relative; padding-left: 2.35rem; } /* a second line stands under the first one's words, not under the icon */
+button.menu-item.hang > .ic { position: absolute; left: 0.4rem; top: 0; bottom: 0; margin: auto 0; height: 1.25em; } /* on the row's middle, whatever its lines and font */
+.menu-item:last-child { border-bottom: 0; }
+.menu-item:active { background: #000; color: #fff; }
+
+/* a menu's second, smaller line: under the label, never under the icon */
+.menu-item.two { display: table; table-layout: fixed; padding-bottom: 0.93rem; } /* its last line is smaller, so is the room it leaves below */
+.menu-item.two b { font-weight: bold; }
+.menu-item.two > * { display: table-cell; vertical-align: middle; }
+.menu-item.two > .mi-ic { width: 1.95rem; line-height: 0; }
+.menu-item.two > .mi-ic .ic { margin: 0; vertical-align: top; position: relative; top: 0.04rem; } /* the middle of the row, not of its words */
+.menu-item.two small { display: block; font-size: 0.8rem; font-weight: normal; color: #444; line-height: 1.35; }
+.menu-item.two:active small, body.t-ink .menu-item.two small { color: #bbb; }
+body.t-ink .menu-item.two:active small { color: #444; }
+
+/* ------------------------------------------------------------ a date and a time to tap (pick.js) */
+.input.pick { position: relative; text-align: left; padding-right: 2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.input.pick.none .pk-v { color: #767676; }
+.input.pick > span + span { position: absolute; right: 0; top: 0; bottom: 0; width: 1.4rem; }
+.input.pick > span + span .ic { position: absolute; right: 0; top: 0; bottom: 0; margin: auto 0; width: 1.4rem; height: 1.4rem; }
+.input.pick:active { background: #000; color: #fff; }
+.sheet.pk-sheet { max-height: 97%; }
+.pk-said { display: block; width: 100%; font-weight: bold; padding: 0.4rem 0; }
+.pk { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.pk-grid { margin-top: 0.6rem; overflow: hidden; }
+.pk-sheet .section-title { margin-top: 1.1rem; margin-bottom: 0.3rem; }
+.pk th { font-size: 0.72rem; font-weight: bold; color: #444; height: 1.5rem; text-align: center; text-transform: uppercase; }
+.pk td { height: 2.8rem; text-align: center; font-weight: bold; border: 2px solid #fff; border-radius: 0.4rem; }
+.pk td.mo { height: 4.575rem; }
+.pk td.other { color: #767676; font-weight: normal; }
+.pk td.now { border-color: #000; }
+.pk td.on, .pk td:active { background: #000; color: #fff; border-color: #000; }
+.pk-foot { margin-top: 0.9rem; }
+/* the 12-hour clock has a third block, and with big text and large targets no room for it: less room around, never less text */
+.pk-tight td { line-height: 1.05; }
+.pk-tight .grab { margin-bottom: 0.4rem; }
+.pk-tight .section-title { margin-top: 0.95rem; margin-bottom: 0.2rem; }
+.pk-tight h2 { margin-bottom: 0.4rem; }
+.sheet.pk-tight { padding-bottom: 0.9rem; }
+body.t-ink .pk td { border-color: #000; }
+body.t-ink .pk td.now { border-color: #fff; }
+body.t-ink .pk td.on, body.t-ink .pk td:active { background: #fff; color: #000; border-color: #fff; }
+body.t-ink .pk th { color: #bbb; }
+
+/* ------------------------------------------------------------ held words (ui.words) */
+.scrim.clear { opacity: 0; }
+/* #ddd over white, #444 over black: the words under it stay as they are */
+.wd-m { position: absolute; background: rgba(0,0,0,0.133); border-bottom: 2px solid #000; }
+/* a handle: a stem as high as its line beside the mark, and a knob, over the
+   first line and under the last and turned away from the words: it never lies
+   on what is marked; in a box a finger finds */
+.wd-h { position: absolute; width: 2.8rem; z-index: 2; }
+.wd-h i { display: block; width: 3px; background: #000; position: absolute; }
+.wd-h.wd-a i { right: 0.4rem; bottom: 0; }
+.wd-h.wd-b2 i { left: 0.4rem; top: 0; }
+.wd-h i:after { content: ""; position: absolute; width: 1rem; height: 1rem; border-radius: 50%; background: #000; }
+.wd-h.wd-a i:after { right: 0; bottom: 100%; border-bottom-right-radius: 0; }
+.wd-h.wd-b2 i:after { left: 0; top: 100%; border-top-left-radius: 0; }
+.sheet.wd-pop { padding-top: 0.75rem; padding-bottom: 1.1rem; z-index: 3; }
+.sheet.wd-pop.wd-top { top: 0; bottom: auto; border-top: 0; border-bottom: 3px solid #000; border-radius: 0 0 0.55rem 0.55rem; }
+.wd-w { font-family: "Bookerly", "Caecilia", Georgia, serif; font-size: 1.3rem; line-height: 1.3; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wd-w.wd-long { font-size: 1rem; line-height: 1.4; font-weight: normal; white-space: normal; max-height: 2.8rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.wd-p { font-size: 0.85rem; line-height: 1.35rem; color: #444; }
+.wd-t { font-family: "Bookerly", "Caecilia", Georgia, serif; line-height: 1.4rem; max-height: 2.8rem; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.wd-acts { font-size: 0; margin: 0.7rem -0.25rem -0.25rem; }
+.wd-acts > span { display: inline-block; width: 33.33%; padding: 0.25rem; font-size: 1rem; vertical-align: top; }
+.wd-b { display: block; width: 100%; border: 2px solid #000; border-radius: 0.4rem; padding: 0.55rem 0.2rem 0.5rem; text-align: center; background: #fff; }
+.wd-b .ic { display: block; width: 1.4rem; height: 1.4rem; margin: 0 auto 0.25rem; }
+.wd-b b { display: block; font-size: 0.85rem; line-height: 1.3; }
+.wd-b:active { background: #000; color: #fff; }
+.wd-pos { color: #444; font-size: 0.85rem; margin: 0.15rem 0 0.8rem; }
+.wd-tight .wd-b .ic { display: none; }
+.wd-tight .wd-acts { margin-top: 0.4rem; }
+body.t-ink .lk-img { border-color: #fff; }
+body.t-ink .wd-m { background: rgba(255,255,255,0.267); border-bottom-color: #fff; }
+body.t-ink .wd-h i, body.t-ink .wd-h i:after { background: #fff; }
+body.t-ink .sheet.wd-pop.wd-top { border-bottom-color: #fff; }
+body.t-ink .wd-b { background: #000; border-color: #fff; }
+body.t-ink .wd-b:active { background: #fff; color: #000; }
+body.t-ink .wd-p, body.t-ink .wd-pos { color: #bbb; }
+body.t-contrast .wd-p, body.t-contrast .wd-pos { color: #000; }
+body.t-contrast .wd-b { border-width: 3px; }
+body.a-big .wd-b { padding-top: 0.75rem; padding-bottom: 0.7rem; }
+
+/* ------------------------------------------------------------ home */
+/* step dots (Welcome) */
+.home-dots { text-align: center; font-size: 0; }
+.home-dots i { display: inline-block; width: 0.6rem; height: 0.6rem; border: 2px solid #000; border-radius: 50%; margin: 0 0.25rem; }
+.home-dots i.on { background: #000; }
+
+/* Home: pinned date + widgets, then the scrolling app grid. Gutter = 1.1rem like .pad */
+.home-top { position: absolute; left: 0; right: 0; top: 2.9rem; background: #fff; }
+.home-head { padding: 0.75rem 1.1rem 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-top.plain .home-head { padding-bottom: 0.72rem; }
+.home-head .hh-date { font-size: 1.15rem; font-weight: bold; }
+.home-head .hh-greet { font-size: 0.85rem; color: #444; margin-left: 0.6rem; }
+.home .bar-t { font-size: 1.4rem; }
+.widgets { padding: 0.6rem 1.1rem 0.75rem; }
+.home-rule { height: 0; border-top: 1px solid #000; margin: 0 1.1rem; }
+.home-apps .apps { padding: 0.3rem 1.1rem 0; }
+/* widget grid: label row (1.2rem, icon on the right, dotted rule), value (max 2 lines),
+   sub line pinned to the bottom so every widget's bottom line lines up */
+.widget { border: 2px solid #000; border-radius: 0.55rem; padding: 0.55rem 0.7rem; height: 6.9rem; overflow: hidden; position: relative; }
+.widget .w-label { font-size: 0.62rem; line-height: 1.2rem; height: 1.5rem; font-weight: bold; text-transform: uppercase; letter-spacing: 0.06em; color: #000; padding-right: 1.6rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px dotted #000; padding-bottom: 0.3rem; }
+.widget .w-value { font-size: 1.15rem; font-weight: bold; line-height: 1.2; margin-top: 0.3rem; max-height: 2.5em; overflow: hidden; word-wrap: break-word; }
+/* two lines at most, ending in an ellipsis (max-height is the fallback: two
+   lines and a little for the descenders; at 2.64rem, under two lines, it cut
+   the tail of a "y" on the Kindle) */
+.widget .w-value { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.widget .w-sub { position: absolute; left: 0.7rem; right: 0.7rem; bottom: 0.5rem; font-size: 0.72rem; line-height: 1rem; color: #444; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.widget .ic { position: absolute; right: 0.7rem; top: 0.55rem; width: 1.2rem; height: 1.2rem; }
+.w-bare > .ic { display: none; }
+.widget.w-bare .w-label { padding-right: 0; letter-spacing: 0.01em; }
+.wlist .w-bare > .ic { display: block; }
+.widget:active { background: #000; color: #fff; }
+.widget:active .w-label, .widget:active .w-sub { color: #fff; border-color: #fff; }
+.widget.add { border-style: dashed; text-align: center; }
+.widget.add .ic { position: static; width: 1.8rem; height: 1.8rem; margin-top: 1.3rem; }
+.widget.add .w-sub { font-weight: bold; color: #000; }
+/* big text: one line per widget (shell.js renderHome); the same padding above
+   and below the line, so it stays centred whatever the Kindle rounds */
+.widgets.wlist .cols > * { display: block; width: auto; }
+.widgets.wlist .cols > * + * { margin-top: 0.35rem; }
+.wlist .widget { height: auto; padding: 0.35rem 0.6rem 0.35rem 2.3rem; line-height: 1.5rem; white-space: nowrap; text-overflow: ellipsis; }
+.wlist .widget .w-label { display: none; }
+.wlist .widget .ic { left: 0.6rem; right: auto; top: 0; bottom: 0; margin: auto 0; }
+.wlist .widget .w-value, .wlist .widget .w-sub { display: inline; position: static; font-size: 1rem; line-height: 1.5rem; max-height: none; margin: 0; -webkit-line-clamp: none; }
+.wlist .widget .w-sub { font-size: 0.8rem; margin-left: 0.5rem; }
+/* the "…" of a line cut short is drawn in the row's own letters: those of the
+   words it ends (it was larger and blacker than they are) */
+.wlist .widget { font-size: 0.8rem; color: #444; }
+.wlist .widget .w-value, .wlist .widget .ic { color: #000; }
+.wlist .widget:active, .wlist .widget:active .w-value, .wlist .widget:active .ic { color: #fff; }
+body.t-ink .wlist .widget { color: #bbb; }
+body.t-ink .wlist .widget .w-value, body.t-ink .wlist .widget .ic { color: #fff; }
+body.t-ink .wlist .widget:active, body.t-ink .wlist .widget:active .w-value, body.t-ink .wlist .widget:active .ic { color: #000; }
+body.t-contrast .wlist .widget { color: #000; }
+body.t-contrast .wlist .widget:active { color: #fff; }
+
+/* launcher grid: plain 1-bit pictograms over bold labels; the tapped one inverts */
+.apps { padding: 0.3rem 0 0; font-size: 0; text-align: left; }
+.app { display: inline-block; vertical-align: top; text-align: center; padding: 0.6rem 0 0.6rem; font-size: 1rem; }
+/* the pictogram centred on its box by auto margins (as in .btn-ic): the line
+   height and vertical-align: middle (the x-height) left it 4-5 px low on the
+   Kindle, which showed when a tile is pressed (pixel audit, 2026-12-21) */
+.app .a-ic {
+  display: block; position: relative; margin: 0 auto; width: 3.9rem; height: 3.9rem; border: 2px solid transparent;
+  border-radius: 0.55rem; background: #fff;
+}
+.app .a-ic .ic, .app .a-ic img { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: auto; }
+.app .a-ic .ic { width: 2.5rem; height: 2.5rem; stroke-width: 1.7; }
+.app .a-name { border-radius: 0.2rem; }
+.app .a-ic img { width: 2.5rem; height: 2.5rem; }
+.app .a-name { display: block; font-size: 0.8rem; font-weight: bold; margin-top: 0.3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 0.2rem; }
+.app:active .a-ic { background: #000; color: #fff; }
+.app:active .a-name { background: #000; color: #fff; }
+body.icons-filled .app .a-ic { background: #000; color: #fff; }
+body.icons-filled .app:active .a-ic { background: #fff; color: #000; }
+
+/* quick settings */
+.qs-grid { font-size: 0; margin: 0 -0.3rem; }
+.qs-tile { display: inline-block; width: 25%; padding: 0.3rem; font-size: 1rem; vertical-align: top; }
+/* The tile's content (pictogram, gap, one line of label) sits between equal
+   paddings, never a fixed height with a top offset (that left 0.8rem above
+   and 1.2rem below: the user's catch, 2026-12-21). The label's line is as
+   tall as its type. The paddings differ by what the drawing itself leaves
+   free: a pictogram keeps 2/24 of its box clear above its ink, the label
+   nearly nothing under its baseline, so the ink (pictogram's top, label's
+   baseline) ends up the same distance from both edges. */
+.qs-tile > div { border: 2px solid #000; border-radius: 0.55rem; text-align: center; padding: 0.99rem 0.2rem 1.01rem; }
+.qs-tile .ic { display: block; margin: 0 auto; width: 1.7rem; height: 1.7rem; }
+/* (the padding is the tails' room, a "g" was cut without it; the margin gives it back) */
+.qs-tile span { display: block; font-size: 0.72rem; line-height: 1; padding-bottom: 0.12em; font-weight: bold; margin: 0.45rem 0 -0.12em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qs-tile.on > div { background: #000; color: #fff; }
+.qs-nb { display: table-cell; vertical-align: middle; text-align: right; width: 1%; white-space: nowrap; padding-left: 0.6rem; }
+
+/* ------------------------------------------------------------ store */
+.st-hero { border: 2px solid #000; border-radius: 0.55rem; padding: 1.1rem; margin-bottom: 1rem; background: #000; color: #fff; }
+.st-hero .muted { color: #ddd; }
+.st-ic { position: relative; display: inline-block; width: 3.6rem; height: 3.6rem; line-height: 3.4rem; text-align: center; border: 2px solid #000; border-radius: 0.55rem; background: #fff; color: #000; vertical-align: middle; }
+.st-ic .ic { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: auto; width: 1.9rem; height: 1.9rem; } /* on the box itself, as .btn-ic */
+.st-ic img { width: 2.4rem; height: 2.4rem; vertical-align: middle; }
+.st-ic.lg { width: 5.4rem; height: 5.4rem; line-height: 5.1rem; border-radius: 0.55rem; }
+.st-ic.lg .ic { width: 2.8rem; height: 2.8rem; }
+/* the top of an app's page (the Store, Manage apps): its icon beside its name */
+.app-head { display: table; width: 100%; table-layout: fixed; margin-bottom: 1rem; }
+.app-head > div { display: table-cell; vertical-align: middle; }
+.app-head .ah-ic { width: 6.6rem; }
+
+/* ------------------------------------------------------------ chat (AI apps) */
+.chat { padding: 0.8rem 1.1rem 1rem; }
+.msg { margin-bottom: 0.9rem; }
+.msg .m-who { font-size: 0.72rem; font-weight: bold; text-transform: uppercase; letter-spacing: 0.08em; color: #444; margin-bottom: 0.2rem; }
+.msg.user .m-body { border: 2px solid #000; border-radius: 0.55rem 0.55rem 0.2rem 0.55rem; padding: 0.7rem 0.9rem; margin-left: 15%; background: #000; color: #fff; }
+.msg.user .m-who { text-align: right; }
+.msg.ai .m-body { border: 2px solid #000; border-radius: 0.55rem 0.55rem 0.55rem 0.2rem; padding: 0.7rem 0.9rem; margin-right: 4%; }
+.md p { margin: 0 0 0.6rem; }
+.md p:last-child { margin-bottom: 0; }
+.md h1, .md h2, .md h3 { font-size: 1.15rem; margin: 0.7rem 0 0.35rem; }
+.md ul, .md ol { margin: 0 0 0.6rem 1.3rem; }
+/* room for two and three figures (ui.lists), and for Mono's wide ones */
+.md ol.n2, .wb-page ol.n2 { margin-left: 1.85em; }
+.md ol.n3, .wb-page ol.n3 { margin-left: 2.4em; }
+.rd-flow ol.n2 { margin-left: 1.85em; }
+.rd-flow ol.n3 { margin-left: 2.4em; }
+body.f-mono .md ol, body.f-mono .wb-page ol { margin-left: 2em; }
+body.f-mono .md ol.n2, body.f-mono .wb-page ol.n2 { margin-left: 2.6em; }
+body.f-mono .md ol.n3, body.f-mono .wb-page ol.n3 { margin-left: 3.2em; }
+.md li { margin-bottom: 0.2rem; }
+.md li > ul, .md li > ol { margin: 0.2rem 0 0 1.2rem; }
+.m-body.md > :first-child, .md > h3:first-child { margin-top: 0; }
+.md > :last-child, .md li:last-child { margin-bottom: 0; } /* a box that ends in a list: as much room below as above */
+.md code { font-family: "Courier New", monospace; font-size: 0.9em; border: 1px solid #777; border-radius: 0.2rem; padding: 0 0.2rem; }
+.md pre { font-family: "Courier New", monospace; font-size: 0.8rem; border: 2px solid #000; border-radius: 0.4rem; padding: 0.5rem; margin: 0 0 0.6rem; white-space: pre-wrap; word-wrap: break-word; }
+.md blockquote { border-left: 4px solid #000; padding-left: 0.6rem; margin: 0 0 0.6rem; color: #444; }
+body.t-ink .md blockquote { border-left-color: #fff; color: #bbb; }
+/* The writing box of a chat (ui.composer). The pinned box is a plain block
+ * with the same padding all round, and the table is inside it: as a table
+ * placed by bottom: 0 itself, the Kindle's browser made it shorter than its
+ * field, which then ran under the bottom bar (the owner's catch, 2026-12-21). */
+.composer { position: absolute; left: 0; right: 0; bottom: 0; border-top: 2px solid #000; background: #fff; padding: 0.45rem 1.1rem; }
+.composer .c-row { display: table; width: 100%; }
+.composer .c-row > * { display: table-cell; vertical-align: middle; }
+.composer .c-row > .c-main { width: 100%; }
+/* The field and Send are two boxes of one height, each built the same way:
+ * one line (1.4rem) with 0.7rem all round inside a 2px border, so the text
+ * and the arrow are centred whatever the Kindle rounds, and Send's right
+ * edge is on the gutter like the field's left. */
+.dialog .p-box { border: 2px solid #000; border-radius: 0.4rem; padding: 0.55rem 0.7rem; }
+body.t-ink .dialog .p-box { border-color: #fff; }
+.dialog .p-box textarea.input, .dialog .p-box textarea.input:focus { border: 0; border-radius: 0; box-shadow: none; padding: 0; line-height: 1.4rem; overflow: hidden; }
+.composer .c-field { border: 2px solid #000; border-radius: 0.4rem; padding: 0.7rem; background: #fff; position: relative; }
+.composer .c-hint { position: absolute; left: 0.7rem; right: 0.7rem; top: 0.7rem; height: 1.4rem; line-height: 1.4rem; color: #767676; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.composer .c-field textarea.input, .composer .c-field textarea.input:focus { display: block; width: 100%; height: 1.4rem; line-height: 1.4rem; border: 0; box-shadow: none; border-radius: 0; padding: 0; overflow: hidden; }
+.composer .c-send { padding-left: 0.6rem; font-size: 0; white-space: nowrap; }
+.composer .c-send .btn-ic { -webkit-box-sizing: content-box; box-sizing: content-box; width: 1.4rem; height: 1.4rem; line-height: 1.4rem; padding: 0.7rem; border: 2px solid #000; border-radius: 0.4rem; vertical-align: top; }
+
+/* ------------------------------------------------------------ calendar */
+.cal { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.cal-vtitle { margin: 0.2rem 0 1rem; font-size: 1.3rem; line-height: 1.3; word-wrap: break-word; }
+.cal-notes { white-space: pre-wrap; word-wrap: break-word; margin: 0; line-height: 1.45; }
+.cal th { font-size: 0.72rem; font-weight: bold; color: #444; padding: 0.3rem 0; text-transform: uppercase; }
+.cal td { border: 1px solid #aaa; height: 3.7rem; vertical-align: top; padding: 0.2rem 0.3rem; font-size: 0.85rem; font-weight: bold; }
+.cal td.other { color: #767676; }
+.cal td.today .d { display: inline-block; background: #000; color: #fff; border-radius: 0.4rem; min-width: 1.6rem; text-align: center; }
+.cal td.sel { outline: 3px solid #000; outline-offset: -2px; } /* (as a border it moved its column and the day's name over it by a pixel) */
+.cal td .dots { display: block; margin-top: 0.2rem; font-size: 0; }
+.cal td .dots i { display: inline-block; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: #000; margin-right: 0.15rem; }
+
+/* ------------------------------------------------------------ calculator */
+.calc-display { padding: 1rem 1.2rem 0.6rem; text-align: right; border-bottom: 2px solid #000; }
+/* Both lines keep their height whatever they say: the sum's type gets smaller
+ * as it gets longer, and the keys under it must not move (the owner's catch,
+ * 2026-12-21: the whole keypad went up when the line shrank). */
+.calc-display .cd-expr { font-size: 1rem; color: #444; height: 1.4rem; line-height: 1.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.t-ink .calc-display .cd-expr { color: #bbb; }
+body.t-contrast .calc-display .cd-expr { color: #000; }
+.calc-display .cd-val { font-size: 3rem; height: 3.6rem; line-height: 3.6rem; font-weight: bold; white-space: nowrap; overflow: hidden; }
+.keys { width: 100%; border-collapse: separate; border-spacing: 0.5rem; table-layout: fixed; }
+.keys td { height: 4.2rem; text-align: center; font-size: 1.4rem; font-weight: bold; border: 2px solid #000; border-radius: 0.55rem; }
+.keys td.op { background: #000; color: #fff; }
+.keys td.fn { color: #000; border-color: #777; }
+.keys td:active { background: #444; color: #fff; }
+/* the y of xʸ, the −1 of sin⁻¹, the 2 of log₂: the key's own letters, smaller (ui.powers) */
+.k-up, .k-low { position: relative; font-size: 0.62em; line-height: 0; margin-left: 0.08em; }
+.k-up { top: -0.62em; }
+.k-3 { margin: 0 -0.25em 0 0; }
+.k-low { top: 0.28em; }
+
+/* ------------------------------------------------------------ keyboard (keyboard.js) */
+/* keyboard.js places every key in whole pixels (equal gaps, equal margins on
+   both sides); this file only says how a key looks. Keys look like the
+   Calculator's: 2px borders, 0.55rem radius, grey-bordered function keys, a
+   black Enter, and a pressed key inverts. */
+.kbd { position: absolute; left: 0; right: 0; bottom: 0; z-index: 58; background: #fff; border-top: 2px solid #000; -webkit-user-select: none; }
+.kbd .kb-sug { position: relative; border-bottom: 1px dotted #777; }
+.kbd .kb-keys { position: relative; }
+.kb-k { position: absolute; text-align: center; white-space: nowrap; overflow: hidden; cursor: pointer; }
+.kb-keys .kb-k, .kb-pop .kb-k { border: 2px solid #000; border-radius: 0.55rem; font-weight: bold; background: #fff; }
+.kb-keys .kb-k.fn { border-color: #777; }
+.kb-keys .kb-k.word { font-size: 0.85rem; }
+.kb-keys .kb-k.space { font-size: 0.8rem; font-weight: normal; color: #444; }
+.kb-keys .kb-k.op, .kb-keys .kb-k.on, .kb-k.down { background: #000; color: #fff; border-color: #000; }
+.kb-keys .kb-k.op.down { background: #444; border-color: #444; }
+.kb-k.kb-ic .ic { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: auto; width: 1.45rem; height: 1.45rem; }
+.kb-sug .kb-k.kb-ic { border-radius: 0.4rem; }
+.kb-sug .kb-k.kb-ic .ic { width: 1.4rem; height: 1.4rem; }
+.kb-sug .kb-w { padding: 0 0.4rem; text-overflow: ellipsis; border-left: 1px dotted #777; }
+.kb-sug .kb-w.first { font-weight: bold; border-left: 0; }
+.kb-sug .kb-w.down { border-radius: 0.4rem; }
+.kb-pop { position: absolute; z-index: 2; background: #fff; border: 2px solid #000; border-radius: 0.55rem; }
+.kb-caret { position: absolute; width: 2px; background: #000; z-index: 55; pointer-events: none; }
+body.kb-on #silk { display: none; }
+.chat .empty { padding-top: 2rem; padding-bottom: 1.5rem; } /* with the card that asks for a key it was 65 px taller than the screen: a page to scroll for nothing */
+body.kb-on .empty { padding-top: 1.5rem; padding-bottom: 1.5rem; } /* still fits above the keyboard */
+body.kb-on.one-hand .dialog, body.kb-on.one-hand.a-big .dialog { bottom: 0.9rem; }
+body.t-ink .kbd, body.t-ink .kb-pop, body.t-ink .kb-keys .kb-k, body.t-ink .kb-pop .kb-k { background: #000; color: #fff; border-color: #fff; }
+body.t-ink .kb-keys .kb-k.space { color: #bbb; }
+body.t-ink .kb-keys .kb-k.op, body.t-ink .kb-keys .kb-k.on, body.t-ink .kb-k.down { background: #fff; color: #000; border-color: #fff; }
+body.t-ink .kb-keys .kb-k.op.down { background: #bbb; border-color: #bbb; }
+body.t-ink .kb-caret { background: #fff; }
+
+/* ------------------------------------------------------------ app frame (store apps) */
+.app-frame { position: absolute; left: 0; top: 2.9rem; right: 0; bottom: 0; width: 100%; height: auto; border: 0; }
+
+/* ------------------------------------------------------------ themes */
+/* Ink: dark mode. White text on black looks great on E-Ink and saves front-light glare. */
+body.t-ink, body.t-ink #view, body.t-ink #silk, body.t-ink .page, body.t-ink .bar, body.t-ink .foot,
+body.t-ink .card, body.t-ink .widget, body.t-ink .sheet, body.t-ink .dialog, body.t-ink .input, body.t-ink .btn,
+body.t-ink .app .a-ic, body.t-ink .pager, body.t-ink .composer, body.t-ink .switch, body.t-ink .st-ic { background: #000; color: #fff; }
+body.t-ink #silk, body.t-ink .bar, body.t-ink .foot, body.t-ink .card, body.t-ink .widget, body.t-ink .sheet,
+body.t-ink .dialog, body.t-ink .input, body.t-ink .btn, body.t-ink .app .a-ic, body.t-ink .list, body.t-ink .row, body.t-ink .section-title, body.t-ink .w-label,
+body.t-ink .pager, body.t-ink .composer, body.t-ink .seg, body.t-ink .seg > button, body.t-ink .switch, body.t-ink .check,
+body.t-ink .chip, body.t-ink .stepper, body.t-ink .meter, body.t-ink .msg .m-body, body.t-ink .md pre, body.t-ink .st-ic,
+body.t-ink .keys td, body.t-ink .st-hero, body.t-ink .qs-tile > div { border-color: #fff; }
+body.t-ink .row { border-bottom-color: #777; }
+body.t-ink .muted, body.t-ink .caps, body.t-ink .r-sub, body.t-ink .r-end, body.t-ink .w-label, body.t-ink .w-sub,
+body.t-ink .field > span, body.t-ink .hh-greet, body.t-ink .bar-t small, body.t-ink .msg .m-who, body.t-ink .empty { color: #bbb; }
+body.t-ink .btn.primary, body.t-ink .seg > button.on, body.t-ink .chip.on, body.t-ink .check.on, body.t-ink .qs-tile.on > div,
+body.t-ink .btn-ic.on, body.t-ink .card.fill, body.t-ink .msg.user .m-body, body.t-ink .keys td.op, body.t-ink .badge,
+body.t-ink .st-hero, body.t-ink #toast, body.t-ink .bar-tab, body.t-ink .dialog h2, body.t-ink .sheet h2 { background: #fff; color: #000; }
+body.t-ink .bar-t small { color: #444; }
+body.t-ink .tri { border-top-color: #fff; }
+body.t-ink .slider { border-color: #fff; }
+body.t-ink .sl-f { background: #fff; color: #000; }
+body.t-ink .sl-f i { background: #000; }
+body.t-ink .muted.sl-h b { color: #fff; }
+body.t-ink .input { background: transparent; }
+body.t-ink .caps { color: #fff; }
+body.t-ink .switch:after, body.t-ink .meter > i, body.t-ink .home-dots i.on, body.t-ink .cal td .dots i, body.t-ink .sheet .grab { background: #fff; }
+body.t-ink .switch.on { background: #fff; }
+body.t-ink .switch.on:after { background: #000; }
+body.t-ink .home-dots i { border-color: #fff; }
+body.t-ink .scrim { background: #000; }
+body.t-ink .btn:active, body.t-ink .row.tap:active, body.t-ink .widget:active, body.t-ink .app:active .a-ic, body.t-ink .app:active .a-name, body.t-ink .menu-item:active, body.t-ink #silk .sk-btn:active, body.t-ink .btn-ic:active, body.t-ink .popup-trigger:active { background: #fff; color: #000; }
+body.t-ink .row.quiet .r-title { color: #bbb; }
+body.t-ink .row.tap.quiet:active .r-title { color: #000; }
+body.t-ink .cal td.today .d { background: #fff; color: #000; }
+body.t-ink .cal td { border-color: #777; }
+body.t-ink .cal td.sel { outline-color: #fff; }
+body.t-ink .cal th { color: #bbb; }
+body.t-ink .cal td.other { color: #767676; }
+body.t-ink .keys td.fn { color: #fff; }
+
+/* Contrast: everything bold, thicker lines — for bright sunlight or tired eyes. */
+body.t-contrast { font-weight: bold; }
+body.t-contrast .row { border-bottom: 2px solid #000; }
+body.t-contrast .muted, body.t-contrast .r-sub, body.t-contrast .r-end, body.t-contrast .caps, body.t-contrast .w-sub, body.t-contrast .w-label { color: #000; }
+body.t-contrast .st-hero .muted { color: #fff; } /* white on the black card: black words were gone */
+/* no grey words here. What stays grey: a button that can't be used, a field's hint, days of other months */
+body.t-contrast .faint, body.t-contrast .field > span, body.t-contrast .chip.ghost, body.t-contrast .pic-pos, body.t-contrast .row.quiet .r-title, body.t-contrast .row.done .r-title, body.t-contrast .empty, body.t-contrast .menu-item.two small, body.t-contrast .pk th, body.t-contrast .cal th, body.t-contrast .hh-greet, body.t-contrast .msg .m-who, body.t-contrast .md blockquote, body.t-contrast .kb-keys .kb-k.space, body.t-contrast .rd-line, body.t-contrast .nw-by, body.t-contrast .wb-site, body.t-contrast .sb-hint,
+body.t-contrast .aic-think, body.t-contrast .aic-usage, body.t-contrast .aic-help, body.t-contrast .aic-prev, body.t-contrast .clg-say small, body.t-contrast .cl-typing, body.t-contrast .row.clk-off .r-title, body.t-contrast .dc-p, body.t-contrast .dc-f, body.t-contrast .dc-x, body.t-contrast .fm-info td.fm-k, body.t-contrast .fo-unit, body.t-contrast .fo-chart .fo-d, body.t-contrast .fo-calm .fo-cunit, body.t-contrast .fo-calm .fo-chint,
+body.t-contrast .hb-row .hb-sub, body.t-contrast .hb-map th, body.t-contrast .lib-reader .lib-ameta, body.t-contrast .lib-reader .lib-ameta span, body.t-contrast .lib-weeks th, body.t-contrast .lib-weeks i, body.t-contrast .lib-about td.k, body.t-contrast .nts-ck .nts-ct, body.t-contrast .rc-quiet .r-title, body.t-contrast .bt-axis, body.t-contrast .sto-info td.k, body.t-contrast .sto-cap,
+body.t-contrast .td-greet, body.t-contrast .td-quote .td-a, body.t-contrast .td-mood .td-md, body.t-contrast .td-mood .td-mw, body.t-contrast .wall-wx span, body.t-contrast .wall-line.done, body.t-contrast .wall-none, body.t-contrast .wall-tile .wt-sub, body.t-contrast .wall-foot span, body.t-contrast .wx-hours .wx-time td, body.t-contrast .wx-days .wx-r, body.t-contrast .wx-days .wx-n, body.t-contrast .wk-art .wk-meta, body.t-contrast .wk-art .wk-meta .wk-off, body.t-contrast .wk-art p.wk-source { color: #000; }
+body.t-contrast .row.quiet .r-title, body.t-contrast .menu-item.two small, body.t-contrast .kb-keys .kb-k.space, body.t-contrast .rc-quiet .r-title, body.t-contrast .td-mood .td-mw,
+body.t-contrast .wd-w.wd-long, body.t-contrast .rd-found .r-title, body.t-contrast .clg-say small, body.t-contrast .fc-grades .btn span, body.t-contrast .hl-grades .btn span,
+body.t-contrast .ck-ing .row .r-title, body.t-contrast .ck-steps .row .r-title, body.t-contrast .wk-toc .row .r-title, body.t-contrast .cl-step .r-title, body.t-contrast .wall-tile .wt-val small { font-weight: bold; }
+body.t-contrast .lib-weeks i.on, body.t-contrast .wall-tile.on .wt-sub, body.t-contrast .menu-item.two:active small,
+body.t-contrast .row.tap:active .r-title, body.t-contrast .row.tap:active .r-sub, body.t-contrast .row.tap:active .r-end { color: #fff; }
+body.t-contrast .card, body.t-contrast .widget, body.t-contrast .btn, body.t-contrast .app .a-ic { border-width: 3px; }
+body.t-contrast .row { border-bottom-style: solid; }
+body.t-contrast .bar, body.t-contrast #silk { border-width: 3px; }
+body.t-ink .app .a-ic { border-color: transparent; }
+body.t-ink .card.fill .muted, body.t-ink .st-hero .muted { color: #444; }
+body.no-silk #silk { display: none; }
+body.no-silk #view { bottom: 0; }
+/* finger scrolling: a slim position bar instead of page buttons */
+.scroll-ind { position: absolute; right: 0.3rem; width: 0.25rem; border-radius: 0.125rem; background: #000; z-index: 5; pointer-events: none; }
+body.t-ink .scroll-ind { background: #fff; }
+body.t-ink .pic-img { border-color: #fff; }
+body.t-ink .pic-pos { color: #bbb; }
+body.t-ink .home-top { background: #000; }
+body.t-ink .home-rule { border-color: #fff; }
+body.t-ink .composer .c-field { background: #000; border-color: #fff; }
+body.t-ink .composer .c-hint { color: #bbb; }
+body.t-ink .composer .c-send .btn-ic { border-color: #fff; }
+body.t-ink .widget.add .w-sub { color: #fff; }
+.home-apps .list { border-top: 0; }
+body.t-ink #silk .sk-sep i { background: #fff; }
+body.t-ink #silk .sk-bat path[stroke="#fff"] { stroke: #000; }
+body.t-ink .empty .e-ic, body.t-ink .empty h3 { color: #fff; }
+body.t-ink .btn.primary:active { background: #bbb; color: #000; }
+
+/* ------------------------------------------------------------ accessibility */
+/* Larger tap targets (Settings → Accessibility): every control grows by the
+   same ~25%, and the bars grow with their buttons so nothing is squeezed.
+   Text keeps its size: that's the Text size setting's job. */
+body.a-big .bar, body.a-big .bar-r { height: 3.4rem; line-height: 3.4rem; }
+body.a-big .bar-tab { height: 3.05rem; line-height: 3.05rem; }
+body.a-big .bar-tab .bar-back { height: 3.05rem; }
+body.a-big .body, body.a-big .home-top, body.a-big .app-frame { top: 3.4rem; }
+body.a-big .body.no-bar { top: 0; }
+body.a-big .btn-ic { width: 3.1rem; height: 3.1rem; line-height: 3.1rem; }
+body.a-big .btn-ic .ic { width: 1.55rem; height: 1.55rem; }
+body.a-big #silk { height: 3.6rem; }
+body.a-big #view { bottom: 3.6rem; }
+body.a-big.no-silk #view { bottom: 0; }
+
+body.a-big #silk .sk-btn { width: 3.1rem; height: 3.1rem; line-height: 3.1rem; }
+body.a-big .row { min-height: 4.2rem; }
+body.a-big .row > * { padding-top: 0.95rem; padding-bottom: 0.95rem; }
+body.a-big .btn { padding-top: 0.85rem; padding-bottom: 0.85rem; }
+body.a-big .btn.small { padding: 0.6rem 1.1rem; }
+body.a-big .seg > button { padding-top: 0.85rem; padding-bottom: 0.85rem; }
+body.a-big .seg.col > button { padding-top: 0.6rem; padding-bottom: 0.6rem; }
+body.a-big .menu-item { padding-top: 1.1rem; padding-bottom: 1.1rem; }
+body.a-big .menu-item.two { padding-bottom: 1.18rem; }
+body.a-big .chip { padding: 0.45rem 0.85rem; }
+body.a-big .check { width: 2rem; height: 2rem; line-height: 1.7rem; }
+body.a-big .check .ic, body.a-big .row .r-ic .check .ic { width: 1.45rem; height: 1.45rem; }
+/* the box is larger, so is its column: the words stand as far from it as before
+   (a page with ticks widens all its rows, or its words would start in two places) */
+body.a-big .ticks .row > .r-ic { width: 3rem; padding-left: 0.45rem; } /* a picture on the middle of the ticks above and below */
+body.a-big .ticks .row > .r-ic .check { margin-left: -0.25rem; }
+body.a-big .switch { width: 3.2rem; }
+body.a-big .switch:after { width: 1.5rem; height: 1.5rem; }
+body.a-big .row .r-end.narrow { width: 4.2rem; }
+body.a-big .list.boxed .row .r-end.narrow { width: 5.1rem; } /* the larger switch keeps its gap */
+body.a-big .stepper .st-b { width: 3.8rem; }
+body.a-big .slider { height: 3.1rem; }
+body.a-big .slider .ic { left: 0.85rem; }
+body.a-big .sl-f i { right: 0.95rem; }
+body.a-big .stepper .st-b .btn-ic { width: 3.1rem; height: 3.1rem; line-height: 3.1rem; }
+body.a-big .pager .btn-ic { width: 2.9rem; height: 2.9rem; line-height: 2.9rem; }
+body.a-big .input { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+body.a-big.f-serif .input.pick { padding-top: 0.69rem; padding-bottom: 0.81rem; }
+/* the serif font's capitals sit lower in their line (2.4 px at 1rem, measured on
+   the Kindle, 2026-12-22): its one-line controls give the room back below, and
+   their icons stay where they are. ".f-serif", not "body.f-serif": an app's own
+   padding still wins */
+.f-serif .btn { padding-top: 0.49rem; padding-bottom: 0.61rem; }
+.f-serif .btn.small { padding-top: 0.3rem; padding-bottom: 0.4rem; }
+.f-serif .seg > button { padding-top: 0.5rem; padding-bottom: 0.6rem; }
+.f-serif .input.pick { padding-top: 0.49rem; padding-bottom: 0.61rem; }
+.f-serif .menu-item { padding-top: 0.79rem; padding-bottom: 0.91rem; }
+.f-serif .menu-item.two { padding-bottom: 0.96rem; }
+.f-serif .menu-item.two > .mi-ic .ic { top: 0.085rem; }
+.f-serif .chip { padding-top: 0.1rem; padding-bottom: 0.2rem; }
+.f-serif .qs-tile > div { padding-top: 0.965rem; padding-bottom: 1.035rem; }
+.f-serif .btn .ic, .f-serif .menu-item .ic { position: relative; top: 0.06rem; }
+body.a-big.f-serif .btn { padding-top: 0.79rem; padding-bottom: 0.91rem; }
+.f-serif #toast .toast-act { padding-bottom: 0.1rem; }
+body.a-big.f-serif .btn.small { padding-top: 0.55rem; padding-bottom: 0.65rem; }
+body.a-big.f-serif .seg > button { padding-top: 0.815rem; padding-bottom: 0.885rem; }
+body.a-big.f-serif .seg.col > button { padding-top: 0.55rem; padding-bottom: 0.65rem; }
+body.a-big.f-serif .menu-item { padding-top: 1.055rem; padding-bottom: 1.145rem; }
+body.a-big.f-serif .menu-item.two { padding-bottom: 1.235rem; }
+body.a-big.f-serif .chip { padding-top: 0.415rem; padding-bottom: 0.485rem; } /* between its capitals and its taller d, h and k */
+body.a-big .kb-sug .kb-k.kb-ic .ic { width: 1.55rem; height: 1.55rem; } /* keyboard.js makes the keys 12% taller */
+
+/* One-hand mode: Back and page up/down sit in the bottom bar on the side of the
+   hand holding the Kindle (the favourites make room), and dialogs open low,
+   within reach of the thumb. */
+/* a crowded bar (one-hand mode with big text) drops the battery %, then Wi-Fi */
+#silk.tight1 .sk-pct, #silk.tight2 .sk-wifi { display: none; }
+#silk.tight3 .sk-sep { padding: 0 0.35rem; }
+#silk.tight3 .sk-stat:not(.mirror) .sk-dot { margin: 0 0.225rem 0 -0.725rem; } /* 0.95rem between the separator and the clock then */
+#silk.nofavs .sk-sep i { visibility: hidden; }
+#silk.tight3 .sk-nav .sk-btn, #silk.snug .sk-nav .sk-btn { width: 100%; } /* a button wider than its cell isn't in its middle: the arrows stood 9 px to the right at 120% */
+#silk .sk-nav .sk-btn[disabled] { color: #767676; } /* still 4.5:1, plainly lighter than the black buttons */
+body.t-ink #silk .sk-nav .sk-btn[disabled] { color: #767676; }
+#silk .sk-stat.mirror { text-align: left; padding-left: 0.85rem; padding-right: 0.6rem; }
+#silk .sk-sys.mirror { padding-left: 0; padding-right: 0.25rem; }
+body.one-hand .dialog { top: auto; bottom: 5.2rem; } /* the bar (3.2rem) + 2rem, which is about the 7% side margin */
+body.one-hand.a-big .dialog { bottom: 5.6rem; }
+
+/* The alarm screen (shell.showAlarm): big, centred, the buttons low. */
+.alarm-screen { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: #fff; text-align: center; padding: 22% 1.1rem 0; }
+.alarm-screen .ic { width: 5rem; height: 5rem; }
+.alarm-screen h1 { font-size: 4.5rem; line-height: 1.05; margin: 1rem 0 0.3rem; }
+.alarm-screen .al-label { font-size: 1.6rem; font-weight: bold; word-wrap: break-word; }
+.alarm-screen .al-sub { margin-top: 0.4rem; }
+.alarm-screen .btn-row { margin-top: 2.2rem; }
+body.big-text .alarm-screen { padding-top: 10%; }
+body.big-text .alarm-screen .al-label { font-size: 1.3rem; }
+.alarm-screen .btn.hidden + .btn { width: 100%; } /* "Stop the sunrise" stands alone: a lone button fills the row */
+body.t-ink .alarm-screen { background: #000; color: #fff; }
+
+/* The book reader (ui/js/apps/reader.js). The text's own column is measured
+   and moved, so nothing here may give it a height or a border. */
+.rd-view { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; background: #fff; }
+.rd-clip { position: absolute; overflow: hidden; }
+.rd-clip .scroll-ind { display: none; } /* three parts at a time: the line below says how far */
+.rd-flow { position: absolute; left: 0; top: 0; word-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
+.rd-flow p { margin: 0; text-indent: 1.3em; }
+.rd-flow.just p { text-align: justify; }
+.rd-flow p.n, .rd-flow h1 + p, .rd-flow h2 + p, .rd-flow h3 + p, .rd-flow hr + p, .rd-flow li p, .rd-flow td p, .rd-flow blockquote p:first-child { text-indent: 0; }
+.rd-flow p.c, .rd-flow .just p.c { text-align: center; text-indent: 0; }
+.rd-flow p.r { text-align: right; text-indent: 0; }
+.rd-flow p.q { margin-left: 1.8em; text-align: left; text-indent: 0; }
+.rd-flow .sc { font-variant: small-caps; }
+.rd-flow h1, .rd-flow h2, .rd-flow h3, .rd-flow h4, .rd-flow h5, .rd-flow h6 { line-height: 1.25; font-weight: bold; text-align: left; }
+.rd-flow h1 { font-size: 1.5em; margin: 1.6em 0 0.9em; }
+.rd-flow h2, .rd-flow p.ttl { font-size: 1.25em; margin: 1.5em 0 0.7em; }
+.rd-flow p.ttl { font-weight: bold; line-height: 1.25; text-indent: 0; text-align: left; }
+.rd-flow p.ttl.c { text-align: center; }
+.rd-flow p.ttl + p { text-indent: 0; }
+.rd-flow h3, .rd-flow h4, .rd-flow h5, .rd-flow h6 { font-size: 1.05em; margin: 1.3em 0 0.5em; }
+.rd-flow h1.c, .rd-flow h2.c, .rd-flow h3.c, .rd-flow h4.c { text-align: center; }
+.rd-flow h1.r, .rd-flow h2.r, .rd-flow h3.r, .rd-flow h4.r { text-align: right; }
+.rd-flow blockquote { margin: 0.7em 1.6em; }
+.rd-flow ul, .rd-flow ol { margin: 0.6em 0 0.6em 1.6em; }
+.rd-flow li { margin-bottom: 0.25em; }
+.rd-flow pre { font-family: "Courier New", monospace; font-size: 0.8em; white-space: pre-wrap; margin: 0.8em 0; }
+.rd-flow code { font-family: "Courier New", monospace; font-size: 0.9em; }
+.rd-flow table { border-collapse: collapse; margin: 0.8em 0; font-size: 0.9em; }
+.rd-flow td, .rd-flow th { border: 1px solid #777; padding: 0.3em 0.5em; text-align: left; vertical-align: top; }
+.rd-flow hr { width: 20%; margin: 1.4em auto; border: 0; border-top: 2px solid #000; }
+.rd-flow img { vertical-align: bottom; }
+.rd-flow p.pic, .rd-flow p.pic + p.cap { text-align: center; text-indent: 0; }
+.rd-flow p.pic { margin: 0.5em 0; }
+.rd-flow p.cap { margin-bottom: 0.7em; font-size: 0.9em; line-height: 1.35; }
+.rd-hide { position: absolute; left: 0; right: 0; height: 0; background: #fff; display: none; z-index: 4; }
+.rd.menu .rd-hide { display: block; }
+.rd-flow sup, .rd-flow sub { font-size: 0.7em; line-height: 0; }
+.rd-flow a.ln { color: inherit; border-bottom: 1px solid #777; }
+.rd-flow sup a.ln, .rd-flow a.ln sup { border: 0; }
+.rd-line { position: absolute; bottom: 0.7rem; height: 1.2rem; line-height: 1.2rem; font-size: 0.78rem; color: #444; white-space: nowrap; }
+.rd-line .rd-ch { position: absolute; left: 0; right: 9.5rem; overflow: hidden; text-overflow: ellipsis; }
+.rd-line .rd-ch.link { font-weight: bold; color: #000; }
+.rd-line .rd-pg { position: absolute; right: 0; }
+.rd-mark { position: absolute; top: 0; width: 0.85rem; height: 1.2rem; display: none; line-height: 0; }
+.rd-mark.on { display: block; }
+.rd-mark svg { width: 100%; height: 100%; fill: #000; }
+/* the mark stands clear of the word; the text beside it does not move */
+.rd-hit { background: #000; color: #fff; box-shadow: -0.12rem 0 0 #000, 0.12rem 0 0 #000; }
+/* highlighted words; with a note of the reader's: a line under them as well */
+.rd-hl { background: #d0d0d0; }
+.rd-hl.noted { border-bottom: 2px solid #000; }
+body.t-contrast .rd-hl { background: none; border-bottom: 2px solid #000; }
+body.t-contrast .rd-hl.noted { border-bottom-style: double; border-bottom-width: 4px; }
+body.t-ink .rd-hl { background: #4a4a4a; }
+body.t-ink .rd-hl.noted { border-color: #fff; }
+.rd-hnote { margin: 0.5rem 0 0.6rem; padding-left: 0.7rem; border-left: 2px solid #000; font-size: 0.95rem; line-height: 1.35; white-space: pre-wrap; word-wrap: break-word; }
+.r-main .rd-hnote { margin: 0.4rem 0 0.35rem; }
+body.t-ink .rd-hnote { border-color: #fff; }
+.rd-way { margin-top: 1.1rem; }
+.rd-note { position: static; margin: 0.35rem 0 1.1rem; }
+.rd-note p { text-indent: 0; }
+.rd-note p + p { margin-top: 0.5em; }
+.rd-search + div > .section-title { margin-top: 1.1rem; } /* as under Find's field */
+.rd-found .r-title { font-weight: normal; line-height: 1.35; }
+.rd-found .r-title b { border-bottom: 2px solid #000; }
+.rd-msg { position: absolute; left: 1.1rem; right: 1.1rem; top: 38%; text-align: center; }
+.rd-msg .empty { padding-top: 0; padding-bottom: 0; } /* the page has no top of its own to stand away from */
+.rd .bar, .rd .rd-foot { display: none; z-index: 5; }
+.rd.menu .bar { display: block; }
+.rd.menu .rd-foot { display: table; }
+.rd-foot { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; table-layout: fixed; background: #fff; border-top: 2px solid #000; }
+.rd-foot > div { display: table-cell; vertical-align: middle; padding: 0.9rem 0; }
+.rd-foot .rd-fside { width: 4.2rem; text-align: center; }
+.rd-foot .rd-ft { font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 0.5rem; }
+.rd-foot .meter { margin-bottom: 0.45rem; }
+.rd-foot button[disabled] { visibility: hidden; }
+.rd-set .section-title { margin-top: 1.1rem; }
+.list .row.rd-now .r-title { text-decoration: underline; }
+body.t-ink .rd-view, body.t-ink .rd-foot, body.t-ink .rd-hide { background: #000; }
+body.t-ink .rd-line { color: #bbb; }
+body.t-ink .rd-mark svg { fill: #fff; }
+body.t-ink .rd-hit { background: #fff; color: #000; box-shadow: -0.12rem 0 0 #fff, 0.12rem 0 0 #fff; }
+body.t-ink .rd-found .r-title b { border-color: #fff; }
+body.t-ink .rd-line .rd-ch.link { color: #fff; }
+body.t-ink .rd-flow hr, body.t-ink .rd-foot { border-color: #fff; }
+
+/* ---- the Browser (js/apps/web.js): a web page in our own look */
+.wb-page { line-height: 1.45; word-wrap: break-word; }
+.wb-page p { margin: 0 0 0.7em; }
+.wb-page p.c, .wb-page h1.c, .wb-page h2.c, .wb-page h3.c { text-align: center; }
+.wb-page p.r { text-align: right; }
+.wb-page p.q { margin-left: 1.4em; }
+.wb-page h1, .wb-page h2, .wb-page h3, .wb-page h4, .wb-page h5, .wb-page h6 { line-height: 1.25; font-weight: bold; margin: 1em 0 0.5em; }
+.wb-page h1 { font-size: 1.5em; }
+.wb-page h2 { font-size: 1.25em; }
+.wb-page h3 { font-size: 1.1em; }
+.wb-page h4, .wb-page h5, .wb-page h6 { font-size: 1em; }
+.wb-page > h1:first-child, .wb-page > h2:first-child { margin-top: 0; }
+.wb-page a.ln { color: inherit; text-decoration: none; border-bottom: 2px solid #000; }
+.wb-page h1 a.ln, .wb-page h2 a.ln, .wb-page h3 a.ln, .wb-page h4 a.ln { border-bottom-width: 1px; }
+.wb-page a.ln.on { background: #000; color: #fff; }
+.wb-page ul, .wb-page ol { margin: 0 0 0.7em 1.3em; }
+.wb-page li { margin-bottom: 0.45em; }
+.wb-page li > ul, .wb-page li > ol { margin-top: 0.45em; margin-bottom: 0; }
+.wb-page blockquote { margin: 0 0 0.7em; padding-left: 0.9em; border-left: 3px solid #777; }
+.wb-page pre { font-family: "Courier New", monospace; font-size: 0.85em; white-space: pre-wrap; margin: 0 0 0.8em; }
+.wb-page code { font-family: "Courier New", monospace; font-size: 0.9em; }
+.wb-page hr { border: 0; border-top: 1px solid #000; margin: 1em 0; }
+.wb-page table { border-collapse: collapse; margin: 0 0 0.9em; font-size: 0.88em; line-height: 1.3; }
+.wb-page td, .wb-page th { border: 1px solid #777; padding: 0.35em 0.5em; text-align: left; vertical-align: top; }
+.wb-page th { font-weight: bold; }
+.wb-page td p, .wb-page li p { margin-bottom: 0.2em; }
+.wb-page img { max-width: 100%; vertical-align: bottom; border: 1px solid #bbb; }
+.wb-page img.here { border-color: transparent; }
+img.nopic { border: 1px solid #bbb; background: none; }
+.nopic-w { font-size: 0.88em; color: #444; }
+.nopic-w .ic { width: 1.3em; height: 1.3em; margin-right: 0.4em; vertical-align: -0.28em; }
+body.t-ink .nopic-w { color: #bbb; }
+body.t-contrast .nopic-w { color: #000; }
+.wb-page sup, .wb-page sub { font-size: 0.7em; line-height: 0; }
+.wb-page sup a.ln { border: 0; }
+.wb-page .fold { margin: 0 0 0.9em; }
+.wb-page .fold .ft { margin: 0; padding: 0.55rem 0.9rem; border: 2px solid #000; border-radius: 0.4rem; font-weight: bold; }
+.wb-page .fold .fb { display: none; padding: 0.7em 0 0; }
+.wb-page .fold.open .fb { display: block; }
+.wb-page .wf { display: block; margin: 0.3em 0 0.7em; }
+/* (0.2em below lifts the box by half of it: from the middle of the small letters to
+   the middle of the capitals; the words as far from it as in every list) */
+.wb-page .wf.f-check, .wb-page .wf.f-radio { display: inline-block; margin: 0 0.8rem 0.2em 0; vertical-align: middle; }
+.wb-page .wf.f-check + .wf, .wb-page .wf + .wf.f-check, .wb-page .wf + .wf.f-radio { margin-left: 1.2em; } /* clear of the choice before it */
+.wb-page .wf.f-button { display: inline-block; margin-right: 0.6em; }
+.wb-page .wf .btn { margin: 0; }
+.wb-sel { display: block; width: 100%; text-align: left; position: relative; padding-right: 2.6rem; }
+.wb-sel span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-page .btn.wb-sel .ic { position: absolute; margin-left: 0; margin-right: 0; right: 0.8rem; top: 50%; margin-top: -0.65rem; width: 1.3rem; height: 1.3rem; }
+.wb-check { display: inline-block; width: 1.7rem; height: 1.7rem; border: 2px solid #000; border-radius: 0.3rem; text-align: center; vertical-align: middle; }
+.wb-check.one { border-radius: 50%; }
+.wb-check { position: relative; }
+.wb-check .ic { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: auto; width: 1.2rem; height: 1.2rem; visibility: hidden; }
+.wb-check.on { background: #000; color: #fff; }
+.wb-check.on .ic { visibility: visible; }
+.wb-parts { margin: 1rem 0 0.4rem; }
+.wb-hit .r-title { line-height: 1.25; }
+/* News: what is still to be read is bold */
+.nw-row .r-title { line-height: 1.25; }
+.nw-row.seen .r-title { font-weight: normal; }
+.nw-title { font-size: 1.6em; line-height: 1.2; font-weight: bold; margin: 0 0 0.45em; }
+.nw-by { font-size: 0.78rem; color: #444; margin: 0 0 1.2em; padding-bottom: 0.9em; border-bottom: 1px dotted #777; }
+.nw-end { margin-top: 0.7rem; font-size: 1rem; }
+body.t-ink .nw-by { color: #bbb; }
+.wb-site { font-size: 0.78rem; color: #444; margin-top: 0.15rem; }
+body.t-ink .wb-page a.ln, body.t-ink .wb-page .fold .ft, body.t-ink .wb-page hr, body.t-ink .wb-check { border-color: #fff; }
+body.t-ink .wb-page a.ln.on, body.t-ink .wb-check.on { background: #fff; color: #000; }
+body.t-ink .wb-site { color: #bbb; }
+
+/* KOReader has the screen (ui/js/readers.js): one still page, and nothing
+   under it is drawn; only an alarm still comes through. */
+body.covered #silk, body.covered #view, body.covered #overlay, body.covered #toast { visibility: hidden; }
+body.covered .alarm-screen { visibility: visible; }
+.covered-page { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 40; background: #fff; text-align: center; padding: 34% 2.2rem 0; }
+.covered-page .ic { width: 5rem; height: 5rem; }
+.covered-page h1 { font-size: 1.8rem; line-height: 1.2; margin: 1.2rem 0 0.5rem; }
+.covered-page .cv-sub { font-size: 1.15rem; font-weight: bold; }
+.covered-page p { margin: 1.8rem 2rem 0; }
+body.t-ink .covered-page { background: #000; color: #fff; }
+
+/* Fields side by side that end a block: no gap of their own below, so the next heading keeps the usual gap. */
+.cols.tight .field { margin-bottom: 0; }
+
+/* Standby (KOS.standby): a desk clock on the charger. The time sits a third
+   down, the lines under it share the page's left edge; white on black at night. */
+.standby { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: #fff; color: #000; padding: 14% 1.1rem 0; text-align: center; }
+.standby .sb-date { font-size: 1.4rem; }
+.standby .sb-time { font-size: 7rem; font-weight: bold; line-height: 1.05; margin: 0.6rem 0 1.6rem; white-space: nowrap; overflow: hidden; }
+.standby .sb-ampm { font-size: 0.3em; margin-left: 0.15em; }
+.standby .sb-lines { display: inline-block; max-width: 100%; text-align: left; }
+.standby .sb-line { font-size: 1.15rem; line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.standby .sb-line .ic { width: 1.3rem; height: 1.3rem; vertical-align: -0.25rem; margin-right: 0.6rem; }
+.standby .sb-hint { position: absolute; left: 0; right: 0; bottom: 1.6rem; font-size: 0.85rem; color: #444; }
+.standby.dark { background: #000; color: #fff; }
+.standby.dark .sb-hint { color: #bbb; }
+
+/* the lock picture over the page (shell.js, lockCover): point for point. The
+   page under it keeps its layout, its places and its caret, but stands outside
+   the screen: what changes in it paints nothing. */
+.lock-cover { position: absolute; left: 0; top: 0; z-index: 1000; display: block; }
+body.under-lock #os, body.under-lock .kb-caret { -webkit-transform: translate(-5000px, 0); transform: translate(-5000px, 0); }

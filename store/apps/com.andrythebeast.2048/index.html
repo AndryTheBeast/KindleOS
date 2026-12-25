@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>2048</title>
+<link rel="stylesheet" href="/sdk/kos-app.css">
+<link rel="stylesheet" href="style.css">
+<script src="/sdk/kos-sdk.js"></script>
+</head>
+<body class="wait">
+<table class="bar" id="bar">
+  <tr>
+    <td id="score">Score 0</td>
+    <td id="best" class="right">Best 0</td>
+  </tr>
+</table>
+
+<div id="wrap"><table id="board" cellspacing="0" cellpadding="0"></table></div>
+
+<div class="tools-wrap"><table class="tools" id="tools" cellspacing="0" cellpadding="0">
+  <tr>
+    <td data-t="left" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></td>
+    <td data-t="up" aria-label="Up"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></td>
+    <td data-t="down" aria-label="Down"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></td>
+    <td data-t="right" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></td>
+    <td data-t="undo" id="t-undo">Undo</td>
+    <td data-t="new">New</td>
+  </tr>
+</table></div>
+
+<div id="panel" class="overlay" style="display:none">
+  <div class="sheet">
+    <h2 id="p-title">2048</h2>
+    <p id="p-text" class="muted"></p>
+    <div class="btn block primary" id="p-new">New game</div>
+    <div class="btn block primary" id="p-close">Keep playing</div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

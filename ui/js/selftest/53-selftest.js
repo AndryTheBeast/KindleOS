@@ -1,0 +1,320 @@
+/* The Self-test app, inside the sandbox: it opens, shows the start card and
+ * the Kindle-only checks (skipped in the simulator), refuses to start a run
+ * here (a sandbox can't start another sandbox) and says so, shows a saved
+ * report (failures, skipped, every suite and its page) and saves it as a
+ * note. Uses ST.ex (50-settings.js).
+ */
+(function () {
+  'use strict';
+  if (!window.ST || !ST.ex) return;
+  var X = ST.ex, seek = X.seek, U = KOS.util;
+  // the page's big button is one control whatever the last run was; a suite's
+  // row is one control whatever the suite
+  ST.alike('selftest', /^(Not run yet|Last run · )/, 'the run button');
+  ST.alike('selftest', /^(Alpha|Beta|Gamma|Delta)$/, 'a suite');
+  var T = function (name, fn, o) { ST.test('Self-test', name, fn, o); };
+  var REFUSED = 'A sandbox can’t start another sandbox. Your last report is kept.';
+  var REFUSED_ASCII = "A sandbox can't start another sandbox. Your last report is kept.";
+
+  function card() { return ST.layer().querySelector('.card.action'); }
+  function forget(t) {
+    return t.step('no saved report', function (done) {
+      KOS.kv('selftest').del('last', function (e) { done(e ? e.message : null); });
+    });
+  }
+  // the refusal, said in a dialog, and nothing recorded
+  function refused(t) {
+    return t.see('The self-test didn’t start', 10000)
+      .ok(function () { var x = ST.textIn(); return x.indexOf(REFUSED) > -1 || x.indexOf(REFUSED_ASCII) > -1; }, 'it says why')
+      .tap('OK')
+      .noOverlay();
+  }
+
+  T('It opens: the start card and the Kindle-only checks, skipped here', function (t) {
+    var dev = null;
+    forget(t)
+      .api('GET', '/api/selftest/device', null, function (d) { dev = d; return d && d.sim === true && d.checks.length > 0 || JSON.stringify(d).slice(0, 100); })
+      .launch('selftest')
+      .see('Not run yet')
+      .see('Test everything')
+      .see('Uses a throwaway copy: your data is never touched.')
+      .see('On this Kindle')
+      .see('Runs on the Kindle only')
+      .until(function () { return ST.textIn().indexOf('these ' + dev.checks.length + ' checks are skipped here') > -1; }, 'it says how many are skipped')
+      .do('every Kindle check is listed, skipped', function () {
+        for (var i = 0; i < dev.checks.length; i++) {
+          var sub = X.rowSub(KOS.ui.said(dev.checks[i].name));
+          if (sub !== 'Simulator') throw new Error(dev.checks[i].name + ': ' + sub);
+        }
+      })
+      .ok(function () { return !seek('Run the automatic Kindle checks'); }, 'no Kindle checks to run in the simulator')
+      .tap('Save as note')
+      .toast('Run the self-test first');
+  });
+
+  T('Starting a run inside the sandbox is refused, and the app says so', function (t) {
+    forget(t)
+      .launch('selftest')
+      .see('Not run yet');
+    X.tapEl(t, 'tap Test everything', card)
+      .toast('Starting the self-test…');
+    refused(t)
+      .see('Not run yet')
+      .ok(function () { return !document.querySelector('.stt-run'); }, 'no run on screen')
+      .kv('selftest', 'last', function (v) { return v === null || v === undefined || 'a report was saved: ' + JSON.stringify(v).slice(0, 120); })
+      // a run of some suites only, from a launch, is refused the same way
+      .launch('selftest', { only: ['Notes'] });
+    refused(t)
+      .see('Not run yet');
+  });
+
+  // After the Kindle's browser crashed in a run (kosd starts KindleOS again),
+  // Self-test opened with resume picks up the saved progress and starts
+  // again (refused here, as any start in the sandbox); a finished run's
+  // progress, or none, starts nothing.
+  T('A run cut short by a crash goes on: its saved progress starts it again; a finished one doesn’t', function (t) {
+    var P = { started: Date.now() - 60000, only: ['Notes'], at: Date.now(),
+      results: [{ suite: 'Notes', name: 'One', state: 'pass', detail: '' }], current: { suite: 'Notes', name: 'Two' } };
+    forget(t)
+      .step('a finished run’s progress', function (done) { KOS.kv('selftest').put('progress', { done: true, at: Date.now() }, function (e) { done(e ? e.message : null); }); })
+      .step('mark', function (done) { P.mark = Date.now(); done(); })
+      .launch('selftest', { resume: true })
+      .see('Not run yet')
+      .wait(1500)
+      .ok(function () {
+        for (var i = 0; i < ST.toasts.length; i++) if (ST.toasts[i].at >= P.mark && /Starting the self-test/.test(ST.toasts[i].text)) return 'it started';
+        return !document.querySelector('#overlay .dialog') || 'a dialog';
+      }, 'nothing started')
+      .step('a run cut short', function (done) { KOS.kv('selftest').put('progress', P, function (e) { done(e ? e.message : null); }); })
+      .launch('selftest', { resume: true })
+      .toast('Starting the self-test…');
+    refused(t)
+      .see('Not run yet')
+      .kv('selftest', 'last', function (v) { return v === null || v === undefined || 'a report was saved'; })
+      .step('no progress left behind', function (done) { KOS.kv('selftest').del('progress', function (e) { done(e ? e.message : null); }); });
+  });
+
+  T('A saved report: failures, skipped, every suite and its page, Save as note', function (t) {
+    var at = Date.now() - 3600000, before = null;
+    // (left: it was stopped with 21 tests to go, and said “0 not run”: 25 Dec 2026)
+    var rep = { at: at, ms: 125000, version: KOS.version, sim: true, left: 21, tests: [
+      { suite: 'Alpha', name: 'One works', state: 'pass', detail: '', ms: 400 },
+      { suite: 'Alpha', name: 'Two breaks', state: 'fail', detail: 'it broke', ms: 72300 },
+      { suite: 'Beta', name: 'Three waits', state: 'skip', detail: 'a reason', ms: 0 },
+      { suite: 'Beta', name: 'Four never ran', state: 'notrun', detail: '' }
+    ] };
+    // the rows under a section title, as "title = sub", in order
+    function under(title) {
+      var out = [], el = null, hs = ST.layer().querySelectorAll('.section-title');
+      for (var i = 0; i < hs.length; i++) if (ST.norm(hs[i].textContent) === title) el = hs[i].nextSibling;
+      var rows = el ? el.querySelectorAll('.row') : [];
+      for (var j = 0; j < rows.length; j++) out.push(ST.norm(rows[j].querySelector('.r-title').textContent) + ' = ' + ST.norm(rows[j].querySelector('.r-sub').textContent));
+      return out.join(' | ');
+    }
+    // only on the kernel: the app must read it from there, not just its cache
+    forget(t)
+      .api('PUT', '/api/kv/selftest/last', rep, function () { return true; })
+      .step('the notes as they are', function (done) { KOS.get('/api/kv/notes/items', function (e, v) { before = v || []; done(); }); })
+      .launch('selftest')
+      .see('1 failure')
+      .see('Last run')
+      .see('1 passed · 1 skipped · 22 not run · 2 minutes')
+      .see('Failed')
+      .ok(function () { return X.rowSub('Two breaks') === 'Alpha · it broke'; }, 'the failure, with its suite and why')
+      .see('Skipped or not run')
+      .ok(function () { return X.rowSub('Three waits') === 'Beta · a reason' && X.rowSub('Four never ran') === 'Beta · Not run'; }, 'what didn’t run, and why')
+      .see('Slowest tests')
+      .ok(function () { var u = under('Slowest tests'); return u === 'Two breaks = Alpha · 1 min 12 s | One works = Alpha · 0.4 s' || u; }, 'the timed tests, slowest first, with how long each took (the untimed ones left out)')
+      .see('All tests')
+      .ok(function () { return X.rowSub('Alpha') === '1 failure of 2' && X.rowSub('Beta') === '0 tests passed, 2 not run'; }, 'each suite, counted')
+      .tap('Alpha')
+      .until(function () { return X.title() === 'Alpha'; }, 'a suite opens its page')
+      .ok(function () { return X.rowSub('One works') === 'Passed' && X.rowSub('Two breaks') === 'It broke'; }, 'its tests')
+      .tap('Back')
+      .tap('Beta')
+      .until(function () { return X.title() === 'Beta' && X.rowSub('Three waits') === 'A reason'; }, 'the other suite')
+      .back();
+    // a new run is refused here too, and the report stays
+    X.tapEl(t, 'tap the card to run again', card);
+    refused(t)
+      .see('1 failure')
+      .kv('selftest', 'last', function (v) { return !!(v && v.at === at); })
+      // Save as note: the report as a note in Notes
+      .tap('Save as note')
+      .toast('Saved in Notes')
+      .kv('notes', 'items', function (v) {
+        var n = v && v[0];
+        if (!n || !/^Self-test, /.test(n.title) || n.tags.join() !== 'selftest') return 'no note: ' + JSON.stringify(n).slice(0, 160);
+        if (n.body.indexOf('# Self-test, ') !== 0) return 'the note has no title line';
+        if (n.body.indexOf('1 passed, 1 failed, 1 skipped, 22 not run.') < 0) return 'the note has no counts';
+        if (n.body.indexOf('- Alpha: Two breaks — it broke') < 0 || n.body.indexOf('## Failed (1)') < 0) return 'the note has no failures';
+        if (n.body.indexOf('## Slowest tests\n\n- 1 min 12 s · Alpha: Two breaks\n- 0.4 s · Alpha: One works\n') < 0) return 'the note has no timing report';
+        return true;
+      })
+      .step('take the note away again', function (done) {
+        KOS.kv('notes').put('items', before, function (e) { done(e ? e.message : null); });
+      });
+    forget(t);
+  });
+
+  // ------------------------------------------------------------ remote testing
+
+  // a command from the stand-in kosbridge ("lab-job"), done by the sandbox's
+  // own lab loop, and its result as the bridge got it
+  function labJob(t, cmd, args, check) {
+    var id = null;
+    return t.kernel('lab-job', { cmd: cmd, args: args || {} }, function (r) { id = r.data; return !!id || 'no job id'; })
+      .step('the result of ' + cmd + ' reaches kosbridge', function (done) {
+        var end = Date.now() + 20000;
+        (function poll() {
+          ST.ask('kernel', { id: 'fixtures-log', args: {} }, function (res) {
+            var got = null;
+            U.each(res && res.data || [], function (e) { if (e.kind === 'lab-result' && e.id === id) got = e; });
+            if (got) {
+              var r;
+              try { r = check(got, got.data ? JSON.parse(got.data) : null); } catch (e) { r = e.message; }
+              return done(r === true ? null : cmd + ': ' + (r || JSON.stringify(got).slice(0, 200)));
+            }
+            if (Date.now() > end) return done(cmd + ': no result after 20 s');
+            setTimeout(poll, 400);
+          });
+        })();
+      });
+  }
+  function mark() { var m = document.querySelector('#silk .sk-lab'); return !!(m && m.style.display !== 'none' && m.offsetWidth > 0); }
+
+  T('Remote testing: only when paired, asks first, the antenna by the clock, the computer’s commands, off', function (t) {
+    var bridge = KOS.settings.get('claude.bridge', '');
+    t.api('POST', '/api/claude/unpair', {})
+      .api('POST', '/api/lab', { on: false })
+      .launch('selftest')
+      .ok(function () {
+        // right under the run's card, before any list of tests
+        var card = ST.layer().querySelector('.action'), lists = ST.layer().querySelectorAll('.list');
+        var first = lists[0] && lists[0].querySelector('.r-title');
+        return card && first && first.textContent === 'Remote testing' && lists[0].compareDocumentPosition(card) === 2 || 'not first';
+      }, 'the row is first, under the card')
+      .ok(function () { return X.rowSub('Remote testing') === 'Claude tests this Kindle from your computer'; }, 'the row says what it is')
+      .tap('Remote testing')
+      .until(function () { return X.title() === 'Remote testing'; }, 'its page opens')
+      .see('Not paired with kosbridge')
+      .see('Turns itself off after 4 hours')
+      // not paired: asked, then refused with the reason
+      .tap('switch Remote testing')
+      .see('Turn on remote testing?')
+      .tap('Turn on')
+      .toast('Pair with kosbridge first: open Claude')
+      .ok(function () { return !mark(); }, 'no antenna by the clock')
+      // paired with the stand-in kosbridge
+      .api('POST', '/api/claude/pair', { address: ST.fixtures, code: '246810' }, function (d, st) { return st === 200 || st; })
+      ['do']('the shell knows the bridge', function () { KOS.settings.apply({ claude: { bridge: ST.fixtures } }); })
+      .back()
+      .tap('Remote testing')
+      .until(function () { return X.rowSub(ST.fixtures.replace(/^https?:\/\//, '')) === 'Paired'; }, 'the bridge, paired')
+      // Cancel leaves it off
+      .tap('switch Remote testing')
+      .see('Turn on remote testing?')
+      .tap('Cancel')
+      .noOverlay()
+      .ok(function () { return X.rowSub('Remote testing') === 'Turns itself off after 4 hours'; }, 'still off')
+      .api('GET', '/api/lab', null, function (d) { return d.on === false || 'on: ' + JSON.stringify(d); })
+      // on: for four hours, and the bar shows it
+      .tap('switch Remote testing')
+      .tap('Turn on')
+      .until(function () { return /^On until \d/.test(X.rowSub('Remote testing') || ''); }, 'on until a time')
+      .until(mark, 'the antenna by the clock')
+      .api('GET', '/api/lab', null, function (d) {
+        var h = (d.until - Date.now()) / 3600000;
+        return d.on === true && h > 3.9 && h <= 4 || 'until ' + JSON.stringify(d);
+      });
+    // the computer's commands: read the screen, a picture of it, the facts
+    labJob(t, 'shell', { op: 'where' }, function (e, d) { return e.ok && d.app === 'selftest' && d.title === 'Remote testing Self-test' || JSON.stringify(d); });
+    labJob(t, 'shell', { op: 'tap', label: 'Back' }, function (e, d) { return e.ok && d.tapped === 'Back' || e.error; });
+    t.until(function () { return X.title() !== 'Remote testing'; }, 'the lab went back');
+    labJob(t, 'shell', { op: 'tap', label: 'Remote testing' }, function (e) { return e.ok || e.error; });
+    labJob(t, 'shell', { op: 'tap', label: 'Nothing like this' }, function (e) { return !e.ok && /^no “Nothing like this” on screen/.test(e.error) || e.error; });
+    labJob(t, 'screenshot', {}, function (e, d) { return e.ok && e.file > 1000 && d.app === 'selftest' || JSON.stringify(e).slice(0, 160); });
+    labJob(t, 'facts', {}, function (e, d) { return e.ok && d.sim === true && d.awake.join() === 'lab' || JSON.stringify(d).slice(0, 160); });
+    t.until(function () { return /^6 commands · the last, facts, at /.test(X.rowSub(ST.fixtures.replace(/^https?:\/\//, '')) || ''); }, 'the page counts them', 8000)
+      .api('POST', '/api/lab/reply', { rid: 'nobody', ok: true }, function (d) { return d.ok === false || 'a reply nobody asked for was taken'; });
+    // the rest of what it can do on the screen, and what it answers when it can't
+    var theme = KOS.settings.get('theme', 'paper'), scale = KOS.settings.get('textScale', 1);
+    function sh(args, check) { return labJob(t, 'shell', args, check); }
+    sh({ op: 'text' }, function (e, d) { return e.ok && /Turns itself off after 4 hours|On until/.test(d.text) || JSON.stringify(d); });
+    sh({ op: 'launch', app: 'nothing' }, function (e) { return !e.ok && e.error === 'no app nothing' || JSON.stringify(e); });
+    sh({ op: 'launch', app: 'settings', params: { section: 'keyboard' } }, function (e, d) { return e.ok && d.app === 'settings' || JSON.stringify(d); });
+    sh({ op: 'type', field: 'Nowhere', text: 'x' }, function (e) { return !e.ok && /^no text field “Nowhere”/.test(e.error) || JSON.stringify(e); });
+    sh({ op: 'type', field: 'Try the keyboard here', text: 'ab' }, function (e, d) { return e.ok && d.value === 'ab' || JSON.stringify(d); });
+    sh({ op: 'type', text: 'c', append: true, enter: true }, function (e, d) { return e.ok && d.value === 'abc' || JSON.stringify(d); });
+    sh({ op: 'eval', js: 'KOS.keyboard.hide(); return 6 * 7;' }, function (e, d) { return e.ok && d === 42 || JSON.stringify(d); });
+    sh({ op: 'eval', js: 'nonsense(' }, function (e) { return !e.ok && !!e.error || JSON.stringify(e); });
+    sh({ op: 'theme', value: 'pink' }, function (e) { return !e.ok && /paper, ink or contrast/.test(e.error); });
+    sh({ op: 'theme', value: 'ink' }, function (e, d) { return e.ok && d.theme === 'ink' || JSON.stringify(d); });
+    sh({ op: 'theme', value: theme }, function (e, d) { return e.ok && d.theme === theme; });
+    sh({ op: 'textscale', value: 3 }, function (e) { return !e.ok && /between 0.8 and 1.4/.test(e.error); });
+    sh({ op: 'textscale', value: 1.2 }, function (e, d) { return e.ok && d.textScale === 1.2 || JSON.stringify(d); });
+    sh({ op: 'textscale', value: scale }, function (e, d) { return e.ok && d.textScale === scale; });
+    sh({ op: 'page', dir: 1 }, function (e) { return e.ok || e.error === 'this screen has no pages' || JSON.stringify(e); });
+    sh({ op: 'home' }, function (e, d) { return e.ok && d.app === 'home' || JSON.stringify(d); });
+    sh({ op: 'page', dir: 1 }, function (e) { return e.ok || e.error === 'this screen has no pages' || JSON.stringify(e); });
+    sh({ op: 'hold', label: 'Nothing like this' }, function (e) { return !e.ok && /^no “Nothing like this”/.test(e.error); });
+    sh({ op: 'hold', label: 'Clock' }, function (e, d) { return e.ok && d.overlay === true || JSON.stringify(d); });
+    sh({ op: 'back' }, function (e, d) { return e.ok && d.overlay === false || JSON.stringify(d); });
+    sh({ op: 'touch', points: [[5, 5], [300, 300]], screen: [window.innerWidth, window.innerHeight], ms: 80 }, function (e, d) { return e.ok && d.at.join() === '5,5' || JSON.stringify(d); });
+    sh({ op: 'touch', points: [[-50, -50]] }, function (e) { return !e.ok && /^nothing at/.test(e.error) || JSON.stringify(e); });
+    sh({ op: 'dance' }, function (e) { return !e.ok && e.error === 'no such shell op: dance'; });
+    t['do']('nothing left open', function () { KOS.ui.closeTopOverlay(); KOS.keyboard.hide(); KOS.shell.home(); })
+      .launch('selftest').tap('Remote testing').until(function () { return X.title() === 'Remote testing'; }, 'its page again')
+      // off
+      .tap('switch Remote testing')
+      .until(function () { return X.rowSub('Remote testing') === 'Turns itself off after 4 hours'; }, 'off')
+      .until(function () { return !mark(); }, 'the antenna went')
+      .back()
+      .ok(function () { return X.rowSub('Remote testing') === 'Claude tests this Kindle from your computer'; }, 'the Self-test page says it is off')
+      // the switch on the Self-test page itself: asks, on, off
+      .tap('switch Remote testing')
+      .see('Turn on remote testing?')
+      .tap('Cancel')
+      .noOverlay()
+      .api('GET', '/api/lab', null, function (d) { return d.on === false || 'Cancel turned it on'; })
+      .ok(function () { return X.title() === 'Self-test'; }, 'the switch didn’t open the Remote testing page')
+      .tap('switch Remote testing')
+      .tap('Turn on')
+      .until(function () { return /^On until \d/.test(X.rowSub('Remote testing') || ''); }, 'on, from the Self-test page')
+      .until(mark, 'the antenna by the clock')
+      .tap('switch Remote testing')
+      .until(function () { return X.rowSub('Remote testing') === 'Claude tests this Kindle from your computer'; }, 'off again, no question asked')
+      .api('GET', '/api/lab', null, function (d) { return d.on === false || 'still on'; })
+      .api('POST', '/api/claude/unpair', {})
+      ['do']('the bridge as it was', function () { KOS.settings.apply({ claude: { bridge: bridge } }); })
+      .api('POST', '/api/settings', { claude: { bridge: bridge } }, function () { return true; });
+  }, { timeout: 180000 });
+  T('A long run: each list shows its first 20 tests, then “Show all”', function (t) {
+    var tests = [], i, at = Date.now() - 60000;
+    for (i = 1; i <= 23; i++) tests.push({ suite: 'Gamma', name: 'Broken ' + i, state: 'fail', detail: i === 2 ? new Array(400).join('never tested, ') : 'no ' + i });
+    for (i = 1; i <= 45; i++) tests.push({ suite: 'Delta', name: 'Waiting ' + i, state: 'notrun', detail: '' });
+    tests.push({ suite: 'Delta', name: 'Fine', state: 'pass', detail: '' });
+    function rows(title) {
+      var sec = null, all = ST.layer().querySelectorAll('.section-title'), j;
+      for (j = 0; j < all.length; j++) if (all[j].textContent === title) sec = all[j];
+      var l = sec && sec.nextSibling;
+      return l ? l.querySelectorAll('.row') : [];
+    }
+    forget(t)
+      .api('PUT', '/api/kv/selftest/last', { at: at, ms: 60000, version: KOS.version, sim: true, tests: tests }, function () { return true; })
+      .launch('selftest')
+      .see('23 failures')
+      .ok(function () { var r = rows('Failed'); return r.length === 21 && X.rowSub('Broken 20') === 'Gamma · no 20' && X.rowSub('Broken 21') === null || r.length + ' rows'; }, 'Failed: 20 tests and a Show all row')
+      .ok(function () { var s = X.rowSub('Broken 2'); return s.length < 300 && / never\u2026 \(the report has it all\)$| tested,\u2026 \(the report has it all\)$/.test(s) || s.length + ': ' + s.slice(-60); }, 'a detail as long as four screens is cut, at a word')
+      .ok(function () { return rows('Skipped or not run').length === 21 || rows('Skipped or not run').length + ' rows'; }, 'not run: 20 and a Show all row')
+      .see('Show all 23')
+      .see('Show all 45')
+      .tap('Show all 23')
+      .ok(function () { return rows('Failed').length === 23 && X.rowSub('Broken 23') !== null || rows('Failed').length + ' rows'; }, 'all 23 failures, the Show all row gone')
+      .ok(function () { return rows('Skipped or not run').length === 21; }, 'the other list still short')
+      .tap('Show all 45')
+      .ok(function () { return rows('Skipped or not run').length === 45; }, 'all 45 not run')
+      .back();
+    forget(t);
+  });
+})();

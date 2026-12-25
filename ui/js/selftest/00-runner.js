@@ -1,0 +1,936 @@
+/* KindleOS self-test runner. Loaded only in the self-test sandbox (the
+ * kernel adds these scripts to the sandbox's page), never in the real shell.
+ *
+ * It drives the real shell like a person would (taps, typing, holds) against
+ * disposable data, and checks what was saved on the kernel. It also proves
+ * its own coverage: every control (anything tappable or holdable) that was
+ * ever on screen must have been used by some test, every app, widget, Find
+ * source and Claude tool must have a test, and (checked by the Self-test app
+ * from the kernel's counts) every kernel route must have been called.
+ *
+ * Tests are queued steps (ES5, no promises on the Kindle). The state is kept
+ * in this sandbox's own storage, so a test that reloads the page (restore,
+ * reset, reload) resumes with the next one.
+ */
+(function () {
+  'use strict';
+  if (!window.KOS_SELFTEST) return;
+  var ui = KOS.ui, U = KOS.util;
+  // finding, reading and pressing what is on screen: shared with the remote
+  // test lab (ui/js/drive.js), so both drive the shell the same way
+  var D = KOS.drive, norm = D.norm, visible = D.visible, labelOf = D.labelOf, up = D.up, layer = D.layer,
+    find = D.find, textIn = D.textIn, click = D.click, mouse = D.mouse, key = D.key, fire = D.fire;
+  var ST = window.ST = { fixtures: window.KOS_SELFTEST.fixtures, tests: [], marks: {}, toasts: [], lastAction: 0 };
+  // The Kindle's WebKit has click() only on form inputs: 69 tests failed on
+  // the device with "'undefined' is not a function" (2026-12-18). The tests
+  // may call el.click() on anything, here and in Store app frames
+  // (ST.giveClick(win)); KindleOS itself never does (the lint checks that).
+  ST.giveClick = function (w) {
+    try {
+      var P = w && w.HTMLElement && w.HTMLElement.prototype;
+      if (!P || typeof P.click === 'function') return;
+      P.click = function () {
+        var e = this.ownerDocument.createEvent('MouseEvents');
+        e.initMouseEvent('click', true, true, this.ownerDocument.defaultView, 1, 0, 0, 0, 0, false, false, false, false, 0, null);
+        this.dispatchEvent(e);
+      };
+    } catch (x) { /* another origin's frame */ }
+  };
+  ST.giveClick(window);
+  var SAVE = 'kos.selftest.state';
+
+  // ------------------------------------------------------------ helpers
+
+  // labels with numbers and times in them ("Updates (3)", "12:05") are one control
+  function shape(s) {
+    return norm(s).replace(/\d+([.,:]\d+)*/g, '#').slice(0, 60);
+  }
+  ST.labelOf = labelOf;
+  ST.up = up;
+  ST.norm = norm;
+  // The box of a picture (an <svg>). The Kindle's old browser answers
+  // getBoundingClientRect with what is drawn in it, not with its box: a cloud's
+  // middle isn't its square's (seen on the Kindle, 25 Dec 2026). There a plain
+  // element of the same class takes its place for a moment.
+  var svgLies = null;
+  // (that browser also stands everything on whole pixels: ST.near(1) is 1.6 there)
+  ST.near = function (px) { return liesOf() ? px + 0.6 : px; };
+  ST.icBox = function (svg) {
+    if (!liesOf()) return svg.getBoundingClientRect();
+    var doc = svg.ownerDocument, cs = doc.defaultView.getComputedStyle(svg), up = svg.parentNode, e = doc.createElement('span'), r;
+    e.className = svg.getAttribute('class') || '';
+    e.style.cssText = (svg.getAttribute('style') || '') + ';width:' + cs.width + ';height:' + cs.height + ';display:' + (cs.display === 'inline' ? 'inline-block' : cs.display) + ';vertical-align:' + cs.verticalAlign;
+    up.replaceChild(e, svg);
+    r = e.getBoundingClientRect();
+    up.replaceChild(svg, e);
+    return r;
+  };
+  function liesOf() {
+    if (svgLies === null) {
+      var d = document.createElement('div');
+      d.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden';
+      d.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" style="width:24px;height:24px"><path d="M6 6h4v4z"/></svg>';
+      document.body.appendChild(d);
+      svgLies = Math.abs(d.firstChild.getBoundingClientRect().width - 24) > 1;
+      document.body.removeChild(d);
+    }
+    return svgLies;
+  }
+  // Where the ink of a sign lies, drawn with its left end at 0 on the line 0:
+  // {top, low, left, right, wide} in parts of the letter's size. (Its canvas
+  // gives back 1.8 pixels for each one on the Kindle.
+  // Measured once for each font and sign: it takes the Kindle a second.)
+  var inks = {};
+  ST.signInk = function (cs, sign) {
+    var id = [cs.fontStyle, cs.fontWeight, cs.fontFamily, sign].join('|');
+    return inks[id] = inks[id] || inkNow(cs, sign);
+  };
+  function inkNow(cs, sign) {
+    // (400 real pixels high: at 200 the desk clock's figures were read 2 px out)
+    var S = ui.canvasRatio() > 1.2 ? 230 : 400, c = document.createElement('canvas'), g, d, W, x, y, a = null, b = 0, l = 1e9, r = -1, R;
+    c.width = c.height = 2 * S; g = c.getContext('2d');
+    g.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + S + 'px ' + cs.fontFamily;
+    g.fillText(sign, S / 2, 1.4 * S);
+    d = g.getImageData(0, 0, 2 * S, 2 * S).data; W = Math.round(Math.sqrt(d.length / 4)); R = W / (2 * S);
+    for (y = 0; y < W; y++) for (x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 100) { if (a === null) a = y; b = y + 1; if (x < l) l = x; if (x > r) r = x; }
+    return a === null ? null : { top: (a / R - 1.4 * S) / S, low: (b / R - 1.4 * S) / S, left: (l / R - S / 2) / S, right: ((r + 1) / R - S / 2) / S, wide: g.measureText(sign).width / S };
+  }
+  // “Thursday, 24 December” as the texts of the tests have it (no no-break space)
+  // the greeting with the owner's name; at a larger text what fits beside the
+  // date: without the name, or none
+  ST.greets = function (text, owner) {
+    var g = KOS.time.greeting();
+    return text === g + ', ' + owner || KOS.settings.get('textScale') > 1 && (text === g || text === '');
+  };
+  ST.dateLong = function (d) { return norm(KOS.time.dateLong(d)); };
+  // The run's frame is shorter than the Kindle's screen, so its 140% is smaller
+  // than the real one: what only shows at the real size is looked at in that
+  // size (shell.js sizeRoot, with the height a 1072 x 1448 screen this wide
+  // has). Not through the setting: that ends at 140% (kos.js LIMITS). The next
+  // setting that changes puts the frame's own size back.
+  ST.fullText = function () {
+    var w = window.innerWidth;
+    document.documentElement.style.fontSize = Math.round(14 * Math.min(w / 28, w * 1448 / 1072 / 38)) / 10 + 'px';
+    KOS.shell.refreshFavs();
+  };
+
+  // ------------------------------------------------------------ coverage
+
+  // Every element that gets a tap or a hold handler is a control. Once it has
+  // been seen on screen its key (app › label) must be used by a test.
+  var controls = [];
+  var state = load() || { idx: 0, results: [], seen: {}, fired: {}, started: Date.now(), marks: {} };
+  ST.state = state;
+  ST.marks = state.marks;
+
+  function appNow() {
+    return (KOS.shell && KOS.shell.current) || 'home';
+  }
+  function keyOf(c) {
+    var el = c.el, scope = appNow();
+    if (el.className === 'scrim') return 'any › tap outside a dialog';
+    if (up(el, 'silk') || (document.getElementById('silk') && document.getElementById('silk').contains(el))) scope = 'bar';
+    // the on-screen keyboard is the same whichever app it types into
+    if (document.getElementById('kbd') && document.getElementById('kbd').contains(el)) scope = 'keyboard';
+    // so is a book's page, opened from the Library or from Files; and it is one
+    // control, whatever its text says
+    var book = up(el, 'rd');
+    if (book) scope = 'reader';
+    // quick settings are the same sheet whichever app it was opened over
+    var sheet = up(el, 'sheet');
+    if (up(el, 'qs-tile') || (sheet && sheet.querySelector('.qs-grid'))) scope = 'quick';
+    var l = book && /(^| )rd-view( |$)/.test(el.className) ? 'the page' : shape(labelOf(el));
+    // Store apps' Home tiles (or rows) come and go with installs: one is enough
+    if (scope === 'home') {
+      var apps = KOS.apps.list();
+      for (var ai = 0; ai < apps.length; ai++) if (apps[ai].store && apps[ai].name === norm(labelOf(el))) l = 'a Store app tile';
+    }
+    // A row made from saved data (a task's text, a habit's name) is one
+    // control per list: tapping one of them proves the kind.
+    // (the same row is named this way in every suite, whatever its text)
+    var item = scope !== '__find' ? dataItem(el, c.kind) : null;
+    if (item) l = item;
+    // the app says so itself: rows made by one loop, all doing the same
+    if (el.getAttribute('data-kind')) l = el.getAttribute('data-kind');
+    if (!l) l = '(no label: ' + (String(el.className || el.tagName.toLowerCase()).replace(/\b(on|off|sel|selected|active|disabled)\b/g, '').replace(/\s+/g, ' ').replace(/^ | $/g, '')) + ')';
+    // Find: one result of each kind is enough
+    if (scope === '__find' && up(el, 'row')) {
+      var list = up(el, 'list'), sec = list && list.previousSibling;
+      if (sec && /section-title/.test(sec.className)) l = 'a result in ' + norm(sec.textContent);
+    }
+    return scope + ' › ' + (c.kind === 'hold' ? 'hold ' : '') + l;
+  }
+  // Is this row (or the tick or switch in it) made from saved data? Its
+  // title then appears as a value in an app's stored data (the shell keeps a
+  // copy of each in localStorage as kos.kv.<app>.<key>).
+  var NAME_FIELDS = ['title', 'text', 'name', 'expr', 'front'];
+  function dataItem(el, kind) {
+    var row = up(el, 'row') || up(el, 'hb-row');
+    if (!row) return null;
+    var t = row.querySelector('.r-title, .hb-name');
+    if (!t) return null;
+    // the whole title, and its first piece of text (a habit's name before its streak)
+    var names = [norm(t.textContent)];
+    for (var f = t.firstChild; f; f = f.firstChild) if (f.nodeType === 3) { names.push(norm(f.nodeValue)); break; }
+    var found = false;
+    try {
+      for (var j = 0; j < names.length && !found; j++) {
+        if (!names[j] || names[j].length < 2) continue;
+        // only as an item's own name (title, text, name, expr), so a value
+        // that is a setting elsewhere (a model id kept in a chat) never counts
+        var needle = JSON.stringify(names[j]);
+        for (var i = 0; i < localStorage.length && !found; i++) {
+          var k = localStorage.key(i), v = k.indexOf('kos.kv.') === 0 ? String(localStorage.getItem(k)) : '';
+          for (var fi = 0; fi < NAME_FIELDS.length && !found; fi++) if (v.indexOf('"' + NAME_FIELDS[fi] + '":' + needle) >= 0) found = true;
+        }
+      }
+    } catch (e) {}
+    if (!found) return null;
+    var list = up(row, 'list'), sec = list && list.previousSibling;
+    var where = sec && sec.nodeType === 1 && /section-title/.test(sec.className) ? norm(sec.textContent) : 'the list';
+    // a heading that is a date (a day in the Calendar) is one kind of list
+    if (/(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Today|Tomorrow|Yesterday|January|February|March|April|May|June|July|August|September|October|November|December)/i.test(where)) where = 'a day';
+    var what = el === row ? 'an item' : /(^| )switch( |$)/.test(el.className) ? 'an item’s switch' : /(^| )check( |$)/.test(el.className) || el.getAttribute('role') === 'checkbox' ? 'an item’s tick' : 'a button on an item (' + shape(labelOf(el)) + ')';
+    return what + ' in ' + where;
+  }
+
+  // data-made controls (a note's row, a day in the calendar) count as one
+  var alike = [];
+  ST.alike = function (app, re, name) { alike.push({ app: app, re: re, name: name }); };
+  function canon(key) {
+    for (var i = 0; i < alike.length; i++) {
+      var a = alike[i], pre = a.app + ' › ';
+      if (key.indexOf(pre) === 0 && a.re.test(key.slice(pre.length))) return pre + a.name;
+    }
+    return key;
+  }
+  function track(el, kind) {
+    var c = { el: el, kind: kind, key: null };
+    controls.push(c);
+    return c;
+  }
+  function sweep() {
+    for (var i = controls.length - 1; i >= 0; i--) {
+      var c = controls[i];
+      if (!document.body.contains(c.el)) {
+        if (c.key) controls.splice(i, 1); // seen once and gone: nothing more to learn
+        continue;
+      }
+      if (!c.key && visible(c.el)) {
+        c.key = canon(keyOf(c));
+        state.seen[c.key] = state.seen[c.key] || ST.current || '?';
+      }
+    }
+  }
+  ST.sweep = sweep;
+  function fired(c) {
+    if (!c.key) c.key = canon(keyOf(c));
+    state.seen[c.key] = state.seen[c.key] || ST.current || '?';
+    state.fired[c.key] = true;
+  }
+  var origTap = ui.tap;
+  ui.tap = function (el, fn, type) {
+    if ((type || 'click') !== 'click') return origTap(el, fn, type);
+    var c = track(el, 'tap');
+    return origTap(el, function (e) { fired(c); return fn.call(el, e); }, type);
+  };
+  var origHold = ui.hold;
+  ui.hold = function (el, fn, when) {
+    if (when) return origHold(el, fn, when); // the whole document's (text fields): not a control of a page
+    var c = track(el, 'hold');
+    return origHold(el, function () { fired(c); return fn.apply(el, arguments); });
+  };
+  var origToast = ui.toast;
+  ui.toast = function (msg, ms) {
+    ST.toasts.push({ text: String(msg).replace(/\u2011/g, '-'), at: Date.now() });
+    return origToast.apply(ui, arguments);
+  };
+  setInterval(sweep, 300);
+
+  // A control may be shown but never used, on purpose: say why (shown in the
+  // report as not run).
+  var exempt = [];
+  ST.exempt = function (app, re, why) { exempt.push({ app: app, re: re, why: why }); };
+  ST.coverage = function () {
+    sweep();
+    var missing = [], skipped = [];
+    for (var k in state.seen) {
+      if (!state.seen.hasOwnProperty(k) || state.fired[k]) continue;
+      var why = null;
+      for (var i = 0; i < exempt.length; i++) {
+        var x = exempt[i], pre = x.app + ' › ';
+        if (k.indexOf(pre) === 0 && x.re.test(k.slice(pre.length))) why = x.why;
+      }
+      if (why) skipped.push(k + ' (' + why + ')');
+      else missing.push(k + '  [seen in: ' + state.seen[k] + ']');
+    }
+    missing.sort();
+    return { missing: missing, skipped: skipped, seen: Object.keys(state.seen).length, used: Object.keys(state.fired).length };
+  };
+  ST.mark = function (what) { state.marks[what] = true; };
+
+  // ------------------------------------------------------------ state
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(SAVE)); } catch (e) { return null; }
+  }
+  function save() {
+    try { localStorage.setItem(SAVE, JSON.stringify(state)); } catch (e) {}
+  }
+  ST.save = save;
+  // taps just before a reload (restore, reset) are kept
+  window.addEventListener('beforeunload', save, false);
+
+  // ------------------------------------------------------------ talking to the Self-test app
+
+  var waiting = {}, seq = 0;
+  function tell(msg) {
+    msg.st = 1;
+    try { window.parent.postMessage(JSON.stringify(msg), '*'); } catch (e) {}
+  }
+  ST.tell = tell;
+  window.addEventListener('message', function (e) {
+    if (e.source !== window.parent) return;
+    var d = e.data;
+    if (typeof d === 'string') { try { d = JSON.parse(d); } catch (x) { return; } }
+    if (!d || !d.st) return;
+    if (d.type === 'reply' && waiting[d.rid]) {
+      var fn = waiting[d.rid];
+      delete waiting[d.rid];
+      fn(d.res);
+    }
+  }, false);
+  // ask the Self-test app (outside the sandbox) to call the real kernel
+  ST.ask = function (what, args, cb) {
+    var rid = 'r' + (++seq);
+    waiting[rid] = cb;
+    tell({ type: 'ask', what: what, args: args || {}, rid: rid });
+  };
+
+  // ------------------------------------------------------------ finding things on screen
+
+  // the top layer, finding a control by its label, the visible text, and
+  // events: KOS.drive (ui/js/drive.js), shared with the remote test lab
+  ST.layer = layer;
+  ST.find = find;
+  ST.textIn = textIn;
+  // ST.keep(img): hold an Image until it loads or fails. The Kindle's WebKit
+  // dropped one only a local variable held, before it loaded, and then
+  // neither onload nor onerror came (the Icons test waited 600 s, 2026-12-18)
+  var kept = [];
+  ST.keep = function (img) {
+    kept.push(img);
+    var ol = img.onload, oe = img.onerror;
+    function drop() { for (var i = 0; i < kept.length; i++) if (kept[i] === img) { kept.splice(i, 1); break; } }
+    img.onload = function () { drop(); if (ol) return ol.apply(this, arguments); };
+    img.onerror = function () { drop(); if (oe) return oe.apply(this, arguments); };
+    return img;
+  };
+  ST.mouse = mouse;
+  ST.key = key;
+
+  // ------------------------------------------------------------ a test
+
+  ST.test = function (suite, name, fn, opts) {
+    ST.tests.push({ suite: suite, name: name, fn: fn, opts: opts || {} });
+  };
+
+  function Ctx(test) {
+    this.test = test;
+    this.q = [];
+    this.notes = [];
+  }
+  var C = Ctx.prototype;
+  // a raw step: fn(done), done(error message or nothing)
+  C.step = function (label, fn) { this.q.push({ label: label, fn: fn }); return this; };
+  C['do'] = function (label, fn) {
+    if (typeof label === 'function') { fn = label; label = 'step'; }
+    return this.step(label, function (done) { var r = fn(); done(r === false ? 'failed: ' + label : null); });
+  };
+  C.wait = function (ms) { return this.step('wait ' + ms, function (done) { setTimeout(function () { done(); }, ms); }); };
+  // until(cond, what, ms): cond() returns true (or a value) when it's done.
+  // A string is not done: it says what is wrong (like kv and api checks),
+  // and is the failure's detail if it never gets done.
+  C.until = function (cond, what, ms) {
+    return this.step(what, function (done) {
+      var end = Date.now() + (ms || 8000), last = null;
+      (function poll() {
+        var ok;
+        try { ok = cond(); } catch (e) { ok = false; last = e.message; }
+        if (typeof ok === 'string') { last = ok; ok = false; }
+        if (ok) return done();
+        if (Date.now() > end) return done(what + (last ? ' (' + last + ')' : ''));
+        setTimeout(poll, 120);
+      })();
+    });
+  };
+  C.ok = function (cond, what) {
+    return this.step(what, function (done) {
+      var ok;
+      try { ok = cond(); } catch (e) { return done(what + ': ' + e.message); }
+      // a string says what is wrong
+      done(typeof ok === 'string' ? what + ': ' + ok : ok ? null : what);
+    });
+  };
+  C.note = function (text) { var self = this; return this.step('note', function (done) { self.notes.push(typeof text === 'function' ? text() : text); done(); }); };
+  C.launch = function (id, params, stack) {
+    return this.step('open ' + id, function (done) {
+      KOS.shell.launch(id, params || null, { stack: !!stack, sure: true }); // ("Leave without saving?" is for hands: 96-odd-hands.js)
+      done(KOS.shell.current === id ? null : 'couldn’t open ' + id + ' (now: ' + KOS.shell.current + ')');
+    }).wait(250);
+  };
+  C.home = function () { return this.step('home', function (done) { KOS.shell.home(true); done(); }).wait(150); };
+  C.back = function () { return this.step('back', function (done) { KOS.shell.back(); done(); }).wait(200); };
+  // At a larger text the buttons of a title bar that find no room go into the
+  // menu behind ⋯ (a page's own ⋯ menu is then its "More…"). A hand looks for
+  // them there; so does a test, once each way. True: something was opened.
+  function spilled(tried, target) {
+    if (!(KOS.settings.get('textScale') > 1) || target === 'More' || target && target['in']) return false;
+    var sheet = document.querySelector('#overlay .sheet'), l, i, b;
+    if (sheet) {
+      l = sheet.querySelectorAll('.menu-item');
+      for (i = 0; i < l.length; i++) if (!tried.more && norm(l[i].textContent) === 'More\u2026') { tried.more = true; click(l[i]); return true; }
+      return false;
+    }
+    b = !tried.bar && !document.querySelector('#overlay .dialog') && layer().querySelector('.bar [aria-label="More"]');
+    if (!b || !b.offsetHeight) return false;
+    tried.bar = true;
+    click(b);
+    return true;
+  }
+  // tap(target): waits for it, then taps it
+  // press an element from inside a step (a tap decided while the test runs)
+  ST.press = function (el) { ST.lastAction = Date.now(); click(el); };
+  C.tap = function (target, what) {
+    var label = what || 'tap ' + (target instanceof RegExp ? target : (target && target.text) || target);
+    return this.step(label, function (done) {
+      var end = Date.now() + 6000, tried = {}, look = Date.now() + 1500;
+      (function poll() {
+        var el = find(target);
+        if (!el && Date.now() > look && spilled(tried, target)) look = Date.now() + 600;
+        if (el) {
+          if (el.disabled) return done(label + ': it is disabled');
+          ST.lastAction = Date.now();
+          click(el);
+          return setTimeout(function () { done(); }, 180);
+        }
+        if (Date.now() > end) return done(label + ': not on screen (screen: ' + textIn().slice(0, 140) + ')');
+        setTimeout(poll, 120);
+      })();
+    });
+  };
+  // tapIf: tap when it's there (for screens that may or may not show it)
+  C.tapIf = function (target) {
+    return this.step('tap if there ' + target, function (done) {
+      var el = find(target);
+      if (el && !el.disabled) { ST.lastAction = Date.now(); click(el); }
+      setTimeout(function () { done(); }, 150);
+    });
+  };
+  C.hold = function (target) {
+    return this.step('hold ' + target, function (done) {
+      var el = find(target);
+      if (!el) return done('hold ' + target + ': not on screen');
+      ST.lastAction = Date.now();
+      mouse(el, 'mousedown');
+      setTimeout(function () { mouse(el, 'mouseup'); click(el); setTimeout(function () { done(); }, 200); }, 700);
+    });
+  };
+  // slide(name, level, {tap, touch, from, dy}): the finger on a slider (named by
+  // its aria-label) goes to where that level is: along the bar, or by a tap
+  // there; dy: it wanders up or down as well (a scroll, when it's mostly that)
+  C.slide = function (name, level, opts) {
+    opts = opts || {};
+    return this.step((opts.tap ? 'tap ' : 'slide ') + name + ' to ' + (typeof level === 'function' ? 'a level' : level), function (done) {
+      var all = ST.layer().querySelectorAll('.slider'), el = null, v = typeof level === 'function' ? level() : level;
+      for (var i = 0; i < all.length; i++) if (all[i].getAttribute('aria-label') === name) el = all[i];
+      if (!el || !el.offsetWidth) return done('no slider “' + name + '”');
+      el.scrollIntoView(false);
+      var r = el.getBoundingClientRect(), max = +el.getAttribute('aria-valuemax'), e = r.height / 5, y = r.top + r.height / 2;
+      function at(l) { return r.left + e + l / max * (r.width - 2 * e); }
+      var x0 = opts.tap ? at(v) : at(opts.from === undefined ? +el.getAttribute('aria-valuenow') : opts.from), x1 = at(v), y1 = y + (opts.dy || 0);
+      function touch(type, x, yy, none) {
+        var ev = document.createEvent('Event');
+        ev.initEvent(type, true, true);
+        ev.touches = none ? [] : [{ clientX: x, clientY: yy }];
+        ev.changedTouches = [{ clientX: x, clientY: yy }];
+        el.dispatchEvent(ev);
+      }
+      ST.lastAction = Date.now();
+      var steps = opts.tap ? [] : [0.25, 0.5, 0.75, 1];
+      if (opts.touch) {
+        touch('touchstart', x0, y);
+        U.each(steps, function (f) { touch('touchmove', x0 + (x1 - x0) * f, y + (y1 - y) * f); });
+        touch('touchend', x1, y1, true);
+      } else {
+        mouse(el, 'mousedown', x0, y);
+        U.each(steps, function (f) { mouse(document, 'mousemove', x0 + (x1 - x0) * f, y + (y1 - y) * f); });
+        mouse(document, 'mouseup', x1, y1);
+      }
+      setTimeout(function () { done(); }, 60);
+    });
+  };
+  // type(target, text, {enter, append}): into an input or textarea
+  C.type = function (target, text, opts) {
+    opts = opts || {};
+    return this.step('type into ' + target, function (done) {
+      var el = typeof target === 'string' && target.charAt(0) !== '$' ? null : find(target);
+      if (!el && typeof target === 'string') {
+        var ins = layer().querySelectorAll('input, textarea');
+        for (var i = 0; i < ins.length; i++) {
+          if (visible(ins[i]) && (ins[i].getAttribute('placeholder') === target || ins[i].getAttribute('aria-label') === target)) { el = ins[i]; break; }
+        }
+      }
+      if (!el) return done('no field “' + target + '” (screen: ' + textIn().slice(0, 120) + ')');
+      if (typeof text === 'function') text = text(); // read when the step runs
+      ST.typed(el);
+      ST.lastAction = Date.now();
+      el.focus();
+      el.value = opts.append ? el.value + text : text;
+      if (el.setSelectionRange) try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {}
+      fire(el, 'input');
+      key(el, 'keyup', 65);
+      fire(el, 'change');
+      if (opts.enter) { key(el, 'keydown', 13); key(el, 'keyup', 13); }
+      if (opts.blur) { el.blur(); fire(el, 'blur'); }
+      // then the person puts the keyboard away (opts.keep: it stays, with
+      // the field focused, for a test of the keyboard itself)
+      if (!opts.keep && KOS.keyboard && KOS.keyboard.shown()) KOS.keyboard.hide();
+      setTimeout(function () { done(); }, opts.wait || 450);
+    });
+  };
+  // a date or time field (ui.pickField) by its label, and what it holds
+  ST.pickField = function (label) {
+    var l = layer().querySelectorAll('.input.pick');
+    for (var i = 0; i < l.length; i++) if (visible(l[i]) && (l[i].getAttribute('aria-label') || '').indexOf(label + ':') === 0) return l[i];
+    return null;
+  };
+  // the month or the clock that is open: taps to a day ('' takes the button
+  // that clears it), as a finger does
+  function taps(done, list) {
+    (function next() {
+      var f = list.shift();
+      if (!f) return setTimeout(function () { done(); }, 300);
+      var el = f();
+      if (typeof el === 'string') return done(el);
+      if (el) { ST.lastAction = Date.now(); click(el); }
+      setTimeout(next, 90);
+    })();
+  }
+  function cellBy(label) {
+    var l = layer().querySelectorAll('.pk td');
+    for (var i = 0; i < l.length; i++) if (l[i].getAttribute('aria-label') === label && !KOS.util.hasClass(l[i], 'other')) return l[i];
+    return 'no “' + label + '” to tap (screen: ' + textIn().slice(0, 100) + ')';
+  }
+  function clearBtn() { return layer().querySelector('.pk-foot .btn'); }
+  // chooseDate('2027-06-01'): in the month that is open
+  C.chooseDate = function (ymd) {
+    return this.step('the day ' + (typeof ymd === 'function' ? '' : ymd), function (done) {
+      var v = typeof ymd === 'function' ? ymd() : ymd;
+      if (!layer().querySelector('.pk-sheet .pk')) return done('no month is open');
+      if (!v) return taps(done, [clearBtn]);
+      var d = KOS.util.parseYmd(v), list = [function () { return layer().querySelector('.pk-said'); }];
+      var shown = +/\d{4}/.exec(layer().querySelector('.pk-said').textContent)[0], n = d.getFullYear() - shown;
+      for (var i = 0; i < Math.abs(n); i++) list.push(function () { return find(n > 0 ? 'Later' : 'Earlier'); });
+      list.push(function () { return cellBy(KOS.time.MONTHS[d.getMonth()] + ' ' + d.getFullYear()); });
+      list.push(function () { return cellBy(KOS.time.dateLong(d)); });
+      taps(done, list);
+    });
+  };
+  C.chooseTime = function (hm) {
+    return this.step('the time ' + (typeof hm === 'function' ? '' : hm), function (done) {
+      var v = typeof hm === 'function' ? hm() : hm;
+      if (!layer().querySelector('.pk-sheet .pk')) return done('no clock is open');
+      if (!v) return taps(done, [clearBtn]);
+      var h = v.slice(0, 2), m = +v.slice(3), five = m - m % 5, list = [];
+      if (m % 5 === 0) list = [function () { return cellBy(KOS.time.hm(h + ':00')); }, function () { return cellBy(five + ' minutes'); }];
+      else {
+        // the minutes first, then a minute at a time, and Set
+        list = [function () { return cellBy(five + ' minutes'); }];
+        for (var i = 0; i < m % 5; i++) list.push(function () { return find('A minute later'); });
+        list.push(function () { return cellBy(KOS.time.hm(h + ':00')); });
+        list.push(function () { return find('Set'); });
+      }
+      taps(done, list);
+    });
+  };
+  // setDate('Date', '2027-06-01'), setTime('Starts', '09:30'): the field, then the taps
+  function opens(label) {
+    return function (done) {
+      var f = ST.pickField(label);
+      if (!f) return done('no field “' + label + '” (screen: ' + textIn().slice(0, 120) + ')');
+      ST.lastAction = Date.now();
+      click(f);
+      setTimeout(function () { done(); }, 200);
+    };
+  }
+  C.setDate = function (label, ymd) { return this.step('open ' + label, opens(label)).chooseDate(ymd); };
+  C.setTime = function (label, hm) { return this.step('open ' + label, opens(label)).chooseTime(hm); };
+  // the text a person would see, on the top layer
+  C.see = function (text, ms) {
+    var tried = {}, look = 0;
+    return this.until(function () {
+      var t = textIn();
+      if (text instanceof RegExp ? text.test(t) : t.indexOf(text) >= 0) return true;
+      look = look || Date.now() + 1500;
+      if (Date.now() > look && document.querySelector('#overlay .sheet')) spilled(tried, text); // (the page's own menu behind "More…")
+      return false;
+    }, 'see “' + text + '”', ms);
+  };
+  C.notSee = function (text) {
+    return this.ok(function () {
+      var t = textIn();
+      return text instanceof RegExp ? !text.test(t) : t.indexOf(text) < 0;
+    }, 'not see “' + text + '”');
+  };
+  // a toast that came after the last thing this test did (tap, type, hold)
+  C.toast = function (text, ms) {
+    var since = 0;
+    this.step('mark the time', function (done) { since = ST.lastAction - 300; done(); });
+    return this.until(function () {
+      for (var i = ST.toasts.length - 1; i >= 0; i--) {
+        var t = ST.toasts[i];
+        if (t.at < since) break;
+        if (text instanceof RegExp ? text.test(t.text) : t.text.indexOf(text) >= 0) return true;
+      }
+      return false;
+    }, 'toast “' + text + '”', ms || 6000);
+  };
+  C.noOverlay = function () { return this.until(function () { return !ui.hasOverlay(); }, 'the dialog closed', 4000); };
+  // api(method, path, body, check(data, status) → true or a message)
+  C.api = function (method, path, body, check, opts) {
+    return this.step(method + ' ' + path, function (done) {
+      KOS.api(method, path, typeof body === 'function' ? body() : body, function (err, data, status) {
+        if (!check) return done(err ? method + ' ' + path + ': ' + err.message : null);
+        var r;
+        try { r = check(data, status, err); } catch (e) { r = e.message; }
+        done(r === true || r === undefined ? null : method + ' ' + path + ': ' + (r || 'unexpected answer ' + status + ' ' + JSON.stringify(data).slice(0, 200)));
+      }, opts);
+    });
+  };
+  // kv(app, key, check(value)): what the kernel stored (retried while saves land)
+  C.kv = function (app, k, check, ms) {
+    var what = 'kv ' + app + '/' + k;
+    return this.step(what, function (done) {
+      var end = Date.now() + (ms || 7000), last = '';
+      (function poll() {
+        KOS.get('/api/kv/' + app + '/' + k, function (err, v) {
+          var r;
+          try { r = check(err ? undefined : v); } catch (e) { r = e.message; }
+          if (r === true) return done();
+          last = typeof r === 'string' ? r : JSON.stringify(v === undefined ? null : v).slice(0, 220);
+          if (Date.now() > end) return done(what + ': ' + last);
+          setTimeout(poll, 250);
+        });
+      })();
+    });
+  };
+  C.setting = function (path, check, ms) {
+    var what = 'setting ' + path;
+    return this.step(what, function (done) {
+      var end = Date.now() + (ms || 5000);
+      (function poll() {
+        KOS.get('/api/settings', function (err, all) {
+          var v = all, parts = path.split('.');
+          for (var i = 0; i < parts.length && v !== undefined && v !== null; i++) v = v[parts[i]];
+          var r;
+          try { r = check(v); } catch (e) { r = e.message; }
+          if (r === true) return done();
+          if (Date.now() > end) return done(what + ' is ' + JSON.stringify(v));
+          setTimeout(poll, 250);
+        });
+      })();
+    });
+  };
+  // kernel(id, check(result)): a kernel check, run by the Self-test app
+  // args' values may be functions, read when the step runs (an address a
+  // step before it learned)
+  C.kernel = function (id, args, check) {
+    return this.step('kernel check ' + id, function (done) {
+      var a = {};
+      for (var k in args || {}) if (args.hasOwnProperty(k)) a[k] = typeof args[k] === 'function' ? args[k]() : args[k];
+      ST.ask('kernel', { id: id, args: a }, function (res) {
+        if (!res) return done('no answer from the Self-test app');
+        if (check) {
+          var r;
+          try { r = check(res); } catch (e) { r = e.message; }
+          return done(r === true ? null : id + ': ' + (r || res.detail));
+        }
+        done(res.state === 'pass' ? null : id + ': ' + res.state + ': ' + res.detail);
+      });
+    });
+  };
+  C.mark = function (what) { return this['do']('mark ' + what, function () { ST.mark(what); }); };
+  C.skip = function (why) { this.skipped = why; return this; };
+
+  // ------------------------------------------------------------ fields typed into count as used
+
+  var fields = [];
+  ST.typed = function (el) { el.setAttribute('data-st-typed', '1'); };
+  function sweepFields() {
+    var ins = document.querySelectorAll('input, textarea');
+    for (var i = 0; i < ins.length; i++) {
+      var el = ins[i];
+      if (el.getAttribute('data-st-field') || !visible(el) || el.type === 'hidden') continue;
+      el.setAttribute('data-st-field', '1');
+      fields.push(el);
+    }
+    for (var j = fields.length - 1; j >= 0; j--) {
+      var f = fields[j];
+      var k = canon(appNow() + ' › field ' + shape(f.getAttribute('placeholder') || f.getAttribute('aria-label') || f.type));
+      if (!f.getAttribute('data-st-key')) {
+        f.setAttribute('data-st-key', k);
+        state.seen[k] = state.seen[k] || ST.current || '?';
+      }
+      if (f.getAttribute('data-st-typed')) state.fired[f.getAttribute('data-st-key')] = true;
+      if (!document.body.contains(f)) fields.splice(j, 1);
+    }
+  }
+  setInterval(sweepFields, 400);
+
+  // ------------------------------------------------------------ running
+
+  var running = false;
+  // the PINs the tests set for the Kids profile
+  ST.KIDS_PINS = ['2468', '135790'];
+  // A test that failed with the Kids profile on would leave it on, and every
+  // test after it would fail for that: leave it, with the tests' PINs.
+  function leaveKids(cb) {
+    if (!KOS.settings.get('kids.on', false)) return cb();
+    var tries = 0;
+    (function next() {
+      KOS.post('/api/kids/leave', { pin: ST.KIDS_PINS[tries % ST.KIDS_PINS.length] }, function (err, out, status) {
+        tries++;
+        if (!err) { KOS.settings.apply({ kids: { on: false } }); return cb(); }
+        if (status === 429 && tries < 6) return setTimeout(next, ((out && out.wait) || 1) * 1000 + 300);
+        if (tries < 4) return next();
+        cb();
+      });
+    })();
+  }
+  var LOOK = { textScale: 1, bigTargets: false, font: 'sans', theme: 'paper' };
+  function cleanup(cb, res) {
+    var n = 0;
+    while (ui.hasOverlay() && n++ < 8) ui.closeTopOverlay();
+    if (KOS.settings.get('scrollMode', 'finger') !== 'finger') KOS.settings.set('scrollMode', 'finger'); // a test that turned pages
+    // and one that changed the look: the run goes on in the one it began with
+    // (at 140% half the suites had run at 100%, after the first test that put
+    // the text "back to 100%", 2026-12-24)
+    var look = {}, off = false;
+    for (var k in state.look || {}) if (KOS.settings.get(k, LOOK[k]) !== state.look[k]) { look[k] = state.look[k]; off = true; }
+    if (off) KOS.settings.set(look);
+    var go = function () {
+      if (KOS.shell.current !== 'welcome' || KOS.settings.get('setupDone')) KOS.shell.home(true);
+      setTimeout(cb, 250);
+    };
+    if (res && res.state === 'fail') leaveKids(go); else go();
+  }
+
+  // Text cut off at the bottom of its box, on any screen a test shows: the
+  // tail of a "g" or "y" gone (a widget's "cloudy", the Store's "Reading" and
+  // "Productivity", seen on the Kindle, 2026-12-22). Worked out with the
+  // Kindle's own font (Amazon Ember: ascent 0.98, descent 0.29, tails 0.2185
+  // of the font size), so the simulator finds it too. The last line that
+  // shows must have room for its tails, or not show at all.
+  var cutSeen = {}, cutNow = [], cutAt = 0;
+  var reachSeen = {}, stepNow = '';
+  function sweepCut(force) {
+    if (!force && Date.now() - cutAt < 700) return;
+    cutAt = Date.now();
+    // what no finger can get to (00-reach.js). Seen twice, half a second or
+    // more apart: a sheet is measured before it is given its way to scroll.
+    // (one look and the next, not once in Mono and once in serif, each in the
+    // moment before Home had chosen its words: on the Kindle, 25 Dec 2026)
+    var far = window.KOS_REACH ? window.KOS_REACH() : [];
+    for (var old in reachSeen) if (reachSeen[old] !== 2 && far.indexOf(old) < 0) delete reachSeen[old];
+    for (var f = 0; f < far.length; f++) {
+      if (reachSeen[far[f]] === 2) continue;
+      if (reachSeen[far[f]] && Date.now() - reachSeen[far[f]] > 400) { reachSeen[far[f]] = 2; cutNow.push(far[f] + ' [' + KOS.settings.get('font', 'sans') + ' ' + Math.round(100 * KOS.settings.get('textScale', 1)) + '%, at: ' + stepNow + ']'); } else reachSeen[far[f]] = reachSeen[far[f]] || Date.now();
+    }
+    var els = document.body.getElementsByTagName('*');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i], own = false;
+      if (el.nodeType !== 1 || !el.firstChild || el.offsetHeight < 4) continue;
+      for (var c = el.firstChild; c && !own; c = c.nextSibling) own = c.nodeType === 3 && /\S/.test(c.nodeValue);
+      if (!own) continue;
+      var txt = el.textContent;
+      if (el.__stCut === txt.length + ':' + el.clientHeight) continue; // looked at already
+      el.__stCut = txt.length + ':' + el.clientHeight;
+      if (!/[gjpqy]/.test(txt)) continue;
+      var cs = window.getComputedStyle(el);
+      if (cs.overflowY !== 'hidden' || cs.textTransform === 'uppercase' || cs.visibility === 'hidden') continue;
+      var fs = parseFloat(cs.fontSize), lh = parseFloat(cs.lineHeight) || fs * 1.27, pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
+      if (!fs || !lh || !el.clientHeight) continue;
+      var lines = Math.max(1, Math.min(Math.floor((el.clientHeight - pt) / lh + 0.9), Math.round((el.scrollHeight - pt - pb) / lh)));
+      var need = pt + (lines - 0.5) * lh + 0.5635 * fs, over = need - el.clientHeight;
+      if (over <= 0.03 * fs) continue;
+      var id = el.tagName.toLowerCase() + (el.className ? '.' + String(el.className).replace(/\s+/g, '.') : '') + ' in ' + String((el.parentNode && el.parentNode.className) || '?');
+      if (cutSeen[id]) continue;
+      cutSeen[id] = true;
+      cutNow.push('“' + norm(txt).slice(0, 30) + '” is cut off by ' + over.toFixed(1) + ' px at the bottom (' + id + ')');
+    }
+  }
+
+  function runOne(t, cb) {
+    var ctx = new Ctx(t);
+    ST.current = t.suite + ': ' + t.name;
+    var started = Date.now(), own = {}, clock = KOS.time.offsetMs;
+    KOS.util.each(['api', 'get', 'post', 'put', 'del'], function (k) { own[k] = KOS[k]; });
+    try { t.fn(ctx); } catch (e) {
+      return cb({ suite: t.suite, name: t.name, state: 'fail', detail: 'the test itself broke: ' + e.message, ms: 0 });
+    }
+    if (ctx.skipped) return cb({ suite: t.suite, name: t.name, state: 'skip', detail: ctx.skipped, ms: 0 });
+    var i = 0, finished = false;
+    var limit = setTimeout(function () { finish('took longer than ' + Math.round((t.opts.timeout || 120000) / 1000) + ' s, at: ' + (ctx.q[i - 1] ? ctx.q[i - 1].label : '?')); }, t.opts.timeout || 120000);
+    function finish(err) {
+      if (finished) return;
+      finished = true;
+      clearTimeout(limit);
+      // what stood in for the kernel goes: a test that failed halfway left it
+      // there, and the ones after it failed too (25 Dec 2026)
+      KOS.util.each(['api', 'get', 'post', 'put', 'del'], function (k) { if (KOS[k] !== own[k]) KOS[k] = own[k]; });
+      if (err && t.suite !== 'Welcome') KOS.time.set(clock); // (and the time it had set: Receive's “open until” was hours off, on the Kindle)
+      try { if (t.opts.after && !t.opts.reloads) t.opts.after(); } catch (e) { err = err || 'after it: ' + e.message; }
+      // a throw here would stop the whole run (the time limit is cleared): it
+      // fails this test instead
+      try { sweep(); sweepFields(); sweepCut(true); } catch (e) { err = err || 'the coverage sweep broke: ' + e.message; }
+      if (cutNow.length) { err = (err ? err + '; ' : '') + cutNow.join('; '); cutNow = []; }
+      cb({ suite: t.suite, name: t.name, state: err ? 'fail' : 'pass', detail: err || ctx.notes.join('; '), ms: Date.now() - started });
+    }
+    (function next(err) {
+      if (finished) return;
+      if (err) return finish(err);
+      if (i >= ctx.q.length) return finish(null);
+      var s = ctx.q[i++];
+      stepNow = s.label;
+      sweep(); sweepFields(); sweepCut();
+      try { s.fn(function (e) { setTimeout(function () { next(e); }, 30); }); } catch (e) { finish(s.label + ': ' + e.message + (e.sourceURL ? ' (' + String(e.sourceURL).replace(/^.*\//, '').replace(/\?.*/, '') + ':' + e.line + ')' : '')); }
+    })();
+  }
+
+  // tests every part of a suite begins with: Claude's first one pairs
+  ST.first = { Claude: 1 };
+
+  ST.run = function () {
+    if (running) return;
+    running = true;
+    if (ST.only && !state.filtered) {
+      // a partial run (development): only these suites
+      // ("Settings 2/3" is the second third of a suite: the parts of a long one
+      // run side by side in simulators of their own)
+      var keep = [], count = {}, nth = {};
+      for (var c = 0; c < ST.tests.length; c++) count[ST.tests[c].suite] = (count[ST.tests[c].suite] || 0) + 1;
+      for (var f = 0; f < ST.tests.length; f++) {
+        var su = ST.tests[f].suite, no = nth[su] = (nth[su] || 0) + 1, wanted = ST.only.indexOf(su) >= 0;
+        for (var o = 0; o < ST.only.length && !wanted; o++) {
+          var pt = /^(.+) (\d+)\/(\d+)$/.exec(ST.only[o]);
+          // "~words": the tests whose name has them (a regular expression)
+          if (ST.only[o].charAt(0) === '~' && new RegExp(ST.only[o].slice(1), 'i').test(su + ': ' + ST.tests[f].name)) wanted = true;
+          else if (pt && pt[1] === su) wanted = no <= (ST.first[su] || 0) || Math.ceil(no * pt[3] / count[su]) === +pt[2];
+        }
+        if (wanted) keep.push(ST.tests[f]);
+      }
+      ST.tests = keep;
+      // without the Welcome suite, start from a finished setup
+      if (!KOS.settings.get('setupDone') && ST.only.indexOf('Welcome') < 0) {
+        KOS.settings.set({ setupDone: true, owner: 'Ada', deviceName: 'Ada\u2019s Kindle', timezone: 'Europe/Lisbon',
+          location: { name: 'Lisbon', lat: 38.7167, lon: -9.1333 } });
+        KOS.shell.home(true);
+      }
+    }
+    if (ST.skip && ST.skip.length) {
+      // a run going on after the Kindle's browser crashed: these are done
+      var left = [];
+      for (var sk = 0; sk < ST.tests.length; sk++) if (ST.skip.indexOf(ST.tests[sk].suite + '|' + ST.tests[sk].name) < 0) left.push(ST.tests[sk]);
+      ST.tests = left;
+      // the sandbox is new too: what the Welcome suite had set up is gone
+      // (2026-12-22, the Kindle: a time zone and two weather checks failed
+      // after a crash, with no place and the zone on "system")
+      if (!KOS.settings.get('setupDone')) {
+        KOS.settings.set({ setupDone: true, owner: 'Ada', deviceName: 'Ada\u2019s Kindle', timezone: 'Europe/Lisbon',
+          location: { name: 'Lisbon', lat: 38.7167, lon: -9.1333 } });
+        KOS.shell.home(true);
+      }
+    }
+    if (!state.look) {
+      state.look = {};
+      for (var lk in LOOK) state.look[lk] = KOS.settings.get(lk, LOOK[lk]);
+    }
+    tell({ type: 'begin', total: ST.tests.length, at: state.idx });
+    (function loop() {
+      if (state.idx >= ST.tests.length) {
+        running = false;
+        // (counted by tools/function-cover.js, which reads every 2 s: the last
+        // test's page stays until it has been read)
+        var said = function () { tell({ type: 'done', results: state.results, coverage: ST.coverage(), marks: state.marks, expect: ST.expect ? ST.expect() : [] }); };
+        if (ST.counted) setTimeout(said, 5000); else said();
+        return;
+      }
+      var t = ST.tests[state.idx];
+      tell({ type: 'test', i: state.idx, total: ST.tests.length, suite: t.suite, name: t.name });
+      // a test that reloads the page continues from the next one
+      state.idx++;
+      state.pending = { suite: t.suite, name: t.name, reload: !!t.opts.reloads };
+      save();
+      runOne(t, function (res) {
+        state.pending = null;
+        state.results.push(res);
+        save();
+        tell({ type: 'result', i: state.idx - 1, total: ST.tests.length, res: res });
+        try { cleanup(loop, res); } catch (e) {
+          // the next test still runs; the next one's own cleanup tries again
+          res.state = 'fail';
+          res.detail = (res.detail ? res.detail + '; ' : '') + 'the cleanup after it broke: ' + e.message + (e.stack ? ' (' + String(e.stack).split('\n').slice(1, 4).join(' ').replace(/\s+/g, ' ').replace(/https?:\/\/[^\/]+/g, '') + ')' : '');
+          save();
+          setTimeout(loop, 250);
+        }
+      });
+    })();
+  };
+
+  // A test that reloaded the page (opts.reloads): its check runs after the
+  // reload, from opts.after(ctx). Any other's after() puts things back, failed or not.
+  function resume() {
+    var p = state.pending;
+    if (!p) return ST.run();
+    var t = null;
+    for (var i = 0; i < ST.tests.length; i++) if (ST.tests[i].suite === p.suite && ST.tests[i].name === p.name) t = ST.tests[i];
+    state.pending = null;
+    if (!t || !p.reload || !t.opts.after) {
+      state.results.push({ suite: p.suite, name: p.name, state: 'fail', detail: 'the page reloaded in the middle of this test' });
+      save();
+      return cleanup(ST.run);
+    }
+    runOne({ suite: t.suite, name: t.name + ' (after the reload)', fn: t.opts.after, opts: {} }, function (res) {
+      res.name = t.name;
+      state.results.push(res);
+      save();
+      tell({ type: 'result', i: state.idx - 1, total: ST.tests.length, res: res });
+      cleanup(ST.run);
+    });
+  }
+
+  // Start once the shell has booted (it opens Welcome on a fresh sandbox).
+  ST.start = function () {
+    var tries = 0;
+    (function wait() {
+      if (KOS.shell.current || document.querySelector('#view .page') || tries++ > 100) {
+        setTimeout(resume, 600);
+        return;
+      }
+      setTimeout(wait, 150);
+    })();
+  };
+  ST.reset = function () { try { localStorage.removeItem(SAVE); } catch (e) {} };
+  window.addEventListener('load', function () {
+    // the Self-test app starts it; opened on its own (for development) it
+    // starts after a second
+    if (window.parent === window) setTimeout(ST.start, 1000);
+    else tell({ type: 'ready' });
+  }, false);
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (typeof d === 'string') { try { d = JSON.parse(d); } catch (x) { return; } }
+    if (d && d.st && d.type === 'start') { ST.only = d.only || null; ST.skip = d.skip || null; ST.counted = !!d.counted; ST.start(); }
+  }, false);
+})();

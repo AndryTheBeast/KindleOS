@@ -1,0 +1,21 @@
+**Does KindleOS replace the Kindle's software?** No. It runs on top of the stock firmware. Choose **Kindle UI** in quick settings to go back at any time, or **Stop KindleOS** in KUAL to stop it completely.
+
+**Can I still read books normally?** Yes. EPUB books and texts open in KindleOS's own reader, every other kind in the Kindle's. Highlights and reading progress from both are in KindleOS.
+
+**Do I need an internet connection?** No. Most apps work offline. Wi-Fi is needed for the weather, the Store, calendar subscriptions, Receive, Beam, Claude and Gemini.
+
+**Do I need a Claude API key?** No. Claude works through Claude Code on your own computer, with your own Claude sign-in, through kosbridge. Gemini does need your own Gemini API key.
+
+**Can Claude change my notes without asking?** No. Every change shows a dialog on the Kindle with exactly what will be written, and nothing happens until you tap the button. You can also turn the tools off in **Claude → ⋯**.
+
+**Why doesn't the alarm make a sound?** The Kindle has no speaker. The alarm wakes you with light, rising slowly like a sunrise.
+
+**I deleted something by mistake.** Look in **Settings → Recently deleted** (for 30 days). Files deleted in Files are in the `.trash` folder on the Kindle drive. A note's older versions are in its **History**.
+
+**How do I move my data to another Kindle?** Back up, copy the file from `kindleos/backups` to the other Kindle's `kindleos/backups`, and restore it there. Secrets (keys, tokens, PINs) are not in backups, so set those up again. A list of locked apps without a PIN locks nothing.
+
+**Why are there only three widgets and four favourites?** That's what fits on the Kindle's screen without crowding.
+
+**Can a child get out of the Kids profile?** Not without the PIN from inside KindleOS. A restart of the Kindle itself leads to the Kindle's own home screen, so also turn on the Kindle's Parental Controls.
+
+**Will it work on my Kindle model?** It is built for the Kindle Paperwhite 11th generation on firmware 5.17.1.0.3. Other 5.16+ Kindles will probably work, but nothing has been verified on real hardware yet.

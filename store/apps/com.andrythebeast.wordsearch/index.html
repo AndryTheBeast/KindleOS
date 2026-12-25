@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Word Search</title>
+<link rel="stylesheet" href="/sdk/kos-app.css">
+<link rel="stylesheet" href="style.css">
+<script src="/sdk/kos-sdk.js"></script>
+</head>
+<body class="wait">
+<table class="bar" id="bar" cellspacing="0" cellpadding="0"><tr>
+  <td id="theme">Word Search</td>
+  <td id="time" class="center">0 min</td>
+  <td id="count" class="right">&nbsp;</td>
+</tr></table>
+
+<div id="wrap"><table id="grid" cellspacing="0" cellpadding="0"></table></div>
+<p id="status" class="small muted center">Tap the first letter of a word, then its last letter.</p>
+<div id="words"></div>
+
+<div class="tools-wrap" id="tools-wrap"><table class="tools" id="tools" cellspacing="0" cellpadding="0">
+  <tr>
+    <td data-t="hint" id="t-hint">Hint</td>
+    <td data-t="new">New</td>
+  </tr>
+</table></div>
+
+<div id="panel" class="overlay" style="display:none">
+  <div class="sheet">
+    <h2 id="p-title">New puzzle</h2>
+    <p id="p-text" class="muted"></p>
+    <div class="caps label">Theme</div>
+    <div id="p-themes"></div>
+    <div class="caps label">Size</div>
+    <div id="p-levels">
+      <div class="btn block" data-l="easy">Easy · 8 × 8, 6 words <span class="small" id="best-easy"></span></div>
+      <div class="btn block" data-l="medium">Medium · 11 × 11, 9 words <span class="small" id="best-medium"></span></div>
+      <div class="btn block" data-l="hard">Hard · 14 × 14, 12 words <span class="small" id="best-hard"></span></div>
+    </div>
+    <div class="btn block primary" id="p-close">Continue</div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

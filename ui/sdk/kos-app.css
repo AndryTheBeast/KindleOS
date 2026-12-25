@@ -1,0 +1,52 @@
+/* KindleOS look for Store apps: a small subset of the OS design system (ui/css/os.css, docs/DESIGN.md). */
+* { margin: 0; padding: 0; -webkit-box-sizing: border-box; box-sizing: border-box; -webkit-tap-highlight-color: rgba(0,0,0,0); }
+:focus { outline: none; } /* no dotted frame round the button tapped last */
+html { font-size: 34px; }
+body.wait { visibility: hidden; } /* until the app's first picture is made: KOS.shown() */
+body { font-family: "Amazon Ember", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 1rem; line-height: 1.35; color: #000; background: #fff; -webkit-user-select: none; padding: 1rem 1.1rem; }
+html.f-serif body { font-family: "Bookerly", "Caecilia", Georgia, serif; } /* Settings > Appearance > Font */
+h1 { font-size: 2rem; line-height: 1.15; font-weight: bold; } h2 { font-size: 1.4rem; font-weight: bold; } h3 { font-size: 1rem; font-weight: bold; }
+.muted { color: #444; } .small { font-size: 0.8rem; } .center { text-align: center; }
+.caps { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; font-weight: bold; }
+.center .caps, .caps.center { margin-right: -0.08em; } /* the white after the last letter isn't part of the word */
+.btn { display: inline-block; padding: 0.55rem 1.2rem; border: 2px solid #000; border-radius: 0.55rem; font: inherit; font-weight: bold; text-align: center; background: #fff; color: #000; white-space: nowrap; vertical-align: middle; }
+.btn.primary, .btn:active { background: #000; color: #fff; }
+.btn.primary:active { background: #444; }
+.btn.small { padding: 0.35rem 0.9rem; font-size: 0.85rem; }
+.btn.block { display: block; width: 100%; margin-top: 0.7rem; }
+.card { border: 2px solid #000; border-radius: 0.55rem; padding: 0.9rem 1rem; margin-bottom: 0.8rem; }
+.input { display: block; width: 100%; border: 0; border-bottom: 2px dotted #000; border-radius: 0; padding: 0.55rem 0; font: inherit; background: transparent; outline: none; -webkit-appearance: none; -webkit-user-select: text; }
+::-webkit-input-placeholder { color: #767676; } /* os.css: the Kindle's own grey is too pale */
+.input:focus { border-bottom-style: solid; }
+.tools td { padding: 0; } /* a row of tools */
+.tools td svg { position: relative; top: -0.02rem; }
+.row { display: table; width: 100%; table-layout: fixed; border-bottom: 1px dotted #777; }
+.row > * { display: table-cell; vertical-align: middle; padding: 0.7rem 0; }
+.chip { display: inline-block; border: 2px solid #000; border-radius: 0.4rem; padding: 0.15rem 0.65rem; font-size: 0.72rem; font-weight: bold; margin: 0 0.3rem 0.3rem 0; white-space: nowrap; }
+.chip.on { background: #000; color: #fff; }
+html.t-ink body, html.t-ink .btn, html.t-ink .input, html.t-ink .card { background: #000; color: #fff; border-color: #fff; }
+html.t-ink .input { background: transparent; }
+html.t-ink .chip { border-color: #fff; }
+html.t-ink .row { border-bottom-color: #777; }
+html.t-ink .btn.primary, html.t-ink .chip.on { background: #fff; color: #000; }
+html.t-ink .muted { color: #bbb; }
+html.t-contrast .muted { color: #000; }
+html.t-contrast .row { border-bottom: 1px solid #000; }
+/* Bookerly stands lower in its line than Amazon Ember: the same words a little higher */
+html.f-serif .btn { padding-top: 0.49rem; padding-bottom: 0.61rem; }
+html.f-serif .btn.small { padding-top: 0.3rem; padding-bottom: 0.4rem; }
+html.f-serif .chip { padding-top: 0.1rem; padding-bottom: 0.2rem; }
+html.f-serif .tools td { padding: 0 0 0.1rem 0; }
+html.f-serif .choice td { padding-top: 0.49rem; padding-bottom: 0.61rem; }
+html.f-serif .tools td svg { top: 0; }
+
+/* KOS.scroll: how far down a list is, at its right edge */
+.kos-bar { position: absolute; right: 0; width: 0.25rem; border-radius: 0.125rem; background: #000; pointer-events: none; }
+html.t-ink .kos-bar { background: #fff; }
+
+/* KOS.sheet: a sheet that finds no room at a large text, its lines closer */
+.overlay.close { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.close .sheet { padding-top: 0.6rem; padding-bottom: 0.7rem; }
+.close .sheet .btn.block { margin-top: 0.4rem; }
+.close .sheet .label { margin-top: 0.45rem; }
+.sheet > .kos-bar { right: 0.3rem; }

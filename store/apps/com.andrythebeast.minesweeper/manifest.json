@@ -1,0 +1,14 @@
+{
+  "id": "com.andrythebeast.minesweeper",
+  "name": "Minesweeper",
+  "kind": "game",
+  "version": "1.1.0",
+  "author": "AndryTheBeast",
+  "entry": "index.html",
+  "icon": "mine",
+  "category": "games",
+  "description": "Clear the field without touching a mine. Your first tap is always safe, numbers tell how many mines touch a square, and a long press (or Flag mode) marks a mine. Tap a number whose mines are all flagged to open its neighbours. Three square sizes made for a finger on E-Ink, an undo for the last tap when you hit a mine, and best times per level.",
+  "permissions": [
+    "storage"
+  ]
+}

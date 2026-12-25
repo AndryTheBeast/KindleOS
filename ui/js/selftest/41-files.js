@@ -1,0 +1,423 @@
+/* Files: browsing the Kindle storage, the text and picture viewers, new
+ * folders and text files, rename, delete (to .trash), Info, the More menu,
+ * and what a person sees when something goes wrong. Uses ST.mf (40-library.js).
+ */
+(function () {
+  'use strict';
+  if (!window.ST || !ST.mf) return;
+  var MF = ST.mf, U = KOS.util;
+  var T = function (name, fn, o) { ST.test('Files', name, fn, o); };
+  var D = 'documents', SHOTS = 'documents/screenshots', FOLDER = 'documents/Self-test folder';
+
+  // one row per file or folder is one control
+  ST.alike('files', /^(?!(Back|New|More|Options|New folder|New text file|Show hidden files|Hide hidden files|Refresh|Screenshots|Go to \/mnt\/us|Open folder|View picture|View text|Read|Read in the Library|Read in the Kindle’s reader|Beam to another Kindle|Rename|Delete|Info|Cancel|Create|Move to trash|OK|New…|Try again|Previous|Next|Previous page|Next page|field .*|hold .*|\(no label.*)$)/, 'a file or folder');
+
+  function hidden(t, on) { return MF.kvPut(t, 'files', 'prefs', { hidden: on }); }
+  function rows() { return MF.titles(); }
+  function subOf(name) { return MF.rowSub(name) || ''; }
+  // a row's ⋯ button
+  function optionsOf(name) {
+    var rs = ST.layer().querySelectorAll('.list .row');
+    for (var i = 0; i < rs.length; i++) {
+      var tt = rs[i].querySelector('.r-title');
+      if (tt && ST.norm(tt.textContent) === name) return rs[i].querySelector('button[aria-label="Options"]');
+    }
+    return null;
+  }
+  function tapOptions(t, name) {
+    return t.step('tap ⋯ of ' + name, function (done) {
+      var end = Date.now() + 6000;
+      (function poll() {
+        var b = optionsOf(name);
+        if (b) { b.click(); return setTimeout(function () { done(); }, 200); }
+        if (Date.now() > end) return done('no ⋯ on the row ' + name);
+        setTimeout(poll, 120);
+      })();
+    });
+  }
+  function sheetText() { var s = document.querySelector('#overlay .sheet'); return s ? ST.norm(s.textContent) : ''; }
+  function infoValue(k) {
+    var tds = ST.layer().querySelectorAll('.fm-info td.fm-k');
+    for (var i = 0; i < tds.length; i++) if (tds[i].textContent === k) return ST.norm(tds[i].nextSibling.textContent);
+    return null;
+  }
+  // the trash holds a deleted file (in a folder named by the time)
+  function inTrash(t, name) {
+    return t.step(name + ' is in the trash', function (done) {
+      KOS.get('/api/fs/list?path=.trash&hidden=1', function (err, dirs) {
+        if (err || !dirs || !dirs.length) return done('no .trash folder');
+        var left = dirs.length, found = false;
+        U.each(dirs, function (d) {
+          KOS.get('/api/fs/list?path=' + MF.enc(d.path) + '&hidden=1', function (e2, list) {
+            U.each(list || [], function (x) { if (x.name === name) found = true; });
+            if (--left === 0) done(found ? null : name + ' is not in .trash');
+          });
+        });
+      });
+    });
+  }
+  // a deleted seed file goes back where it was
+  function fromTrash(t, name, to) {
+    return t.step('put ' + name + ' back', function (done) {
+      KOS.get('/api/fs/list?path=.trash&hidden=1', function (err, dirs) {
+        var left = (dirs || []).length, from = null;
+        if (!left) return done('no .trash folder');
+        U.each(dirs, function (d) {
+          KOS.get('/api/fs/list?path=' + MF.enc(d.path) + '&hidden=1', function (e2, list) {
+            U.each(list || [], function (x) { if (x.name === name) from = x.path; });
+            if (--left) return;
+            if (!from) return done(name + ' is not in .trash');
+            KOS.post('/api/fs/rename', { from: from, to: to }, function (e3) { done(e3 ? e3.message : null); });
+          });
+        });
+      });
+    });
+  }
+
+  T('Browse: folders first, sizes, into a folder and back up', function (t) {
+    hidden(t, false);
+    t.launch('files')
+      .until(function () { return /^Files \d+ folders?/.test(MF.title()); }, 'the storage, counted in the title')
+      .see('documents')
+      .ok(function () { return subOf('documents').indexOf('Folder') === 0; }, 'documents is a folder')
+      .tap('documents')
+      .until(function () { return /^documents \d+ folders?, \d+ files? \(\d+(\.\d)? (B|KB|MB)\)$/.test(MF.title()); }, 'documents: its folders and files, and their size')
+      .see('/mnt/us/documents')
+      .ok(function () {
+        var r = rows(), seenFile = false;
+        for (var i = 0; i < r.length; i++) {
+          var dir = subOf(r[i]).indexOf('Folder') === 0;
+          if (dir && seenFile) return false;
+          if (!dir) seenFile = true;
+        }
+        return r.indexOf('Self-test folder') >= 0 && r.indexOf('screenshots') >= 0 && r.indexOf('Self-test Book.epub') >= 0;
+      }, 'folders first, then files')
+      .ok(function () { return /^Book \(EPUB\) · \d+(\.\d)? (B|KB) · /.test(subOf('Self-test Book.epub')); }, 'a book: its kind and size')
+      .ok(function () { return /^Text \(TXT\)/.test(subOf('Self-test Story.txt')) && /^Book \(PDF\)/.test(subOf('Self-test Guide.pdf')); }, 'a text and a PDF: their kinds')
+      // the sandbox's files are as old as the run: "Yesterday" once a run has
+      // gone past midnight (the Kindle's overnight run, 2026-12-22)
+      .ok(function () { return /(Today|Yesterday) \d/.test(subOf('Self-test Book.epub')); }, 'changed today (or yesterday, in a run over midnight)')
+      .tap('Self-test folder')
+      .until(function () { return /^Self-test folder 2 files/.test(MF.title()); }, 'the folder opens')
+      .see('/mnt/us/documents/Self-test folder')
+      .ok(function () { return rows().join('|') === 'data.json|notes.md'; }, 'its files, A–Z')
+      .ok(function () { return /^Text \(JSON\)/.test(subOf('data.json')) && /^Text \(MD\)/.test(subOf('notes.md')); }, 'their kinds')
+      .tap('Back')
+      .until(function () { return /^documents /.test(MF.title()); }, 'Back goes up to documents')
+      .tap('Back')
+      .until(function () { return /^Files /.test(MF.title()); }, 'and up to the storage')
+      .tap('Back')
+      .until(function () { return !KOS.shell.current; }, 'and Home');
+  });
+
+  T('Text files: Markdown, JSON (laid out), a plain text and an empty one', function (t) {
+    hidden(t, false);
+    MF.write(t, FOLDER + '/empty.txt', '');
+    t.launch('files', { path: FOLDER });
+    tapOptions(t, 'notes.md');
+    t.ok(function () { return /^notes\.mdText \(MD\) · \d+ B · (Today|Yesterday)/.test(sheetText()); }, 'the sheet names the file, its kind, size and date')
+      .ok(function () { return /View text/.test(sheetText()) && /Rename/.test(sheetText()) && /Delete/.test(sheetText()) && /Info/.test(sheetText()) && !/reader|Library/.test(sheetText()); }, 'View text, Rename, Delete and Info')
+      .tap('View text')
+      .until(function () { return /^notes\.md Read only · \d+ B$/.test(MF.title()); }, 'the viewer, read only')
+      .until(function () { var p = ST.layer().querySelector('.fm-text'); return p && p.textContent === '# Notes\n\nA text file for the viewer.\n'; }, 'the text as it is')
+      .back()
+      .tap('data.json')
+      .until(function () { var p = ST.layer().querySelector('.fm-text'); return p && p.textContent === '{\n  "self": "test",\n  "n": [\n    1,\n    2,\n    3\n  ]\n}'; }, 'JSON laid out')
+      .back()
+      .tap('empty.txt')
+      .until(function () { return ST.kit.text('.empty h3') === 'This file is empty'; }, 'an empty file says so')
+      .back()
+      .launch('files', { path: D })
+      .tap('Self-test Story.txt')
+      .until(function () { var p = ST.layer().querySelector('.fm-text'); return p && /^Self-test Story\n\nParagraph 1\./.test(p.textContent) && /Paragraph 120\./.test(p.textContent); }, 'the whole Story')
+      .notSee('Showing the first')
+      .back();
+    tapOptions(t, 'Self-test Story.txt');
+    t.see('View text').tap('Read in the Library')
+      .until(function () { return /^Self-test Story (Page \d|\d+%)/.test(MF.title()) && !!ST.layer().querySelector('.lib-reader'); }, 'set like a book, in the Library')
+      .back();
+    MF.remove(t, FOLDER + '/empty.txt');
+    // a big log: the first 400 000 characters
+    t.step('write a 410 KB log', function (done) {
+      KOS.api('POST', '/api/fs/write?path=' + MF.enc(FOLDER + '/big.log'), new Array(41001).join('0123456789'), function (e) { done(e ? e.message : null); }, { raw: true });
+    });
+    t.launch('files', { path: FOLDER })
+      .tap('big.log')
+      .see('Showing the first 391 KB only.')
+      .ok(function () { return ST.layer().querySelector('.fm-text').textContent.length === 400000; }, '400 000 characters shown');
+    MF.remove(t, FOLDER + '/big.log');
+  });
+
+  T('Books open with a tap; Info tells about files and folders', function (t) {
+    var OPEN = /^\/api\/books\/open$/;
+    hidden(t, false);
+    t.launch('files', { path: D })
+      .see('Self-test Guide.pdf');
+    MF.markToasts(t);
+    MF.mark(t, 'open', 'POST', OPEN);
+    t.tap('Self-test Guide.pdf');
+    MF.toast(t, 'Opening Self-test Guide.pdf…');
+    MF.toast(t, 'Simulator: the Kindle’s reader would open Self-test Guide.pdf');
+    t.ok(function () { return MF.last('POST', OPEN).body.path === 'documents/Self-test Guide.pdf'; }, 'the Kindle’s reader was asked for the PDF');
+    tapOptions(t, 'Self-test Guide.pdf');
+    t.see('Book (PDF)').see('Read in the Kindle’s reader').see('Beam to another Kindle')
+      .tap('$.scrim').noOverlay()
+      .tap('Self-test Book.epub')
+      .until(function () { return /^Self-test Book/.test(MF.title()) && KOS.reader.page && KOS.reader.page.reader.at().pages > 0; }, 'an EPUB opens in our own reader')
+      .back();
+    // what nothing here opens shows what can be done with it
+    MF.write(t, FOLDER + '/odd.xyz', 'x');
+    t.launch('files', { path: FOLDER })
+      .tap('odd.xyz')
+      .ok(function () { return /^odd\.xyzXYZ file/.test(sheetText()) && /Rename/.test(sheetText()) && !/View|Read/.test(sheetText()) || sheetText(); }, 'Rename, Delete and Info')
+      .tap('$.scrim').noOverlay();
+    MF.remove(t, FOLDER + '/odd.xyz');
+    // the folders the Kindle looks for by name can be opened, and no more
+    t.launch('files');
+    tapOptions(t, 'documents');
+    t.ok(function () { return /Open folder/.test(sheetText()) && /Info/.test(sheetText()) && !/Rename|Delete/.test(sheetText()) || sheetText(); }, 'documents: no Rename, no Delete')
+      .tap('Info').see('it can’t be renamed or deleted')
+      .tap('$.scrim').noOverlay()
+      .api('POST', '/api/fs/rename', { from: 'documents', to: 'books' }, function (d, status, err) { return status === 403 && /renamed or deleted/.test(err.message) || 'it was let through'; })
+      .api('POST', '/api/fs/delete', { path: 'documents' }, function (d, status, err) { return status === 403 && /renamed or deleted/.test(err.message) || 'it was let through'; });
+    t.launch('files', { path: D });
+    tapOptions(t, 'Self-test Book.epub');
+    t.see('Read')
+      .tap('Info')
+      .see('Name')
+      .ok(function () { return infoValue('Name') === 'Self-test Book.epub' && infoValue('Kind') === 'Book (EPUB)' && infoValue('Location') === '/mnt/us/documents/'; }, 'name, kind and place')
+      .ok(function () { return /^\d+(\.\d)? (B|KB)( \(\d+ bytes\))?$/.test(infoValue('Size')) && /\d{4}, \d/.test(infoValue('Modified')); }, 'size and date')
+      .tap('$.scrim').noOverlay();
+    tapOptions(t, 'Self-test folder');
+    t.ok(function () { return /^Self-test folderFolder · Today/.test(sheetText()) && /Open folder/.test(sheetText()) && !/View text/.test(sheetText()); }, 'a folder’s sheet')
+      .tap('Info')
+      .ok(function () { return infoValue('Kind') === 'Folder' && infoValue('Size') === null && infoValue('Location') === '/mnt/us/documents/'; }, 'a folder has no size')
+      .tap('$.scrim');
+    tapOptions(t, 'Self-test folder');
+    t.tap('Open folder')
+      .until(function () { return /^Self-test folder /.test(MF.title()); }, 'Open folder opens it');
+  });
+
+  T('Pictures: Previous and Next, Info, delete to the trash', function (t) {
+    var PICS = 'documents/Self-test pictures';
+    hidden(t, false);
+    MF.writeBlob(t, PICS + '/a.png', function () { return MF.png(60, 40, '#ccc'); });
+    MF.writeBlob(t, PICS + '/b.png', function () { return MF.png(30, 20, '#888'); });
+    MF.writeBlob(t, PICS + '/c.png', function () { return MF.png(10, 10, '#444'); });
+    MF.write(t, PICS + '/notes.txt', 'not a picture');
+    function img() { return ST.layer().querySelector('img.pic-img'); }
+    function pos() { var p = ST.layer().querySelector('.pic-pos'); return p ? p.textContent : ''; }
+    t.launch('files', { path: SHOTS })
+      .tap('Self-test picture 1.png')
+      .until(function () { return /^Self-test picture 1\.png \d+ B$/.test(MF.title()) && img() && img().naturalWidth === 60; }, 'the first screenshot, shown')
+      .launch('files', { path: PICS })
+      .ok(function () { return subOf('a.png').indexOf('Image') === 0; }, 'pictures are Images')
+      .tap('b.png')
+      .until(function () { return pos() === '2 of 3' && img() && img().naturalWidth === 30; }, 'b.png is 2 of 3 (the text file isn’t a picture)')
+      .tap('Previous')
+      .until(function () { return pos() === '1 of 3' && /^a\.png/.test(MF.title()) && img().naturalWidth === 60; }, 'Previous: a.png')
+      .ok(function () { return !stFind('Previous'); }, 'no Previous on the first')
+      .tap('Next')
+      .tap('Next')
+      .until(function () { return pos() === '3 of 3' && /^c\.png/.test(MF.title()) && img().naturalWidth === 10; }, 'Next, Next: c.png')
+      .ok(function () { return !stFind('Next'); }, 'no Next on the last')
+      .tap('Info')
+      .until(function () { return infoValue('Pixels') === '10 × 10' && infoValue('Name') === 'c.png' && infoValue('Location') === '/mnt/us/documents/Self-test pictures/'; }, 'Info: name, pixels, place')
+      .tap('$.scrim')
+      .tap('Delete')
+      .see('Delete picture?').see('“c.png” will be moved to the .trash folder')
+      .tap('Cancel').noOverlay()
+      .ok(function () { return pos() === '3 of 3'; }, 'Cancel keeps it');
+    MF.markToasts(t);
+    t.tap('Delete')
+      .tap('Move to trash');
+    MF.toast(t, 'Moved to trash');
+    t.until(function () { return pos() === '2 of 2' && /^b\.png/.test(MF.title()); }, 'the one before shows');
+    MF.exists(t, PICS + '/c.png', false);
+    inTrash(t, 'c.png');
+    t.tap('Delete').tap('Move to trash')
+      .until(function () { return /^a\.png/.test(MF.title()) && !!ST.layer().querySelector('.foot.hidden'); }, 'one left, without Previous and Next')
+      .tap('Delete').tap('Move to trash')
+      .until(function () { return /^Self-test pictures 1 file/.test(MF.title()); }, 'the last one gone: back in the folder, the list updated')
+      .ok(function () { return rows().join('|') === 'notes.txt'; }, 'only the text is left');
+    // a file that only looks like a picture
+    MF.write(t, PICS + '/broken.png', 'this is not a PNG');
+    t.launch('files', { path: PICS })
+      .tap('broken.png')
+      .see('Can’t show this picture').see('The Kindle’s browser can’t open this file.');
+    MF.remove(t, PICS);
+  });
+
+  T('New folder and text file, rename, delete; names are checked', function (t) {
+    var NEW = D + '/Self-test new';
+    hidden(t, false);
+    MF.remove(t, NEW);
+    MF.remove(t, D + '/Self-test renamed');
+    t.launch('files', { path: D })
+      .tap('New')
+      .see('New folder').see('New text file')
+      .tap('New folder')
+      .see('Create')
+      .type('Folder name', 'Self-test new')
+      .tap('Create')
+      .see('Self-test new');
+    MF.exists(t, NEW, true);
+    MF.markToasts(t);
+    t.tap('New').tap('New folder').type('Folder name', 'Self-test new').tap('Create');
+    // the dialog stays, what was typed with it, and says what is wrong
+    t.see('“Self-test new” already exists')
+      .ok(function () { return ST.layer().querySelector('input').value === 'Self-test new'; }, 'what was typed is still there')
+      .type('Folder name', 'a/b').tap('Create').see('Names can’t contain / or \\').notSee('already exists')
+      .tap('Cancel').noOverlay();
+    t.tap('New').tap('New folder').type('Folder name', 'Self-test cancelled').tap('Cancel').noOverlay();
+    MF.exists(t, D + '/Self-test cancelled', false);
+    t.tap('Self-test new')
+      .see('Empty folder').see('Nothing here. Hidden files are not shown.')
+      .tap('New…')
+      .tap('New text file')
+      .ok(function () { var i = ST.layer().querySelector('input'); return i && i.value === 'Untitled.txt'; }, 'Untitled.txt is suggested');
+    MF.markToasts(t);
+    t.type('$input', 'hello')
+      .tap('Create');
+    MF.toast(t, 'Created hello.txt');
+    t.see('hello.txt')
+      .api('GET', '/api/fs/read?path=' + MF.enc(NEW + '/hello.txt'), null, function (d, st) { return st === 200 && !d ? true : 'read ' + st; }, { text: true })
+      .tap('New').tap('New text file').type('$input', 'hello.txt').tap('Create');
+    t.see('“hello.txt” already exists')
+      .type('$input', 'x\\y').tap('Create').see('Names can’t contain / or \\')
+      .type('$input', 'other.md').tap('Create').noOverlay()
+      .see('other.md')
+      ;
+    // rename
+    tapOptions(t, 'hello.txt');
+    t.tap('Rename')
+      .ok(function () { var i = ST.layer().querySelector('input'); return i && i.value === 'hello.txt'; }, 'the name to change')
+      .type('$input', 'renamed.txt')
+      .tap('Rename');
+    MF.toast(t, 'Renamed to renamed.txt');
+    t.until(function () { return rows().join('|') === 'other.md|renamed.txt'; }, 'the new name in the list');
+    MF.exists(t, NEW + '/hello.txt', false);
+    MF.exists(t, NEW + '/renamed.txt', true);
+    // a name that's taken, or has a slash, or didn't change
+    MF.markToasts(t);
+    tapOptions(t, 'renamed.txt');
+    t.tap('Rename').type('$input', 'other.md').tap('Rename');
+    t.see('“other.md” already exists');
+    MF.exists(t, NEW + '/renamed.txt', true);
+    t.type('$input', 'a/b.txt').tap('Rename').see('Names can’t contain / or \\').tap('Cancel').noOverlay();
+    MF.mark(t, 'rename', 'POST', /^\/api\/fs\/rename$/);
+    tapOptions(t, 'renamed.txt');
+    t.tap('Rename').tap('Rename').noOverlay();
+    MF.noMore(t, 'rename', 'POST', /^\/api\/fs\/rename$/, 'the same name: nothing to do');
+    // delete a file
+    tapOptions(t, 'renamed.txt');
+    t.tap('Delete')
+      .see('Delete file?').see('“renamed.txt” will be moved to the .trash folder in your Kindle storage.')
+      .tap('Cancel');
+    MF.exists(t, NEW + '/renamed.txt', true);
+    MF.markToasts(t);
+    tapOptions(t, 'renamed.txt');
+    t.tap('Delete').tap('Move to trash');
+    MF.toast(t, 'Moved to trash');
+    t.until(function () { return rows().join('|') === 'other.md'; }, 'gone from the list');
+    inTrash(t, 'renamed.txt');
+    // rename and delete a folder
+    t.tap('Back')
+      .until(function () { return /^documents /.test(MF.title()); }, 'back in documents (listed again)');
+    tapOptions(t, 'Self-test new');
+    t.tap('Rename').type('$input', 'Self-test renamed').tap('Rename')
+      .see('Self-test renamed');
+    MF.exists(t, D + '/Self-test renamed/other.md', true);
+    tapOptions(t, 'Self-test renamed');
+    t.tap('Delete')
+      .see('Delete folder?').see('“Self-test renamed” and everything in it will be moved to the .trash folder')
+      .tap('Move to trash')
+      .until(function () { return rows().indexOf('Self-test renamed') < 0; }, 'the folder is gone');
+    inTrash(t, 'Self-test renamed');
+  });
+
+  T('More: hidden files, Refresh, Screenshots, Go to /mnt/us; kept after reopening', function (t) {
+    hidden(t, false);
+    MF.write(t, D + '/Self-test trash me.txt', 'x');
+    MF.remove(t, D + '/Self-test trash me.txt');
+    t.launch('files')
+      .ok(function () { return rows().indexOf('.trash') < 0; }, 'hidden files are hidden')
+      .tap('More')
+      .ok(function () { return /Show hidden files/.test(sheetText()) && /Refresh/.test(sheetText()) && /Screenshots/.test(sheetText()) && !/Go to \/mnt\/us/.test(sheetText()); }, 'the storage’s menu')
+      .tap('Show hidden files')
+      .until(function () { return rows().indexOf('.trash') >= 0; }, '.trash shows')
+      .kv('files', 'prefs', function (v) { return v && v.hidden === true; })
+      .home()
+      .launch('files')
+      .until(function () { return rows().indexOf('.trash') >= 0; }, 'still shown after reopening')
+      .tap('.trash')
+      .until(function () { return rows().length > 0; }, 'the trash holds what was deleted')
+      .tap('More')
+      .ok(function () { return /Hide hidden files/.test(sheetText()) && /Go to \/mnt\/us/.test(sheetText()); }, 'Hide hidden files, and the way back up')
+      .tap('Go to /mnt/us')
+      .until(function () { return /^Files /.test(MF.title()) && document.querySelectorAll('#view > .page').length === 1; }, 'the storage again, as the only page')
+      .tap('More')
+      .tap('Hide hidden files')
+      .until(function () { return rows().indexOf('.trash') < 0; }, '.trash is hidden again')
+      .kv('files', 'prefs', function (v) { return v && v.hidden === false; });
+    MF.mark(t, 'list', 'GET', /^\/api\/fs\/list\?path=(&|$)/);
+    t.tap('More').tap('Refresh');
+    MF.more(t, 'list', 'GET', /^\/api\/fs\/list\?path=(&|$)/, 'Refresh lists the folder again');
+    t.tap('More')
+      .tap('Screenshots')
+      .until(function () { return /^screenshots /.test(MF.title()); }, 'the screenshots folder')
+      .see('Self-test picture 1.png')
+      .tap('More')
+      .ok(function () { return !/Screenshots/.test(sheetText()) && /Go to \/mnt\/us/.test(sheetText()); }, 'no Screenshots item in the screenshots folder')
+      .tap('$.scrim')
+      .launch('files', { path: D })
+      .tap('More')
+      .ok(function () { return /^documents/.test(sheetText()); }, 'the menu is named after the folder')
+      .tap('Screenshots')
+      .until(function () { return /^screenshots /.test(MF.title()); }, 'Screenshots from another folder');
+  });
+
+  T('Errors: a missing folder, a file gone before you act, a folder that can’t be made', function (t) {
+    var RACE = D + '/Self-test race';
+    hidden(t, false);
+    t.launch('files', { path: D + '/No such folder' })
+      .see('Can’t open this folder');
+    MF.mark(t, 'list', 'GET', /No%20such%20folder/);
+    t.tap('Try again');
+    MF.more(t, 'list', 'GET', /No%20such%20folder/, 'Try again lists it again');
+    t.see('Can’t open this folder');
+    // files removed (by a computer over USB, say) while their sheet is open
+    t.api('POST', '/api/fs/mkdir?path=' + MF.enc(RACE), {});
+    MF.write(t, RACE + '/one.txt', '1');
+    MF.write(t, RACE + '/two.txt', '2');
+    MF.write(t, RACE + '/three.txt', '3');
+    t.launch('files', { path: RACE })
+      .see('three.txt');
+    tapOptions(t, 'one.txt');
+    MF.remove(t, RACE + '/one.txt');
+    t.tap('Rename').type('$input', 'uno.txt').tap('Rename')
+      .see('Rename failed')
+      .tap('OK').noOverlay();
+    tapOptions(t, 'two.txt');
+    MF.remove(t, RACE + '/two.txt');
+    t.tap('Delete').tap('Move to trash')
+      .see('Delete failed')
+      .tap('OK').noOverlay();
+    MF.remove(t, RACE + '/three.txt');
+    t.tap('three.txt')
+      .see('Couldn’t read file')
+      .back();
+    // the folder itself replaced by a file: nothing can be made in it
+    MF.remove(t, RACE);
+    MF.write(t, RACE, 'now a file');
+    t.tap('New').tap('New folder').type('Folder name', 'sub').tap('Create')
+      .see('Couldn’t create folder')
+      .tap('OK').noOverlay()
+      .tap('New').tap('New text file').type('$input', 'note.txt').tap('Create')
+      .see('Couldn’t create file')
+      .tap('OK').noOverlay();
+    MF.remove(t, RACE);
+  });
+
+  var stFind = ST['find'];
+})();

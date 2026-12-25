@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "name": "KindleOS",
+      "priority": 0,
+      "items": [
+        { "name": "Open KindleOS", "priority": 1, "action": "/mnt/us/kindleos/bin/start.sh", "exitmenu": true },
+        { "name": "Reinstall shell (after an update)", "priority": 2, "action": "/mnt/us/kindleos/bin/start.sh", "params": "--reinstall", "exitmenu": true },
+        { "name": "Stop KindleOS", "priority": 3, "action": "/mnt/us/kindleos/bin/stop.sh", "exitmenu": true },
+        { "name": "Start with the Kindle: on", "priority": 4, "action": "/mnt/us/kindleos/bin/autostart.sh", "params": "on", "exitmenu": false },
+        { "name": "Start with the Kindle: off", "priority": 5, "action": "/mnt/us/kindleos/bin/autostart.sh", "params": "off", "exitmenu": false }
+      ]
+    }
+  ]
+}

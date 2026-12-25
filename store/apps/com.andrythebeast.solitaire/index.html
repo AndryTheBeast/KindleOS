@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Solitaire</title>
+<link rel="stylesheet" href="/sdk/kos-app.css">
+<link rel="stylesheet" href="style.css">
+<script src="/sdk/kos-sdk.js"></script>
+</head>
+<body class="wait">
+<table class="bar" id="bar" cellspacing="0" cellpadding="0">
+  <tr>
+    <td id="mode">&nbsp;</td>
+    <td id="info" class="right">&nbsp;</td>
+  </tr>
+</table>
+
+<div id="board"></div>
+
+<div class="tools-wrap" id="tools-wrap"><table class="tools" id="tools" cellspacing="0" cellpadding="0">
+  <tr>
+    <td data-a="new">New</td>
+    <td data-a="undo" id="t-undo">Undo</td>
+    <td data-a="auto" id="t-auto">Auto</td>
+  </tr>
+</table></div>
+
+<div id="panel" class="overlay" style="display:none">
+  <div class="sheet">
+    <h2 id="p-title">New game</h2>
+    <p id="p-text" class="muted"></p>
+    <div id="p-modes">
+      <div class="btn block" data-d="1">Draw 1</div>
+      <div class="btn block" data-d="3">Draw 3</div>
+    </div>
+    <div class="btn block primary" id="p-close">Continue</div>
+    <p class="small muted help">Tap a card, then tap where it should go. Double-tap a card to send it to the foundation. Tap the deck to draw.</p>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

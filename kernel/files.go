@@ -1,0 +1,455 @@
+package main
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"path"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+)
+
+// Files: a sandbox over the user storage (/mnt/us on the Kindle, ./devroot/us
+// in the simulator) for the Files app, the Library and store apps.
+
+func (k *Kernel) userRoot() string {
+	if k.Sim {
+		p := filepath.Join(k.Root, "devroot", "us")
+		_ = os.MkdirAll(filepath.Join(p, "documents"), 0o755)
+		return p
+	}
+	return sysRoot + "/mnt/us"
+}
+
+type FileEntry struct {
+	Name     string `json:"name"`
+	Path     string `json:"path"`
+	Dir      bool   `json:"dir"`
+	Size     int64  `json:"size"`
+	Modified int64  `json:"modified"`
+	Title    string `json:"title,omitempty"`  // a book's own (bookmeta.go)
+	Author   string `json:"author,omitempty"` // ...
+	Kept     bool   `json:"kept,omitempty"`   // the Kindle needs it (keptPath)
+}
+
+// keptPath: what Files doesn't rename or delete: the folders the Kindle, the
+// jailbreak and KindleOS itself look for by name, and the start tile. Renaming
+// "documents" by a slip would empty the Kindle's library.
+func keptPath(rel string) bool {
+	switch strings.ToLower(strings.Trim(path.Clean("/"+filepath.ToSlash(rel)), "/")) {
+	case "", "documents", "system", "audible", "fonts", "screenshots", "extensions", "mkk", "libkh", "kindleos", "koreader", "documents/kindleos.sh":
+		return true
+	}
+	return false
+}
+
+// wrongName is why a file or folder can't be called n ("" when it can). The
+// drive is read by computers too, so what one of them doesn't take isn't
+// taken here either.
+func wrongName(n string) string {
+	switch {
+	case strings.Trim(n, " .") == "":
+		return "that is no name for a file or a folder"
+	case strings.ContainsAny(n, `\/:*?"<>|`):
+		return `a name can’t have \ / : * ? " < > or | in it`
+	case strings.IndexFunc(n, unicode.IsControl) >= 0:
+		return "a name can’t have a line break or a tab in it"
+	case strings.HasSuffix(n, ".") || strings.HasSuffix(n, " "):
+		return "a name can’t end in a dot or a space"
+	case len(n) > 250: // 255 bytes is the most, and saving adds ".tmp"
+		return "that name is too long"
+	case deviceName.MatchString(n):
+		return "a computer couldn’t open a file of that name"
+	}
+	return ""
+}
+
+// lastName is the name a path ends in, as it was given (".." is still there).
+func lastName(rel string) string { return rel[strings.LastIndexByte(rel, '/')+1:] }
+
+var deviceName = regexp.MustCompile(`(?i)^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$`)
+
+// sameButCase is another file in p's folder whose name differs from p's only
+// in capitals ("" when there is none): on a computer, and on the simulator,
+// the two are one, and writing one empties the other.
+func sameButCase(p string) string {
+	base := filepath.Base(p)
+	ents, _ := os.ReadDir(filepath.Dir(p))
+	for _, e := range ents {
+		if e.Name() != base && strings.EqualFold(e.Name(), base) {
+			return e.Name()
+		}
+	}
+	return ""
+}
+
+var errKept = errors.New("the Kindle needs this: it can't be renamed or deleted")
+
+var bookExt = map[string]bool{".epub": true, ".azw3": true, ".azw": true, ".mobi": true, ".kfx": true, ".pdf": true, ".txt": true, ".prc": true}
+
+// crashNote: what the Kindle writes into documents/ when one of its programs
+// crashes ("KPPMainAppV2_11691_…_crash_Dec_23_22.48.04_2026.txt"). It ends in
+// .txt, but it is no book.
+var crashNote = regexp.MustCompile(`_crash_[A-Z][a-z]{2}_[ _]?\d{1,2}_\d{1,2}\.\d{1,2}\.\d{1,2}_\d{4}\.[a-z]+$`)
+
+func (k *Kernel) fsRoutes(mux *routeMux) {
+	mux.HandleFunc("/api/fs/list", func(w http.ResponseWriter, r *http.Request) {
+		rel := r.URL.Query().Get("path")
+		p, err := safeJoin(k.userRoot(), rel)
+		if err != nil {
+			writeErr(w, 400, err)
+			return
+		}
+		ents, err := os.ReadDir(p)
+		if err != nil {
+			writeErr(w, 404, err)
+			return
+		}
+		out := []FileEntry{}
+		showHidden := r.URL.Query().Get("hidden") == "1"
+		for _, e := range ents {
+			if !showHidden && strings.HasPrefix(e.Name(), ".") {
+				continue
+			}
+			info, err := e.Info()
+			if err != nil {
+				continue
+			}
+			at := strings.TrimPrefix(filepath.ToSlash(filepath.Join(rel, e.Name())), "/")
+			out = append(out, FileEntry{Name: e.Name(), Path: at,
+				Dir: e.IsDir(), Size: info.Size(), Modified: info.ModTime().Unix(), Kept: keptPath(at)})
+		}
+		sort.Slice(out, func(i, j int) bool {
+			if out[i].Dir != out[j].Dir {
+				return out[i].Dir
+			}
+			return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name)
+		})
+		writeJSON(w, out)
+	})
+	mux.HandleFunc("/api/fs/read", func(w http.ResponseWriter, r *http.Request) {
+		p, err := safeJoin(k.userRoot(), r.URL.Query().Get("path"))
+		if err != nil {
+			writeErr(w, 400, err)
+			return
+		}
+		f, err := os.Open(p)
+		if err != nil {
+			writeErr(w, 404, err)
+			return
+		}
+		defer f.Close()
+		st, _ := f.Stat()
+		if st.IsDir() {
+			writeErr(w, 400, errors.New("is a folder"))
+			return
+		}
+		// limit=N: only its first N bytes (Files shows no more of a text, and one
+		// of 500 MB would fill the browser), never half a letter at the end
+		if n, _ := strconv.ParseInt(r.URL.Query().Get("limit"), 10, 64); n > 0 && n < st.Size() && n <= 16<<20 {
+			b := make([]byte, n)
+			got, err := io.ReadFull(f, b)
+			if err != nil && err != io.ErrUnexpectedEOF && err != io.EOF {
+				writeErr(w, 500, err)
+				return
+			}
+			b = b[:got]
+			for i := 1; i <= 4 && i <= len(b); i++ {
+				if c := b[len(b)-i]; utf8.RuneStart(c) {
+					if !utf8.FullRune(b[len(b)-i:]) {
+						b = b[:len(b)-i]
+					}
+					break
+				}
+			}
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			w.Header().Set("X-Whole-Size", strconv.FormatInt(st.Size(), 10))
+			_, _ = w.Write(b)
+			return
+		}
+		http.ServeContent(w, r, st.Name(), st.ModTime(), f)
+	})
+	mux.HandleFunc("/api/fs/write", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost && r.Method != http.MethodPut {
+			writeErr(w, 405, errors.New("POST only"))
+			return
+		}
+		p, err := safeJoin(k.userRoot(), r.URL.Query().Get("path"))
+		if err != nil {
+			writeErr(w, 400, err)
+			return
+		}
+		if st, err := os.Lstat(p); err != nil || st.IsDir() {
+			no := wrongName(lastName(r.URL.Query().Get("path")))
+			if no == "" && err == nil {
+				no = "that is a folder"
+			}
+			if no != "" {
+				writeErr(w, 400, errors.New(no))
+				return
+			}
+		}
+		if was := sameButCase(p); was != "" {
+			writeErr(w, 409, fmt.Errorf("“%s” is there already", was))
+			return
+		}
+		b, err := io.ReadAll(io.LimitReader(r.Body, 64<<20))
+		if err != nil {
+			writeErr(w, 400, err)
+			return
+		}
+		if err := writeFileAtomic(p, b, 0o644); err != nil {
+			writeErr(w, 500, err)
+			return
+		}
+		writeJSON(w, map[string]bool{"ok": true})
+	})
+	mux.HandleFunc("/api/fs/mkdir", func(w http.ResponseWriter, r *http.Request) {
+		p, err := safeJoin(k.userRoot(), r.URL.Query().Get("path"))
+		if err == nil {
+			if no := wrongName(lastName(r.URL.Query().Get("path"))); no != "" {
+				err = errors.New(no)
+			} else if was := sameButCase(p); was != "" {
+				err = fmt.Errorf("“%s” is there already", was)
+			} else {
+				err = os.MkdirAll(p, 0o755)
+			}
+		}
+		if err != nil {
+			writeErr(w, 400, err)
+			return
+		}
+		writeJSON(w, map[string]bool{"ok": true})
+	})
+	mux.HandleFunc("/api/fs/rename", func(w http.ResponseWriter, r *http.Request) {
+		var in struct{ From, To string }
+		if err := readJSON(r, &in); err != nil {
+			writeErr(w, 400, err)
+			return
+		}
+		a, err1 := safeJoin(k.userRoot(), in.From)
+		b, err2 := safeJoin(k.userRoot(), in.To)
+		if err1 != nil || err2 != nil || in.From == "" || in.To == "" {
+			writeErr(w, 400, errors.New("bad path"))
+			return
+		}
+		if keptPath(in.From) {
+			writeErr(w, 403, errKept)
+			return
+		}
+		if _, err := os.Lstat(a); err != nil {
+			writeErr(w, 404, err)
+			return
+		}
+		if no := wrongName(lastName(in.To)); no != "" {
+			writeErr(w, 400, errors.New(no))
+			return
+		}
+		if strings.HasPrefix(b, a+string(filepath.Separator)) {
+			writeErr(w, 400, errors.New("a folder can’t go into itself"))
+			return
+		}
+		// the system's rename would replace that file without a word
+		_, err := os.Lstat(b)
+		was := sameButCase(b)
+		if !strings.EqualFold(a, b) && (err == nil || was != "") {
+			writeErr(w, 409, errors.New("there is already something by that name"))
+			return
+		}
+		if err := os.Rename(a, b); err != nil {
+			writeErr(w, 500, err)
+			return
+		}
+		writeJSON(w, map[string]bool{"ok": true})
+	})
+	// Delete moves to a .trash folder instead of erasing, so it can be undone.
+	mux.HandleFunc("/api/fs/delete", func(w http.ResponseWriter, r *http.Request) {
+		var in struct{ Path string }
+		if err := readJSON(r, &in); err != nil || in.Path == "" || strings.Trim(in.Path, "/") == "" {
+			writeErr(w, 400, errors.New("bad path"))
+			return
+		}
+		p, err := safeJoin(k.userRoot(), in.Path)
+		if err != nil {
+			writeErr(w, 400, err)
+			return
+		}
+		if keptPath(in.Path) {
+			writeErr(w, 403, errKept)
+			return
+		}
+		if _, err := os.Lstat(p); err != nil {
+			writeErr(w, 404, err)
+			return
+		}
+		// a folder for each second; a second file of that name in it gets one of its own
+		stamp := filepath.Join(k.userRoot(), ".trash", time.Now().Format("20060102-150405"))
+		trash := stamp
+		for i := 2; ; i++ {
+			if _, err := os.Lstat(filepath.Join(trash, filepath.Base(p))); err != nil {
+				break
+			}
+			trash = fmt.Sprintf("%s-%d", stamp, i)
+		}
+		if err := os.MkdirAll(trash, 0o755); err != nil {
+			writeErr(w, 500, err)
+			return
+		}
+		if err := os.Rename(p, filepath.Join(trash, filepath.Base(p))); err != nil {
+			writeErr(w, 500, err)
+			return
+		}
+		writeJSON(w, map[string]bool{"ok": true})
+	})
+
+	// Books found under documents/, for the Library app and Home "continue reading".
+	mux.HandleFunc("/api/books", func(w http.ResponseWriter, r *http.Request) {
+		docs := filepath.Join(k.userRoot(), "documents")
+		out := []FileEntry{}
+		_ = filepath.WalkDir(docs, func(p string, d os.DirEntry, err error) error {
+			if err != nil {
+				return nil
+			}
+			if d.IsDir() && (strings.HasSuffix(d.Name(), ".sdr") || strings.HasPrefix(d.Name(), ".")) {
+				return filepath.SkipDir
+			}
+			if !d.IsDir() && bookExt[strings.ToLower(filepath.Ext(p))] && !crashNote.MatchString(p) {
+				info, _ := d.Info()
+				rel, _ := filepath.Rel(k.userRoot(), p)
+				e := FileEntry{Name: d.Name(), Path: filepath.ToSlash(rel)}
+				if info != nil {
+					e.Size, e.Modified = info.Size(), info.ModTime().Unix()
+				}
+				out = append(out, e)
+			}
+			return nil
+		})
+		sort.Slice(out, func(i, j int) bool { return out[i].Modified > out[j].Modified })
+		k.BookMetas.Name(out)
+		writeJSON(w, out)
+	})
+	// Open a book in the stock Kindle reader.
+	mux.HandleFunc("/api/books/open", func(w http.ResponseWriter, r *http.Request) {
+		var in struct{ Path string }
+		if err := readJSON(r, &in); err != nil {
+			writeErr(w, 400, err)
+			return
+		}
+		p, err := safeJoin(k.userRoot(), in.Path)
+		if err != nil {
+			writeErr(w, 400, err)
+			return
+		}
+		if _, err := os.Stat(p); err != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				err = errors.New("The book isn’t there any more.")
+			}
+			writeErr(w, 404, err)
+			return
+		}
+		// with Free memory, Amazon's side has to start first (stock.go)
+		starting, err := k.Stock.Leave("a book for the Kindle's reader", func() error {
+			if k.Sim {
+				return nil
+			}
+			return openInReader(p)
+		})
+		if err != nil {
+			writeErr(w, 500, err)
+			return
+		}
+		out := map[string]any{"ok": true, "starting": starting}
+		if k.Sim {
+			out["sim"] = true
+		}
+		writeJSON(w, out)
+	})
+}
+
+// openInReader opens a file in the stock Kindle reader (the reader booklet
+// takes the file path in the app:// URL).
+func openInReader(p string) error {
+	_, err := run("lipc-set-prop", "com.lab126.appmgrd", "start", readerURI(p))
+	return err
+}
+
+// readerURI is a book's address for the reader booklet. The path is escaped:
+// with a plain space in it the reader stops with "Application Error" (its log:
+// "StartError … URI Syntax"; seen on the Kindle, 2026-12-23).
+func readerURI(p string) string {
+	out := []byte("app://com.lab126.booklet.reader")
+	for i := 0; i < len(p); i++ {
+		c := p[i]
+		if c == '/' || c == '-' || c == '_' || c == '.' || c == '~' || c >= '0' && c <= '9' || c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' {
+			out = append(out, c)
+		} else {
+			out = append(out, fmt.Sprintf("%%%02X", c)...)
+		}
+	}
+	return string(out)
+}
+
+// ---- Network proxy for apps (RSS readers, APIs without CORS headers…)
+
+func (k *Kernel) netRoutes(mux *routeMux) {
+	// the address is checked again after DNS (safeTransport), so a name that
+	// resolves to this device is refused too
+	client := &http.Client{Timeout: 30 * time.Second, Transport: safeTransport(false)}
+	mux.HandleFunc("/api/net/fetch", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			URL     string            `json:"url"`
+			Method  string            `json:"method"`
+			Headers map[string]string `json:"headers"`
+			Body    string            `json:"body"`
+		}
+		if err := readJSON(r, &in); err != nil {
+			writeErr(w, 400, err)
+			return
+		}
+		u, err := url.Parse(in.URL)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
+			writeErr(w, 400, errors.New("only http(s) URLs"))
+			return
+		}
+		host := strings.ToLower(u.Hostname())
+		if host == "localhost" || strings.HasPrefix(host, "127.") || host == "::1" {
+			writeErr(w, 400, errors.New("local addresses are not allowed"))
+			return
+		}
+		if in.Method == "" {
+			in.Method = "GET"
+		}
+		req, err := http.NewRequest(in.Method, in.URL, bytes.NewReader([]byte(in.Body)))
+		if err != nil {
+			writeErr(w, 400, err)
+			return
+		}
+		req.Header.Set("User-Agent", "KindleOS/"+Version)
+		for h, v := range in.Headers {
+			req.Header.Set(h, v)
+		}
+		resp, err := client.Do(req)
+		if isLocalErr(err) {
+			writeErr(w, 400, errLocalAddr)
+			return
+		}
+		if err != nil {
+			writeErr(w, 502, err)
+			return
+		}
+		defer resp.Body.Close()
+		b, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+		writeJSON(w, map[string]any{"status": resp.StatusCode, "headers": map[string]string{
+			"content-type": resp.Header.Get("Content-Type")}, "body": string(b)})
+	})
+}

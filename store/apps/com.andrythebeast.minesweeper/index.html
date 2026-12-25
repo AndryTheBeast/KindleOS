@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Minesweeper</title>
+<link rel="stylesheet" href="/sdk/kos-app.css">
+<link rel="stylesheet" href="style.css">
+<script src="/sdk/kos-sdk.js"></script>
+</head>
+<body class="wait">
+<table class="bar" id="bar">
+  <tr>
+    <td id="lvl">Minesweeper</td>
+    <td id="time" class="center">0 min</td>
+    <td id="left" class="right">&nbsp;</td>
+  </tr>
+</table>
+
+<div id="wrap"><table id="board" cellspacing="0" cellpadding="0"></table></div>
+
+<div class="tools-wrap"><table class="tools" id="tools" cellspacing="0" cellpadding="0">
+  <tr>
+    <td data-t="dig" id="t-dig" class="on">Dig</td>
+    <td data-t="flag" id="t-flag">Flag</td>
+    <td data-t="new">New</td>
+  </tr>
+</table></div>
+
+<div id="panel" class="overlay" style="display:none">
+  <div class="sheet">
+    <h2 id="p-title">New game</h2>
+    <p id="p-text" class="muted"></p>
+    <div class="btn block primary" id="p-retry" style="display:none">Undo that tap</div>
+    <div id="p-levels">
+      <div class="btn block" data-l="easy">Easy · 9 × 9, 10 mines <span class="small" id="best-easy"></span></div>
+      <div class="btn block" data-l="medium">Medium · 12 × 12, 24 mines <span class="small" id="best-medium"></span></div>
+      <div class="btn block" data-l="hard">Hard · 15 × 15, 45 mines <span class="small" id="best-hard"></span></div>
+    </div>
+    <div class="btn block primary" id="p-close">Continue</div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "id": "com.andrythebeast.solitaire",
+  "name": "Solitaire",
+  "kind": "game",
+  "version": "1.1.2",
+  "author": "AndryTheBeast",
+  "entry": "index.html",
+  "icon": "solitaire",
+  "category": "games",
+  "description": "The classic Klondike card game, drawn for E-Ink with crisp black-and-gray cards. Tap a card and then tap where it should go; double-tap to send a card straight to its foundation. Play with draw 1 or draw 3, undo any move, and let Auto move the cards up when the way is clear.",
+  "permissions": [
+    "storage"
+  ]
+}

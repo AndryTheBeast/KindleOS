@@ -1,0 +1,45 @@
+/* Sudoku — sizes for the board are set from app.js in px */
+body { padding: 0.6rem 1.1rem; }
+.bar { width: 100%; table-layout: fixed; border-collapse: collapse; font-weight: bold; margin-bottom: 0.5rem; }
+.bar td { padding: 0.2rem 0; }
+.right { text-align: right; }
+
+#wrap { text-align: center; }
+#board { margin: 0 auto; border-collapse: collapse; border: 4px solid #000; table-layout: fixed; }
+#board td { border: 1px solid #777; padding: 0; text-align: center; vertical-align: middle; font-weight: normal; overflow: hidden; }
+#board td.bt { border-top: 3px solid #000; }
+#board td.bl { border-left: 3px solid #000; }
+#board td.given { font-weight: bold; }
+#board td.user { font-family: "Bookerly", "Caecilia", Georgia, serif; }
+#board td.sel { background: #000; color: #fff; }
+#board td.err { text-decoration: line-through; background: #ddd; }
+#board td.sel.err { background: #444; color: #fff; }
+#board td.hintc { font-style: italic; }
+.notes { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; }
+.notes td { border: 0 !important; color: #444; font-weight: normal; line-height: 1; }
+#board td.sel .notes td { color: #fff; }
+
+.tools-wrap { margin: 0.35rem -0.25rem 0; }   /* set in px by app.js */
+.pad, .tools { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0.25rem; }
+.pad td { border: 2px solid #000; border-radius: 0.55rem; text-align: center; vertical-align: middle; font-size: 1.4rem; font-weight: bold; height: 2.6rem; padding: 0; }
+.pad td.done { color: #767676; border-color: #777; }
+.tools td { border: 2px solid #000; border-radius: 0.55rem; text-align: center; vertical-align: middle; font-size: 0.85rem; font-weight: bold; height: 2.6rem; padding: 0; }
+.tools td.on { background: #000; color: #fff; }
+.pad.pencil td { font-weight: normal; } /* thin like the notes; upright, so every figure stands in the middle */
+
+.overlay { position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: #fff; padding: 1.5rem 1.1rem; }
+.sheet { border: 3px solid #000; border-radius: 0.55rem; padding: 1rem 1.1rem; background: #fff; }
+.sheet h2 { margin-bottom: 0.4rem; }
+
+html.t-ink #board, html.t-ink .sheet, html.t-ink .pad td, html.t-ink .tools td { border-color: #fff; }
+html.t-ink #board td { border-color: #777; }
+html.t-ink #board td.bt { border-top-color: #fff; }
+html.t-ink #board td.bl { border-left-color: #fff; }
+html.t-ink #board td.sel { background: #fff; color: #000; }
+html.t-ink #board td.sel .notes td { color: #000; }
+html.t-ink #board td.err { background: #444; }
+html.t-ink .notes td { color: #bbb; }
+html.t-ink .tools td.on { background: #fff; color: #000; }
+html.t-ink .pad td.done { color: #767676; border-color: #777; }
+html.t-ink .overlay, html.t-ink .sheet { background: #000; color: #fff; }
+html.f-serif .pad td { padding-bottom: 0.1rem; }

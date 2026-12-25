@@ -1,0 +1,28 @@
+**First place to look:** the log file `kindleos/logs/kosd.log` on the Kindle drive (and `kindleos/logs/start.log` for start-up). Plug the Kindle into a computer and open it with any text editor.
+
+- **"KindleOS service not running: start it from KUAL" or "The KindleOS service did not answer"**: The kernel isn't running. Open **KUAL → KindleOS → Open KindleOS**. If it keeps happening, check `kosd.log`.
+- **The screens look like the old version after an update**: **KUAL → KindleOS → Reinstall shell (after an update)**.
+- **Something looks wrong or crashed**: **Settings → Advanced → Reload KindleOS**.
+- **Ghosting (faint old images)**: Tap **Refresh** in quick settings, or lower **Clean the screen after** in Settings → Display & refresh.
+- **"FBInk isn't installed" / the lock screen doesn't appear**: Copy FBInk to `kindleos/bin/fbink` (or install KOReader or libkh, which include it). Check that **Settings → Lock screen → KindleOS lock screen** is on.
+- **The lock screen clock doesn't update**: Check **Live clock** is on and the Kindle is locked, not switched off. On the charger the Kindle stays awake and KindleOS redraws each minute; asleep, the Kindle's own timer wakes it for each new time.
+- **The Kindle's own screensaver shows for a moment first**: The Kindle draws it while Amazon's programs run. With **Settings → Advanced → Memory → Stop Amazon's Home** on, it doesn't show at all.
+- **"Can't reach the Store"**: Check that Wi-Fi is on, then **Try again**. If you hit GitHub's limits, add a GitHub token in **Settings → Store**.
+- **"Needs KindleOS … or newer" on a Store app**: Update KindleOS; the app may not work correctly until then.
+- **Weather unavailable**: Check Wi-Fi and try again. Once a forecast has come, the last one is shown without Wi-Fi too.
+- **Receive: "Not on Wi-Fi"**: Connect the Kindle to the same network as your phone (**Turn on Wi-Fi**).
+- **Receive: "Receiving stopped"**: It stops after 15 minutes without use, after 5 wrong PINs, or when you leave the screen. Tap **Start again** for a new PIN.
+- **Beam: "Can't reach the other Kindle"**: Open Receive on the other Kindle, on the same Wi-Fi, and type its address and PIN exactly.
+- **Claude: "Couldn't connect" or "bridge offline"**: Is the computer awake, with kosbridge running (`kosbridge status`)? Same Wi-Fi (or Tailscale)? Allow kosbridge on private networks in the firewall (and on public ones, if Windows treats your Wi-Fi as public).
+- **Claude: the code doesn't work**: Codes last 10 minutes and work once. Run `kosbridge pair` for a new one.
+- **Claude: no sessions show**: Restart Claude Code sessions that were open before kosbridge was installed.
+- **Markdown folder: "Not paired with kosbridge" or "Not synced yet"**: Pair in the Claude app, then run `kosbridge sync <folder>` on the computer.
+- **Calendar: "The calendar is private" or "No calendar at that address"**: Use the calendar's secret iCal address (see Calendar subscriptions).
+- **Cooking: "No recipe found on that page"**: Paste the recipe as text instead (**Type or paste it**).
+- **Library: "No reading progress found yet"**: Open a book in the Kindle reader or KOReader; progress shows within half an hour. Kindle reader progress needs `sqlite3` on the Kindle.
+- **Highlights: "No highlights yet"**: In a book, hold a word, stretch the mark over the passage and tap **Highlight**. What you highlight in the Kindle's reader is read from `documents/My Clippings.txt`.
+- **Home Assistant: "Can't reach Home Assistant" / "refused the token"**: Check the address (such as `http://homeassistant.local:8123`) and make a new long-lived token in your profile.
+- **Copy off the Kindle: "the repository is public"**: Backups only go to a private GitHub repository.
+- **Copy off the Kindle: "the server refused the user or password"**: Check the WebDAV user and password (an app password is best).
+- **"Too many tries. Wait …" on a PIN pad**: Wait the time shown. Five wrong PINs make the pad rest, longer each time.
+- **The Kindle went back to its own home screen**: Open KindleOS from the Library or KUAL. **Stay on top** (beta) can reopen it for you.

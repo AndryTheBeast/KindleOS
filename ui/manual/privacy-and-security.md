@@ -1,0 +1,26 @@
+**What stays on the Kindle:**
+
+- All your notes, tasks, events, habits, journal, sketches, passes, recipes, decks and settings. They live in `kindleos/data` and `kindleos/config` on the Kindle drive.
+- Secrets (the Gemini API key, the kosbridge pairing token, the GitHub and Home Assistant tokens, the backup password or token, calendar subscription addresses, the App lock and Kids PINs) are kept in `config/secrets.json`. KindleOS can write them but never shows them again, and they are never put in a backup.
+- When Claude reads your tasks, events and notes, the data goes from the Kindle to kosbridge on your computer and then to Claude as part of your chat. Every change asks you first.
+
+**What goes on the network, and when:**
+
+- **Your location's coordinates**: Open-Meteo (weather, and city search). When the weather refreshes or you search a city.
+- **App downloads and the catalog**: GitHub. When you use the Store.
+- **A request for the day's exchange rates (nothing about you, not even which currencies)**: exchangerate-api.com, or the European Central Bank. Once a day at most, after you have used Currency.
+- **Calendar subscription addresses**: The calendar's server. Every 3 hours on Wi-Fi, and when you refresh.
+- **Your Gemini messages and key**: Google. When you chat with Gemini.
+- **Chat, sessions and approvals**: kosbridge on your computer (plain HTTP on your network). While the Claude app is open, or a task is running.
+- **Backups**: Your WebDAV folder or private GitHub repository. Only if you set up Copy off the Kindle.
+- **Home Assistant requests**: Your Home Assistant. While the Wall shows.
+- **What you search and the articles you open**: Wikipedia (and Wikimedia's feed for the featured article and On this day). When you use Wikipedia, or the Wikipedia widget is on Home. Only the words and titles go, with KindleOS's name, never yours.
+- **The pages you open in the Browser, and what you type into them; your searches**: Those sites; DuckDuckGo for searches. When you use the Browser. Sites see your internet address and that it is KindleOS.
+- **A link you send with Receive, or a recipe link**: That web page. When you send or fetch it.
+- **Notes, decks, recipes and books you Beam**: Another Kindle on your home network. When you beam.
+- **Words you look up that no dictionary on the Kindle has, or when you ask for Wiktionary**: Wiktionary. When you look such a word up.
+- **Store apps' own requests**: The services those apps use. When you use them.
+
+**Receive** opens a small page on your Wi-Fi only while the Receive screen is open, and only for phones that know the PIN. **Beam** only sends to addresses on your home network. While a Kindle is known (or a list is shared), a second small door stays open on your Wi-Fi for those Kindles only: each call must carry the key the two agreed on when they paired.
+
+**Protecting the Kindle itself:** use App lock for private apps, the **If found** card on the lock screen, and Copy off the Kindle for backups.

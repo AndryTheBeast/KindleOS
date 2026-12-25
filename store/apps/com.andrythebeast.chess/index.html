@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Chess</title>
+<link rel="stylesheet" href="/sdk/kos-app.css">
+<link rel="stylesheet" href="style.css">
+<script src="/sdk/kos-sdk.js"></script>
+</head>
+<body class="wait">
+<table class="bar" id="bar">
+  <tr>
+    <td id="lvl">Chess</td>
+    <td id="status" class="center">&nbsp;</td>
+    <td id="side" class="right">&nbsp;</td>
+  </tr>
+</table>
+
+<div id="wrap"><table id="board" cellspacing="0" cellpadding="0"></table></div>
+<div id="moves" class="moves">&nbsp;</div>
+
+<div class="tools-wrap"><table class="tools" id="tools" cellspacing="0" cellpadding="0">
+  <tr>
+    <td data-t="undo" id="t-undo">Undo</td>
+    <td data-t="hint" id="t-hint">Hint</td>
+    <td data-t="list">Moves</td>
+    <td data-t="new">New</td>
+  </tr>
+</table></div>
+
+<div id="panel" class="overlay" style="display:none">
+  <div class="sheet">
+    <h2 id="p-title">New game</h2>
+    <p id="p-text" class="muted"></p>
+    <div id="p-setup">
+      <div class="caps label">Play as</div>
+      <table class="choice" id="p-side" cellspacing="0" cellpadding="0"><tr>
+        <td data-s="w" class="on">White</td><td data-s="b">Black</td><td data-s="r">Random</td>
+      </tr></table>
+      <div class="caps label">Opponent</div>
+      <div id="p-levels">
+        <div class="btn block" data-l="1">Beginner <span class="small">· plays fast and loose</span></div>
+        <div class="btn block" data-l="2">Casual <span class="small">· sees a move ahead</span></div>
+        <div class="btn block" data-l="3">Club <span class="small">· thinks for 2 seconds</span></div>
+        <div class="btn block" data-l="4">Strong <span class="small">· thinks for 4 seconds</span></div>
+      </div>
+    </div>
+    <div class="btn block primary" id="p-close">Continue</div>
+  </div>
+</div>
+
+<div id="promo" class="overlay" style="display:none">
+  <div class="sheet">
+    <h2>Promote to</h2>
+    <table class="choice big" id="promo-pick" cellspacing="0" cellpadding="0"><tr>
+      <td data-p="q"></td><td data-p="r"></td><td data-p="b"></td><td data-p="n"></td>
+    </tr></table>
+    <div class="btn block" id="promo-cancel">Cancel</div>
+  </div>
+</div>
+
+<div id="list" class="overlay" style="display:none">
+  <div class="sheet">
+    <h2>Moves</h2>
+    <div id="list-body" class="list-body"></div>
+    <div class="btn block primary" id="list-close">Back to the board</div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>KindleOS</title>
+  <link rel="stylesheet" href="css/os.css">
+</head>
+<body class="t-paper">
+  <div id="os">
+    <div id="silk"></div>
+    <div id="view"></div>
+    <div id="overlay"></div>
+    <div id="toast"></div>
+    <div id="sim-flash"></div>
+  </div>
+
+  <!-- Written by kosd at start-up on the Kindle (absent in the simulator). -->
+  <script src="token.js"></script>
+
+  <!-- Core -->
+  <script src="js/kos.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="sdk/kos-words.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/pick.js"></script>
+  <script src="js/drive.js"></script>
+  <script src="sdk/kos-field.js"></script>
+  <script src="js/kbd-words.js"></script>
+  <script src="js/keyboard.js"></script>
+  <script src="js/maths.js"></script>
+  <script src="js/money.js"></script>
+  <script src="js/graph.js"></script>
+  <script src="js/sums.js"></script>
+  <script src="js/convert.js"></script>
+  <script src="js/shell.js"></script>
+  <script src="js/notify.js"></script>
+  <script src="js/lab.js"></script>
+  <script src="js/bin.js"></script>
+  <script src="js/beam.js"></script>
+  <script src="js/qrview.js"></script>
+  <script src="js/manual.js"></script>
+  <script src="js/readers.js"></script>
+  <script src="js/commands.js"></script>
+  <script src="js/forecast.js"></script>
+  <script src="js/standby.js"></script>
+  <script src="js/gestures.js"></script>
+  <script src="js/widgets.js"></script>
+
+  <!-- Built-in apps (order = default order on Home) -->
+  <script src="js/apps/clock.js"></script>
+  <script src="js/apps/calendar.js"></script>
+  <script src="js/apps/notes.js"></script>
+  <script src="js/apps/todo.js"></script>
+  <script src="js/apps/sketch.js"></script>
+  <script src="js/apps/weather.js"></script>
+  <script src="js/apps/calculator.js"></script>
+  <script src="js/apps/reader.js"></script>
+  <script src="js/apps/library.js"></script>
+  <script src="js/apps/files.js"></script>
+  <script src="js/apps/aichat.js"></script>
+  <script src="js/apps/backgrounds.js"></script>
+  <script src="js/apps/claudetools.js"></script>
+  <script src="js/apps/claude.js"></script>
+  <script src="js/apps/gemini.js"></script>
+  <script src="js/apps/habits.js"></script>
+  <script src="js/apps/journal.js"></script>
+  <script src="js/apps/wallet.js"></script>
+  <script src="js/apps/cook.js"></script>
+  <script src="js/apps/wiki.js"></script>
+  <script src="js/apps/dict.js"></script>
+  <script src="js/apps/web.js"></script>
+  <script src="js/apps/news.js"></script>
+  <script src="js/apps/cards.js"></script>
+  <script src="js/apps/wall.js"></script>
+  <script src="js/apps/focus.js"></script>
+  <script src="js/apps/highlights.js"></script>
+  <script src="js/apps/receive.js"></script>
+  <script src="js/apps/today.js"></script>
+  <script src="js/apps/store.js"></script>
+  <script src="js/apps/settings.js"></script>
+  <script src="js/apps/selftest.js"></script>
+  <script src="js/apps/welcome.js"></script>
+
+  <script>KOS.shell.boot();</script>
+</body>
+</html>

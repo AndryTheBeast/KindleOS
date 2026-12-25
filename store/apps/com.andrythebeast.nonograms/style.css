@@ -1,0 +1,46 @@
+/* Nonograms — cell sizes and gaps are set from app.js in px */
+body { padding: 0.6rem 1.1rem; }
+.bar { width: 100%; table-layout: fixed; border-collapse: collapse; font-weight: bold; margin-bottom: 0.6rem; }
+.bar td { padding: 0.2rem 0; }
+.right { text-align: right; }
+
+#wrap { text-align: center; }
+#board { margin: 0 auto; border-collapse: collapse; }
+#board td { padding: 0; text-align: center; vertical-align: middle; }
+#board td.c { border: 1px solid #777; background: #fff; }
+#board td.c.f { background: #000; }
+#board td.c.x { color: #444; }
+/* (a block: on a line it stood on the middle of the small letters, 4 px low) */
+#board td.c.x svg { display: block; margin: 0 auto; width: 56%; height: 56%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+#board td.r5 { border-right: 2px solid #000; }
+#board td.b5 { border-bottom: 2px solid #000; }
+#board td.edgeL { border-left: 3px solid #000; }
+#board td.edgeT { border-top: 3px solid #000; }
+#board td.edgeR { border-right: 3px solid #000; }
+#board td.edgeB { border-bottom: 3px solid #000; }
+#board td.cc { vertical-align: bottom; line-height: 1.15; font-weight: bold; padding: 0.35em 0 0.25em; }
+#board td.rc { text-align: right; white-space: nowrap; font-weight: bold; padding: 0 0.45em; }
+#board td.cc.alt, #board td.rc.alt { background: #e6e6e6; }
+#board td.cc.done, #board td.rc.done { color: #767676; }
+
+.tools-wrap { margin: 0.35rem -0.25rem 0; }   /* set in px by app.js */
+.tools { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0.25rem; }
+.tools td { border: 2px solid #000; border-radius: 0.55rem; text-align: center; vertical-align: middle; font-size: 0.85rem; font-weight: bold; height: 2.6rem; }
+.tools td.on { background: #000; color: #fff; }
+.tools td.off { color: #767676; border-color: #777; }
+
+.overlay { position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: #fff; padding: 1.5rem 1.1rem; }
+.sheet { border: 3px solid #000; border-radius: 0.55rem; padding: 1rem 1.1rem; background: #fff; }
+.sheet h2 { margin-bottom: 0.4rem; }
+
+html.t-ink #board td.c { background: #000; border-color: #777; }
+html.t-ink #board td.c.f { background: #fff; }
+html.t-ink #board td.c.x { color: #bbb; }
+html.t-ink #board td.r5, html.t-ink #board td.b5, html.t-ink #board td.edgeL, html.t-ink #board td.edgeT, html.t-ink #board td.edgeR, html.t-ink #board td.edgeB { border-color: #fff; }
+html.t-ink #board td.c.r5 { border-right-color: #fff; }
+html.t-ink #board td.cc.alt, html.t-ink #board td.rc.alt { background: #222; }
+html.t-ink #board td.cc.done, html.t-ink #board td.rc.done { color: #767676; }
+html.t-ink .sheet, html.t-ink .tools td { border-color: #fff; }
+html.t-ink .tools td.on { background: #fff; color: #000; }
+html.t-ink .tools td.off { color: #767676; border-color: #777; }
+html.t-ink .overlay, html.t-ink .sheet { background: #000; color: #fff; }

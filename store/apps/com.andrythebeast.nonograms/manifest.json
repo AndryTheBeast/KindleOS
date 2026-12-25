@@ -1,0 +1,14 @@
+{
+  "id": "com.andrythebeast.nonograms",
+  "name": "Nonograms",
+  "kind": "game",
+  "version": "1.0.2",
+  "author": "AndryTheBeast",
+  "entry": "index.html",
+  "icon": "nonogram",
+  "category": "games",
+  "description": "Picture logic puzzles: the numbers beside each row and above each column give the runs of filled squares, in order. Every puzzle is made on your Kindle and checked to have one answer you can reach by logic alone, no guessing. Drag along a row or column to fill or cross many squares at once; finished clues turn gray. Three sizes, undo, hints, and best times.",
+  "permissions": [
+    "storage"
+  ]
+}

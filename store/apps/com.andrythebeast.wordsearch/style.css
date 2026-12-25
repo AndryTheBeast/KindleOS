@@ -1,0 +1,36 @@
+/* Word Search — grid cell size is set from app.js in px */
+body { padding: 0 1.1rem; }   /* set in px by app.js */
+.right { text-align: right; }
+.bar { width: 100%; table-layout: fixed; border-collapse: collapse; font-weight: bold; margin-bottom: 0.6rem; }
+.bar td { padding: 0.2rem 0; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tools-wrap { margin: 0.35rem -0.25rem 0; }   /* set in px by app.js */
+.tools { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0.25rem; }
+.tools td { border: 2px solid #000; border-radius: 0.55rem; text-align: center; vertical-align: middle; font-size: 0.85rem; font-weight: bold; height: 2.6rem; }
+.tools td.off { color: #767676; border-color: #777; }
+
+#wrap { text-align: center; }
+#grid { margin: 0 auto; border-collapse: collapse; border: 2px solid #000; table-layout: fixed; }
+#grid td { text-align: center; vertical-align: middle; padding: 0; font-weight: bold; font-family: "Courier New", Courier, monospace; }
+#grid td.found { background: #ddd; }
+#grid td.pick { background: #000; color: #fff; }
+#status { margin: 0.4rem 0; }
+
+#words { text-align: center; }
+.w { display: inline-block; border: 2px solid #000; border-radius: 0.4rem; padding: 0.15rem 0.6rem; margin: 0 0.25rem 0.35rem 0.25rem; font-size: 0.8rem; font-weight: bold; }
+.w.done { text-decoration: line-through; color: #767676; border-color: #aaa; font-weight: normal; }
+
+.overlay { position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: #fff; padding: 1.2rem 1.1rem; }
+.sheet { border: 3px solid #000; border-radius: 0.55rem; padding: 0.9rem 1rem; background: #fff; }
+.sheet h2 { margin-bottom: 0.3rem; }
+.sheet .label { margin-top: 0.9rem; }
+#p-themes { padding-top: 0.7rem; } /* as far from its name as the sizes are from theirs */
+.chip { font-size: 0.8rem; padding: 0.25rem 0.7rem; }
+
+html.t-ink .tools td, html.t-ink #grid, html.t-ink .w, html.t-ink .sheet { border-color: #fff; }
+html.t-ink #grid td.found { background: #444; }
+html.t-ink #grid td.pick { background: #fff; color: #000; }
+html.t-ink .w.done { color: #767676; border-color: #444; }
+html.t-ink .tools td.off { color: #767676; border-color: #777; }
+html.t-ink .overlay, html.t-ink .sheet { background: #000; color: #fff; }
+html.t-ink .chip { border-color: #fff; }
+html.f-serif .chip { padding-top: 0.18rem; padding-bottom: 0.32rem; }

@@ -1,0 +1,14 @@
+{
+  "id": "com.andrythebeast.2048",
+  "name": "2048",
+  "kind": "game",
+  "version": "1.0.1",
+  "author": "AndryTheBeast",
+  "entry": "index.html",
+  "icon": "tiles",
+  "category": "games",
+  "description": "Slide the tiles and join equal numbers until you make 2048. Swipe on the board or use the arrow buttons; each move redraws only the tiles that changed, so it is easy on E-Ink. The newest tile is outlined, a move can be undone, and your game and best score are saved.",
+  "permissions": [
+    "storage"
+  ]
+}

@@ -1,0 +1,59 @@
+<?xml version="1.0"?>
+<!--
+  KindleOS as a Kindle "WAF" (web application framework) app, run by mesquite.
+  Registered in /var/local/appreg.db as com.andrythebeast.kindleos by start.sh.
+-->
+<widget id="com.andrythebeast.kindleos" version="0.1.0" viewmodes="application"
+    xmlns="http://www.w3.org/ns/widgets" xmlns:kindle="http://kindle.amazon.com/ns/widget-extensions">
+    <name xml:lang="en">KindleOS</name>
+    <description xml:lang="en">KindleOS by AndryTheBeast</description>
+    <author>AndryTheBeast</author>
+    <content src="index.html" />
+
+    <!-- localhost access to the kosd kernel on 127.0.0.1:8017 -->
+    <kindle:permissions>
+        <kindle:permission name="local-port-access" />
+    </kindle:permissions>
+
+    <kindle:network>
+        <kindle:asset key="enableCaching" value="false" />
+    </kindle:network>
+    <kindle:cookiejar>
+        <kindle:asset key="persistent" value="true" />
+    </kindle:cookiejar>
+    <kindle:chrome>
+        <kindle:asset key="configureSearchBar" value="none" />
+    </kindle:chrome>
+
+    <feature name="http://kindle.amazon.com/apis" required="true">
+        <param name="appmgr" value="yes" />
+        <param name="gestures" value="yes" />
+        <param name="chrome" value="yes" />
+        <param name="dconfig" value="yes" />
+        <param name="messaging" value="yes" />
+        <param name="popup" value="yes" />
+        <param name="localprefs" value="yes" />
+        <param name="device" value="yes" />
+        <param name="winmgrUtils" value="yes" />
+    </feature>
+
+    <kindle:messaging>
+        <kindle:app name="com.lab126.pillow" value="yes" />
+        <kindle:app name="com.lab126.chromebar" value="yes" />
+        <kindle:app name="com.lab126.winmgr" value="yes" />
+    </kindle:messaging>
+
+    <kindle:resources>
+        <kindle:asset key="LocalStorageQuota" value="26214400" />
+    </kindle:resources>
+
+    <!-- No "net" feature: KindleOS talks only to kosd on localhost. With it,
+         the framework asked for a connection as the Kindle went to sleep
+         (Wi-Fi off) and Amazon's Wi-Fi picker came up over the lock screen
+         (FW 5.17, 2026-12-19). -->
+    <kindle:settings>
+        <kindle:setting name="internetRequired" value="no" />
+        <kindle:setting name="saveContext" value="no" />
+        <kindle:setting name="disable-wua-features" value="yes" />
+    </kindle:settings>
+</widget>

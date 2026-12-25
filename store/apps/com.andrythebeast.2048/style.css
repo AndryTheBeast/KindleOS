@@ -1,0 +1,45 @@
+/* 2048 — board sizes are set from app.js in px */
+body { padding: 0.6rem 1.1rem; }
+.bar { width: 100%; table-layout: fixed; border-collapse: collapse; font-weight: bold; margin-bottom: 0.6rem; }
+.bar td { padding: 0.2rem 0; }
+.right { text-align: right; }
+
+#wrap { text-align: center; }
+#board { margin: 0 auto; border-collapse: separate; table-layout: fixed; border: 2px solid #000; border-radius: 0.55rem; }
+#board td { padding: 0; }
+.t { border: 2px solid #aaa; border-radius: 0.4rem; text-align: center; font-weight: bold; overflow: hidden; white-space: nowrap; background: #fff; color: #000; }
+.t.v2 { border-color: #000; }
+.t.v4 { background: #e6e6e6; border-color: #000; }
+.t.v8 { background: #c8c8c8; border-color: #000; }
+.t.v16 { background: #aaa; border-color: #000; }
+.t.v32 { background: #8c8c8c; border-color: #000; }
+.t.v64 { background: #6e6e6e; color: #fff; border-color: #000; }
+.t.v128 { background: #505050; color: #fff; border-color: #000; }
+.t.v256 { background: #333; color: #fff; border-color: #000; }
+.t.big { background: #000; color: #fff; border-color: #000; }
+.t.new { border-style: dashed; }
+
+/* the cells' outer edges sit on the page margins: the wrap cancels the border spacing */
+.tools-wrap { margin: 0.35rem -0.25rem 0; }   /* set in px by app.js */
+.tools { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0.25rem; }
+.tools td { border: 2px solid #000; border-radius: 0.55rem; text-align: center; vertical-align: middle; font-size: 0.85rem; font-weight: bold; height: 2.6rem; }
+.tools td.off { color: #767676; border-color: #777; }
+.tools svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+
+.overlay { position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: #fff; padding: 1.5rem 1.1rem; }
+.sheet { border: 3px solid #000; border-radius: 0.55rem; padding: 1rem 1.1rem; background: #fff; }
+.sheet h2 { margin-bottom: 0.4rem; }
+
+html.t-ink #board, html.t-ink .sheet, html.t-ink .tools td { border-color: #fff; }
+html.t-ink .t { background: #000; color: #fff; border-color: #555; }
+html.t-ink .t.v2 { border-color: #fff; }
+html.t-ink .t.v4 { background: #1e1e1e; border-color: #fff; }
+html.t-ink .t.v8 { background: #333; border-color: #fff; }
+html.t-ink .t.v16 { background: #555; border-color: #fff; }
+html.t-ink .t.v32 { background: #777; border-color: #fff; }
+html.t-ink .t.v64 { background: #999; color: #000; border-color: #fff; }
+html.t-ink .t.v128 { background: #bbb; color: #000; border-color: #fff; }
+html.t-ink .t.v256 { background: #ddd; color: #000; border-color: #fff; }
+html.t-ink .t.big { background: #fff; color: #000; border-color: #fff; }
+html.t-ink .tools td.off { color: #767676; border-color: #777; }
+html.t-ink .overlay, html.t-ink .sheet { background: #000; color: #fff; }

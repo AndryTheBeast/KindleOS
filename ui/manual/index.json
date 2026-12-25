@@ -1,0 +1,235 @@
+[
+ {
+  "page": "before-you-start",
+  "title": "Before you start"
+ },
+ {
+  "page": "installing-and-starting-kindleos",
+  "title": "Installing and starting KindleOS"
+ },
+ {
+  "page": "screen-basics",
+  "title": "Screen basics"
+ },
+ {
+  "page": "home",
+  "title": "Home"
+ },
+ {
+  "page": "find",
+  "title": "Find"
+ },
+ {
+  "page": "notifications",
+  "title": "Notifications"
+ },
+ {
+  "page": "lock-screen",
+  "title": "Lock screen"
+ },
+ {
+  "page": "today",
+  "title": "Today",
+  "app": true
+ },
+ {
+  "page": "clock",
+  "title": "Clock",
+  "app": true
+ },
+ {
+  "page": "calendar",
+  "title": "Calendar",
+  "app": true
+ },
+ {
+  "page": "notes",
+  "title": "Notes",
+  "app": true
+ },
+ {
+  "page": "todo",
+  "title": "To-Do",
+  "app": true
+ },
+ {
+  "page": "sketch",
+  "title": "Sketch",
+  "app": true
+ },
+ {
+  "page": "weather",
+  "title": "Weather",
+  "app": true
+ },
+ {
+  "page": "calculator",
+  "title": "Calculator",
+  "app": true
+ },
+ {
+  "page": "library",
+  "title": "Library",
+  "app": true
+ },
+ {
+  "page": "dict",
+  "title": "Dictionary",
+  "app": true
+ },
+ {
+  "page": "wiki",
+  "title": "Wikipedia",
+  "app": true
+ },
+ {
+  "page": "web",
+  "title": "Browser",
+  "app": true
+ },
+ {
+  "page": "news",
+  "title": "News",
+  "app": true
+ },
+ {
+  "page": "files",
+  "title": "Files",
+  "app": true
+ },
+ {
+  "page": "habits",
+  "title": "Habits",
+  "app": true
+ },
+ {
+  "page": "journal",
+  "title": "Journal",
+  "app": true
+ },
+ {
+  "page": "focus",
+  "title": "Focus",
+  "app": true
+ },
+ {
+  "page": "highlights",
+  "title": "Highlights",
+  "app": true
+ },
+ {
+  "page": "wallet",
+  "title": "Wallet",
+  "app": true
+ },
+ {
+  "page": "cook",
+  "title": "Cooking",
+  "app": true
+ },
+ {
+  "page": "cards",
+  "title": "Flashcards",
+  "app": true
+ },
+ {
+  "page": "wall",
+  "title": "Wall",
+  "app": true
+ },
+ {
+  "page": "receive",
+  "title": "Receive",
+  "app": true
+ },
+ {
+  "page": "beam",
+  "title": "Beam",
+  "app": false
+ },
+ {
+  "page": "store",
+  "title": "Store",
+  "app": true
+ },
+ {
+  "page": "claude",
+  "title": "Claude",
+  "app": true
+ },
+ {
+  "page": "gemini",
+  "title": "Gemini",
+  "app": true
+ },
+ {
+  "page": "selftest",
+  "title": "Self-test",
+  "app": true
+ },
+ {
+  "page": "settings",
+  "title": "Settings",
+  "app": true
+ },
+ {
+  "page": "kids-profile",
+  "title": "Kids profile"
+ },
+ {
+  "page": "app-lock",
+  "title": "App lock"
+ },
+ {
+  "page": "recently-deleted",
+  "title": "Recently deleted"
+ },
+ {
+  "page": "night-light-and-wind-down",
+  "title": "Night light and wind-down"
+ },
+ {
+  "page": "standby-while-charging",
+  "title": "Standby while charging"
+ },
+ {
+  "page": "battery-and-battery-saver",
+  "title": "Battery and battery saver"
+ },
+ {
+  "page": "accessibility",
+  "title": "Accessibility"
+ },
+ {
+  "page": "backup-restore-and-copy-off-the-kindle",
+  "title": "Backup, restore and Copy off the Kindle"
+ },
+ {
+  "page": "claude-and-kosbridge",
+  "title": "Claude and kosbridge"
+ },
+ {
+  "page": "markdown-folder-sync",
+  "title": "Markdown folder sync"
+ },
+ {
+  "page": "store-apps-and-games",
+  "title": "Store apps and games"
+ },
+ {
+  "page": "privacy-and-security",
+  "title": "Privacy and security"
+ },
+ {
+  "page": "troubleshooting",
+  "title": "Troubleshooting"
+ },
+ {
+  "page": "faq",
+  "title": "FAQ"
+ },
+ {
+  "page": "glossary",
+  "title": "Glossary"
+ }
+]

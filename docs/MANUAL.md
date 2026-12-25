@@ -1,0 +1,1698 @@
+# KindleOS User Manual
+
+KindleOS turns a jailbroken Kindle Paperwhite into a calm little computer for your day: a Home screen with widgets, a live lock screen, notes, tasks, a calendar, a sunrise alarm, a reader's corner for your books and highlights, an app Store with games, and Claude on your computer within reach. It runs on top of the Kindle's own software and never replaces it, so you can go back to the normal Kindle screens at any time. This manual explains how to install it, how to find your way around, and how to use every app and setting, in plain words.
+
+> **Status: early pre-release.** This manual describes KindleOS **0.1.0** (the kernel reports `0.1.0-dev` until a release build stamps the number). KindleOS is built in a simulator and used and tested on one real Kindle since December 2026: the touchscreen, full screen, every app and theme, the lock screen and its clock while the Kindle sleeps, updates over Wi-Fi and the online services work there. Not yet seen on the device: alarms and alerts waking a sleeping Kindle, the light changing over time, and features that need a phone or a second Kindle. If something misbehaves, see [Troubleshooting](#troubleshooting).
+
+## Contents
+
+- [Before you start](#before-you-start)
+- [Installing and starting KindleOS](#installing-and-starting-kindleos)
+- [Screen basics](#screen-basics)
+- [Home](#home)
+- [Find](#find)
+- [Notifications](#notifications)
+- [Lock screen](#lock-screen)
+- [The built-in apps](#the-built-in-apps)
+- [Settings](#settings)
+- [Kids profile](#kids-profile)
+- [App lock](#app-lock)
+- [Recently deleted](#recently-deleted)
+- [Night light and wind-down](#night-light-and-wind-down)
+- [Standby while charging](#standby-while-charging)
+- [Battery and battery saver](#battery-and-battery-saver)
+- [Accessibility](#accessibility)
+- [Backup, restore and Copy off the Kindle](#backup-restore-and-copy-off-the-kindle)
+- [Claude and kosbridge](#claude-and-kosbridge)
+- [Markdown folder sync](#markdown-folder-sync)
+- [Store apps and games](#store-apps-and-games)
+- [Privacy and security](#privacy-and-security)
+- [Troubleshooting](#troubleshooting)
+- [FAQ](#faq)
+- [Glossary](#glossary)
+
+---
+
+## Before you start
+
+You need:
+
+- A **Kindle Paperwhite 11th generation** on firmware **5.17.1.0.3** (other 5.16+ Kindles will probably work, but they are untested).
+- The Kindle **jailbroken**, with **KUAL** (the Kindle Unified Application Launcher) installed.
+- **FBInk** on the Kindle. KindleOS needs it for the lock screen and for full screen refreshes. KOReader and libkh both include it. KindleOS looks for it in `kindleos/bin/fbink`, `/mnt/us/libkh/bin/fbink` and `/mnt/us/koreader/fbink`.
+- A computer and a USB cable to copy the files.
+
+Optional:
+
+- Wi-Fi, for the weather, the Store, calendar subscriptions, Receive, Beam, Claude and Gemini.
+- A computer with **Claude Code** installed and signed in, if you want Claude on the Kindle (see [Claude and kosbridge](#claude-and-kosbridge)).
+
+KindleOS does not flash or change the Kindle's firmware. It runs as an app on top of it.
+
+---
+
+## Installing and starting KindleOS
+
+### Install
+
+1. Build `KindleOS-x.y.z.zip` as the README of `github.com/AndryTheBeast/KindleOS` says, or download it from its Releases page once there is one.
+2. Plug the Kindle into your computer.
+3. Unzip the archive into the **root** of the Kindle drive. You get three things: the folder `kindleos/`, the folder `extensions/kindleos/` and the file `documents/KindleOS.sh`.
+4. Make sure FBInk is on the Kindle (see [Before you start](#before-you-start)).
+5. Eject the Kindle.
+
+### Open KindleOS
+
+Use either way:
+
+- **From the Library:** open the book called **KindleOS**, the same way you open KindleForge apps.
+- **From KUAL:** choose **KindleOS → Open KindleOS**.
+
+The first launch installs the shell, which takes a few seconds.
+
+### First launch: the setup assistant
+
+The first time, a short setup assistant opens:
+
+1. **Welcome to KindleOS.** Tap **Get started**.
+2. **What should we call you?** Type your name (used in greetings). Tap **Continue**.
+3. **Pick a look.** Choose **Paper** (black on white, like a page), **Ink** (white on black, great at night) or **Contrast** (bold and extra sharp). You can change it later in Settings.
+4. **Where are you?** Search for your city, for the weather on Home and the lock screen, and for your time zone. You can **Skip** this.
+5. **Your lock screen.** Type your **Name label**, for example "My Kindle". It is shown on the lock screen like a name label.
+6. **All set.** Tap **Start using KindleOS**.
+
+To run the assistant again later: **Settings → Advanced → Run setup again**.
+
+### Leaving KindleOS and coming back
+
+To go back to the Kindle's own home screen:
+
+1. Open quick settings (tap the clock at the right of the bottom bar).
+2. Tap **Kindle UI**.
+3. Confirm with **Leave**.
+
+KindleOS keeps running in the background (the lock screen still works). To come back, open the **KindleOS** book in the Library, or use KUAL.
+
+To stop KindleOS completely (back to the stock home screen, kernel stopped, stock screensaver back): **KUAL → KindleOS → Stop KindleOS**.
+
+### Start with the Kindle
+
+By default, KindleOS starts when you open it. To have it open by itself after the Kindle restarts (beta):
+
+- **Settings → Advanced → Start with the Kindle**, or **KUAL → KindleOS → Start with the Kindle: on**.
+- To undo it, switch it off in the same place.
+
+This writes one small start-up job to the Kindle's system folder, as other jailbreak tools do. Nothing of Amazon's is changed.
+
+If something goes wrong, the Kindle still starts as usual: after three starts that didn't go well, KindleOS stops trying. You can also put an empty file called `NOBOOT` in the `kindleos` folder over USB; KindleOS then doesn't start by itself.
+
+### Stay on top (beta)
+
+With **Stay on top** on, KindleOS reopens itself whenever the Kindle's own Home screen appears. Turn it on or off from quick settings (**Stay on top** tile) or **Settings → Advanced → Stay on top**. Choosing **Kindle UI** pauses it until KindleOS starts again. This feature is experimental.
+
+### Updating
+
+KindleOS updates itself from the files on the Kindle drive:
+
+1. In KUAL, choose **KindleOS → Stop KindleOS**.
+2. Plug in the Kindle and unzip the new release into the root of the drive, over the old files. Your data lives in `kindleos/data`, `kindleos/config` and `kindleos/backups`, so make a backup first to be safe (see [Backup, restore and Copy off the Kindle](#backup-restore-and-copy-off-the-kindle)).
+3. Eject the Kindle and open KindleOS again.
+
+When the shell's version has changed, KindleOS copies the new shell into place by itself, and an open KindleOS loads itself again without leaving the screen. If the screens still look old, use **KUAL → KindleOS → Reinstall shell (after an update)**.
+
+### Removing KindleOS
+
+There is no uninstall command yet. To take KindleOS off:
+
+1. In KUAL, choose **Start with the Kindle: off** (it takes the start-up job away), then **Stop KindleOS**.
+2. Copy `kindleos/backups` to your computer if you want to keep your data.
+3. Delete `kindleos/`, `extensions/kindleos/` and `documents/KindleOS.sh` from the Kindle drive.
+
+A copy of the shell stays in the Kindle's own system storage; it does nothing once the files above are gone.
+
+---
+
+## Screen basics
+
+KindleOS has its own look, called **Tab**: a take on the old Palm handhelds, made for E-Ink.
+
+### Pages and the title tab
+
+Every page has a black **title tab** at the top left, sitting on a line across the screen. The tab shows the page's name (and sometimes a short line under it, such as "Saved 14:05"). When there is a page to go back to, the tab shows **‹**: tap the tab to go back.
+
+On the right of the line are the page's **action buttons** (for example **+** to add something). If there isn't room for all of them, the extra ones move into the page's **⋯** menu.
+
+### The ⋯ More menu
+
+Many pages have a **⋯** (More) button. It opens a menu with the page's other actions, such as Rename, Delete, Beam to another Kindle or History. In lists, a **⋯** on a row opens that item's options.
+
+### The bottom bar
+
+The bar along the bottom of the screen is always there (except in full-screen apps like the Wall):
+
+| Part | What it does |
+|---|---|
+| **Home** (house icon) | Goes to Home. |
+| **Find** (magnifier) | Opens [Find](#find). |
+| Your **favourite apps** | Up to 4 app icons. Tap one to open it. Choose them in **Settings → Home screen → Bottom bar**. |
+| **Clock, Wi-Fi and battery** | Tap to open **quick settings**. A small dot by the clock means there are new [notifications](#notifications). |
+
+When the screen is narrow or the text is large, favourites that don't fit are left out of the bar (they are still on Home).
+
+### Home and Back
+
+- **Home** always brings you to the Home screen.
+- **Back**: tap the title tab with **‹**, or swipe in from the left edge (see [Gestures](#gestures)). In one-hand mode, a Back button sits in the bottom bar.
+
+When one app opens another (for example Today opening Notes, or a link in a note opening the Browser), Back returns you to where you were.
+
+If you leave a page that has a button to save it (a new event, a task, a recipe, a pass, an alarm) with something written on it, KindleOS asks **Leave without saving?** first. Notes and the Journal save by themselves and never ask.
+
+### Quick settings
+
+Tap the clock area of the bottom bar, or swipe down from the top edge. A sheet opens with the time, the date, the battery level and the Wi-Fi network at the top. If there are notifications, a **bell button** with their number sits at the top right; tap it to open the Notifications page.
+
+The tiles:
+
+| Tile | What it does |
+|---|---|
+| **Wi-Fi** | Turns Wi-Fi on or off. |
+| **Wi-Fi saver** | Turns the battery saver on or off (Wi-Fi turns off after some idle minutes). See [Battery and battery saver](#battery-and-battery-saver). |
+| **Dark** | Switches between the Ink (dark) and Paper themes. |
+| **Contrast** | Switches the High contrast theme on or off. |
+| **Refresh** | A full E-Ink refresh to clear ghosting. |
+| **Lock** | Locks the Kindle and shows the lock screen. |
+| **Screenshot** | Saves the screen as a PNG in `documents/screenshots` (see [Files](#files)). |
+| **Full screen** | Hide the Kindle's own status bar while KindleOS is open (on by default; the bar comes back when you leave KindleOS). |
+| **Stay on top** | Reopen KindleOS whenever the Kindle Home appears (beta). |
+| **Today** | Opens [Today](#today). |
+| **Battery** | Opens **Settings → Battery**. |
+| **Settings** | Opens [Settings](#settings). |
+| **Kindle UI** | Leaves KindleOS for the Kindle's own home screen. |
+
+Below the tiles: **Front light** and, on a Kindle with warm light, **Warmth**, each a slider: a wide bar, black as far as the light goes. Tap anywhere on it, or draw your finger along it; all the way to the left is Off. The same slider sets the light in Settings, in Night light and for an alarm.
+
+In the [Kids profile](#kids-profile), the sheet shows only Wi-Fi, Wi-Fi saver, Dark, Contrast, Refresh, Lock, Screenshot and **Leave Kids**.
+
+### Gestures
+
+Swipes only count from the edges, so scrolling, page turns and drawing are never mistaken for one.
+
+| Swipe | Does |
+|---|---|
+| Up from the bottom bar | Home |
+| Down from the top edge | Quick settings |
+| In from the left edge | Back |
+
+Gestures don't work over a dialog, from a text field, on a drawing, or inside a Store app. While the keyboard is open, a swipe up over it does nothing, so fast typing never sends you Home; close the keyboard first. Turn them off in **Settings → Accessibility → Swipe gestures**.
+
+### Scrolling and Page by page
+
+There is no animation anywhere. To scroll, drag the page with your finger; a slim bar on the side shows where you are.
+
+If you prefer, switch to **Page by page**: **Settings → Display & refresh → Scrolling → Page by page**. Then each swipe (or the **▲** / **▼** buttons) turns one screen, which means the fewest E-Ink redraws. Books, Wikipedia articles and other long texts then turn like a book: a whole line at a time, so no line is ever cut in half at the top or bottom. Lists turn a whole row at a time, and a picture, a field or a button is never split between two pages. **▲** goes back to exactly the page you read before.
+
+The setting counts everywhere, in books too: with the finger a book is one long text, and one chapter runs into the next.
+
+### Hold a word
+
+Wherever you read, hold your finger on a word. The word is marked, and a panel opens at the foot of the screen (at the top, when the word is down there). It works in notes, books, highlights, Wikipedia, web pages, the answers of Claude, Gemini and the chat, text files, recipes, flashcards, events, this manual and News Reader.
+
+- **More than one word.** Keep your finger down and move it, or drag one of the two round handles afterwards. The mark can run over lines and paragraphs.
+- **Its first meaning** stands in the panel, when a dictionary on the Kindle has the word. It understands forms: hold “ran” and you read about “run”.
+- **Dictionary** opens the whole entry, **Wikipedia** searches for the words there. **Back** returns to where you were reading.
+- **Find here** goes through every other place the words stand in this text: **Previous**, **Next**, **Done**.
+- **Copy** keeps the words until you copy something else.
+- **Add note** writes them into a new note, with the meaning and where they come from. In a book, **Highlight** stands in its place and keeps the passage (see [Library](#library)).
+- **Add card** makes a flashcard: the words in front, the meaning on the back. Without a meaning, it asks you for the back. Then pick a deck.
+
+A tap beside the panel closes it.
+
+**In a text field** (a note you are writing, a task, the search) hold a word too: **Copy**, **Cut**, **Paste**, **Mark all**, and the Dictionary and Wikipedia. Hold an empty field to paste.
+
+### E-Ink refresh
+
+E-Ink keeps faint "ghosts" of earlier screens. KindleOS redraws only the parts that change, and every few screen changes it cleans the whole screen, without the black flash.
+
+- To change how often: **Settings → Display & refresh → Clean the screen after** (from **Never** up to 40 changes; 12 by default).
+- **Settings → Display & refresh → Cleaning**: **No flash** (the default) or **Flash**, which cleans a little more but you see it.
+- To flash now: the **Refresh** tile in quick settings, **Settings → Display & refresh → Refresh the screen now**, or type `refresh` in Find. These always flash.
+- If KindleOS ever stops answering for 3 minutes while it's on the screen, it restarts itself on its own within a few seconds.
+
+### The keyboard
+
+KindleOS types with its own on-screen keyboard in every field (Find, Notes, dialogs, Settings and Store apps), never the Kindle's.
+
+- **Letters, numbers and symbols:** **123** shows numbers and symbols, **#+=** more symbols, **ABC** goes back to letters.
+- **Capitals:** **Shift** for one capital. Double-tap or hold Shift for **Caps lock**. With **Capital letters** on, a sentence starts with a capital by itself.
+- **Accents and more:** hold a key for its variants (é, ñ, ß, “ ”, €).
+- **Delete:** **⌫** deletes a letter; hold it to delete whole words.
+- **Move the caret:** the arrow keys.
+- **Suggestions:** a row above the keys finishes words with a tap. It learns the words you type most (never from password fields).
+- **Hide the keyboard:** the hide key on the keyboard.
+- **Long texts:** the box you write in grows with your text, so the page shows all of it. Swipe over it to scroll: only a tap brings the keyboard, or moves the caret when it is there.
+- **A finger that slips:** a key counts where you pressed it. Slide off **⌫**, **Shift** or the hide key before you lift, and nothing happens.
+
+While the keyboard shows, the page ends above it, the field you type in stays in view, dialogs move up and the bottom bar hides. Each key redraws only itself and the field, in the fast E-Ink mode.
+
+Keyboard settings are in **Settings → Keyboard**:
+
+| Setting | Choices |
+|---|---|
+| **KindleOS keyboard** | On, or off (the Kindle's own keyboard opens instead). |
+| **Layout** | QWERTY, QWERTZ or AZERTY. |
+| **Key size** | Compact, Normal or Tall. |
+| **Suggestions** | Finish words with a tap. |
+| **Capital letters** | At the start of a sentence. |
+| **Fast key refresh** | A quick redraw of only the key and the field. |
+| **Learned words** | How many words it has learned; **Forget learned words** clears them. |
+| **Try it** | A field to try the keyboard. |
+
+### Dialogs, sheets, PIN pads and messages
+
+- A **dialog** has a black title strip and buttons at the bottom (**Cancel** and the action). A dialog that deletes something has its action button marked as dangerous.
+- A **sheet** slides up from the bottom (quick settings is one).
+- A **PIN pad** asks for a PIN (App lock, Kids profile).
+- A short **message** (a toast) appears for a moment to confirm what happened, such as "Saved".
+- **Not saved yet: …** means the Kindle couldn't take it just then (it is full, for instance). Your words stay where they are, and KindleOS tries again.
+- A double tap counts once: the second tap never presses something that has just come up in the same place.
+
+---
+
+## Home
+
+Home is the launcher. From top to bottom:
+
+- **The title tab** shows the time.
+- **The category picker** (**All ▾**) on the right.
+- **The date and a greeting**, with your name ("Good morning, Sam").
+- **Widgets**: up to three small live tiles.
+- **Your apps**, as a grid of icons or a list.
+
+### Categories
+
+Tap **All ▾** to show only one kind of app. Only categories that have apps are offered:
+
+| Category | Examples |
+|---|---|
+| **All** | Every app. |
+| **Essentials** | Calendar, Clock, Notes, Sketch, To-Do, Weather |
+| **Productivity** | Cooking, Flashcards, Focus, Habits, Highlights, Journal, Receive, Today, Wallet |
+| **AI** | Claude, Gemini |
+| **Reading** | Library, Dictionary, Wikipedia, Browser, News |
+| **Tools** | Calculator, Files, Wall |
+| **Games** | Store games |
+| **Installed** | Store apps without a category |
+| **System** | Self-test, Settings, Store |
+
+Home remembers the category you picked.
+
+**Your own categories.** In **Settings → Home screen → Edit categories**:
+
+- **+** makes a new one: give it a name, then switch on the apps that go into it.
+- Tap a category to choose its apps or to **Rename** it. **Delete** takes away one of your own; its apps go back to where they came from.
+- The arrows put the categories in the order you like.
+- **Back to the built-in ones** undoes all of it.
+
+An app is in one category at a time (and always in **All**). The quick way: **hold an app** on Home and move it to another category, or to a new one.
+
+### Widgets
+
+Tap a widget to open the app behind it. **Hold** a widget for its menu:
+
+- **Change to another widget**
+- **Move left** / **Move right**
+- **Remove from Home**
+
+While there are fewer than three, an **Add widget** tile lets you add one. You can also pick widgets in **Settings → Home screen → Widgets** (tap them in the order you want; up to 3), or hide them all with **Show widgets**.
+
+| Widget | What it shows |
+|---|---|
+| **Weather** | Today's weather where you are: the temperature, the high and low, and the chance of rain. |
+| **Next event** | Your next calendar event (or "Free day"). |
+| **Tasks** | Open and due tasks. |
+| **Battery** | The charge, and free space. |
+| **Latest note** | Your most recent note. |
+| **Habits** | Today's check-ins: how many habits are done. |
+| **Highlight of the day** | A passage you highlighted, a new one each day. |
+| **Continue reading** | The book you're reading and how far you are. |
+| **World clock** | The time in your first Clock city. |
+| **Countdown** | Days until a date you pick (tap it to set the date as YYYY-MM-DD). |
+| **Focus today** | Minutes of focus today. |
+| **Journal** | Whether you have written today, and your mood. |
+| **Quote of the day** | A new line every day. |
+| **Storage** | Free space on the Kindle. |
+| **Today** | Events, due tasks and habits left. |
+| **Wikipedia today** | Today's featured article (or, in a Wikipedia without one, a day's event); **Look something up** when there's neither. It keeps today's once it has it, so it shows offline too. |
+| **News** | The newest article you haven't read, whose it is, and how many wait. |
+
+A widget for an app you locked with [App lock](#app-lock) only says **Locked**. There are no widgets in the [Kids profile](#kids-profile).
+
+### Apps: grid or list
+
+In **Settings → Home screen**:
+
+- **Layout**: **Grid** (icons) or **List** (names with descriptions).
+- **Columns**: 3 to 6 icons per row in the grid.
+- **App order → Arrange apps**: move each app up or down, then tap **Done**. **Reset order** brings back the default order. New apps from the Store appear at the end.
+- **Start with Today**: before noon, open Today instead of Home (when KindleOS starts, and when you unlock the Kindle on Home).
+
+### Favourites in the bottom bar
+
+**Settings → Home screen → Bottom bar**: tap apps to add or remove them. The bottom bar holds **4** favourite apps. By default they are Notes, To-Do, Calendar and Store. With large text and large tap targets there is room for fewer, or for none: the page then says how many.
+
+---
+
+## Find
+
+Tap **Find** (the magnifier) in the bottom bar. Type at least two letters to search every app at once. Tap a result to open it; **Back** returns to your results.
+
+### What Find searches
+
+| Group | Searches |
+|---|---|
+| **Do** | A command (see below), always first. |
+| **Apps** | App names and descriptions. Typing "wall", "dashboard" or "home assistant" finds the Wall. |
+| **Settings** | Settings sections, by name and by related words (for example "ghosting" finds Display & refresh). |
+| **Today** | "today", "agenda", "plan" or "due" finds today's summary; "week", "weekly", "review" or "recap" finds the Week in review. |
+| **Tasks** | Task text and task notes. |
+| **Notes** | Note titles and text. |
+| **Sketches** | Sketch titles. |
+| **Events** | Your events and subscribed calendars (title, place and notes). |
+| **Journal** | Journal entries. |
+| **Highlights** | Your highlights, their notes and book titles. |
+| **Books** | Books and saved articles in the Library, by title and author. |
+| **Flashcards** | Deck names and cards. |
+| **Recipes** | Recipe names and ingredients. |
+| **Wallet** | Pass names and notes. |
+| **Dictionary** | Words you saved and looked up lately. |
+| **Wikipedia** | Articles you saved and read recently, by title and description. |
+| **News** | Titles of the articles of the sites you follow. |
+| **Web** | Bookmarks and the last pages you visited in the Browser. |
+
+Days are written as you say them: “Today”, “Tomorrow”, “Sun 27 Dec”.
+
+What is inside an app locked with App lock is left out of the results (the app itself is still found). In the Kids profile, Find shows only the profile's apps.
+
+### Find commands
+
+Find also *does* things. When what you type is a command, a **Do** row appears at the top; tap it.
+
+| Type | What happens |
+|---|---|
+| `timer 10`, `timer 1h 30`, `25 min timer`, `set a timer for 5` | Starts a timer in Clock. A plain number means minutes; `1:30` means 1 hour 30. Up to 24 hours. |
+| `dark`, `night mode`, `ink` | Switches to the Ink theme. |
+| `light`, `paper`, `day mode` | Switches to the Paper theme. |
+| `contrast`, `high contrast` | Switches to the High contrast theme. |
+| `task buy milk friday` (also `todo …`, `remind me to …`, `add task …`) | Adds a task to To-Do. A due date at the end is understood: `today`, `tonight`, `tomorrow`, a day's name, `next week`, `in 3 days`. End with `!` for High priority or `!!` for Urgent. |
+| `event dentist friday 10:00` | Adds an event to the Calendar. `10:00-11:30` sets its end too. |
+| `note call mum about Sunday` (also `new note …`, `write …`) | Makes a new note and opens it so you can go on writing. |
+| `define lantern` | Opens the word in the Dictionary. |
+| `wiki lisbon` (also `wikipedia …`, `look up …`) | Searches Wikipedia, in the language you read it in. |
+| `web e-ink paper` (also `google …`), `example.org/news` (also `open example.org`) | Searches the web, or opens that address, in the Browser. |
+| `light 8`, `light off`, `light max`, `brightness 50%` | Sets the front light. |
+| `wifi on`, `wifi off` | Turns Wi-Fi on or off. |
+| `lock`, `sleep` | Locks the Kindle. |
+| `refresh`, `flash`, `clean the screen` | A full E-Ink refresh. |
+| `12*7`, `(3+4)/2`, `15% * 80`, `sqrt(2)` | Shows the answer. Tap it to open the Calculator. |
+| `10 km in miles`, `70 f in c`, `20% off 60`, `10% tip on 45`, `average of 3, 5 and 8` | Converts or works it out. |
+| `x^2 - 3x + 2 = 0`, `solve 2x + 3 = 11` | Solves it. Tap for the steps and the graph. |
+| `plot sin(x)/x`, `derivative of x^3 at 2`, `integral of x^2 from 0 to 3` | Opens the graph in the Calculator. |
+
+In the Kids profile, only commands for the profile's own apps are offered.
+
+---
+
+## Notifications
+
+KindleOS gathers what needs your attention in one list:
+
+- **Tasks** due today or overdue.
+- **Events** starting soon ("in 12 min").
+- **Timers**: a Clock timer that ran out while nobody was looking.
+- **Backups**: a copy off the Kindle that failed.
+- **Claude**: a task on your computer that finished.
+- **Wind-down**: "Time to wind down" (see [Night light and wind-down](#night-light-and-wind-down)).
+
+**How you see them:**
+
+- A **dot** by the clock in the bottom bar means something is new.
+- Quick settings shows a **bell button** with the count. Tap it to open the **Notifications** page.
+- Or go to **Settings → Notifications → See notifications**.
+
+**On the Notifications page:**
+
+- New ones are under **New**, the rest under **Earlier**.
+- Tap a notification to open it in its app. **Back** returns to the list.
+- Tap **⋯** on a row for **Open** or **Dismiss**. A dismissed notification stays away until it changes (a task's new due date, the next timer).
+- **Clear all** empties the list. Anything that becomes due again comes back.
+- The settings button opens the notification settings.
+
+**Settings → Notifications:**
+
+| Setting | What it does |
+|---|---|
+| **Notify me about** | A switch for each source: **Tasks**, **Events**, **Timers**, **Backups**, **Claude**. |
+| **Alert before an event** | 5, 10, 15 or 30 minutes. |
+| **Show alerts** (lock screen) | An event about to start, or a finished timer, takes the lock screen's bottom card until the event has started. |
+| **Wake for alerts** (lock screen) | Wakes the Kindle to show the alert even with the live clock off. Costs a little battery. A task alone never wakes the Kindle. |
+| **Quiet hours** | Off unless you turn it on. **From** and **To** (22:00 to 07:00 unless you change them; any time such as 21:30). In those hours events give no alert and never wake the Kindle: they wait in the list, and the dot still shows. An alert still running when quiet hours end shows then. Alarms and the Clock's timer still ring: you set those yourself. While it's quiet, the Notifications page starts with **Quiet hours until 07:00** (tap it for the settings), and Settings shows **Quiet 22:00–07:00**. Find: "quiet", "do not disturb". |
+
+For an app locked with App lock, notifications only say "A task is due" or "An event is coming up". In the Kids profile only tasks, events and the timer show, and only for the profile's apps.
+
+---
+
+## Lock screen
+
+When you press the power button or close the cover, KindleOS shows its own lock screen. It is drawn by the kernel, straight to the screen. With **Memory → Stop Amazon's Home** on, the Kindle's own picture never shows; otherwise it can show for a moment before.
+
+To set it up: **Settings → Lock screen**. The styles stand beside a picture of your lock screen: tap one and the picture shows it. **Lock now** locks the Kindle so you can see it for real.
+
+**KindleOS lock screen** turns it on and off. Off: the Kindle's own screensaver shows.
+
+Under them is what the style you chose can show, so what a style has no place for isn't there.
+
+### Styles
+
+| Style | Looks like |
+|---|---|
+| **Tab** (default) | A dashboard: a big clock, a week strip with dots on days with events, a weather card with the next four hours, today's events and open tasks side by side, what's coming up this month, the bottom card, the battery and your name label in a title tab. Spacing adapts to how much there is to show. |
+| **Classic** | A large thin clock, the date, a line of weather, then events and tasks, and the bottom card. |
+| **Minimal** | A smaller clock, the date and the weather only. |
+| **Big** | A very large bold clock. (Settings' main list calls it "Big clock".) |
+| **Dark** | Like Classic, white on black, with a bold clock. |
+| **Word** | A word of the day with its definition. |
+| **Picture** | Only a picture, edge to edge: one of your **Backgrounds** (below). Nothing is drawn over it, unless you turn on **Show the clock**. |
+
+The clock's colon sits on the middle of the digits in every style.
+
+### What it shows
+
+| Switch | What it does |
+|---|---|
+| **Weather** | The weather now, and the day's highest and lowest. |
+| **Events** | Today, the week strip and what's coming up. Not in Minimal and Word. |
+| **Tasks** | Open tasks, overdue ones in bold. Not in Minimal and Word. |
+| **Battery** | The battery level. |
+
+### Fresh data while locked
+
+A locked Kindle sleeps, and its Wi-Fi with it. **Settings → Wi-Fi → Stay online while locked** (off at first) has it join your Wi-Fi for a moment every half hour, fetch what is new, draw the lock screen again and sleep on: the forecast, your calendar subscriptions, News, currency rates, shared lists and the Markdown folder.
+
+- It uses about 1 to 3% more battery a day (measured on a Paperwhite 11: some 0.3% of a full battery every ten times it goes online).
+- It joins only networks the Kindle already knows. Where there is none it tries less and less often, down to every four hours.
+- It never turns Wi-Fi on when you turned it off, and stops trying when the battery is under 10% (not on the charger). The battery saver leaves the Wi-Fi on while the Kindle is locked.
+
+### Picture and Backgrounds
+
+Choose **Picture** and three rows appear:
+
+- **Backgrounds** opens your pictures, three to a row, at most 20. The one on the lock screen has a thick frame and says **Lock screen**. Tap a picture for its page: **Use on the lock screen**, **Rename**, **Delete**. Deleting the lock screen's own picture puts the lock screen back to the Tab style.
+- **Show the clock** adds the time and date on a white card near the bottom. Without it the picture never changes, so the Kindle does not wake every minute while locked: a picture alone costs the least battery of all the styles.
+- **Black and white only** shows the picture in dots of pure black and white instead of the screen's 16 grays.
+
+Until a picture is chosen, the lock screen keeps the Tab style.
+
+Where the pictures come from:
+
+- **Gemini makes one.** In **Backgrounds** tap **Make one with Gemini** (or in the **Gemini** app, **Make a background**). Say what it should show, or tap one of the ideas, then **Make it**. It takes up to a minute and needs Wi-Fi and a Gemini key **with billing turned on**: Google's free plan makes no pictures. If your key can't, it says so.
+- **Claude draws one.** In the **Claude** app's chat, ask for a background ("draw me a lock screen with mountains"). Claude draws it as shapes, and the Kindle turns the drawing into a picture.
+
+Either way you see the picture first, with three answers: **Don't** throws it away, **Keep** puts it in Backgrounds, **Use it** keeps it and makes it the lock screen. Nothing changes before you answer. Every picture is fitted to the screen's exact size and shown in its 16 grays. Backgrounds are not part of the Kids profile.
+
+### Update clock every
+
+**Live clock** updates the time while the Kindle is asleep. That uses battery: at every minute, about 15 to 20% of a full battery a day (measured on a Paperwhite 11 over 50 minutes); every 15 or 30 minutes uses much less. With it on, the Kindle wakes briefly every **1 min**, **5 min**, **15 min** or **30 min** to redraw the time without a flash, then sleeps again. **Smart updates** updates every minute when charging and every 15 minutes on low battery. Leave the Kindle locked, not switched off.
+
+### Name label
+
+A line of your own, like a name label (for example "Sam's Kindle"). In the Tab and Word styles it is in the tab at the top.
+
+### If found
+
+Turn on **Return QR code** ("If found, please return to…") and type your contact details (**Name, phone or e-mail**), up to 80 letters (40 in Greek). The lock screen then shows them with a QR code any phone camera can read, in place of the bottom card. If your text is too long, it is shortened to fit the code.
+
+### Bottom card
+
+Choose what fills the card at the bottom:
+
+| Choice | Shows |
+|---|---|
+| **Quote** | A quote. Turn on **From my highlights** to show the highlight of the day from your own books instead. |
+| **Text** | Anything you type. |
+| **Days** | A countdown: tap the day, then type what it is, for example "Summer holidays". |
+| **Book** | The book you read last: its cover, how far you are and a progress bar. Hidden while Library is locked with App lock. |
+| **Habits** | Your habits. |
+| **Word** | The word of the day. |
+| **None** | Nothing. |
+
+An event about to start (or a timer that finished) takes the bottom card's place when **Settings → Notifications → Show alerts** is on.
+
+### Morning brief
+
+Turn on **Morning brief** and, every morning until noon, the bottom card shows the day ahead on one line: the weather, your first event still to come (or an all-day one), and how many tasks are due ("☀ 12° Sunny · 09:30 Dentist · 3 due"). It works in every style.
+
+- It starts with your first alarm of the day (Clock › Alarm) if one rings before noon, and otherwise at **Starts at** (07:00 unless you change it).
+- The Kindle wakes when it starts and at noon, so the card is right even with **Live clock** off.
+- An alert, or the **Return QR code**, still comes first.
+- A locked app (App lock) adds nothing to it: no events while Calendar is locked, no tasks while To-Do is.
+- Find: "morning brief".
+
+What is in an app locked with App lock (its tasks, events, habits or highlights) is never drawn on the lock screen.
+
+---
+
+## The built-in apps
+
+Every app opens from Home (or Find, or a favourite in the bottom bar).
+
+### Today
+
+Your day on one page. At the top, the date and a greeting, and a line to add something with: type it and tap **+** (or Enter).
+
+- `buy milk` becomes a task for today; `pay the rent friday!` one for Friday, with high priority.
+- With a time it is an event: `dentist friday 10:00`, `lunch tomorrow 13:00-14:30`.
+- `note …` keeps it in Notes.
+- The message says what it became, with **Undo**.
+
+Then:
+
+- **Weather**: the temperature, high and low, and chance of rain (or "Set your city"; without Wi-Fi, "The forecast needs Wi-Fi").
+- **Schedule**: today's events.
+- **Tasks**: overdue, due today and undated tasks. Tap the circle to tick one off right there (**Undo** in the message takes it back).
+- **Habits**: today's check-ins with streaks. Tap the circle to check one off (or **Undo**).
+- **Journal**: today's prompt, or "Written".
+- **Focus**: focus time today, with a **Start** button.
+- **Reading**: the book you're reading.
+- **Highlights**: how many highlights are waiting for review.
+- **Quote of the day**.
+
+Tap a section's heading to open its app; **Back** returns to Today. A locked app's section shows a single **Locked** row.
+
+To open Today first thing every morning: **Settings → Home screen → Start with Today**.
+
+Today is not in the Kids profile (it would tick off your tasks and habits).
+
+#### Week in review
+
+Your week on one page: the tasks you ticked off, each habit against its goal, your mood day by day from the journal, focus time, the days you read and the books you finished, new notes, and next week's events.
+
+- On the last day of the week (and the first, for the week just over) Today offers it.
+- Any day: tap the list button in Today's title bar, or type `weekly` in Find.
+- Switch between **Last week** and **This week**.
+- **Save as a note** keeps it in Notes.
+
+### Clock
+
+Clock has five tabs: **Clock**, **Alarm**, **World**, **Timer** and **Stopwatch**.
+
+**Clock** shows the time large, the date, and under it the year, the week number, the day of the year and your UTC offset. **Show seconds** updates the screen every second.
+
+**Alarm** (the sunrise alarm). The Kindle has no speaker, so an alarm wakes you with light: before the time, the front light rises slowly from off, warm first on a Kindle with warm light.
+
+To add an alarm:
+
+1. Open **Clock → Alarm** and tap **New alarm**.
+2. Set the **Hour** and **Minutes** (in steps of 5).
+3. Under **Repeat**, tap the days. With no day picked the alarm rings **once** and turns itself off.
+4. Under **Sunrise**, choose **Off**, **10 min**, **20 min** or **30 min**.
+5. Set the **Light** level the sunrise reaches.
+6. Add a **Label** if you like (for example "Work").
+7. Tap the save button (✓).
+
+**Try the sunrise (1 min)** shows a one-minute version, then the light goes back. Each alarm in the list has a switch to turn it on or off; tap an alarm to change it or **Delete alarm**.
+
+At the alarm time, the alarm screen shows at full light until you tap **Stop** or **Snooze 9 min** (or for 30 minutes, after which the light goes back). During the sunrise you can tap **Stop the sunrise**. Leave the Kindle locked, not switched off: it wakes itself for the sunrise. Two alarms in the same minute both ring, one after the other.
+
+**World.** Tap **+** (**Add city**), then **Search for a city** or **Choose a time zone**. Each city shows its time and how far it is from yours. Tap a city to **Move to top** or **Remove**. Times use built-in daylight-saving rules. Your first city is the one the World clock widget shows.
+
+**Timer.** Tap a **Quick start** time (1, 3, 5, 10, 15, 25 or 30 minutes, or 1 hour), or set a **Custom** time (1 to 240 minutes) and tap **Start timer**. While it runs: **Pause** / **Resume**, **+ 1 min** and **Cancel**. When it ends, a "Time's up" screen shows with **Dismiss** and **Restart**. A timer that finished while nobody looked appears in Notifications. You can also start a timer from Find (`timer 10`) or from a recipe step in Cooking.
+
+**Stopwatch.** **Start**, **Lap**, **Stop**, **Resume** and **Reset**. It counts whole seconds, which E-Ink can show without flicker; the exact time, with tenths, is on the line under it when you stop. It goes on when you leave the Clock. Laps are listed with the fastest and slowest marked.
+
+### Calendar
+
+Events, an agenda, and reminders on your lock screen.
+
+- Switch between **Month** (a month grid; tap a day to see its events) and **Agenda** (the next 30 days).
+- Use the arrows for the **previous** and **next month**, and **Today** to come back.
+
+To add an event:
+
+1. Tap **New event** (or **Add event** on a day).
+2. Type the **Title** and tap the **Date** to pick a day.
+3. Turn on **All day**, or tap **Starts** and **Ends** to pick the times.
+4. Choose **Repeat**: Once, Daily, Weekly, Monthly or Yearly.
+5. Add a **Location** and **Notes** if you like.
+6. Tap **Add event**.
+
+Tap an event to read it: when it is, how far away, where, and its notes. From there, the pencil edits it and the bin deletes it. Deleting a repeating event removes every occurrence; it goes to [Recently deleted](#recently-deleted) for 30 days.
+
+#### Calendar subscriptions
+
+You can show a Google, iCloud or Outlook calendar on the Kindle by its iCal address.
+
+1. In Calendar, tap the subscriptions (feed) button to open **Subscribed calendars**.
+2. Tap **Add calendar** and paste the calendar's iCal address (`https://` or `webcal://`).
+   - **Google:** Settings › the calendar › Secret address in iCal format.
+   - **iCloud:** share it as a public calendar.
+   - **Outlook:** Settings › Calendar › Shared calendars › Publish.
+3. Tap **Add**.
+
+A long address is easier to send from your phone: open [Receive](#receive) and send the `webcal://` or `.ics` link; it subscribes by itself.
+
+Subscribed events show in the Calendar, on Today, on the Home widget, in Find and on the lock screen. They are **read-only** and refresh every 3 hours while on Wi-Fi. Repeating events, time zones and cancelled dates are handled.
+
+On the Subscribed calendars page:
+
+- The switch on each calendar shows or hides it.
+- Tap a calendar for **Rename** or **Unsubscribe** (your own events stay).
+- **Refresh all** fetches them now.
+- Open a subscribed event and tap **Copy to my calendar** to make an editable copy of your own.
+
+The address stays on this Kindle and is never put in a backup.
+
+### Notes
+
+Notes, checklists, links between notes and sketch pages.
+
+- Tap **+** (**New note**) to write. Type a **Title** and the text. Notes save by themselves a few seconds after you stop typing, and when you leave.
+- Tap a note to read it, formatted, with links and checklists you can tap. The pencil (**Write**) opens it for writing, **✓** (**Done**) goes back to reading.
+- **Search notes** at the top of the list searches titles, text and tags (`#work` works too).
+- Pinned notes sit at the top under **Pinned**.
+
+**In a note:**
+
+| Control | What it does |
+|---|---|
+| **Write** / **Done** | From reading to writing, and back. |
+| **Pin** | Pins the note to the top of the list. |
+| **Checklist** (bottom, while writing) | Turns the line you are on into a checkbox, or back into text. |
+| **Link** (bottom, while writing) | Inserts a link to another note. |
+| **Sketch** (bottom, while writing) | Adds a drawing page to this note. |
+| **⋯ More** | **Links and sketch pages** (with how many there are), **Add a sketch page**, **Tags…**, **Save as text file** (to `documents/Notes`), **Beam to another Kindle**, **Show as QR code**, **History**, **Delete note**. |
+
+**Show as QR code** moves a note, or a link in it, to a phone: scan the code with the phone's camera. If the note has links, choose **The whole note** or one of the links. A QR code holds about 200 characters; for a longer note, use Beam or Save as text file.
+
+**Checklists.** Tap **Checklist** while writing (or start a line with `- [ ] `). Enter begins the next box; Enter on an empty one ends the list. While reading, tap a box to tick it.
+
+**Links between notes.** Type `[[` to link another note: a picker lists your notes, or type a title you will write later ("A new note: link it now, write it later"). While reading, tap a link to open its note; a link to a note that doesn't exist yet asks whether to **Write it**. Every note lists the notes that link to it (**Linked from**). The **Links** page shows both directions plus the note's sketch pages. Renaming a note updates the links to it.
+
+**Sketch pages.** **Sketch** (or ⋯ → **Add a sketch page**) opens a drawing page that belongs to the note. The note shows its pages with thumbnails; Sketch's gallery says which note each page is in. Deleting a note keeps its sketches in Sketch.
+
+**History.** Every time you close a note, the note as it is then is kept (the last 20 versions). **⋯ → History** lists them by time with their word count. Open one to read it as it was; **Restore this version** brings it back (the text it replaces stays in History, so that can be undone too). A deleted note keeps its history while it's in Recently deleted.
+
+**Tags.** **⋯ → Tags…**: separate tags with commas (for example `work, ideas`).
+
+A note sent from your phone with Receive arrives tagged "from phone"; one beamed from another Kindle, "from Kindle".
+
+### To-Do
+
+Tasks, lists and due dates.
+
+- **Add a task…** at the top: type and tap **+** (or Enter). A day at the end is understood (`buy milk friday`, `call Ana in 3 days`), and so are `!` for High and `!!` for Urgent. If the new task isn't in the list you are looking at, a message says where it went.
+- Tap the circle to tick a task off. Tap the task to edit it.
+- Ticked the wrong one? The message that says **Done** (or **Not done**) has **Undo** for 5 seconds. It puts the task back exactly as it was; for a repeating task, the next one it added goes away too. The same works in Today and on the Wall.
+- The **filter** button shows **Today** (due today, overdue and undated), **Upcoming**, **All tasks**, **Completed**, or one of your lists.
+- **Clear completed** moves the done tasks you see to Recently deleted: those of the list that is open, or all of them in **All tasks** and **Completed**.
+
+**Editing a task:**
+
+| Field | Choices |
+|---|---|
+| **Task** | What needs doing. |
+| **Notes** | Details. |
+| **Due** | **None**, **Today**, **Tomorrow**, **Next week**, or tap the date line (**No date**) for a small calendar. |
+| **Repeat** | See below. |
+| **Priority** | **Normal**, **High** or **Urgent**. |
+| **List** | **Personal**, **Work**, or **+ New list**. |
+
+#### Shared lists
+
+A list can be shared with another Kindle with KindleOS on the same Wi-Fi: a task added, ticked, edited or deleted on one shows on the other.
+
+1. On the other Kindle, open **Receive**. It shows an address and a PIN.
+2. On your Kindle, open the list (**filter → the list's name**), tap **⋯ → Share with another Kindle**.
+3. Type the **Address** and the **6-digit PIN**, and tap **Share it**.
+
+If the other Kindle has a list of the same name, the two become one. A shared list shows **Shared with** the other Kindle at its top, with when it last synced (or why it couldn't). The lists sync a few seconds after a change, when To-Do opens, every two minutes while the Kindle is awake, and on **Sync now** (tap the **Shared with** row, or **⋯**).
+
+- When both Kindles changed the same task, the later change wins.
+- A task deleted on the other Kindle goes to **Recently deleted** here, so you can put it back. Moving a task to another list takes it out of the shared one.
+- **Stop sharing** (the **Shared with** row, or **⋯**) ends it on both Kindles. Both keep the tasks, as an ordinary list. If the other Kindle stops sharing, Notifications says so.
+- Both Kindles must be awake and on the same Wi-Fi to sync; changes made meanwhile go across at the next sync. Nothing goes through the internet. The Kids profile can't share or stop sharing.
+
+#### Repeating tasks
+
+A task can repeat **Every day**, **Every weekday**, **Every week**, **Every two weeks**, **Every month**, **Every year**, or a number of days after it's done (**Days after it's done…**, 1 to 365; for example "water the plants 3 days after done").
+
+To add a repeating task:
+
+1. Tap **+** and type the task.
+2. Set a **Due** date.
+3. Tap **Repeat** and choose how often.
+4. Tap **Add task**.
+
+Ticking it off keeps that day's tick and adds the next one, so Today, the widget, the lock screen and Notifications only ever show the current one. Untick it the same day and the next one goes away again. A monthly task on the 31st falls on the last day of shorter months, and comes back to the 31st. Claude can add repeating tasks too.
+
+### Sketch
+
+Draw and doodle with your finger.
+
+- Tap **+** (**New sketch**). Each sketch is saved in the gallery with a thumbnail.
+- The tool bar under the drawing:
+  - **Pen**, **Marker** and **Eraser**.
+  - Three **sizes**.
+  - Three **inks**: Black, Gray and White.
+  - The **paper** button.
+- **Undo** and **Redo** in the title bar.
+- **⋯ More**: **Clear page** (**Undo** brings the drawing back), **Rename**, **Export as SVG** (saved to `documents/Sketches`), **Refresh the screen**, **Delete sketch**.
+- In the gallery, **⋯** on a sketch: **Open the note** (for a note's sketch page), **Rename**, **Export as SVG**, **Delete**.
+
+**Papers.** Tap the paper button to draw on **Blank**, **Lined**, **Grid**, **Dot grid**, **Checklist** (a box to tick before each line), **Cornell notes** (topic, cues, notes and a summary), **Week planner** (a dated box for each day of the week it was made, and one for notes) or **Music staff**. The paper sits under your strokes, so the eraser never removes it, and an SVG export includes it.
+
+### Weather
+
+The forecast for your city and saved places, from Open-Meteo (no account or key needed).
+
+- The first time, search for your city: type its name, tap **Search**, and tap it in the list. The same search is in the first setup, in **Settings → Weather & location** and in the Clock's **World**; your time zone follows the city you choose.
+- A forecast holds for a week. Without Wi-Fi, Home, Today, the Wall, the desk clock and the lock screen show what the last one says about this hour and this day. When there is none, or it is more than a week old, they name your city and say that the forecast comes with Wi-Fi.
+- The page shows the temperature and conditions, the high and low, **Feels like**, **Wind**, **Humidity**, the **Next 12 hours**, the coming days, and **Sunrise** and **Sunset**.
+- **Refresh** fetches it again. Offline, it goes on with the last forecast and says when that came; the wind, the humidity and how it feels are left out then, since they were measured at that time.
+- **⋯ More**: **Change home city**, **Use °F and mph** (or **Use °C and km/h**), **Saved places**.
+- **Places**: **Add a place** to check the weather elsewhere. On a place, ⋯ offers **Make this my home city** and **Remove from places**.
+
+### Calculator
+
+Four calculators in one. The buttons under the title choose between them, and all of them work with no Wi-Fi.
+
+- **Basic**: the usual keys, **C**, **±**, **%**, **÷ × − +** and the digits. 200 + 10% is 220. **=** again repeats the last step (5 + 3 = 8, 11, 14…).
+- **Scientific** adds trigonometry (tap **DEG** for radians and gradians), **ln**, **log**, roots, powers, **x!**, **|x|**, **nCr**, **mod**, **π**, **e**, **EE** (×10 to a power) and **Ans** (the previous result). **2nd** gives each key its second meaning for one tap: the inverses, **eˣ**, **10ˣ**, **∛**, **sinh** and its family, **nPr**, and the memory (**M+**, **MR**, **MC**). **a/b** shows results as exact fractions: 1÷3 + 1÷6 is 1/2.
+- **Graph** draws up to four functions of x, each with its own line (solid, dashed, dotted, thick). Tap **Add a function**, type it on the same keypad, then **Plot**. Tap a curve to read it, **‹ ›** to step along it, drag to move the graph. **−** and **+** zoom, **Fit** finds the best view, **Points** lists where curves cross 0, turn and meet, **Table** lists values. Tap a function to edit it, plot its derivative, solve it for 0, show the area under it or remove it. Angles are in radians.
+- **Solve** finds x, with the steps: `x² − 5x + 6 = 0`, or two or three equations together with **;** between them (`x + y = 5; x − y = 1`). Equations with no formula, such as `cos(x) = x`, are solved by numbers, and it says so.
+
+**Examples** (the book, in Graph and Solve) has ready-made graphs and equations by subject.
+
+To fix a mistake in the middle of a sum, tap the number where you want the cursor, or use **‹ ›** beside it; after **=** they bring the sum back. When something can't be worked out, the small line says why.
+
+**Everyday sums** (the receipt in the title bar, in Basic and Scientific): tip and split, discount, tax, change in %, what percent, proportion, loan, savings, fuel for a trip, the average of a list, and units for those who like to type (`10 km in miles`). The answer appears as you type, your last numbers are kept, and a tap on an answer takes it into the Calculator.
+
+**Units** (the ruler in the title bar): tap a kind (Length, Weight, Temperature, Volume, Area, Speed, Time, Energy, Power, Pressure, Fuel, Data), then type the number on the usual keys. Tap a unit to choose another one: the sheet already shows the answer in each. The arrows between the two swap them, and a tap on the answer takes it into the Calculator.
+
+**Currency** (the coins in the title bar) works the same way, for about 165 currencies. The six you used last stand under it with their amounts; tap a currency for the whole list, with a search. The page says which day the rates are from. They come from the internet once a day and are kept, so it works without Wi-Fi too; when the Kindle is online again, new ones come by themselves (or tap **New rates**).
+
+**History** keeps your last 50 results and your last graph. **⋯ More** has a number written other ways (hexadecimal, binary, prime factors…), physical constants, and how numbers are shown. In Graph it also gives the value at an x you type; Graph and Solve can be kept in a note, with the picture and the steps.
+
+Find and the AI chats understand maths too: type `x^2 - 3x + 2 = 0`, `plot sin(x)/x`, `derivative of x^3 at 2` or `integral of x^2 from 0 to 3`. Find shows the answer as you type and opens the Calculator. The Gemini chat works it out on the Kindle, with no key needed (**⋯**, **Try again** asks Gemini instead). Claude has the Calculator as a tool and can put a graph in its answer.
+
+### Library
+
+Your books, sorted and searchable.
+
+- **Continue reading** at the top shows the book you're in, with its real progress (from KindleOS's own reader, the Kindle reader's records and KOReader) and how long it will take at your pace over the last two weeks. Tap it to open the book.
+- **Reading** opens your reading page (below).
+- **Search titles, authors**, and the chips (**All**, EPUB, PDF and so on) filter the list.
+- **Sort**: **Recently added** or **Title (A–Z)**.
+- **Refresh** looks for new books.
+- **Receive from your phone** opens [Receive](#receive).
+
+Tap a book to open it. EPUB books (below) and text files (`.txt`) open in KindleOS's own reader. Every other kind opens in the Kindle's own reader, and its line says so. Books show by their own title and author; a file that has none shows by its name.
+
+A book's line says how far it is read (**34%**, or **Finished**). **⋯** beside a book has **Read**, **Beam to another Kindle**, **About this book** (its kind, size, date and file) and **Delete**. An EPUB you'd rather read in Amazon's reader has **Read in the Kindle's reader** there.
+
+A book begun in the Kindle's reader or in KOReader opens in KindleOS's reader as far as you had read it. Articles saved with Receive open with their title, source and section headings; a text file has its own **Text size**.
+
+**The book reader.** The book has the whole screen.
+
+- With **Page by page**, tap the right side to turn the page, the left side to go back. Swipes and arrow keys turn too.
+- With **Follow finger**, drag the text; it runs on into the next chapter. A tap on the right or the left side still moves a screenful.
+- Tap the top for the menu: **Contents**, **Text**, the bookmark, and the arrows to the chapter before and after. Tap the page to close it.
+- **The bookmark** keeps the page: a small ribbon hangs at its top. Tap it again to remove it.
+- **Contents** has four parts: **Contents** (the chapters), **Bookmarks** (tap one to open its page, ✕ to remove it), **Highlights** and **Search**. Type a word there and tap Enter: every place it stands is listed as it is found, whatever its capitals and accents. Tapping one opens its page with the word marked; **‹ Back to where you were** at the foot of the page returns.
+- **Text** has **Size**, **Font** (Bookerly, Ember, Palatino), **Lines**, **Margins** and **Right edge** (even or ragged) and **Under the page**. It is kept for every book.
+- [Hold a word](#hold-a-word) for its meaning, Wikipedia or a card. **Find here** looks through the whole book.
+- **To highlight**, hold a word, draw the mark over the passage and tap **Highlight**. Tap **Note** in the message that follows to write something on it. Tap highlighted words for their menu: the note, **Copy to Notes**, **Copy**, **Remove the highlight**. (In the page's top lines, where a tap opens the reader's own menu, hold a word of it and tap **Highlight**.) All of them come back in the [Highlights](#highlights) app and its review.
+- **How long it still takes** is in the menu at the bottom, for the chapter and for the book, from how fast you read. **Text → Under the page** puts the chapter's time under the page, in place of the page number.
+- Tap a note's number and the note shows right there, over the page (a very long one opens in its place). A tap on any other link goes there; **Back to where you were** (**Back** with large text), at the bottom left, returns.
+- A chapter starts on a fresh page, a title keeps the text that follows it, and no line is cut, also in books that are badly set.
+- Your place is kept, and counts for Continue reading, the Reading page and the lock screen.
+
+To add books, copy EPUB, AZW, MOBI, PDF or TXT files into the `documents` folder over USB, download them from the Kindle store, or send them with Receive.
+
+**The Reading page** shows your **Streak**, **Best streak** and **Finished** books, the **Last 4 weeks** of reading days, and every book **In progress** and **Finished**. A reading day is one where any book moved forward. Progress shows here within half an hour of reading. It is also on Home (the Continue reading widget) and on Today.
+
+**KOReader**, another reader, is in the [Store](#store): it can be put on the Kindle and opened from Home. Your books open in KindleOS's reader, not in KOReader.
+
+Reading progress from the Kindle reader needs the `sqlite3` tool on the Kindle; without it, only KOReader's and KindleOS's own progress is read.
+
+### Dictionary
+
+Look words up, with Wi-Fi off too.
+
+**The first time**, tap **Get a dictionary** and pick the languages you read. Each one says how many words it has, its size and its date before you download it. You can have as many as you like. There are four so far: English, Portuguese, and English to Portuguese both ways. They are for European and Brazilian Portuguese alike; a word used in one country only says so.
+
+- **Look up a word**: words show as you type, whatever their capitals and accents. Tap Enter for the word as you wrote it.
+- **A word's page** has its kind, how it is said, its meanings and examples. Forms lead to their word: “ran” opens “run”. If more than one dictionary has it, each answers under its own name.
+- **The bookmark** saves a word; **Saved** and **Recent** are on the start page.
+- **See it in Wiktionary too** asks the free online dictionary. A word that none of your dictionaries has is looked up there by itself, when there is Wi-Fi.
+- `define lantern` in [Find](#find) opens a word from anywhere, and so does [holding a word](#hold-a-word) in what you read.
+
+**⋯ → Dictionaries** lists the ones on this Kindle:
+
+- **The one at the top answers first**, and gives the meaning you see when you hold a word. Tap one to move it, update it or remove it.
+- **Get more dictionaries** shows the languages. Only languages the Kindle's own fonts can draw are offered.
+- **A download** shows how far it is and has a **Stop**. It goes on where it broke off when the Wi-Fi drops, and the Kindle stays awake until it's done. If there isn't enough space, you're told before it starts.
+
+### Wikipedia
+
+Look anything up, and read it like a book.
+
+**The start page:**
+
+- **Search Wikipedia**: results show as you type (or tap Enter), each with its short description.
+- **Featured today**: the day's featured article. Tap it to read it.
+- **Saved**: articles you saved, with the time they take to read. They open without Wi-Fi.
+- **Recent**: the articles you read last.
+- **On this day**: two of the day's events, and **N more from this day** for the rest. Tap one to read its article.
+- **Random article** (the die) opens any article.
+- **⋯ → Language**: English, Deutsch, Español, Français, Italiano, Português, Ελληνικά or 日本語, or **Another language…** for any Wikipedia by its code (such as `nl`, or `simple` for Simple English). Some Wikipedias have no featured article or On this day; search still works.
+- **⋯ → Clear recent articles**.
+
+**An article** comes clean: no references, navigation boxes, pictures or edit links. It starts with its description, the language and the time it takes to read, then a few facts from the table beside it. A formula is written as a line of text (`x = (−b ± √(b² − 4ac)) / (2a)`), a program keeps its own lines, and small raised figures stay raised (`10⁶`, `km²`). Links are bold and underlined: tap one to read that article, and **Back** returns. At the end, the address it came from and its licence.
+
+- It scrolls as you chose in Settings: with your finger, or page by page (never half a line). The title tab says how far you are.
+- **Text size**: the same size as texts in the Library (changing one changes both).
+- **Contents**: jump to a section, or back to the top. A long list of sections scrolls as you chose in Settings, like the article itself.
+- **Save for reading offline** (the bookmark). A saved article opens where you left it, with or without Wi-Fi; without, it says **The copy kept on this Kindle since** and the day. Tap the bookmark again to remove it.
+
+**Offline packs** put a small Wikipedia on the Kindle: about a thousand articles on the subjects every encyclopedia should cover, text only, in one download of about 20 MB.
+
+- **⋯ → Offline packs** opens the Store on its packs. Open one and tap **Download**; the button counts the download up. It needs Wi-Fi once.
+- The start page then lists the pack under **Offline packs**. Tap it for its articles by letter (**‹** and **›** go to the letter before and after, **All letters** shows every letter) and a search of its own.
+- An article of a pack opens at once, with or without Wi-Fi, and says **From your offline pack, as it was in** its month. Links to other articles of the pack work offline too.
+- **Get the latest version** (the round arrows, on a pack's article) fetches the article as it is on Wikipedia now. That newer copy is the one that opens next time.
+- With no connection, **Search** and **Random article** use your packs, and say so.
+- To remove a pack: **Store → ⋯ → Installed**, the pack, **Remove from this Kindle**. A pack is not in your backups: download it again after a restore.
+
+Find searches your saved and recent articles, and `wiki …` looks anything up. Wikipedia's text is under CC BY-SA 4.0.
+
+### Browser
+
+Web pages without the clutter: KindleOS fetches the page, leaves out its scripts, adverts' frames and styling, and sets the rest in its own look: titles, text, links, lists, tables, forms and pictures in gray. It is good for reading, searching, news and forums. **It runs no scripts**, so a site that is really a program (maps, video, most web mail, many shops) shows little or nothing, and says so. A few sites refuse simple browsers: you then see the site's own message, such as *Access Denied*.
+
+- **Search or an address** at the top, then Enter. Words are searched with DuckDuckGo; anything like `example.org/news` opens as an address.
+- Pages scroll with your finger, like the rest of KindleOS (or page by page, if you chose that in **Settings → Display & refresh → Scrolling**).
+- **Links** are underlined. **Back** goes through the pages you came from, then to the start page.
+- A page's menus are folded into one line, such as **Menu · 12 links**. Tap it to open it, tap again to close it.
+- **Forms** work: type in the fields, choose, tick, and tap the page's own button. If a password would travel over an unprotected connection, the Browser asks first.
+- **T** at the top (on pages with an article) shows the article alone, or the whole page again.
+- **The bookmark** at the top keeps the page. Bookmarks and the last pages you visited are on the start page; the **⋯** beside a bookmark renames or removes it.
+- Very long pages come in parts: **Part 2 ›** is at the end.
+- **⋯** on a page: **Search, or another address**, **Load again**, **Save to the Library** (the article, to read without Wi-Fi), **Text size** (shared with the Library's texts) and **Address**.
+- **⋯** on the start page: **Pictures in pages** on or off, and **Clear browsing data**, which forgets the pages you visited and every sign-in. Bookmarks stay.
+
+A sign-in lasts until KindleOS restarts or you clear it: it is never written to the Kindle's storage. The Browser doesn't open addresses inside your home network. There are no tabs yet. It is not in the Kids profile.
+
+### News
+
+The sites you like, in one list: their newest articles come by themselves, whole, and can be read without Wi-Fi.
+
+**To follow a site**, tap **+** (**Follow a site**) and:
+
+- type its address, such as `nasa.gov`, and tap **+**: News finds the site's feed by itself. The address of an RSS, Atom or JSON feed works too;
+- or tap one of the **Suggestions**;
+- or, on any page in the [Browser](#browser), **⋯ → Follow this site in News**.
+
+If you used the News Reader from the Store, its sites are offered there too.
+
+**The list** has three parts: **New** (what you haven't read, in bold), **All** and **Kept**. The refresh button looks for news now; otherwise the sites are asked every 3 hours while on Wi-Fi.
+
+**In an article:**
+
+- Tap a link to open it in the Browser; **Back** returns to the article. Hold a word to look it up, as everywhere.
+- The next article waits at the end.
+- The **bookmark** keeps it under **Kept**, also after its site has dropped it.
+- **⋯ More**: **Open its page in the Browser**, **Save to the Library**, **Text size** (the same as in the Library), **Mark as unread**.
+
+**⋯ More** in the list has:
+
+- **Sites**: tap one for its articles alone. Its ⋯ has **Rename**, **Whole articles** (on: when a site's feed has only the beginning, the article is read from its page), **Address** and **Stop following**.
+- **Mark all as read** (with **Undo**).
+- **Options**: how often the sites are asked, and **Read without Wi-Fi**, which fetches the newest 40 articles before you open them.
+
+The Kindle keeps the newest 40 articles of each site, and up to 40 sites. Pictures need Wi-Fi. Some sites refuse everything but the large browsers; News says so. It is not in the Kids profile. Home has a **News** widget with the newest article.
+
+### Files
+
+Browse and manage your Kindle storage.
+
+- The title shows how many folders and files a folder holds.
+- Tap a folder, a book, a picture or a text to open it. **⋯** beside each has the rest: **Beam to another Kindle** (books), **Read in the Library** (text files), **Rename**, **Delete** and **Info** (name, kind, location, size, modified). A file KindleOS can't open shows these at a tap. The folders the Kindle and KindleOS look for by name (such as `documents`) have no **Rename** or **Delete**: without them the Kindle would lose its library.
+- **New**: **New folder** or **New text file**.
+- **⋯ More**: **Show hidden files** / **Hide hidden files**, **Refresh**, **Screenshots** and **Go to /mnt/us**.
+
+**Delete** moves an item to the `.trash` folder in your Kindle storage, not away for good. To restore it, show hidden files and move it back.
+
+**Pictures** open full width with **Previous** / **Next**, **Info** (including the size in pixels) and **Delete**. Text files open read-only (long ones show only their beginning, about 390 KB).
+
+**Screenshots.** The **Screenshot** tile in quick settings saves the screen as a PNG in `documents/screenshots/`, named by date and time. KindleOS reads the screen itself; no extra tool is needed. **Files → ⋯ → Screenshots** jumps there.
+
+### Habits
+
+Build routines with daily check-ins.
+
+- Tap **+** (**New habit**). Give it a name (for example "Read 20 pages"), an **Icon**, a **Weekly goal** (**Every day**, or a number of days a week) and, if you like, **Ticks itself**.
+- In the list, tap the circle to check off today. Each row shows your streak and this week. The message that says *Checked in* has **Undo** for 5 seconds, in case of a slip.
+- Tap a habit for its history: **Streak**, **Best streak**, **Completion**, and a month map. Use the arrows for the previous and next month; tap a past day to fill in or undo a check-in (**Undo** in the message takes a tap back too). **Edit** and **Delete** are there too.
+
+#### Habits that tick themselves
+
+A habit can tick itself on the days you:
+
+- read a book, in KindleOS's reader, Amazon's or KOReader: **Reading**;
+- write in the journal: **Journal**;
+- finish a focus session: **Focus**;
+- review flashcards: **Flashcards**.
+
+To set it: **Habits → a habit → Edit → Ticks itself**, and pick the source (or **No, I tick it**). You can still tick a day by hand, and a day you untick stays unticked.
+
+### Journal
+
+A daily journal with moods and prompts.
+
+- Today's page shows a **prompt** to get you started, **How was the day?** (Awful, Bad, Okay, Good, Great) and a page to write on. It saves as you go.
+- **On this day** shows what you wrote on this date in earlier years.
+- **History** lists every entry; tap one to read or edit it.
+- After midnight the page is the new day's. If you are still writing then, your words stay with the evening you began in.
+- On an earlier day's page, the delete button (**Delete entry**) removes that entry; it waits in [Recently deleted](#recently-deleted) for 30 days. If you wrote on that day again meanwhile, putting it back keeps both.
+
+### Focus
+
+A Pomodoro timer and focus log.
+
+- Tap **Start** for a focus session (25 minutes by default). After it, take a short break; after a few sessions, a long one. The dots show where you are in the round.
+- **Pause** / **Resume**, **Skip** (to the next session or break) and **Reset**.
+- **Do not disturb** (moon button) shows only the time left, in big type; tap anywhere to return.
+- **Timer lengths**: **Focus**, **Short break**, **Long break**, **Long break after** a number of sessions, and **Reset session count**.
+- Below: **Today**'s minutes and sessions, and **Last 7 days (minutes)** as a chart.
+
+### Highlights
+
+Everything you highlighted: in the books you read in KindleOS (see [Library](#library)), and in the Kindle's own reader, read straight from `My Clippings.txt` in the `documents` folder. An edited highlight replaces the old copy, and your notes stay with the highlight they belong to.
+
+- **Review**: a few highlights come back each day (up to 5 new ones a day). Grade each one: **Again** brings it back tomorrow, **Good** in a few days, **Easy** later still; each button says when.
+- **Highlight of the day**: one passage, a new one each day. It is also on Home (a widget), on Today and, if you like, on the lock screen.
+- **Books**: browse your highlights by book. Tap a highlight for **Open in the book** (for one made in KindleOS's reader: it opens right there), **Copy to Notes**, **Beam to another Kindle**, **Send to the computer** and **Hide from review** (or **Bring back to review**). The review's **⋯** has the same.
+- **Beam to another Kindle** sends the passage as a note: the book, the passage, "— Book, Author, location 610", and your note on it (see [Beam](#beam)).
+- **Send to the computer** adds it to the end of `Highlights/<book>.md` in your Markdown folder on the computer (a new file starts with the book's title and author), as a quote with its location and date, then your note. It shows once kosbridge is paired, and needs `kosbridge sync <folder>` on the computer (see [Markdown folder sync](#markdown-folder-sync)). With notes sync on, that file also comes back to the Kindle as a note.
+- **Refresh** reads them all again.
+
+Find searches your highlights too.
+
+### Wallet
+
+Tickets, boarding passes, loyalty and library cards, as codes a scanner reads straight off the screen.
+
+To add a pass:
+
+1. Tap **+** (**New pass**).
+2. Type a **Name** (for example "Concert ticket").
+3. Choose the **Kind**:
+   - **QR code**: for a square code. Copy the text the code holds, often printed under it.
+   - **Barcode**: the long barcodes on tickets, parcels and library cards (Code 128).
+   - **EAN-13**: shop and loyalty cards with 13 digits under the bars (12 digits are enough; the last is worked out).
+   - **Number**: just the number, in big type, for a card the reader takes by hand.
+4. Type the **Code**, and optionally **Valid until** (a date) and a **Note** (for example "Seat 14C").
+5. Tap **Add pass**.
+
+Codes are always drawn black on white, in whole pixels, as large as the screen allows. **Brighter for the scanner** turns the front light up (and **Back to the usual light** or leaving puts it back). Hold the Kindle flat under the scanner. Passes that have ended move to **Ended**. Not in the Kids profile.
+
+### Cooking
+
+Recipes one step at a time, in large type.
+
+To add a recipe, tap **+** (**Add a recipe**):
+
+- **From a link**: paste the address of a recipe page and tap **Fetch**. Most recipe sites work: the recipe is read from the page's recipe data, not the story around it.
+- **Type or paste it**: a **Name**, **Servings**, **Ingredients** (one per line, such as "200 g flour") and **Steps** (a step per line or paragraph). Pasting a whole recipe into Steps works too: it is sorted out when you save.
+- Or send a link from your phone with [Receive](#receive).
+
+**On a recipe:**
+
+- **Servings**: the ingredients scale to the servings you want.
+- Tap an ingredient when you have it out.
+- **To the shopping list** puts the ingredients you haven't ticked on the list **Shopping** in To-Do.
+- **Start cooking** shows the steps one by one, with **Previous** and **Next** always in the same place at the bottom. The words are as large as the longest step allows, and **For this step** lists what it needs, with the amounts for your servings. A step that says "simmer for 25 minutes" offers a **Start a 25-minute timer** button (the Clock's timer: it rings even if you leave); while it runs, the time left stands between Previous and Next. The screen stays on until you leave.
+- **Edit**, and the send button (**Beam to another Kindle**).
+
+Not in the Kids profile.
+
+### Flashcards
+
+Decks of questions and answers, learned a few a day with the same spaced review as Highlights.
+
+**To make a deck**, tap **+** (**New deck**):
+
+- **Make one card by card**: name the deck (for example "Spanish verbs"), then **Add a card**: a **Question** and an **Answer**. The page stays open, so you can add several in a row.
+- **Paste a list of cards**: a card per line, the question and the answer with a comma, a semicolon or a tab between them. Put quotes around a side that has a comma in it. A sheet copied from Excel or Numbers pastes as it is.
+- From your phone, send a CSV of questions and answers with [Receive](#receive).
+
+**To review**, tap **Review** (all decks) or open a deck and tap its **Review**. Think of the answer, tap **Show the answer**, then grade: **Again** (tomorrow), **Good** (in a few days) or **Easy** (later still). Each button says when the card comes back.
+
+- **Each day**: how many new cards join the review each day, across all decks (1 to 50; 10 by default).
+- A deck's **⋯**: **Add a card**, **Paste more cards**, **Beam to another Kindle**, **Rename**, **Delete deck**.
+- Tap a card in a deck to edit or delete it; an edited card keeps its progress.
+
+The Kids profile can have Flashcards: a child reviews with their own progress and can't change the decks.
+
+### Wall
+
+A full-screen dashboard for a Kindle on the wall or the fridge: a big clock and the date, the weather, today's events, the tasks due (tick them off right there) and tiles from **Home Assistant** on your home network.
+
+Four events and four tasks fit; when there are more, the end of the line says so ("4 of 9"). The screen stays on while the Wall shows. The time changes each minute, the tiles every 5 minutes, and the screen gets a full refresh every hour.
+
+**⋯** (bottom right): **Edit the wall**, **Refresh the screen**, **Leave the wall**.
+
+**To connect Home Assistant:**
+
+1. In Home Assistant, open your profile › Security › Long-lived access tokens › Create token.
+2. On the Kindle, open **Wall → ⋯ → Edit the wall → Home Assistant**.
+3. Type your Home Assistant's **Address** (for example `http://homeassistant.local:8123`) and paste the **Token**.
+4. Tap **Save**.
+
+The token stays on the Kindle and is never shown again. **Forget the token** removes it.
+
+**Tiles.** In **Edit the wall**, tap **Add a tile** and find a light, sensor or switch. Each tile can **Move up**, **Move down** or be removed (**Remove the tile**). A tile shows a sensor (temperature, humidity, a door), or a light, switch or fan you turn on and off with a tap; a scene or script tile runs it. Locks and alarms are only shown, never worked from the wall.
+
+- **A sensor with a number** (a temperature, humidity, power) draws its **last 24 hours** as a small line under its value, ending in a dot for now.
+- **A thermostat** is a tile across the whole width: the temperature it aims for, the mode and the room now ("Heating · now 20.5°C"), with **−** and **+**. Each tap moves it by the thermostat's own step (usually half a degree) and the Wall tells Home Assistant once you stop tapping. It never goes past the thermostat's limits ("That's as warm as it goes").
+
+**Show**: choose whether the wall shows **The weather**, **Today's events** and **Tasks due today**.
+
+Not in the Kids profile.
+
+### Receive
+
+Send to the Kindle from your phone, over your own Wi-Fi.
+
+1. Open **Receive** (or **Receive from your phone** in the Library).
+2. On your phone, on the same Wi-Fi, scan the QR code, or open the address shown and type the 6-digit PIN.
+3. From the page that opens on the phone, send:
+   - **Books** (EPUB, MOBI, AZW3, PDF, TXT, up to 200 MB each), which go to the Library;
+   - **Notes**, which go to Notes;
+   - **Links**: a web page becomes a clean article (no menus, ads or comments) in `documents/Articles`; a link to a PDF or an EPUB is saved as it is; a recipe page goes to Cooking; a calendar link (`webcal://` or `.ics`) subscribes in Calendar;
+   - a **CSV** file of questions and answers, which becomes a Flashcards deck.
+
+Another Kindle can also share a To-Do list with this one through Receive (see [Shared lists](#shared-lists)); it shows in **Received**, and tapping it opens the list.
+
+**Received** lists what came in. Receiving stops when you leave the screen, after 15 minutes without use, or after 5 wrong PINs; tap **Start again** for a new PIN. If the Kindle isn't on Wi-Fi, Receive offers **Turn on Wi-Fi**.
+
+Nothing goes through the internet except the link you send (the Kindle fetches it).
+
+### Beam
+
+Send a note, a highlight, a deck of flashcards, a recipe or a book to another Kindle with KindleOS on the same Wi-Fi.
+
+1. On the other Kindle, open **Receive**. It shows an address and a PIN.
+2. On your Kindle, choose **Beam to another Kindle**:
+   - a note: **Notes → ⋯ → Beam to another Kindle**;
+   - a To-Do list: **To-Do →** the list **→ ⋯ → Share with another Kindle**: it isn't sent once but kept in step (see [Shared lists](#shared-lists));
+   - a highlight: tap it in **Highlights** (or **⋯** in the review) **→ Beam to another Kindle** (it arrives as a note);
+   - a deck: the deck's **⋯ → Beam to another Kindle**;
+   - a recipe: the recipe's send button;
+   - a book: **Files →** the book's **⋯ → Beam to another Kindle**.
+3. Type the **Address** and the **6-digit PIN** the other Kindle shows, and tap **Beam it**.
+
+The note arrives tagged "from Kindle", the deck with its cards, the recipe whole, the book in the Library. Beam only sends to an address on your home network, never the internet, and remembers the last address. The Kids profile can't beam.
+
+#### Known Kindles
+
+Leave **Remember this Kindle** on when you beam with the PIN, and the two Kindles know each other from then on: the Beam page lists the other one under **Known Kindles**, and one tap sends, in either direction, with no address, no PIN, and without opening Receive there (it does have to be awake and on the same Wi-Fi). What arrives shows in Notifications ("Kitchen Kindle sent a note"). If your router gives a Kindle a new address, the other finds it again by itself, and lists you share with it keep in step. **Settings → Known Kindles** shows them; tap one to **Forget** it, which ends it on both. Eight at most.
+
+### Store
+
+Apps and games pulled from GitHub.
+
+- Tabs: **Discover** (featured apps, new and updated), **Categories**, **Updates** and **Installed**.
+- **Search** apps, games and widgets by name, description or author.
+- Tap an app for its page: a description, **Pictures** (tap one to see it large), **Features**, **What it can do** (each function, and how to use it), **What's new**, **Version history** and **Information** (version, author, size, kind, category, required KindleOS version, permissions, source, website). Then **Get** / **Install**, **Open**, **Update to …** or **Uninstall**.
+- **Update all** in the Updates tab updates every app at once.
+- **Uninstall** asks whether to **Keep my data** (saved notes, scores and settings of that app).
+- If the power or the Wi-Fi goes in the middle of an install or an update, the app is as it was before.
+- **⋯ More**: **Refresh catalog**, **Updates**, **Installed**, **Sources**, **Live from your computer**.
+
+**Sources.** The Store merges apps from registries. **Add source** takes the address of a KindleOS `registry.json` file. Only add sources you trust: their apps run on your Kindle. A source that can’t be read is left out, and the page says why; when none can be reached, the Store keeps showing its last list.
+
+**Live from your computer** is for making your own apps; see [kosbridge dev](#making-apps-kosbridge-dev).
+
+If the Store says it can't be reached, check that Wi-Fi is on. An optional **GitHub token** (Settings → Store) raises GitHub's rate limits.
+
+See [Store apps and games](#store-apps-and-games) for what's in it.
+
+### Claude
+
+Chat with Claude, watch your Claude Code sessions and approve their requests, through **kosbridge** on your computer. See [Claude and kosbridge](#claude-and-kosbridge).
+
+### Gemini
+
+Chat with Google Gemini, using your own Gemini API key.
+
+1. Create a free API key in Google AI Studio (aistudio.google.com → Get API key).
+2. Open **Gemini** and tap **Paste API key**, then paste it and **Save**.
+
+The key is stored only on this Kindle and is never shown again.
+
+- **New chat** starts a conversation. Type a message and tap **Send**; **Stop** ends an answer.
+- Tap a message for **Copy to Notes**, **Try again** or **Delete**.
+- Chat options: **Rename chat**, **New chat**, **Settings**, **Delete chat**.
+
+**Gemini settings:**
+
+| Setting | What it does |
+|---|---|
+| **API key** | **Change** or **Add** it; **Remove key** (chats stay on this Kindle). |
+| **Model** | Pick a model from the list: the ones that are **Free of charge** come first, Google's open Gemma models among them. The **i** beside each opens its page: what it costs, how many questions a minute and a day your key may ask, and how many you have asked. Google tells a key's limits only on its own page and when you reach one, so a limit nobody has told yet says so; **See them on your phone** opens Google's page with a QR code. Or **Type a model id**. Gemini 2.5 Flash and 2.5 Pro are no longer in it: Google retired them on 1 December 2026 and lets 3.5 Flash-Lite and 3.8 Flash answer instead. |
+| **Web search** | Ground answers with Google Search. |
+| **Persona** | **Default**, **Tutor**, **Summarizer**, **Writing coach**, **Translator**, or **Custom…** (your own instructions). |
+| **Delete all chats** | Removes every chat from this Kindle. |
+
+You can also reach it from **Settings → AI assistants**.
+
+### Settings
+
+See [Settings](#settings).
+
+### Self-test
+
+One tap checks every part of KindleOS.
+
+- **Test everything** starts a throwaway copy of KindleOS (empty data, a pretend Kindle, stand-ins for Claude, Gemini, the weather, GitHub and WebDAV), so your own data is never read or changed. It uses every app, widget, setting and button like a person would. It takes over two and a half hours on the Kindle: leave it on its charger. **Stop** ends it.
+- The results list what **Failed**, what was **Skipped or not run**, and **All tests**. A button that appeared but was never used counts as a failure too.
+- **On this Kindle** is a second list that checks the Kindle itself (FBInk, the front light, Wi-Fi, sleep and the wake-up alarm, the Kindle's own apps). **Run the automatic Kindle checks** runs the ones that need nothing from you; others ask whether you saw something (**Yes, I saw it** / **No**), or need you to tap them (lock and unlock). In the simulator these are skipped.
+- **Save as note** keeps the report in Notes.
+- Long test names wrap, so each one can be read whole.
+
+#### Remote testing
+
+**Remote testing** lets Claude, on the computer you paired through kosbridge, test this Kindle for you: run the self-test and the Kindle checks, take pictures of the E-Ink screen, open apps and tap through them, read `kosd.log`, and install a new build of KindleOS. You don't copy files or tap anything; you only look at the pictures.
+
+1. Pair the Kindle with kosbridge first (see [Pair the Kindle](#pair-the-kindle)), and have kosbridge running on the computer.
+2. Turn on **Remote testing** and confirm **Turn on**.
+3. While it is on, a small antenna shows by the clock in the bottom bar, the Kindle stays awake (closing the cover still locks it), and the battery saver leaves the Wi-Fi on. It turns itself off after **4 hours**; turn it off sooner with the same switch.
+
+The page shows the computer it listens to and what it did last. Every command is written to `kindleos/logs/kosd.log`. A new build is checked file by file before anything changes; if the new KindleOS doesn't start within a minute, the old one is put back by itself. Only the paired computer can send commands, and only while the switch is on. Over a USB cable (USBNetwork in KUAL) it works the same way: pair with the computer's USB address.
+
+Not in the Kids profile.
+
+---
+
+## Settings
+
+Open **Settings** from Home, quick settings or Find. The card at the top shows your device name, the Kindle model, its firmware and the KindleOS version; tap it for Name & device. Each section shows a short summary on the right. Find also finds settings sections by name.
+
+| Group | Section | What's in it |
+|---|---|---|
+| Personalise | **Name & device** | **Your name** (used in greetings), **Device name** (seen by your phone and computer). |
+| | **Appearance** | **Theme**: Paper, Ink, Contrast. **Font**: Sans, Serif, Mono. **App icons**: Outline, Filled. **Motion → Reduce flashing**. |
+| | **Accessibility** | See [Accessibility](#accessibility). |
+| | **Keyboard** | See [The keyboard](#the-keyboard). |
+| | **Home screen** | Start with Today, Layout, Columns, Widgets, Bottom bar, App order. See [Home](#home). |
+| | **Lock screen** | See [Lock screen](#lock-screen). |
+| Device | **Display & refresh** | **Scrolling** (Follow finger or Page by page), **Clean the screen after**, **Cleaning** (No flash or Flash), **Refresh the screen now**, **Front light**, **Standby while charging**. |
+| | **Night light** | See [Night light and wind-down](#night-light-and-wind-down). |
+| | **Date & time** | **24-hour clock**, **Week starts on** (Monday or Sunday), **Time zone** (tap it and choose from the list, or **The Kindle's own**; choosing your city in Weather sets it too). |
+| | **Weather & location** | **Current location**, **City name** with **Search** (tap your city in the list; your time zone follows it), **Units** (°C, km/h or °F, mph). |
+| | **Wi-Fi** | Turn Wi-Fi on or off. To join a new network, use the Kindle's own Wi-Fi settings (Leave KindleOS › Settings › Wi-Fi); KindleOS uses it automatically. **Stay online while locked** (off at first) brings new weather, news and calendars to the locked Kindle, see [Fresh data while locked](#fresh-data-while-locked). **Share this Wi-Fi** shows a QR code a phone scans to join the network (see below). |
+| Apps | **AI assistants** | Claude (connected to kosbridge or not) and Gemini (key set or not). Tap either to open it. |
+| | **Kids profile** | See [Kids profile](#kids-profile). |
+| | **App lock** | See [App lock](#app-lock). |
+| | **Store** | The **Main catalog** address, an optional **GitHub token** (**Save token**), **Open Store**. |
+| | **Manage apps** | Every app, built in or from the Store. Tap one for **Open**, **How it works** (its page of this manual, for built-in apps), **View in Store** (Store apps) and **Clear app data** (deletes everything that app saved; can't be undone). |
+| System | **Notifications** | See [Notifications](#notifications). |
+| | **Battery** | See [Battery and battery saver](#battery-and-battery-saver). |
+| | **Backup & restore** | See [Backup, restore and Copy off the Kindle](#backup-restore-and-copy-off-the-kindle). |
+| | **Markdown folder** | See [Markdown folder sync](#markdown-folder-sync). |
+| | **Recently deleted** | See [Recently deleted](#recently-deleted). |
+| | **Manual** | This manual, on the Kindle: every app and every setting. Find looks in its page names too. |
+| | **About** | Version, Device, Firmware, Battery, Storage free, Uptime, Kernel, and the source code address. |
+| | **Advanced** | **Full screen** (hide the Kindle's status bar, on by default), **Stay on top** (beta), **Start with the Kindle** (beta), **Memory** (below), and the **Danger zone**: **Run setup again**, **Reset all settings** (theme, Home, lock screen, your name and every other preference go back to defaults and setup runs again; your notes, tasks, backups and apps are kept), **Reload KindleOS**, **Restart Kindle** (takes about a minute). |
+
+**Memory** (Settings → Advanced → Memory) shows how much memory is free, and what each of Amazon's programs holds. **Stop Amazon's Home** (beta) stops them, two minutes after KindleOS opened, so big pages and long sessions run better and the Kindle's own lock picture never shows; going back to the Kindle, or opening a book in its reader, then takes about a minute longer. Nothing is removed: restarting the Kindle brings everything back.
+
+In the Kids profile, Settings is not available.
+
+---
+
+## Kids profile
+
+Hand the Kindle to a child with only the apps you pick.
+
+While the profile is on, Home, Find and the bottom bar show only the chosen apps. There are no widgets, and these are never in the profile: **Store**, **Settings**, **Self-test**, **Today** (it would tick off your tasks and habits), **Wallet** and **Cooking** (your cards and recipes), the **Wall** (it works things at home), the **Browser** and **News** (the open web), and no way back to the Kindle's own home screen. Installs, restores and settings changes to the profile are refused.
+
+**To start it:**
+
+1. Open **Settings → Kids profile**.
+2. Under **Apps**, switch on the apps the child may use. An app shows what's already in it: with Notes on, a child can read your notes.
+3. Tap **PIN** and choose a PIN of 4 to 8 digits, then enter it again.
+4. Tap **Start the Kids profile** and confirm with **Start**.
+
+**To leave it:** tap the clock in the bottom bar, then **Leave Kids**, and enter the PIN. After five wrong tries the PIN pad rests for 30 seconds, doubling each time up to 15 minutes.
+
+The profile stays on after KindleOS restarts. Holding the power button to restart the Kindle still returns to the Kindle's own screen: to lock the Kindle Store and the browser there too, also turn on the Kindle's own **Parental Controls**.
+
+Flashcards in the profile keep the child's own progress, and the child can't change the decks.
+
+---
+
+## App lock
+
+A PIN for the apps you pick, such as Journal or Notes, asked each time one opens.
+
+**To set it up:**
+
+1. Open **Settings → App lock**.
+2. Tap the PIN row and choose a PIN of 4 to 8 digits, then enter it again.
+3. Under **Locked apps**, switch on each app to lock.
+
+What's in a locked app stays out of sight: Home's widgets for it say **Locked**, Today shows a **Locked** row, Find leaves out its contents (but still finds the app), the lock screen draws none of it, and Notifications only say "A task is due" or "An event is coming up".
+
+- Changing the list or the PIN asks for the PIN first.
+- Five wrong tries make the pad rest, like the Kids profile's.
+- **Turn off App lock** forgets the PIN and unlocks every app.
+- **Forgot the PIN?** Connect the Kindle to a computer with its cable and make an empty text file called `forgot-pin.txt` in the Kindle's `kindleos` folder. Unplug it, open the locked app and enter any four figures: the PIN is gone, and the Kids profile's with it. Then set a new one.
+- Self-test can't be locked.
+
+---
+
+## Recently deleted
+
+A deleted note, task, event, journal entry, sketch, habit (with its history), pass, recipe or flashcard deck isn't gone at once: it waits **30 days**.
+
+- **Settings → Recently deleted** lists them grouped by app, with how many days are left.
+- Tap **⋯** on an item for **Put back** or **Delete now**.
+- **Empty** deletes everything in it for good.
+- Each app's list ends with a quiet **Recently deleted · N** button while it has something there; it opens just that app's items (the Journal's is at the end of its History).
+- What a locked app deleted shows after its PIN (see [App lock](#app-lock)).
+
+A note put back keeps its history. Files deleted in the Files app are different: they go to the `.trash` folder on the Kindle drive (see [Files](#files)).
+
+---
+
+## Night light and wind-down
+
+At night the light turns dimmer, slowly, and warmer on a Kindle with warm light. In the morning it is back as it was.
+
+**Settings → Night light:**
+
+| Setting | What it does |
+|---|---|
+| **Schedule** | **Off**, **Sunset to sunrise** (at your place: set your location in Weather & location first), or **Custom** (**From** and **To**, times such as 21:30). |
+| **Light, at most** | The level the light comes down to (never brighter than it is). |
+| **Warmth** | How warm it gets (only on a Kindle with warm light; otherwise only the brightness changes). |
+| **Ink theme at night** | White on black; back to your theme in the morning. |
+| **Wind-down** | From 30 minutes before **Bedtime**: a reminder in Notifications ("Time to wind down"), the light down low and warm, to the **Light** level you set. |
+
+The page shows what's happening now ("Now: night, until …" or "Now: winding down.") and tonight's times. If you change the light by hand after it has dimmed, your change stays. Nothing moves while an alarm runs.
+
+---
+
+## Standby while charging
+
+On the charger, the Kindle can stay awake and, after a few minutes untouched, show a big desk clock with the date, the next event, the weather and the charge. It is white on black at night.
+
+1. Open **Settings → Display & refresh**.
+2. Under **Standby while charging**, turn on **Standby**.
+3. Set **Shown after**: 1 to 30 minutes untouched (2 by default).
+4. Under **Show**, pick **Desk clock** or **The Wall**.
+
+The desk clock: a tap leaves it ("Tap to leave"); unplugging closes it. A full battery doesn't: it stays as long as the cable is in.
+
+**The Wall** shows your Wall (set it up in the Wall app: its tiles, the weather, events and tasks) instead, on top of whatever was open. Taps work its tiles; **⋯ → Leave the wall** leaves it, and unplugging goes back to where you were. If the Wall is locked with App lock, the desk clock shows instead. A Wall you opened yourself is never covered by the desk clock.
+
+Standby is not used in the Kids profile.
+
+---
+
+## Battery and battery saver
+
+**Settings → Battery** (or the **Battery** tile in quick settings) shows:
+
+- The charge over the **Last 24 hours** as bars, one per hour (outlined bars: charging).
+- **Used in 24 h** and **Time left** (an estimate from how fast the charge dropped in the last 24 hours).
+
+**Battery saver:**
+
+| Setting | What it does |
+|---|---|
+| **Turn Wi-Fi off when idle** | After the idle time without a tap, Wi-Fi goes off (never while charging). |
+| **Turn Wi-Fi back on** | When you use the Kindle again (only if the saver turned it off). |
+| **Idle time** | 5 to 60 minutes (15 by default). |
+
+The **Wi-Fi saver** tile in quick settings turns the saver on and off. If you switch Wi-Fi by hand, the saver never undoes your choice.
+
+---
+
+## Accessibility
+
+**Settings → Accessibility:**
+
+| Setting | What it does |
+|---|---|
+| **Text size** | 80% to 140%. Everything grows or shrinks together: text, icons, buttons, spacing, the bars, and the text apps from the Store. |
+| **Larger tap targets** | Bigger buttons, rows and switches. |
+| **Swipe gestures** | Turn the edge swipes on or off (see [Gestures](#gestures)). |
+| **One-hand mode** | **Off**, **Left hand** or **Right hand**. Back and page up/down (▲ ▼) take the favourites' place in the bottom bar, on the side of the hand holding the Kindle, with Home and Find next to them, and dialogs open low, within reach of your thumb. |
+
+At big text sizes the bars make room on their own: a page's extra buttons go into its ⋯ menu, favourites that don't fit stay on Home, and the Calculator keypad always fits one screen.
+
+---
+
+### Share this Wi-Fi
+
+**Settings → Wi-Fi → Share this Wi-Fi** shows a QR code that a phone scans with its camera to join your Wi-Fi: handy for a guest.
+
+1. The first time, type the **Network** name (it starts with the one the Kindle is on), choose the **Security** (**WPA**, **WEP** or **None**), type the **Password**, and turn on **Hidden network** if the network doesn't show in a phone's list.
+2. Tap **Save and show**.
+3. KindleOS warns that the code holds the password: anyone who can see the screen can scan it. Tap **Show**.
+
+The next time, it goes straight to the warning and the code. On the code's page, **Change** (the pencil) edits the network; leave the password blank to keep the one saved. **Forget this network** removes the name and password.
+
+The password is kept on this Kindle only, with your API keys: it is never shown as text, never sent back by KindleOS's API, and never in a backup. The Kids profile can't show it.
+
+## Backup, restore and Copy off the Kindle
+
+**Settings → Backup & restore.**
+
+- **Back up now** saves your settings and every app's data (notes, tasks, events, habits, journal and more) to a file in the `kindleos/backups` folder. API keys, passwords and tokens are never included.
+- **Back up every day** takes a backup each day and keeps the last 7 automatic ones.
+- **Backups** lists them (Manual, Automatic, Before a restore). Tap one for **Restore this backup** or **Delete**.
+
+**To restore a backup:**
+
+1. Tap the backup in the list.
+2. Choose **Restore this backup**.
+3. Confirm with **Restore**.
+
+A restore always saves what you have now first (as a "Before a restore" backup), so you can undo it. A damaged file, or one that isn't a KindleOS backup, is refused before anything is changed. You can also copy the backup files to a computer over USB.
+
+### Copy off the Kindle
+
+Keep a copy of each backup somewhere safe, so losing the Kindle doesn't lose your notes and journal.
+
+1. Open **Settings → Backup & restore → Copy off the Kindle**.
+2. Under **Where**, choose **WebDAV** or **GitHub**.
+   - **WebDAV** (Nextcloud, ownCloud, most NAS boxes): the **Folder address** (it must start with `https://`), the **User** and the **Password** (an app password is best). Each backup is saved as its own file.
+   - **GitHub**: make a **private** repository, then a fine-grained token with "Contents: read and write" for that repository only. Type the **Repository** (owner/name) and the **Token**. Each copy updates `kindleos/backup.json`; the repository's history keeps every version. Public repositories are refused.
+3. Leave **Copy each new backup** on: it tries again every hour until it works.
+4. Tap **Copy the newest backup now** to try it.
+
+The page shows when the last copy went out, or why the last try failed. A failed copy also appears in Notifications. The password or token stays on this Kindle (`config/secrets.json`): it is never in a backup, never shown again, and only sent to the server you set. **Forget it** removes it.
+
+---
+
+## Claude and kosbridge
+
+Claude on KindleOS works through a small program on your computer, **kosbridge**, not through an API key. kosbridge uses **Claude Code** on the computer, signed in with your own Claude account. The Kindle pairs with it over Wi-Fi and keeps only a pairing token, never your Claude login. kosbridge never contacts Anthropic itself: it only starts `claude` and receives Claude Code's hooks.
+
+### What you need
+
+- Claude Code installed and signed in on the computer (running `claude` in a terminal works).
+- The Kindle and the computer on the same network, or both on Tailscale.
+
+### Install kosbridge on your computer
+
+**Windows**
+
+1. Download `kosbridge-windows-amd64.exe` from the KindleOS Releases page, or build it (see the README).
+2. Open PowerShell or Command Prompt in the download folder and run:
+   ```
+   .\kosbridge-windows-amd64.exe install
+   ```
+3. Note the **Address** (for example `192.168.1.20:8018`) and the 6-digit **Code** it prints.
+4. If Windows Firewall asks, allow kosbridge on **private networks**. If Windows treats your Wi-Fi as a **public** network, the Kindle can't reach kosbridge until you allow it there too (or set the network to Private in Windows settings).
+
+The program copies itself to `%LOCALAPPDATA%\KindleOS\kosbridge.exe`, so you can delete the download afterwards.
+
+**macOS**
+
+```
+chmod +x kosbridge-darwin-arm64        # Intel Macs: kosbridge-darwin-amd64
+xattr -d com.apple.quarantine kosbridge-darwin-arm64 2>/dev/null
+./kosbridge-darwin-arm64 install
+```
+
+**Linux**
+
+```
+chmod +x kosbridge-linux-amd64         # Raspberry Pi 4/5 and other ARM: kosbridge-linux-arm64
+./kosbridge-linux-amd64 install
+```
+
+On macOS and Linux the program is copied to `~/.kindleos-bridge/bin/kosbridge`.
+
+**What `install` changes:** it adds hooks to Claude Code's `~/.claude/settings.json` (backing the file up first to `settings.json.kindleos-backup`; your other settings stay as they are), sets kosbridge to start when you log in (`install --no-autostart` skips this), starts it, and prints the pairing code. Claude Code sessions you start after the install report to the bridge; restart any sessions that were already open.
+
+### Pair the Kindle
+
+1. On the Kindle, open **Claude**.
+2. Type the **Bridge address** and the **Pairing code**.
+3. Tap **Connect**.
+
+The code is valid for 10 minutes and works once. For a new one, run `kosbridge pair` on the computer. `kosbridge status` shows what is set up and running.
+
+If the computer gets a new address (a router restart can do that), the Kindle finds it again by itself: after about half a minute without an answer, it asks the other computers on its Wi-Fi which one is its bridge. Only the bridge it paired with can answer, and the pairing token never goes over the network while it looks. It needs the kosbridge that comes with KindleOS 0.1.1 or later.
+
+To unpair: **Claude → ⋯ → Disconnect this Kindle** (you'll need a new code to connect again).
+
+### The Claude app
+
+The Claude app has four tabs: **Chat**, **Sessions**, **Approve** and **Tasks**. The title bar shows whether **Away** is on, and a **⋯** menu.
+
+**Chat.** Type a message and tap **Send**. Answers come from `claude -p` on your computer, with your plan. Claude can search the web and read the project folders you list (see Tasks). **⋯ → New chat** clears the conversation.
+
+**Your tasks, events and notes.** In chat, Claude can read your To-Do list, calendar and notes on the Kindle, and add tasks (repeating ones too), add events, add notes, tick off a task or add to a note. Every change shows a dialog on the Kindle first ("Add a task?", "Tick off a task?", "Add an event?", "Add a note?", "Add to a note?") with exactly what will be written; nothing happens until you tap the button (**Add task**, **Mark done**, **Add event**, **Add note**, **Add to note**), and **Don't** declines. The reply lists what was changed. Claude can also **draw a background** for the lock screen: you see the drawing and choose **Don't**, **Keep** or **Use it** (see *Lock screen › Picture and Backgrounds*). This only works while the Claude app is open. To turn it off: **⋯ → Stop Claude using my tasks, events and notes** (and **Let Claude use my tasks, events and notes** to turn it back on).
+
+**Sessions.** Every Claude Code session running on the computer, marked **Working**, **Needs you**, **Idle** or **Ended**. Tap one for its **Last prompt** and **Last step**. A chart shows **Tool calls, last 7 days**.
+
+**Approve (Away mode).** When you are at your desk, Claude Code asks for permissions on the computer as usual. Turn on **Away** (**⋯ → I'm away (send approvals here)**, or **Turn Away on** in the Approve tab) and permission requests ("run this command?", "edit this file?") wait on the Kindle until you tap **Allow** or **Deny**. If nobody answers within the hold time (10 minutes by default), or you turn Away off, Claude Code asks on the computer again. **⋯ → I'm at the desk (Away off)** turns it off.
+
+**Tasks.** Hand work to Claude Code in a project folder, then read the result when it's done.
+
+1. On the computer, add your project folders to `projects` in kosbridge's `config.json` (in `~/.kindleos-bridge/`), for example `"myapp": "C:\\Users\\me\\code\\myapp"`, and restart kosbridge.
+2. On the Kindle, open **Claude → Tasks → New task for a project**.
+3. Pick the project, type what Claude Code should do, and tap **Start**.
+
+At most two tasks run at once, and each is stopped after one hour. A task's permission requests always come to the Kindle (Away or not), under **Approve**. In chat, Claude can also hand work over on its own. When a task finishes, you get a notification.
+
+**⋯ → How this works** sums all this up on the Kindle.
+
+### kosbridge on the computer
+
+| Command | What it does |
+|---|---|
+| `kosbridge` or `kosbridge run` | Runs the bridge in the foreground. |
+| `kosbridge install` | Sets up config, Claude Code hooks, start at login, starts now; prints a pairing code. Options: `--no-autostart`, `--no-start`, `--settings <file>`. |
+| `kosbridge pair` | Prints a new pairing code (valid 10 minutes, once). |
+| `kosbridge status` | Shows what is set up and running. |
+| `kosbridge dev <folder>` | Serves an app folder to the Kindle (see below). |
+| `kosbridge sync <folder>` | Keeps a Markdown folder in step with the Kindle's notes and tasks (see [Markdown folder sync](#markdown-folder-sync)). |
+| `kosbridge uninstall` | Removes its hooks and the autostart, stops the bridge. `--purge` also deletes `~/.kindleos-bridge` and the installed program. |
+| `kosbridge version` | Prints the version. |
+
+Other settings in `~/.kindleos-bridge/config.json`: `port` (8018), `hold` (seconds a permission request waits for the Kindle, 600), `claude` (the path to `claude`), `chat_model` and `task_model` (`sonnet`), `chat_tools`, `no_kindle_tools` (`true` leaves the KindleOS tools out of the chat) and `allow_remote_approve`. See `bridge/README.md` for details.
+
+### Making apps: kosbridge dev
+
+To make a Store app and see it on the Kindle as you work:
+
+1. Make a folder with a `manifest.json` (with an id such as `com.you.app`) and an `index.html` that loads `/sdk/kos-sdk.js`.
+2. On the computer, run `kosbridge dev path/to/your-app`.
+3. On the Kindle, open **Store → ⋯ → Live from your computer** and turn on **Live reload**.
+
+Each time you save, the Kindle installs the app again and reloads it if it's open. What the app logs prints in the computer's terminal. **Get it now** fetches it at once. Ctrl+C on the computer stops serving it. Live reload turns itself off after 2 hours. The Kids profile can't use it. For how to write an app, see `store/README.md`.
+
+### Security notes for kosbridge
+
+- The Kindle talks to kosbridge over **plain HTTP**. On your home network, anyone who can read your Wi-Fi traffic could see the chat and the token. Use it only on networks you trust.
+- **Away from home:** install Tailscale on the computer and the Kindle (or its network) and connect to the computer's `100.x.y.z` address. Don't open the port to the internet.
+- The chat can't edit files, run commands or start other agents. Work in a project goes through a separate session, whose permission requests come to you.
+- To lock out every paired Kindle, delete `token` from `config.json` and restart the bridge; each Kindle then has to pair again.
+
+---
+
+## Markdown folder sync
+
+Keep your notes and tasks in step with a folder of Markdown files on your computer, such as an Obsidian vault, through kosbridge.
+
+- Each note is a `.md` file.
+- The tasks are `- [ ]` lines in **"KindleOS Tasks.md"**, with a due date written the Obsidian Tasks way: a calendar emoji, then the date (2026-12-24).
+
+**To set it up:**
+
+1. Pair the Kindle with kosbridge (see [Pair the Kindle](#pair-the-kindle)).
+2. On the computer, run `kosbridge sync path/to/your/vault`. The folder is remembered.
+3. On the Kindle, open **Settings → Markdown folder** and turn on **Sync**.
+
+A change on either side reaches the other every 5 minutes, and soon after you edit. **Sync now** syncs at once; the page shows the folder, how many notes and tasks, and the last sync.
+
+- When both sides changed the same note, the Kindle's note stays and the computer's version becomes a note of its own ("… (from the computer)"), so nothing is lost.
+- Nothing is deleted on the computer: a note deleted on the Kindle moves its file into `.kindleos-trash` in the folder.
+- A file deleted on the computer puts its note in Recently deleted on the Kindle.
+- A note replaced from the computer is kept in its History first.
+- A repeating task ticked on the computer is ticked, but its next one is made only when you tick it on the Kindle.
+
+On the computer, `kosbridge sync` (no folder) says which folder is set, and `kosbridge sync --off` stops (the files stay). Hidden files and folders (such as `.obsidian` and `.git`) are left alone. The Kids profile can't start a sync.
+
+---
+
+## Store apps and games
+
+The official Store has these apps and games, each made for E-Ink:
+
+| App | What it is |
+|---|---|
+| **Sudoku** | Endless puzzles with exactly one solution, easy to hard, pencil mode, undo, hints, optional mistake highlighting, best times. |
+| **Solitaire** | Klondike, draw 1 or draw 3, tap to move, double-tap to send a card home, undo, Auto. |
+| **Word Search** | Puzzles in ten themes, three sizes, timer and best times. |
+| **2048** | Swipe or use the arrows; undo; your game and best score are saved. |
+| **Minesweeper** | Three square boards (9 × 9, 12 × 12 and 15 × 15), a safe first tap, long press or Flag mode, undo for the last tap, best times. |
+| **Nonograms** | Picture logic puzzles made on the Kindle, each solvable by logic alone; drag to fill rows, undo, hints. |
+| **Chess** | Play against KindleOS's own engine at four strengths (Beginner to Strong), as white or black, with hints, undo, the move list and the full rules. |
+
+The games share one layout, keep every move as you make it (leave whenever you like, or lock the Kindle), and work in the Paper and Ink themes. Apps from the Store run in their own frame under the title tab; the **‹** in the tab takes you back.
+
+For writing and publishing your own apps, see `store/README.md`.
+
+---
+
+## Privacy and security
+
+**What stays on the Kindle:**
+
+- All your notes, tasks, events, habits, journal, sketches, passes, recipes, decks and settings. They live in `kindleos/data` and `kindleos/config` on the Kindle drive.
+- Secrets (the Gemini API key, the kosbridge pairing token, the GitHub and Home Assistant tokens, the backup password or token, calendar subscription addresses, the App lock and Kids PINs) are kept in `config/secrets.json`. KindleOS can write them but never shows them again, and they are never put in a backup.
+- When Claude reads your tasks, events and notes, the data goes from the Kindle to kosbridge on your computer and then to Claude as part of your chat. Every change asks you first.
+
+**What goes on the network, and when:**
+
+| What | Where to | When |
+|---|---|---|
+| Your location's coordinates | Open-Meteo (weather, and city search) | When the weather refreshes or you search a city. |
+| App downloads and the catalog | GitHub | When you use the Store. |
+| A request for the day's exchange rates (nothing about you, not even which currencies) | exchangerate-api.com, or the European Central Bank | Once a day at most, after you have used Currency. |
+| Calendar subscription addresses | The calendar's server | Every 3 hours on Wi-Fi, and when you refresh. |
+| Your Gemini messages and key | Google | When you chat with Gemini. |
+| Chat, sessions and approvals | kosbridge on your computer (plain HTTP on your network) | While the Claude app is open, or a task is running. |
+| Backups | Your WebDAV folder or private GitHub repository | Only if you set up Copy off the Kindle. |
+| Home Assistant requests | Your Home Assistant | While the Wall shows. |
+| What you search and the articles you open | Wikipedia (and Wikimedia's feed for the featured article and On this day) | When you use Wikipedia, or the Wikipedia widget is on Home. Only the words and titles go, with KindleOS's name, never yours. |
+| The pages you open in the Browser, and what you type into them; your searches | Those sites; DuckDuckGo for searches | When you use the Browser. Sites see your internet address and that it is KindleOS. |
+| A link you send with Receive, or a recipe link | That web page | When you send or fetch it. |
+| Notes, decks, recipes and books you Beam | Another Kindle on your home network | When you beam. |
+| Words you look up that no dictionary on the Kindle has, or when you ask for Wiktionary | Wiktionary | When you look such a word up. |
+| Store apps' own requests | The services those apps use | When you use them. |
+
+**Receive** opens a small page on your Wi-Fi only while the Receive screen is open, and only for phones that know the PIN. **Beam** only sends to addresses on your home network. While a Kindle is known (or a list is shared), a second small door stays open on your Wi-Fi for those Kindles only: each call must carry the key the two agreed on when they paired.
+
+**Protecting the Kindle itself:** use [App lock](#app-lock) for private apps, the **If found** card on the lock screen, and Copy off the Kindle for backups.
+
+---
+
+## Troubleshooting
+
+**First place to look:** the log file `kindleos/logs/kosd.log` on the Kindle drive (and `kindleos/logs/start.log` for start-up). Plug the Kindle into a computer and open it with any text editor.
+
+| Problem | What to try |
+|---|---|
+| "KindleOS service not running: start it from KUAL" or "The KindleOS service did not answer" | The kernel isn't running. Open **KUAL → KindleOS → Open KindleOS**. If it keeps happening, check `kosd.log`. |
+| The screens look like the old version after an update | **KUAL → KindleOS → Reinstall shell (after an update)**. |
+| Something looks wrong or crashed | **Settings → Advanced → Reload KindleOS**. |
+| Ghosting (faint old images) | Tap **Refresh** in quick settings, or lower **Clean the screen after** in Settings → Display & refresh. |
+| "FBInk isn't installed" / the lock screen doesn't appear | Copy FBInk to `kindleos/bin/fbink` (or install KOReader or libkh, which include it). Check that **Settings → Lock screen → KindleOS lock screen** is on. |
+| The lock screen clock doesn't update | Check **Live clock** is on and the Kindle is locked, not switched off. On the charger the Kindle stays awake and KindleOS redraws each minute; asleep, the Kindle's own timer wakes it for each new time. |
+| The Kindle's own screensaver shows for a moment first | The Kindle draws it while Amazon's programs run. With **Settings → Advanced → Memory → Stop Amazon's Home** on, it doesn't show at all. |
+| "Can't reach the Store" | Check that Wi-Fi is on, then **Try again**. If you hit GitHub's limits, add a GitHub token in **Settings → Store**. |
+| "Needs KindleOS … or newer" on a Store app | Update KindleOS; the app may not work correctly until then. |
+| Weather unavailable | Check Wi-Fi and try again. Once a forecast has come, the last one is shown without Wi-Fi too. |
+| Receive: "Not on Wi-Fi" | Connect the Kindle to the same network as your phone (**Turn on Wi-Fi**). |
+| Receive: "Receiving stopped" | It stops after 15 minutes without use, after 5 wrong PINs, or when you leave the screen. Tap **Start again** for a new PIN. |
+| Beam: "Can't reach the other Kindle" | Open Receive on the other Kindle, on the same Wi-Fi, and type its address and PIN exactly. |
+| Claude: "Couldn't connect" or "bridge offline" | Is the computer awake, with kosbridge running (`kosbridge status`)? Same Wi-Fi (or Tailscale)? Allow kosbridge on private networks in the firewall (and on public ones, if Windows treats your Wi-Fi as public). |
+| Claude: the code doesn't work | Codes last 10 minutes and work once. Run `kosbridge pair` for a new one. |
+| Claude: no sessions show | Restart Claude Code sessions that were open before kosbridge was installed. |
+| Markdown folder: "Not paired with kosbridge" or "Not synced yet" | Pair in the Claude app, then run `kosbridge sync <folder>` on the computer. |
+| Calendar: "The calendar is private" or "No calendar at that address" | Use the calendar's secret iCal address (see [Calendar subscriptions](#calendar-subscriptions)). |
+| Cooking: "No recipe found on that page" | Paste the recipe as text instead (**Type or paste it**). |
+| Library: "No reading progress found yet" | Open a book in the Kindle reader or KOReader; progress shows within half an hour. Kindle reader progress needs `sqlite3` on the Kindle. |
+| Highlights: "No highlights yet" | In a book, hold a word, stretch the mark over the passage and tap **Highlight**. What you highlight in the Kindle's reader is read from `documents/My Clippings.txt`. |
+| Home Assistant: "Can't reach Home Assistant" / "refused the token" | Check the address (such as `http://homeassistant.local:8123`) and make a new long-lived token in your profile. |
+| Copy off the Kindle: "the repository is public" | Backups only go to a private GitHub repository. |
+| Copy off the Kindle: "the server refused the user or password" | Check the WebDAV user and password (an app password is best). |
+| "Too many tries. Wait …" on a PIN pad | Wait the time shown. Five wrong PINs make the pad rest, longer each time. |
+| The Kindle went back to its own home screen | Open KindleOS from the Library or KUAL. **Stay on top** (beta) can reopen it for you. |
+
+---
+
+## FAQ
+
+**Does KindleOS replace the Kindle's software?**
+No. It runs on top of the stock firmware. Choose **Kindle UI** in quick settings to go back at any time, or **Stop KindleOS** in KUAL to stop it completely.
+
+**Can I still read books normally?**
+Yes. EPUB books and texts open in KindleOS's own reader, every other kind in the Kindle's. Highlights and reading progress from both are in KindleOS.
+
+**Do I need an internet connection?**
+No. Most apps work offline. Wi-Fi is needed for the weather, the Store, calendar subscriptions, Receive, Beam, Claude and Gemini.
+
+**Do I need a Claude API key?**
+No. Claude works through Claude Code on your own computer, with your own Claude sign-in, through kosbridge. Gemini does need your own Gemini API key.
+
+**Can Claude change my notes without asking?**
+No. Every change shows a dialog on the Kindle with exactly what will be written, and nothing happens until you tap the button. You can also turn the tools off in **Claude → ⋯**.
+
+**Why doesn't the alarm make a sound?**
+The Kindle has no speaker. The alarm wakes you with light, rising slowly like a sunrise.
+
+**I deleted something by mistake.**
+Look in **Settings → Recently deleted** (for 30 days). Files deleted in Files are in the `.trash` folder on the Kindle drive. A note's older versions are in its **History**.
+
+**How do I move my data to another Kindle?**
+Back up, copy the file from `kindleos/backups` to the other Kindle's `kindleos/backups`, and restore it there. Secrets (keys, tokens, PINs) are not in backups, so set those up again. A list of locked apps without a PIN locks nothing.
+
+**Why are there only three widgets and four favourites?**
+That's what fits on the Kindle's screen without crowding.
+
+**Can a child get out of the Kids profile?**
+Not without the PIN from inside KindleOS. A restart of the Kindle itself leads to the Kindle's own home screen, so also turn on the Kindle's Parental Controls.
+
+**Will it work on my Kindle model?**
+It is built for the Kindle Paperwhite 11th generation on firmware 5.17.1.0.3. Other 5.16+ Kindles will probably work, but nothing has been verified on real hardware yet.
+
+---
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| **Bottom bar** | The bar at the bottom of the screen: Home, Find, your favourite apps, and the clock, Wi-Fi and battery. |
+| **E-Ink** | The Kindle's paper-like screen. It keeps its image without power but redraws slowly and leaves faint ghosts. |
+| **FBInk** | A tool that draws on the Kindle's screen. KindleOS uses it for the lock screen and full refreshes. |
+| **Full refresh** | A full-screen black flash that clears E-Ink ghosting. |
+| **Ghosting** | Faint traces of earlier screens on E-Ink. |
+| **Jailbreak** | Unlocking a Kindle so it can run software like KindleOS. |
+| **Kernel (kosd)** | The part of KindleOS that runs in the background on the Kindle: it keeps your data, draws the lock screen and talks to the device. |
+| **kosbridge** | The small program on your computer that connects the Kindle to Claude Code, and to a Markdown folder. |
+| **KUAL** | The Kindle Unified Application Launcher, a menu for jailbreak tools. |
+| **Live clock** | The lock screen clock that keeps ticking while the Kindle sleeps. |
+| **Page by page** | A scrolling mode that turns one screen at a time. |
+| **Name label** | Your own line on the lock screen, like a name label. |
+| **Quick settings** | The sheet with Wi-Fi, theme, light and other tiles, opened from the bottom bar's clock. |
+| **RTC wake** | The Kindle's real-time clock waking it from sleep at a set time (for the live clock, alarms and alerts). |
+| **Shell** | The part of KindleOS you see and touch: Home, the apps and the bars. |
+| **Simulator** | A copy of KindleOS that runs on a computer, used to design and test it. |
+| **Store app** | An app or game installed from the Store, as opposed to a built-in app. |
+| **Tab** | KindleOS's design, after Palm OS: black title tabs, 1-bit icons and push buttons. Also the default lock screen style. |
+| **Title tab** | The black tab at the top left of each page, with its name; tap **‹** to go back. |
+| **Toast** | A short message that shows for a moment, such as "Saved". |
+| **Widget** | A small live tile on Home, such as Weather or Tasks. |
+| **⋯ (More)** | The button that opens a menu of further actions. |

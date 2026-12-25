@@ -1,0 +1,559 @@
+/*
+ * Claude — Claude Code on your computer, from the Kindle.
+ *
+ * Nothing here talks to Anthropic. kosbridge (bridge/) runs on your computer,
+ * where Claude Code is signed in with your own account; it answers chat with
+ * `claude -p` and relays your Claude Code sessions and their permission
+ * requests. The kernel pairs with the bridge and proxies /api/claude/b/* to
+ * it, so this page never holds the bridge token.
+ *
+ * Tabs: Chat · Sessions · Approvals · Tasks
+ * State arrives by long-poll (/state?since=v); views update in place and the
+ * streaming reply is redrawn at most every ~1.2 s to spare the E-Ink panel.
+ */
+(function (KOS) {
+  'use strict';
+  var U = KOS.util, ui = KOS.ui, h = ui.h;
+  var B = '/api/claude/b';
+
+  var css =
+    '.cl-tabs{padding:0.7rem 1.1rem 0.5rem}' +
+    '.cl-pane{padding:0.2rem 1.1rem 1.2rem}' +
+    '.cl-note{border:2px dashed #000;border-radius:0.55rem;padding:0.7rem 0.9rem;margin-bottom:0.8rem}' +
+    '.cl-appr{border:2px solid #000;border-radius:0.55rem;margin-bottom:0.8rem;overflow:hidden}' +
+    '.cl-appr .cl-ah{background:#000;color:#fff;border-radius:0.45rem 0.45rem 0 0;font-weight:bold;padding:0.35rem 0.9rem;font-size:0.8rem}' +
+    '.cl-appr .cl-ab{padding:0.7rem 0.9rem}' +
+    '.cl-appr pre{font-family:"Courier New",monospace;font-size:0.8rem;line-height:1.4;white-space:pre-wrap;word-wrap:break-word;margin:0.3rem 0 0.7rem;max-height:11.2em;overflow:hidden}' +
+    '.cl-st{display:inline-block;border:2px solid #000;border-radius:0.4rem;padding:0 0.35rem;font-size:0.72rem;font-weight:bold;text-transform:uppercase;vertical-align:middle}' +
+    '.cl-st.working{background:#000;color:#fff}' +
+    '.cl-st.waiting{border-style:dashed}' +
+    '.cl-bars{display:table;width:100%;table-layout:fixed;height:5rem;margin-top:0.4rem}' +
+    '.cl-bars>div{display:table-cell;vertical-align:bottom;text-align:center;font-size:0.72rem}' +
+    '.cl-bars i{display:block;margin:0 auto 0.2rem;width:60%;background:#000}' +
+    '.cl-typing{color:#444;font-style:italic}' +
+    '.cl-step .r-title{font-weight:normal;white-space:normal}' +
+    '.cl-code{font-family:"Courier New",monospace;font-weight:bold;border:2px solid #000;border-radius:0.4rem;padding:0.1rem 0.4rem}' +
+    'body.t-ink .cl-note,body.t-ink .cl-appr,body.t-ink .cl-st,body.t-ink .cl-code{border-color:#fff}' +
+    'body.t-ink .cl-appr .cl-ah,body.t-ink .cl-st.working{background:#fff;color:#000}' +
+    'body.t-ink .cl-bars i{background:#fff}' +
+    'body.t-ink .cl-typing{color:#bbb}' +
+    // what a reply did on the Kindle, above its text
+    '.cl-did{font-size:0.85rem;margin:0 0 0.5rem}' +
+    '.cl-did div{padding:0.1rem 0 0.1rem 1.5rem;position:relative}' +
+    '.cl-did svg{position:absolute;left:0;top:0.15rem;width:1.05rem;height:1.05rem}' +
+    // the confirm dialog for a change Claude asks for
+    '.cl-ask .cl-intro{margin-bottom:0.9rem}' +
+    '.cl-kv{width:100%;border-collapse:collapse;margin-bottom:0.9rem}' +
+    '.cl-kv th{width:5rem;text-align:left;vertical-align:baseline;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.05em;padding:0.3rem 0.6rem 0.3rem 0;border-bottom:1px dotted #777}' +
+    '.cl-kv td{vertical-align:baseline;padding:0.3rem 0;font-weight:bold;border-bottom:1px dotted #777;word-wrap:break-word}' +
+    '.cl-prev{border:2px solid #000;border-radius:0.4rem;padding:0.5rem 0.7rem;font-size:0.85rem;margin-bottom:0.9rem}' +
+    '.cl-prev>div{line-height:1.4;white-space:pre-wrap;word-wrap:break-word}' +
+    'body.t-ink .cl-prev{border-color:#fff}';
+  var styled = false;
+  function injectStyle() {
+    if (styled) return;
+    styled = true;
+    var st = document.createElement('style');
+    st.appendChild(document.createTextNode(css));
+    document.getElementsByTagName('head')[0].appendChild(st);
+  }
+
+  function ago(ms) {
+    if (!ms) return '';
+    var s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+    if (s < 60) return 'just now';
+    return dur(ms) + ' ago';
+  }
+  // how long since ms, without "ago": "5 min", "2 h", "3 d"
+  function dur(ms) {
+    var s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+    if (s < 60) return 'under a minute';
+    if (s < 3600) return Math.floor(s / 60) + ' min';
+    if (s < 86400) return Math.floor(s / 3600) + ' h';
+    return Math.floor(s / 86400) + ' d';
+  }
+  var stateWord = { working: 'Working', waiting: 'Needs you', idle: 'Idle', ended: 'Ended' };
+
+  // ------------------------------------------------------------ connect
+
+  function connectPage(ctx, onDone) {
+    var p = ui.page({ title: 'Connect Claude' });
+    var b = p.body;
+    b.appendChild(h('h2', { text: 'Claude runs on your computer' }));
+    b.appendChild(h('p', { cls: 'muted', style: 'margin:0.4rem 0 1rem', text:
+      'KindleOS talks to kosbridge, a small program on your computer that uses Claude Code with your own Claude sign-in. ' +
+      'No API key, and nothing about your account is stored on the Kindle.' }));
+    var steps = h('div', { cls: 'list boxed', style: 'margin-bottom:1.1rem' });
+    U.each([
+      ['1', 'Install Claude Code on your computer and sign in.'],
+      ['2', 'Download kosbridge from the KindleOS releases page and run: kosbridge install'],
+      ['3', 'It prints an address and a 6‑digit code. Enter both below. Same Wi-Fi, or Tailscale.']
+    ], function (s) {
+      steps.appendChild(ui.row({ left: h('span', { cls: 'badge', text: s[0] }), title: s[1], wrap: true, cls: 'cl-step' }));
+    });
+    b.appendChild(steps);
+    var addr = ui.input(KOS.settings.get('claude.bridge', '') || '', '192.168.1.20:8018');
+    var code = ui.input('', '123456', 'tel'); // digits only: the keyboard opens on 123
+    code.setAttribute('maxlength', '6');
+    // the kernel keeps the last bridge address (pairing saves it there, not in
+    // this page's copy of the settings): offer it again after a disconnect
+    KOS.get('/api/claude/status', function (err, st) {
+      if (!err && st && st.bridge && !addr.value) addr.value = st.bridge;
+    });
+    b.appendChild(ui.field('Bridge address', addr));
+    b.appendChild(ui.field('Pairing code', code));
+    var go = h('button', { cls: 'btn primary block', html: KOS.icon('sparkle') + 'Connect' });
+    b.appendChild(go);
+    b.appendChild(h('p', { cls: 'small muted', style: 'margin-top:0.9rem', text:
+      'Code expired? Run “kosbridge pair” on the computer for a new one.' }));
+    ui.tap(go, function () {
+      if (!addr.value.replace(/\s/g, '')) return ui.need(addr, 'Enter the address kosbridge printed');
+      if (!code.value.replace(/\s/g, '')) return ui.need(code, 'Enter the 6‑digit code kosbridge printed');
+      go.disabled = true;
+      go.innerHTML = 'Connecting…';
+      KOS.post('/api/claude/pair', { address: addr.value, code: code.value }, function (err) {
+        go.disabled = false;
+        go.innerHTML = KOS.icon('sparkle') + 'Connect';
+        if (err) return ui.alert('Couldn’t connect', err.message);
+        ui.toast('Connected to your computer');
+        onDone();
+      }, { timeout: 15000 });
+    });
+    return p;
+  }
+
+  // ------------------------------------------------------------ main
+
+  KOS.apps.register({
+    id: 'claude', name: 'Claude', icon: 'sparkle', category: 'ai',
+    description: 'Claude Code on your computer: chat, sessions and approvals',
+    open: function (ctx) {
+      injectStyle();
+      KOS.get('/api/claude/status', function (err, st) {
+        if (!err && st && st.paired) return ctx.show(mainPage(ctx));
+        ctx.show(connectPage(ctx, function () { ctx.replace(mainPage(ctx)); }));
+      });
+    }
+  });
+
+  function mainPage(ctx) {
+    var S = null;              // last state from the bridge
+    var tab = ctx.params.tab || 'chat';
+    var alive = true, polling = null, offline = false;
+
+    var p = ui.page({ title: 'Claude', subtitle: 'connecting…', padded: false });
+    var tabsBox = h('div', { cls: 'cl-tabs' });
+    var pane = h('div', { cls: 'cl-pane' });
+    p.body.appendChild(tabsBox);
+    p.body.appendChild(pane);
+
+    // Composer (chat tab only): pinned to the bottom of the page.
+    var input = h('textarea', { cls: 'input', placeholder: 'Message Claude…', rows: 2 });
+    var sendBtn = h('button', { cls: 'btn-ic', html: KOS.icon('send'), 'aria-label': 'Send' });
+    var composer = ui.composer(p, input, sendBtn);
+    composer.show(false);
+
+    function setActions() {
+      var away = S && S.away;
+      p.setActions([
+        { icon: away ? 'bell' : 'pin', on: !!away, label: away ? 'Away is on' : 'Away is off', onclick: toggleAway },
+        { icon: 'more', label: 'More', onclick: moreMenu }
+      ]);
+    }
+    function subtitle() {
+      if (offline) return 'bridge offline';
+      if (!S) return 'connecting…';
+      // (what it does first: with little room the computer's name goes, not that it is thinking)
+      return (S.busy ? 'thinking · ' : '') + (S.away ? 'away · ' : '') + (S.host || 'computer');
+    }
+
+    function api(method, path, body, cb) {
+      KOS.api(method, B + path, body, function (err, d) {
+        // (kosbridge puts a word for programs first: “busy: stop the answer first”)
+        if (err) ui.toast(ui.said(err.message.replace(/^busy: */, '')));
+        if (cb) cb(err, d);
+      }, { timeout: 20000 });
+    }
+
+    function toggleAway() {
+      var on = !(S && S.away);
+      api('POST', '/away', { on: on }, function (err) {
+        if (!err) ui.toast(on ? 'Away: permission requests will come to the Kindle' : 'At the desk: Claude Code asks on the computer');
+      });
+    }
+
+    function moreMenu() {
+      ui.menu('Claude', [
+        { icon: 'plus', label: 'New chat', onclick: function () {
+          if (S && S.busy) return ui.toast('Wait for the answer, or stop it first');
+          api('POST', '/chat/new', {});
+        } },
+        { icon: S && S.away ? 'pin' : 'bell', label: S && S.away ? 'I’m at the desk (Away off)' : 'I’m away (send approvals here)', onclick: toggleAway },
+        { icon: toolsOn() ? 'lock' : 'unlock', label: toolsOn() ? 'Stop Claude using my tasks, events and notes' : 'Let Claude use my tasks, events and notes', onclick: function () {
+          var on = !toolsOn();
+          KOS.settings.set('claude.tools', on);
+          ui.toast(on ? 'Claude can read your tasks, events and notes, and asks before changing them' : 'Claude can no longer see your tasks, events and notes');
+        } },
+        { icon: 'info', label: 'How this works', onclick: function () {
+          ui.alert('Claude via your computer',
+            'kosbridge runs Claude Code on ' + ((S && S.host) || 'your computer') + ' with your own sign-in. ' +
+            'Chat answers come from "claude -p". Sessions shows the Claude Code sessions running there. ' +
+            'With Away on, their permission requests wait for you here: Allow or Deny. ' +
+            'Tasks hands work to a project folder you configured in kosbridge. ' +
+            'Claude can read your tasks, events and notes while this app is open, and every change waits for you to confirm it here.');
+        } },
+        { icon: 'exit', label: 'Disconnect this Kindle', onclick: function () {
+          ui.confirm('Disconnect?', 'You’ll need a new pairing code to connect again.', 'Disconnect', function () {
+            KOS.post('/api/claude/unpair', {}, function () { KOS.shell.back(); });
+          }, true);
+        } }
+      ]);
+    }
+
+    // ---------------------------------------------------------- tabs
+
+    var segEl = null;
+    function buildTabs() {
+      ui.clear(tabsBox);
+      var n = S && S.approvals ? S.approvals.length : 0;
+      segEl = ui.seg([
+        { value: 'chat', label: 'Chat' },
+        { value: 'sessions', label: 'Sessions' },
+        { value: 'approvals', label: n ? 'Approve (' + n + ')' : 'Approve' },
+        { value: 'tasks', label: 'Tasks' }
+      ], tab, function (v) { tab = v; render(true); KOS.screen.changed(); });
+      tabsBox.appendChild(segEl);
+    }
+    var lastApprovalCount = -1;
+
+    function render(full) {
+      p.setTitle('Claude', subtitle());
+      setActions();
+      var n = S && S.approvals ? S.approvals.length : 0;
+      if (full || n !== lastApprovalCount) { buildTabs(); lastApprovalCount = n; }
+      composer.show(tab === 'chat');
+      if (tab === 'chat') renderChat(full);
+      else if (tab === 'sessions') renderSessions();
+      else if (tab === 'approvals') renderApprovals();
+      else renderTasks();
+      p.refreshPager();
+    }
+
+    // ---------------------------------------------------------- chat
+
+    var chatBox = null, partialEl = null, chatCount = -1, chatSession = null, chatErr = '', partialShown = '', partialTimer = null;
+    function msgEl(m) {
+      var body = h('div', { cls: 'm-body' + (m.role === 'claude' ? ' md' : '') });
+      if (m.role === 'claude') body.innerHTML = ui.markdown(m.text || '');
+      else body.textContent = m.text;
+      if (m.role === 'claude' && m.tools && m.tools.length) {
+        var did = h('div', { cls: 'cl-did' });
+        U.each(m.tools, function (t) { did.appendChild(h('div', { html: KOS.icon('check') + U.esc(t) })); });
+        body.insertBefore(did, body.firstChild);
+        if (!m.text) did.style.marginBottom = '0';
+      }
+      return h('div', { cls: 'msg ' + (m.role === 'claude' ? 'ai' : 'user') }, [
+        h('div', { cls: 'm-who', text: m.role === 'claude' ? 'Claude' : 'You' }), body]);
+    }
+    function renderChat(full) {
+      var c = (S && S.chat) || { messages: [] };
+      var msgs = c.messages || [];
+      // an error can arrive (or clear) without a new message: redraw for it too
+      if (full || !chatBox || chatBox.parentNode !== pane || msgs.length !== chatCount || c.session !== chatSession || (c.error || '') !== chatErr) {
+        ui.clear(pane);
+        chatBox = ui.words(h('div', { cls: 'chat', style: 'padding:0' }), { page: p, from: 'Claude' });
+        pane.appendChild(chatBox);
+        if (!msgs.length && !(S && S.busy)) {
+          chatBox.appendChild(ui.empty('sparkle', 'Ask Claude anything',
+            'Answers come from Claude Code on ' + ((S && S.host) || 'your computer') + '. It can search the web' +
+            ((S && S.projects && S.projects.length) ? ', read your projects (' + S.projects.join(', ') + ') and hand work to them.' : '.')));
+        }
+        U.each(msgs.slice(-30), function (m) { chatBox.appendChild(msgEl(m)); });
+        if (c.error) chatBox.appendChild(h('div', { cls: 'cl-note', text: c.error }));
+        partialEl = h('div', { cls: 'msg ai hidden' }, [h('div', { cls: 'm-who', text: 'Claude' }), h('div', { cls: 'm-body md' })]);
+        chatBox.appendChild(partialEl);
+        chatCount = msgs.length;
+        chatSession = c.session;
+        chatErr = c.error || '';
+        partialShown = null;
+        setTimeout(function () { p.pager && p.pager.last && p.pager.last(); }, 0);
+      }
+      showPartial();
+      sendBtn.innerHTML = KOS.icon(S && S.busy ? 'stop' : 'send');
+    }
+    // Throttled: E-Ink can't keep up with token-by-token updates.
+    function showPartial() {
+      if (partialTimer) return;
+      partialTimer = setTimeout(function () {
+        partialTimer = null;
+        if (!partialEl) return;
+        var busy = S && S.busy, txt = (S && S.chat && S.chat.partial) || '', doing = callsDoing();
+        var want = busy ? (txt + '\u0001' + doing || '\u0000') : '';
+        if (want === partialShown) return;
+        partialShown = want;
+        U.toggleClass(partialEl, 'hidden', !busy);
+        var bodyEl = partialEl.lastChild;
+        var typing = '<span class="cl-typing">' + U.esc(doing || 'Thinking') + '…</span>';
+        if (txt) bodyEl.innerHTML = ui.markdown(txt) + (doing ? '<p>' + typing + '</p>' : '');
+        else bodyEl.innerHTML = typing;
+        p.refreshPager();
+        if (p.pager && p.pager.last) p.pager.last();
+      }, partialShown === null ? 0 : 1200);
+    }
+    function send() {
+      var t = input.value.replace(/^\s+|\s+$/g, '');
+      if (!t) return;
+      if (S && S.busy) return ui.toast('Claude is still answering');
+      input.value = '';
+      composer.grow();
+      input.blur();
+      api('POST', '/chat', { text: t }, function (err) { if (err) { input.value = t; composer.grow(); } });
+    }
+    ui.tap(sendBtn, function () {
+      if (S && S.busy) api('POST', '/chat/stop', {});
+      else send();
+    });
+
+    // ---------------------------------------------------------- sessions
+
+    function renderSessions() {
+      ui.clear(pane);
+      var list = (S && S.sessions) || [];
+      if (!list.length) {
+        pane.appendChild(ui.empty('code', 'No Claude Code sessions',
+          'Sessions you start on ' + ((S && S.host) || 'your computer') + ' appear here with what they are doing. ' +
+          'Restart sessions that were open before kosbridge was installed.'));
+      } else {
+        var l = h('div', { cls: 'list bare' });
+        U.each(list, function (s) {
+          l.appendChild(ui.row({
+            icon: s.state === 'waiting' ? 'bell' : s.state === 'working' ? 'cpu' : 'code',
+            title: s.name || s.cwd || 'session',
+            sub: s.last || s.prompt || '',
+            end: h('span', {}, [h('span', { cls: 'cl-st ' + s.state, text: stateWord[s.state] || s.state }), h('div', { cls: 'tiny muted', style: 'margin-top:0.2rem', text: ago(s.updated) })]),
+            onclick: function () { sessionSheet(s); }
+          }));
+        });
+        pane.appendChild(l);
+      }
+      var usage = (S && S.usage) || [];
+      if (usage.length) {
+        pane.appendChild(h('div', { cls: 'caps section-title', text: 'Tool calls, last 7 days' }));
+        var max = 1;
+        U.each(usage, function (d) { if (d.calls > max) max = d.calls; });
+        var bars = h('div', { cls: 'cl-bars' });
+        U.each(usage, function (d) {
+          // (not new Date('2026-12-21T12:00:00'): the Kindle's WebKit can't read that)
+          var day = U.parseYmd(d.day) || new Date(NaN);
+          // up to 3.6rem; a day without calls is a thin sliver, not a bar
+          var hrem = Math.max(0.15, Math.round(3.6 * d.calls / max * 10) / 10);
+          bars.appendChild(h('div', {}, [h('i', { style: 'height:' + hrem + 'rem' }), h('span', { text: isNaN(day) ? d.day.slice(5) : KOS.time.DAYS[day.getDay()].slice(0, 2) })]));
+        });
+        pane.appendChild(bars);
+      }
+    }
+    function sessionSheet(s) {
+      ui.sheet(s.name || 'Session', function (el) {
+        el.appendChild(h('div', { cls: 'small muted', text: s.cwd || '' }));
+        el.appendChild(h('div', { style: 'margin:0.6rem 0' }, [h('span', { cls: 'cl-st ' + s.state, text: stateWord[s.state] || s.state }), h('span', { cls: 'small muted', text: '  updated ' + ago(s.updated) })]));
+        if (s.prompt) {
+          el.appendChild(h('div', { cls: 'caps section-title', text: 'Last prompt' }));
+          el.appendChild(h('p', { text: s.prompt }));
+        }
+        if (s.last) {
+          el.appendChild(h('div', { cls: 'caps section-title', text: 'Last step' }));
+          el.appendChild(h('p', { text: s.last }));
+        }
+      });
+    }
+
+    // ---------------------------------------------------------- approvals
+
+    function renderApprovals() {
+      ui.clear(pane);
+      if (S && !S.away) {
+        var note = h('div', { cls: 'cl-note' }, [
+          h('div', { cls: 'bold', text: 'Away is off' }),
+          h('div', { cls: 'small', style: 'margin:0.2rem 0 0.6rem', text: 'Claude Code asks for permission on the computer. Turn Away on and requests wait here for you instead.' }),
+          h('button', { cls: 'btn small', html: KOS.icon('bell') + 'Turn Away on', onclick: toggleAway })
+        ]);
+        pane.appendChild(note);
+      }
+      var list = (S && S.approvals) || [];
+      if (!list.length) {
+        pane.appendChild(ui.empty('check', 'Nothing to approve', 'When a session wants to run a command or change a file, it shows up here.'));
+        return;
+      }
+      U.each(list, function (a) {
+        var deny = h('button', { cls: 'btn', text: 'Deny' });
+        var allow = h('button', { cls: 'btn primary', text: 'Allow' });
+        function decide(d) {
+          deny.disabled = allow.disabled = true;
+          api('POST', '/approve', { id: a.id, decision: d }, function (err) {
+            if (err) { deny.disabled = allow.disabled = false; return; }
+            ui.toast(d === 'allow' ? 'Allowed' : 'Denied');
+          });
+        }
+        ui.tap(deny, function () { decide('deny'); });
+        ui.tap(allow, function () { decide('allow'); });
+        pane.appendChild(h('div', { cls: 'cl-appr' }, [
+          h('div', { cls: 'cl-ah', text: (a.tool || 'Tool') + ' · ' + (a.name || 'session') }),
+          h('div', { cls: 'cl-ab' }, [
+            a.desc ? h('div', { cls: 'bold', style: 'margin-bottom:0.4rem', text: a.desc }) : null,
+            h('pre', { text: a.summary || '' }),
+            h('div', { cls: 'small muted', style: 'margin:-0.3rem 0 0.6rem', text: 'Asked ' + ago(a.at) }),
+            h('div', { cls: 'btn-row' }, [deny, allow])
+          ])
+        ]));
+      });
+    }
+
+    // ---------------------------------------------------------- tasks
+
+    function renderTasks() {
+      ui.clear(pane);
+      var projects = (S && S.projects) || [];
+      var add = h('button', { cls: 'btn primary block', style: 'margin:0 0 1rem', html: KOS.icon('plus') + 'New task for a project' });
+      ui.tap(add, newTask);
+      if (projects.length) pane.appendChild(add);
+      else pane.appendChild(h('div', { cls: 'cl-note' }, [
+        h('div', { cls: 'bold', text: 'No projects yet' }),
+        h('div', { cls: 'small', text: 'Add project folders to “projects” in kosbridge’s config.json on the computer. Then you can hand work to Claude Code in that folder from here or from chat.' })
+      ]));
+      var list = (S && S.tasks) || [];
+      if (!list.length) return;
+      var l = h('div', { cls: 'list' });
+      U.each(list.slice().reverse(), function (t) {
+        l.appendChild(ui.row({
+          icon: t.state === 'running' ? 'cpu' : t.state === 'done' ? 'check' : 'close',
+          title: t.task, sub: t.project + ' · ' + (t.state === 'running' ? 'running for ' + dur(t.started) : t.state + ' ' + ago(t.ended)),
+          chevron: true,
+          onclick: function () { taskPage(t); }
+        }));
+      });
+      pane.appendChild(l);
+    }
+    function newTask() {
+      var projects = (S && S.projects) || [];
+      function ask(project) {
+        ui.prompt('Task for ' + project, { multiline: true, placeholder: 'What should Claude Code do?', ok: 'Start' }, function (v) {
+          if (!v) return;
+          api('POST', '/delegate', { project: project, task: v }, function (err) { if (!err) ui.toast('Started in ' + project); });
+        });
+      }
+      if (projects.length === 1) return ask(projects[0]);
+      var items = [];
+      U.each(projects, function (pr) { items.push({ icon: 'folder', label: pr, onclick: function () { ask(pr); } }); });
+      ui.menu('Which project?', items);
+    }
+    function taskPage(t) {
+      var tp = ui.page({ title: t.project, subtitle: t.state });
+      tp.body.appendChild(h('div', { cls: 'caps section-title', text: 'Task' }));
+      tp.body.appendChild(h('p', { text: t.task }));
+      tp.body.appendChild(h('div', { cls: 'caps section-title', text: 'Result' }));
+      var r = h('div', { cls: 'md' });
+      r.innerHTML = t.result ? ui.markdown(t.result) : '<p class="muted">' + (t.state === 'running' ? 'Still working. Permission requests appear under Approve while Away is on.' : 'No output.') + '</p>';
+      tp.body.appendChild(r);
+      ui.words(tp.body, { page: tp, from: 'Claude, ' + t.project });
+      ctx.show(tp);
+    }
+
+    // ---------------------------------------------------------- polling
+
+    function poll() {
+      if (!alive) return;
+      var v = S ? S.v : 0;
+      polling = KOS.get(B + '/state?since=' + v + '&wait=25', function (err, d, status) {
+        polling = null;
+        if (!alive) return;
+        if (err) {
+          if (status === 409 || status === 401) {
+            alive = false;
+            ui.alert('Not connected', err.message);
+            return ctx.replace(connectPage(ctx, function () { ctx.replace(mainPage(ctx)); }));
+          }
+          if (!offline) { offline = true; p.setTitle('Claude', subtitle()); }
+          return setTimeout(poll, 8000);
+        }
+        var wasOffline = offline;
+        offline = false;
+        var first = !S;
+        var prevAppr = {};
+        U.each((S && S.approvals) || [], function (a) { prevAppr[a.id] = true; });
+        if (d && typeof d === 'object' && d.v !== undefined) S = d;
+        // A new permission request deserves attention: flash once. (By id: a
+        // request answered and a new one arriving together keep the count.)
+        var fresh = false;
+        U.each((S && S.approvals) || [], function (a) { if (!prevAppr[a.id]) fresh = true; });
+        if (!first && fresh) KOS.screen.clean();
+        render(first || wasOffline);
+        handleCalls();
+        setTimeout(poll, 150);
+      }, { timeout: 40000 });
+    }
+
+    // ---------------------------------------------------------- KindleOS tools
+
+    // Claude's tool calls (kosbridge relays them): reads are answered at once,
+    // changes wait for the confirm dialog, one at a time.
+    var T = KOS.claudeTools, seenCalls = {}, askQueue = [], asking = null;
+    function toolsOn() { return KOS.settings.get('claude.tools') !== false; }
+    function callsDoing() {
+      var c = (S && S.calls) || [];
+      return c.length ? c[c.length - 1].doing || 'Working' : '';
+    }
+    function answer(c, a) {
+      KOS.api('POST', B + '/kos/answer', { id: c.id, ok: !!a.ok, text: a.text || '', done: a.done || '' }, function () {}, { timeout: 20000 });
+    }
+    function handleCalls() {
+      var calls = (S && S.calls) || [], live = {};
+      U.each(calls, function (c) {
+        live[c.id] = true;
+        if (seenCalls[c.id]) return;
+        seenCalls[c.id] = true;
+        if (!toolsOn()) return answer(c, { ok: false, text: 'The user has turned off Claude’s access to their KindleOS tasks, events and notes (Claude, More on the Kindle). Tell them if it matters.' });
+        if (!T.isChange(c.tool)) return T.read(c.tool, c.args, function (a) { answer(c, a); });
+        askQueue.push(c);
+      });
+      // calls that ended without the user (timed out, the answer was stopped)
+      askQueue = askQueue.filter(function (c) { return live[c.id]; });
+      if (asking && !live[asking.call.id]) {
+        asking.done = true;
+        asking.close();
+        asking = null;
+        ui.toast('Claude withdrew the request');
+      }
+      next();
+    }
+    function next() {
+      if (asking || !askQueue.length || !alive) return;
+      var c = askQueue.shift(), rec = { call: c, close: function () {}, done: false };
+      asking = rec;
+      T.change(c.tool, c.args, function (a) {
+        if (rec.done) return; // withdrawn, already answered
+        rec.done = true;
+        if (asking === rec) asking = null;
+        answer(c, a);
+        setTimeout(next, 0);
+      }, function (close) {
+        rec.close = close;
+        if (rec.done || asking !== rec) return close(); // withdrawn while the data loaded
+        KOS.screen.clean(); // a dialog the user must answer: a clean full refresh
+      });
+    }
+
+    p.onClose = function () {
+      alive = false;
+      // nothing was changed: tell Claude instead of letting the call time out
+      var left = { ok: false, text: 'The user closed the Claude app on the Kindle before answering, so nothing was changed.' };
+      if (asking) { asking.done = true; asking.close(); answer(asking.call, left); asking = null; }
+      U.each(askQueue, function (c) { answer(c, left); });
+      askQueue = [];
+      if (polling) try { polling.abort(); } catch (e) {}
+      if (partialTimer) clearTimeout(partialTimer);
+    };
+    render(true);
+    poll();
+    return p;
+  }
+})(window.KOS);

@@ -1,0 +1,29 @@
+# The functions that the count (tools/function-cover.js) can't see run, each with
+# its reason. File | name as the report prints it | why. A line here is a promise
+# that something else checks the function; take it out when the count can see it.
+kernel/hangwatch.go | runHangWatch | it only calls hangLook every 20 s, for ever; hangLook has its test (standin_kindle_test.go)
+kernel/proc_linux.go | dieWithParent | only the Kindle’s own build has it, and the count is made on the computer: its device check “programs” (lab device) runs it
+kernel/proc_linux.go | killStrays | only the Kindle’s own build has it, and the count is made on the computer: its device check “programs” (lab device) runs it
+kernel/proc_linux.go | freeze | only the Kindle’s own build has it, and the count is made on the computer: its device check “programs” (lab device) runs it
+kernel/proc_linux.go | detached | only the Kindle’s own build has it, and the count is made on the computer: its device check “programs” (lab device) runs it
+kernel/proc_linux.go | procParent | only the Kindle’s own build has it, and the count is made on the computer: its device check “programs” (lab device) runs it
+kernel/proc_linux.go | memFacts | only the Kindle’s own build has it, and the count is made on the computer: its device check “programs” (lab device) runs it
+kernel/proc_linux.go | procTable | only the Kindle’s own build has it, and the count is made on the computer: its device check “programs” (lab device) runs it
+kernel/proc_linux.go | ownGroup | only the Kindle’s own build has it, and the count is made on the computer: its device check “programs” (lab device) runs it
+kernel/proc_linux.go | crashShell | it crashes the Kindle’s browser on purpose; proved there with the lab’s “crash” (2026-12-18)
+kernel/proc_other.go | dieWithParent | an empty stand-in for Windows, so that the kernel builds there
+kernel/proc_other.go | detached | an empty stand-in for Windows, so that the kernel builds there
+kernel/proc_other.go | freeze | an empty stand-in for Windows, so that the kernel builds there
+kernel/proc_other.go | ownGroup | an empty stand-in for Windows, so that the kernel builds there
+ui/js/apps/settings.js | (setTimeout(function () { location.reload(); }) | the page that counts goes away with it: the new page is seen by “Restore” (51-backups.js)
+ui/js/apps/settings.js | (KOS.post('/api/settings/reset', {},function () { location.reload(); }) | the page that counts goes away with it: “Reset all settings” (50-settings.js) sees the new page
+ui/js/apps/settings.js | onclick ~ Reload KindleOS | the page that counts goes away with it: “Reload KindleOS” (50-settings.js) sees the new page
+ui/js/shell.js | shell.loadAgain | the page that counts goes away with it: “An update asks for the new shell” (87-rest.js) sees the new page
+kernel/selftest_device.go | devPrograms | it starts, stops and ends “sleep” programs through proc_linux.go, which only the Kindle’s build has: it is the device check “programs” itself (lab device)
+ui/js/shell.js | leaveAll | the page that counts goes away with it: “An update asks for the new shell” (87-rest.js) and “The memory fills up while a task is half written” (96-odd-hands.js) see the new page
+ui/js/shell.js | load | the page that counts goes away with it: the same two tests see the new page
+ui/js/shell.js | stillWriting | asked only as the page goes away: the same two tests
+ui/js/kos.js | KOS.saving | asked only as the page goes away: the same two tests
+ui/js/shell.js | (KOS.events.on('fresh',function (d) { shell.beginAnew(!!(d && d.must));) | the page that counts goes away with it: “The memory fills up while a task is half written” (96-odd-hands.js) sees the new page
+kernel/memwatch.go | runMemWatch | it only calls memLook every minute, for ever; memLook has its tests (memwatch_test.go)
+kernel/proc_linux.go | pagePID | only the Kindle’s own build has it, and the count is made on the computer: the lab’s “facts” and “fresh” use it there

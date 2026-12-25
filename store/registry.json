@@ -1,0 +1,633 @@
+{
+  "version": 1,
+  "name": "KindleOS Store",
+  "updated": "2026-12-25",
+  "categories": [
+    {
+      "id": "games",
+      "name": "Games",
+      "icon": "game"
+    },
+    {
+      "id": "reading",
+      "name": "Reading",
+      "icon": "book"
+    },
+    {
+      "id": "tools",
+      "name": "Tools",
+      "icon": "calculator"
+    },
+    {
+      "id": "productivity",
+      "name": "Productivity",
+      "icon": "todo"
+    },
+    {
+      "id": "fun",
+      "name": "Fun",
+      "icon": "star"
+    }
+  ],
+  "apps": [
+    {
+      "id": "com.andrythebeast.sudoku",
+      "name": "Sudoku",
+      "kind": "game",
+      "category": "games",
+      "version": "1.1.2",
+      "author": "AndryTheBeast",
+      "summary": "Classic 9 × 9 number puzzle with three difficulty levels.",
+      "description": "Endless Sudoku puzzles made on your Kindle, each with exactly one solution. Choose easy, medium or hard, tap a square and pick a number, or switch to pencil mode for notes. Undo, hints and optional mistake highlighting help when you are stuck, and your game is saved so you can pick it up later. Best times are kept for each level.",
+      "icon": "sudoku",
+      "size": 21862,
+      "repo": "AndryTheBeast/KindleOS",
+      "path": "store/apps/com.andrythebeast.sudoku",
+      "ref": "main",
+      "permissions": [
+        "storage"
+      ],
+      "screenshots": [
+        {
+          "file": "shots/com.andrythebeast.sudoku/1.png",
+          "caption": "A medium puzzle"
+        },
+        {
+          "file": "shots/com.andrythebeast.sudoku/2.png",
+          "caption": "Pencil notes"
+        },
+        {
+          "file": "shots/com.andrythebeast.sudoku/3.png",
+          "caption": "Three levels, with best times"
+        }
+      ],
+      "features": [
+        "New puzzles without end, each with one answer",
+        "Easy, medium and hard",
+        "Mistakes are marked, if you like",
+        "Your puzzle and your best times are kept",
+        "Works without Wi‑Fi"
+      ],
+      "functions": [
+        {
+          "title": "Fill in a number",
+          "text": "Tap a square, then a number."
+        },
+        {
+          "title": "Pencil",
+          "text": "Small notes in a square. They clear themselves as you fill in numbers around them."
+        },
+        {
+          "title": "Hint",
+          "text": "Fills in one square. A puzzle with hints doesn’t count for the best time."
+        },
+        {
+          "title": "Check",
+          "text": "Marks wrong numbers as you go. Turn it off for a harder game."
+        },
+        {
+          "title": "Undo and Erase",
+          "text": "Take back a step, or empty a square."
+        }
+      ],
+      "changelog": [
+        {
+          "version": "1.1.2",
+          "date": "2026-12-23",
+          "notes": [
+            "Pencil figures stand in the middle of their keys.",
+            "Every move is kept the moment you make it: leaving straight after one lost it.",
+            "Best times to the second.",
+            "Your own figures stand in the middle of their squares, like the given ones."
+          ]
+        },
+        {
+          "version": "1.1.1",
+          "date": "2026-12-22",
+          "notes": [
+            "An icon of its own"
+          ]
+        },
+        {
+          "version": "1.1.0",
+          "date": "2026-12-15",
+          "notes": [
+            "Uses the full screen and the shared game layout: bigger number buttons, even gaps, centred top to bottom",
+            "The Mistakes button is now called Check",
+            "Finished numbers are easier to read"
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "date": "2026-12-15",
+          "notes": [
+            "First release"
+          ]
+        }
+      ],
+      "featured": true
+    },
+    {
+      "id": "com.andrythebeast.solitaire",
+      "name": "Solitaire",
+      "kind": "game",
+      "category": "games",
+      "version": "1.1.2",
+      "author": "AndryTheBeast",
+      "summary": "Klondike patience with draw-1 or draw-3 and unlimited undo.",
+      "description": "The classic Klondike card game, drawn for E-Ink with crisp black-and-gray cards. Tap a card and then tap where it should go; double-tap to send a card straight to its foundation. Play with draw 1 or draw 3, undo any move, and let Auto move the cards up when the way is clear.",
+      "icon": "solitaire",
+      "size": 18655,
+      "repo": "AndryTheBeast/KindleOS",
+      "path": "store/apps/com.andrythebeast.solitaire",
+      "ref": "main",
+      "permissions": [
+        "storage"
+      ],
+      "screenshots": [
+        {
+          "file": "shots/com.andrythebeast.solitaire/1.png",
+          "caption": "Tap a card, then its new place"
+        },
+        {
+          "file": "shots/com.andrythebeast.solitaire/2.png",
+          "caption": "Draw one card or three"
+        }
+      ],
+      "features": [
+        "Klondike, drawn for E-Ink in black and gray",
+        "Undo up to 150 moves",
+        "Your game and your wins are kept",
+        "Works without Wi‑Fi"
+      ],
+      "functions": [
+        {
+          "title": "Move cards",
+          "text": "Tap a card, then tap where it should go. The cards on it come along."
+        },
+        {
+          "title": "Straight to its pile",
+          "text": "Double-tap a card to send it to the top."
+        },
+        {
+          "title": "Draw 1 or Draw 3",
+          "text": "Choose how many cards the deck turns over."
+        },
+        {
+          "title": "Auto",
+          "text": "Moves up every card that can go."
+        },
+        {
+          "title": "Undo",
+          "text": "Takes back a move, and the ones before it."
+        }
+      ],
+      "changelog": [
+        {
+          "version": "1.1.2",
+          "date": "2026-12-24",
+          "notes": [
+            "Every move is kept the moment you make it: leaving straight after one lost it.",
+            "The signs on empty piles stand in the middle."
+          ]
+        },
+        {
+          "version": "1.1.1",
+          "date": "2026-12-22",
+          "notes": [
+            "An icon of its own"
+          ]
+        },
+        {
+          "version": "1.1.0",
+          "date": "2026-12-15",
+          "notes": [
+            "New, Undo and Auto moved to a row of full-size buttons at the bottom",
+            "The draw mode and move count sit in the top bar, and the table is centred"
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "date": "2026-12-15",
+          "notes": [
+            "First release"
+          ]
+        }
+      ],
+      "featured": true
+    },
+    {
+      "id": "com.andrythebeast.2048",
+      "name": "2048",
+      "kind": "game",
+      "category": "games",
+      "version": "1.0.1",
+      "author": "AndryTheBeast",
+      "summary": "Slide and join numbered tiles until you make 2048.",
+      "description": "Slide the tiles and join equal numbers until you make 2048. Swipe on the board or use the arrow buttons; each move redraws only the tiles that changed, so it is easy on E-Ink. The newest tile is outlined, a move can be undone, and your game and best score are saved.",
+      "icon": "tiles",
+      "size": 16105,
+      "repo": "AndryTheBeast/KindleOS",
+      "path": "store/apps/com.andrythebeast.2048",
+      "ref": "main",
+      "permissions": [
+        "storage"
+      ],
+      "screenshots": [
+        {
+          "file": "shots/com.andrythebeast.2048/1.png",
+          "caption": "A game half played"
+        },
+        {
+          "file": "shots/com.andrythebeast.2048/2.png",
+          "caption": "You made 2048"
+        },
+        {
+          "file": "shots/com.andrythebeast.2048/3.png",
+          "caption": "Keep playing for a bigger tile"
+        }
+      ],
+      "features": [
+        "Easy on E-Ink: a move redraws only the tiles that changed",
+        "The newest tile is outlined, so you see where it came in",
+        "Your game and your best score are kept",
+        "Works without Wi‑Fi"
+      ],
+      "functions": [
+        {
+          "title": "Move the tiles",
+          "text": "Swipe on the board, or tap one of the four arrows. Two equal tiles that meet become one."
+        },
+        {
+          "title": "Undo",
+          "text": "Takes back a move, up to ten in a row."
+        },
+        {
+          "title": "Keep playing",
+          "text": "After 2048 the game can go on, to 4096 and beyond."
+        },
+        {
+          "title": "New",
+          "text": "Starts again. The best score stays."
+        }
+      ],
+      "changelog": [
+        {
+          "version": "1.0.1",
+          "date": "2026-12-24",
+          "notes": [
+            "Every move is kept the moment you make it: leaving straight after one lost it."
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "date": "2026-12-15",
+          "notes": [
+            "First release"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "com.andrythebeast.minesweeper",
+      "name": "Minesweeper",
+      "kind": "game",
+      "category": "games",
+      "version": "1.1.0",
+      "author": "AndryTheBeast",
+      "summary": "Clear the field without touching a mine. First tap is always safe.",
+      "description": "Clear the field without touching a mine. Your first tap is always safe, numbers tell how many mines touch a square, and a long press (or Flag mode) marks a mine. Tap a number whose mines are all flagged to open its neighbours. Three square sizes made for a finger on E-Ink, an undo for the last tap when you hit a mine, and best times per level.",
+      "icon": "mine",
+      "size": 18427,
+      "repo": "AndryTheBeast/KindleOS",
+      "path": "store/apps/com.andrythebeast.minesweeper",
+      "ref": "main",
+      "permissions": [
+        "storage"
+      ],
+      "screenshots": [
+        {
+          "file": "shots/com.andrythebeast.minesweeper/1.png",
+          "caption": "Numbers count the mines around"
+        },
+        {
+          "file": "shots/com.andrythebeast.minesweeper/2.png",
+          "caption": "A mine is not the end"
+        },
+        {
+          "file": "shots/com.andrythebeast.minesweeper/3.png",
+          "caption": "Three sizes, with best times"
+        }
+      ],
+      "features": [
+        "Your first tap is always safe",
+        "Squares made for a finger",
+        "Undo that tap: hit a mine and play on",
+        "Your field and your best times are kept",
+        "Works without Wi‑Fi"
+      ],
+      "functions": [
+        {
+          "title": "Dig",
+          "text": "Tap a square to open it. A number says how many mines touch it."
+        },
+        {
+          "title": "Flag",
+          "text": "Marks a mine. Hold a square, or switch to Flag and tap."
+        },
+        {
+          "title": "Open the squares around",
+          "text": "Tap a number whose mines all have a flag."
+        },
+        {
+          "title": "Three sizes",
+          "text": "9 × 9 with 10 mines, 12 × 12 with 24, 15 × 15 with 45."
+        },
+        {
+          "title": "Undo that tap",
+          "text": "Takes back the tap that hit a mine. That game doesn’t count for the best time."
+        }
+      ],
+      "changelog": [
+        {
+          "version": "1.1.0",
+          "date": "2026-12-23",
+          "notes": [
+            "Square boards: Medium is 12 × 12 with 24 mines, Hard 15 × 15 with 45.",
+            "A game already begun goes on where it was, on its own board.",
+            "Every move is kept the moment you make it: leaving straight after one lost it.",
+            "Flags, mines and numbers stand in the middle of their squares."
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "date": "2026-12-15",
+          "notes": [
+            "First release"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "com.andrythebeast.nonograms",
+      "name": "Nonograms",
+      "kind": "game",
+      "category": "games",
+      "version": "1.0.2",
+      "author": "AndryTheBeast",
+      "summary": "Picture logic puzzles with one answer you reach without guessing.",
+      "description": "Picture logic puzzles: the numbers beside each row and above each column give the runs of filled squares, in order. Every puzzle is made on your Kindle and checked to have one answer you can reach by logic alone, no guessing. Drag along a row or column to fill or cross many squares at once; finished clues turn gray. Three sizes, undo, hints, and best times.",
+      "icon": "nonogram",
+      "size": 25526,
+      "repo": "AndryTheBeast/KindleOS",
+      "path": "store/apps/com.andrythebeast.nonograms",
+      "ref": "main",
+      "permissions": [
+        "storage"
+      ],
+      "screenshots": [
+        {
+          "file": "shots/com.andrythebeast.nonograms/1.png",
+          "caption": "Finished clues turn gray"
+        },
+        {
+          "file": "shots/com.andrythebeast.nonograms/2.png",
+          "caption": "Solved, with your time"
+        },
+        {
+          "file": "shots/com.andrythebeast.nonograms/3.png",
+          "caption": "Three sizes"
+        }
+      ],
+      "features": [
+        "New puzzles without end, made on your Kindle",
+        "Each has one answer, found by logic: no guessing",
+        "Finished clues turn gray",
+        "Your puzzle and your best times are kept",
+        "Works without Wi‑Fi"
+      ],
+      "functions": [
+        {
+          "title": "Fill and Cross",
+          "text": "Fill the squares that belong to the picture and cross out the ones that don’t."
+        },
+        {
+          "title": "Many squares at once",
+          "text": "Drag along a row or a column."
+        },
+        {
+          "title": "Hint",
+          "text": "Fills in a square for you. A game with hints doesn’t count for the best time."
+        },
+        {
+          "title": "Undo",
+          "text": "Takes back your last change."
+        },
+        {
+          "title": "Three sizes",
+          "text": "5 × 5, 10 × 10 and 15 × 15."
+        }
+      ],
+      "changelog": [
+        {
+          "version": "1.0.2",
+          "date": "2026-12-24",
+          "notes": [
+            "Every move is kept the moment you make it: leaving straight after one lost it.",
+            "Crosses stand in the middle of their squares."
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "date": "2026-12-16",
+          "notes": [
+            "Finished clues are the same gray in the Ink theme as on paper"
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "date": "2026-12-15",
+          "notes": [
+            "First release"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "com.andrythebeast.chess",
+      "name": "Chess",
+      "kind": "game",
+      "category": "games",
+      "version": "1.0.2",
+      "author": "AndryTheBeast",
+      "summary": "Play chess against a built-in engine, from Beginner to Strong.",
+      "description": "Play chess against KindleOS's own engine, from Beginner to Strong, as white or black. Tap a piece to see where it can go and tap again to move; the last move stays marked, so you can look away and come back. Full rules: castling, en passant, promotion, and every kind of draw. Undo, hints and the move list are there when you want them, and an unfinished game waits for you.",
+      "icon": "chess",
+      "size": 24714,
+      "repo": "AndryTheBeast/KindleOS",
+      "path": "store/apps/com.andrythebeast.chess",
+      "ref": "main",
+      "permissions": [
+        "storage"
+      ],
+      "screenshots": [
+        {
+          "file": "shots/com.andrythebeast.chess/1.png",
+          "caption": "Tap a piece to see its moves"
+        },
+        {
+          "file": "shots/com.andrythebeast.chess/2.png",
+          "caption": "The list of moves"
+        },
+        {
+          "file": "shots/com.andrythebeast.chess/3.png",
+          "caption": "Choose your side and level"
+        }
+      ],
+      "features": [
+        "Four levels: Beginner, Casual, Club and Strong",
+        "All the rules: castling, en passant, promotion and every kind of draw",
+        "The last move stays marked, so you can look away",
+        "An unfinished game waits for you",
+        "The engine is in your Kindle: no Wi‑Fi, no account"
+      ],
+      "functions": [
+        {
+          "title": "Play",
+          "text": "Tap a piece, then one of the marked squares. Play white, black, or let the app pick."
+        },
+        {
+          "title": "Hint",
+          "text": "Shows the move the engine would make in your place."
+        },
+        {
+          "title": "Undo",
+          "text": "Takes back your move and the answer to it."
+        },
+        {
+          "title": "Moves",
+          "text": "The whole game, move by move, in chess notation."
+        },
+        {
+          "title": "Choose the piece",
+          "text": "A pawn that reaches the other side becomes the piece you pick."
+        }
+      ],
+      "changelog": [
+        {
+          "version": "1.0.2",
+          "date": "2026-12-24",
+          "notes": [
+            "A long list of moves scrolls, and opens at the newest.",
+            "At the largest text the choice of game fits the screen."
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "date": "2026-12-23",
+          "notes": [
+            "The words of the three sides to play stand in the middle."
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "date": "2026-12-15",
+          "notes": [
+            "First release"
+          ]
+        }
+      ],
+      "featured": true
+    },
+    {
+      "id": "com.andrythebeast.wordsearch",
+      "name": "Word Search",
+      "kind": "game",
+      "category": "fun",
+      "version": "1.1.2",
+      "author": "AndryTheBeast",
+      "summary": "Find hidden words in themed letter grids.",
+      "description": "Freshly generated word search puzzles in ten themes, from animals to travel. Tap the first and the last letter of a word to circle it; found words are crossed off the list. Three sizes add diagonal and backwards words as they get harder, and the timer keeps your best times.",
+      "icon": "wordsearch",
+      "size": 19581,
+      "repo": "AndryTheBeast/KindleOS",
+      "path": "store/apps/com.andrythebeast.wordsearch",
+      "ref": "main",
+      "permissions": [
+        "storage"
+      ],
+      "screenshots": [
+        {
+          "file": "shots/com.andrythebeast.wordsearch/1.png",
+          "caption": "Found words are crossed off"
+        },
+        {
+          "file": "shots/com.andrythebeast.wordsearch/2.png",
+          "caption": "Ten themes and three sizes"
+        }
+      ],
+      "features": [
+        "Ten themes, from animals to travel, or a surprise",
+        "A new grid every time",
+        "Bigger grids hide words backwards and across corners",
+        "Your puzzle and your best times are kept",
+        "Works without Wi‑Fi"
+      ],
+      "functions": [
+        {
+          "title": "Find a word",
+          "text": "Tap its first letter, then its last."
+        },
+        {
+          "title": "Hint",
+          "text": "Shows where a word begins. A game with hints doesn’t count for the best time."
+        },
+        {
+          "title": "Themes",
+          "text": "Animals, Fruit, Space, Ocean, Weather, Kitchen, Garden, Music, Sports and Travel."
+        },
+        {
+          "title": "Three sizes",
+          "text": "8 × 8 with 6 words, 11 × 11 with 9, 14 × 14 with 12."
+        }
+      ],
+      "changelog": [
+        {
+          "version": "1.1.2",
+          "date": "2026-12-23",
+          "notes": [
+            "The names of the themes stand in the middle in the Serif font too.",
+            "Every move is kept the moment you make it: leaving straight after one lost it.",
+            "Your best time stands at each size.",
+            "At the largest text the choice of game fits the screen.",
+            "The letters stand in the middle of their squares."
+          ]
+        },
+        {
+          "version": "1.1.1",
+          "date": "2026-12-22",
+          "notes": [
+            "An icon of its own"
+          ]
+        },
+        {
+          "version": "1.1.0",
+          "date": "2026-12-15",
+          "notes": [
+            "New Hint button: marks the first letter of a word you are still looking for",
+            "Shows how many words you have found",
+            "After you finish, \"See the puzzle\" takes you back to the solved grid",
+            "Uses the full screen and the shared game layout"
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "date": "2026-12-15",
+          "notes": [
+            "First release"
+          ]
+        }
+      ]
+    }
+  ]
+}

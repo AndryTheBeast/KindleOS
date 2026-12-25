@@ -1,0 +1,14 @@
+{
+  "id": "com.andrythebeast.wordsearch",
+  "name": "Word Search",
+  "kind": "game",
+  "version": "1.1.2",
+  "author": "AndryTheBeast",
+  "entry": "index.html",
+  "icon": "wordsearch",
+  "category": "fun",
+  "description": "Freshly generated word search puzzles in ten themes, from animals to travel. Tap the first and the last letter of a word to circle it; found words are crossed off the list. Three sizes add diagonal and backwards words as they get harder, and the timer keeps your best times.",
+  "permissions": [
+    "storage"
+  ]
+}

@@ -1,0 +1,31 @@
+/* Minesweeper — cell sizes and gaps are set from app.js in px */
+body { padding: 0.6rem 1.1rem; }
+.bar { width: 100%; table-layout: fixed; border-collapse: collapse; font-weight: bold; margin-bottom: 0.6rem; }
+.bar td { padding: 0.2rem 0; }
+.right { text-align: right; }
+
+#wrap { text-align: center; }
+#board { margin: 0 auto; border-collapse: collapse; border: 3px solid #000; table-layout: fixed; }
+#board td { border: 1px solid #777; padding: 0; text-align: center; vertical-align: middle; font-weight: bold; overflow: hidden; background: #bbb; }
+#board td.open { background: #fff; }
+#board td.boom { background: #000; color: #fff; }
+/* (a block: on a line it stood on the middle of the small letters, 5 px low) */
+#board svg { display: block; margin: 0 auto; width: 62%; height: 62%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#board svg .f { fill: currentColor; stroke: none; }
+
+.tools-wrap { margin: 0.35rem -0.25rem 0; }   /* set in px by app.js */
+.tools { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0.25rem; }
+.tools td { border: 2px solid #000; border-radius: 0.55rem; text-align: center; vertical-align: middle; font-size: 0.85rem; font-weight: bold; height: 2.6rem; }
+.tools td.on { background: #000; color: #fff; }
+
+.overlay { position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: #fff; padding: 1.5rem 1.1rem; }
+.sheet { border: 3px solid #000; border-radius: 0.55rem; padding: 1rem 1.1rem; background: #fff; }
+.sheet h2 { margin-bottom: 0.4rem; }
+.sheet .btn { white-space: normal; }
+
+html.t-ink #board, html.t-ink .sheet, html.t-ink .tools td { border-color: #fff; }
+html.t-ink #board td { background: #555; border-color: #999; color: #fff; }
+html.t-ink #board td.open { background: #000; }
+html.t-ink #board td.boom { background: #fff; color: #000; }
+html.t-ink .tools td.on { background: #fff; color: #000; }
+html.t-ink .overlay, html.t-ink .sheet { background: #000; color: #fff; }

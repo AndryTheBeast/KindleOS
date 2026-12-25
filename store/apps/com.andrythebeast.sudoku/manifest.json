@@ -1,0 +1,14 @@
+{
+  "id": "com.andrythebeast.sudoku",
+  "name": "Sudoku",
+  "kind": "game",
+  "version": "1.1.2",
+  "author": "AndryTheBeast",
+  "entry": "index.html",
+  "icon": "sudoku",
+  "category": "games",
+  "description": "Endless Sudoku puzzles made on your Kindle, each with exactly one solution. Choose easy, medium or hard, tap a square and pick a number, or switch to pencil mode for notes. Undo, hints and optional mistake highlighting help when you are stuck, and your game is saved so you can pick it up later. Best times are kept for each level.",
+  "permissions": [
+    "storage"
+  ]
+}

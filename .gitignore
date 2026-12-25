@@ -1,0 +1,34 @@
+# build output
+dist/
+kernel/kosd
+kernel/kosd.exe
+*.exe
+# simulator runtime data (created by kosd -sim), at the top level only:
+# a bare "apps/" also matched ui/js/apps/ and store/apps/ and kept every
+# app's source out of the repo
+/apps/
+/data/
+/config/
+/cache/
+/logs/
+/devroot/
+ui/token.js
+tools/node_modules/
+# moving PCs: private transcripts and memory, never commit
+_transition/
+# local backups and Claude Code's per-machine settings
+/backups/
+.claude/settings.local.json
+*.zip
+
+# Claude's working notes for this PC (they stay local)
+.claude/
+CLAUDE.md
+docs/NEXT-SESSION.md
+docs/DEVICE-SESSION.md
+docs/NEXT-PROMPT.md
+docs/DEVICE-REPORT.md
+docs/briefings/
+
+# the device pass: lab pictures, the test bridge home (holds its pairing token), helpers
+_lab/

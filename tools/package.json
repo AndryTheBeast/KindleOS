@@ -1,0 +1,7 @@
+{
+  "name": "kindleos-tools",
+  "private": true,
+  "description": "Dev checks for KindleOS (not shipped to the Kindle)",
+  "scripts": { "check": "node check-es5.js ../ui ../store/apps" },
+  "devDependencies": { "acorn": "^8.14.0" }
+}

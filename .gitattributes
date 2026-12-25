@@ -1,0 +1,6 @@
+# The Store downloads this repository as a zip to install an app: what no app
+# needs stays out of that zip. (It is all here, and in every clone.)
+docs/screenshots export-ignore
+docs/briefings export-ignore
+docs/SWEEP.md export-ignore
+store/shots export-ignore
