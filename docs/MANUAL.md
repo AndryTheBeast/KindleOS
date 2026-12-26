@@ -162,7 +162,7 @@ When the screen is narrow or the text is large, favourites that don't fit are le
 ### Home and Back
 
 - **Home** always brings you to the Home screen.
-- **Back**: tap the title tab with **‹**, or swipe in from the left edge (see [Gestures](#gestures)). In one-hand mode, a Back button sits in the bottom bar.
+- **Back**: tap the title tab with **‹**, or swipe in from the left edge (see [Gestures](#gestures)). A long page is where you were reading it. In one-hand mode, a Back button sits in the bottom bar.
 
 When one app opens another (for example Today opening Notes, or a link in a note opening the Browser), Back returns you to where you were.
 
@@ -778,7 +778,8 @@ The forecast for your city and saved places, from Open-Meteo (no account or key 
 - The first time, search for your city: type its name, tap **Search**, and tap it in the list. The same search is in the first setup, in **Settings → Weather & location** and in the Clock's **World**; your time zone follows the city you choose.
 - A forecast holds for a week. Without Wi-Fi, Home, Today, the Wall, the desk clock and the lock screen show what the last one says about this hour and this day. When there is none, or it is more than a week old, they name your city and say that the forecast comes with Wi-Fi.
 - The page shows the temperature and conditions, the high and low, **Feels like**, **Wind**, **Humidity**, the **Next 12 hours**, the coming days, and **Sunrise** and **Sunset**.
-- **Refresh** fetches it again. Offline, it goes on with the last forecast and says when that came; the wind, the humidity and how it feels are left out then, since they were measured at that time.
+- **A day by the hour**: tap a day of the **7-day forecast**. **Temperature**, **Rain**, **Wind** and **Humidity** each have a bar and a figure for every hour, with the small figures below: how it feels, how much rain falls, the gusts and where the wind comes from. The arrows at the top go to the day before and after. Of today, the hours that have passed are gray, and a part of the day that is over is left out. Tapping the **Feels like**, **Wind** or **Humidity** card opens the same page on its hours.
+- **Refresh** fetches it again. Offline, it goes on with the last forecast, by the hour too, and says when that came.
 - **⋯ More**: **Change home city**, **Use °F and mph** (or **Use °C and km/h**), **Saved places**.
 - **Places**: **Add a place** to check the weather elsewhere. On a place, ⋯ offers **Make this my home city** and **Remove from places**.
 
@@ -949,9 +950,9 @@ Browse and manage your Kindle storage.
 - The title shows how many folders and files a folder holds.
 - Tap a folder, a book, a picture or a text to open it. **⋯** beside each has the rest: **Beam to another Kindle** (books), **Read in the Library** (text files), **Rename**, **Delete** and **Info** (name, kind, location, size, modified). A file KindleOS can't open shows these at a tap. The folders the Kindle and KindleOS look for by name (such as `documents`) have no **Rename** or **Delete**: without them the Kindle would lose its library.
 - **New**: **New folder** or **New text file**.
-- **⋯ More**: **Show hidden files** / **Hide hidden files**, **Refresh**, **Screenshots** and **Go to /mnt/us**.
+- **⋯ More**: **Show hidden files** / **Hide hidden files**, **Refresh**, **Screenshots**, **Go to /mnt/us** and, when something is in the trash, **Empty trash** with how much room it takes.
 
-**Delete** moves an item to the `.trash` folder in your Kindle storage, not away for good. To restore it, show hidden files and move it back.
+**Delete** moves an item to the `.trash` folder in your Kindle storage, not away for good. To restore it, show hidden files and move it back. It takes up its room until then: **⋯ → Empty trash** deletes everything in it for good, and **Delete** on a file inside `.trash` deletes only that one. In the [Kids profile](#kids-profile) neither is there: a child can move a file to the trash, but nothing is deleted for good.
 
 **Pictures** open full width with **Previous** / **Next**, **Info** (including the size in pixels) and **Delete**. Text files open read-only (long ones show only their beginning, about 390 KB).
 

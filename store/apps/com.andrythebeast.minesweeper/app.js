@@ -198,6 +198,19 @@
     return g;
   }
 
+  // The lines are shared by two squares. The Kindle's browser takes them out of
+  // a column's width, newer ones out of a row's height: measured, and given
+  // back, every square is as wide as it is tall.
+  // (the row has the height, not its squares: the Kindle adds to a square's
+  // height the px that KOS.middle puts under its figure)
+  function square(cell) {
+    var w = [], t = [], i;
+    for (i = 0; i < S.w; i++) w.push(2 * cell - cells[i].clientWidth);
+    for (i = 0; i < S.h; i++) t.push(2 * cell - cells[i * S.w].clientHeight);
+    for (i = 0; i < cells.length; i++) cells[i].style.width = w[i % S.w] + 'px';
+    for (i = 0; i < S.h; i++) cells[i * S.w].parentNode.style.height = t[i] + 'px';
+  }
+
   function layout() {
     fitFont();
     var g = gaps();
@@ -211,9 +224,11 @@
     if (KOS.middle) KOS.middle('#board td.num', 'bold ' + size + ' ' + window.getComputedStyle(document.body).fontFamily, '8');
     for (var i = 0; i < cells.length; i++) {
       cells[i].style.width = cell + 'px';
-      cells[i].style.height = cell + 'px';
+      if (i % S.w === 0) cells[i].parentNode.style.height = cell + 'px';
       cellKey[i] = '';
     }
+    square(cell);
+    drawn = Math.round(cell * 0.31) * 2 + cell % 2; // (as odd or even as the square: the same room on both sides)
     renderAll();
     var content = $('bar').offsetHeight + g.gap + $('wrap').offsetHeight + g.gap + $('tools').offsetHeight - 2 * g.sp;
     var left = Math.max(2 * g.gap, window.innerHeight - content);
@@ -221,18 +236,21 @@
     document.body.style.paddingBottom = '0';
   }
 
+  var drawn = 0; // px of a flag, a mine or a cross
+  function drawing(svg) { return svg.replace('<svg', '<svg style="width:' + drawn + 'px;height:' + drawn + 'px"'); }
+
   function renderCell(i) {
     var cls = '', html = '';
     if (S.open[i]) {
       cls = 'open';
-      if (S.mines && S.mines[i]) { html = MINE; if (i === S.boom) cls = 'boom'; }
+      if (S.mines && S.mines[i]) { html = drawing(MINE); if (i === S.boom) cls = 'boom'; }
       else { var n = count(i); html = n ? String(n) : ''; if (n) cls += ' num'; }
     } else if (S.over === 'lost' && S.mines[i] && !S.flag[i]) {
       cls = 'open';
-      html = MINE;
+      html = drawing(MINE);
     } else if (S.flag[i]) {
-      html = FLAG;
-      if (S.over === 'lost' && !S.mines[i]) { cls = 'open wrong'; html = CROSS; }
+      html = drawing(FLAG);
+      if (S.over === 'lost' && !S.mines[i]) { cls = 'open wrong'; html = drawing(CROSS); }
     }
     var key = cls + '|' + html;
     if (cellKey[i] === key) return;

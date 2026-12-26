@@ -11,7 +11,8 @@ body { padding: 0.6rem 1.1rem; }
 #board td.c.f { background: #000; }
 #board td.c.x { color: #444; }
 /* (a block: on a line it stood on the middle of the small letters, 4 px low) */
-#board td.c.x svg { display: block; margin: 0 auto; width: 56%; height: 56%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+/* (its size comes from app.js, in px: the Kindle doesn't take a height in % here) */
+#board td.c.x svg { display: block; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 #board td.r5 { border-right: 2px solid #000; }
 #board td.b5 { border-bottom: 2px solid #000; }
 #board td.edgeL { border-left: 3px solid #000; }

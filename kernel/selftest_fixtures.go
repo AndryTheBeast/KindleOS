@@ -680,8 +680,19 @@ func (f *fixtures) forecast(w http.ResponseWriter, r *http.Request) {
 	f.note("forecast", map[string]any{"lat": q.Get("latitude"), "lon": q.Get("longitude"), "units": q.Get("temperature_unit")})
 	now := time.Now()
 	hTime, hTemp, hCode, hRain := []string{}, []float64{}, []int{}, []int{}
-	for i := 0; i < 168; i++ {
-		t := now.Truncate(time.Hour).Add(time.Duration(i) * time.Hour)
+	hFeels, hHum, hWind, hGust, hFrom, hWet := []float64{}, []int{}, []float64{}, []float64{}, []int{}, []float64{}
+	// from midnight, as the real one: the hours of today that have passed too.
+	// i counts from this hour, so what a page shows next is always the same.
+	past := now.Hour()
+	for i := -past; i < 168-past; i++ {
+		t := time.Date(now.Year(), now.Month(), now.Day(), past+i, 0, 0, 0, now.Location())
+		if i < 0 {
+			hTime, hTemp, hCode, hRain = append(hTime, t.Format("2006-01-02T15:04")), append(hTemp, 9), append(hCode, 3), append(hRain, 5)
+			hFeels, hHum, hWind, hGust, hFrom, hWet = append(hFeels, 7), append(hHum, 90), append(hWind, 4), append(hGust, 9), append(hFrom, 180), append(hWet, 0)
+			continue
+		}
+		hFeels, hHum, hWind = append(hFeels, 12+float64(i%6)), append(hHum, 40+(i*3)%60), append(hWind, float64((i*5)%60))
+		hGust, hFrom, hWet = append(hGust, float64((i*5)%60)+12.4), append(hFrom, (i*45)%360), append(hWet, float64(i%8)*0.4)
 		hTime = append(hTime, t.Format("2006-01-02T15:04"))
 		hTemp = append(hTemp, 14+float64(i%6))
 		hCode = append(hCode, []int{0, 2, 3, 61, 71, 95}[i%6])
@@ -702,7 +713,8 @@ func (f *fixtures) forecast(w http.ResponseWriter, r *http.Request) {
 	fixJSON(w, 200, map[string]any{
 		"utc_offset_seconds": off,
 		"current":            map[string]any{"temperature_2m": 16.4, "apparent_temperature": 15.1, "relative_humidity_2m": 72, "weather_code": 2, "wind_speed_10m": 11.5, "is_day": 1},
-		"hourly":             map[string]any{"time": hTime, "temperature_2m": hTemp, "weather_code": hCode, "precipitation_probability": hRain},
+		"hourly": map[string]any{"time": hTime, "temperature_2m": hTemp, "weather_code": hCode, "precipitation_probability": hRain,
+			"apparent_temperature": hFeels, "relative_humidity_2m": hHum, "wind_speed_10m": hWind, "wind_gusts_10m": hGust, "wind_direction_10m": hFrom, "precipitation": hWet},
 		"daily": map[string]any{"time": dTime, "weather_code": dCode, "temperature_2m_max": dMax, "temperature_2m_min": dMin,
 			"precipitation_probability_max": dRain, "sunrise": dRise, "sunset": dSet},
 	})

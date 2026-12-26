@@ -58,6 +58,7 @@
           .funtil(panelDown, 'the panel closed')
           .until(function () { return SK.titled('Minesweeper', name); }, 'the title says ' + name)
           .fok(function (d) { return d.querySelectorAll('#board td').length === w * h && d.querySelectorAll('#board tr').length === h; }, w + ' × ' + h + ' squares')
+          .fok(SK.squares('#board td'), 'every square as wide as it is tall, no gap between the rows')
           .fsee('#lvl', name).fsee('#left', mines + ' mines').fsee('#time', '0 min')
           .kv(ID, 'game', function (v) { return v && v.level === l && v.mines === null; })
           .ftap(function (d) { return d.querySelector(sqr(Math.floor(h / 2) * w + Math.floor(w / 2))); }, 'dig in the middle')

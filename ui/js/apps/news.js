@@ -53,10 +53,11 @@
   }
 
   // The list as last asked: for Home's widget and Find
-  var last = null, asked = 0;
+  var last = null, asked = 0, calls = 0, newest = 0;
   function load(cb) {
+    var mine = ++calls;
     KOS.get('/api/news', function (err, d) {
-      if (!err && d) { last = d; asked = Date.now(); }
+      if (!err && d && mine > newest) { newest = mine; last = d; asked = Date.now(); } // (an older answer that comes later is no news)
       if (cb) cb(err, last);
     });
   }
@@ -140,10 +141,13 @@
       }
       function refresh() {
         if (!data.feeds.length) return followPage();
+        busy = true;
+        head();
         KOS.api('POST', '/api/news/refresh', {}, function (err) {
-          if (err) return ui.toast(err.message);
-          busy = true;
+          if (!err) return;
+          busy = false;
           head();
+          ui.toast(err.message);
         });
       }
       function head(d) {
@@ -287,6 +291,8 @@
           KOS.api('POST', '/api/news/add', { url: url, name: name }, function (err, f) {
             going = '';
             if (err) { draw(); if (!name) { ui.toast('It didn’t work', 1); add.querySelector('input').value = url; } return ui.alert('Couldn’t follow it', err.message); }
+            newest = calls; // (a list asked for before this doesn't know the site)
+            if (!followed(f.url)) data.feeds = data.feeds.concat([f]); // (its articles come with the next answer)
             ui.toast('Following ' + f.name + ': ' + count(f.count, 'article'));
             reload(draw);
           }, { timeout: 90000 });

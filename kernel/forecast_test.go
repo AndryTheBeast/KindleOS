@@ -194,3 +194,53 @@ func TestForecastNextHours(t *testing.T) {
 		t.Errorf("no hours: %+v", h)
 	}
 }
+
+// Since 25 Dec 2026 a forecast knows how it feels, the wind and the humidity of
+// every hour: hours later they are this hour's, one without them keeps the old
+// ones, and a unit chosen without Wi-Fi changes all of them (nil stays nil).
+func TestForecastFiguresOfTheHour(t *testing.T) {
+	v := func(x float64) *float64 { return &x }
+	came := time.Now().Add(-5 * time.Hour)
+	f := weekFrom(came)
+	f.Wind, f.Humid = 97, 96
+	if g := f.At(time.Now()); g == nil || g.Wind != 97 || g.Humid != 96 || g.Feels != 98 {
+		t.Fatalf("an older KindleOS's forecast: %+v", g)
+	}
+	for i := range f.Hourly {
+		x := float64(i)
+		f.Hourly[i].Feels, f.Hourly[i].Wind, f.Hourly[i].Humid = v(x-10), v(x*1.609344), v(x+40)
+	}
+	f.Hourly[5].Gust, f.Hourly[5].Wet, f.Hourly[5].From = v(16.09344), v(25.4), v(225)
+	g := f.At(time.Now())
+	if g == nil || g.Feels != -5 || math.Abs(g.Wind-5*1.609344) > 1e-9 || g.Humid != 45 {
+		t.Fatalf("five hours later: %+v", g)
+	}
+
+	k := newTestKernel(t)
+	if err := k.Settings.Merge(map[string]any{"location": map[string]any{"name": "Quebec", "lat": 46.8, "lon": -71.2}}); err != nil {
+		t.Fatal(err)
+	}
+	putKV(t, k, "weather", "last", f)
+	near := func(what string, got *float64, want float64) {
+		t.Helper()
+		if got == nil || math.Abs(*got-want) > 1e-6 {
+			t.Errorf("%s: %v, not %v", what, got, want)
+		}
+	}
+	s := k.Weather.saved("imperial")
+	if s == nil {
+		t.Fatal("nothing kept")
+	}
+	h := s.Hourly[5]
+	near("feels, °F", h.Feels, 23)
+	near("wind, mph", h.Wind, 5)
+	near("gusts, mph", h.Gust, 10)
+	near("rain, inches", h.Wet, 1)
+	near("humidity", h.Humid, 45)
+	near("from", h.From, 225)
+	if o := s.Hourly[6]; o.Gust != nil || o.Wet != nil || o.From != nil {
+		t.Errorf("an hour without them got some: %+v", o)
+	}
+	near("asked twice: feels", k.Weather.saved("imperial").Hourly[5].Feels, 23)
+	near("in its own units", k.Weather.saved("metric").Hourly[5].Wet, 25.4)
+}

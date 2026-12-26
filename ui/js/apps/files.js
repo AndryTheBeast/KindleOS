@@ -2,7 +2,8 @@
  * Files — a file manager over the Kindle's user storage (/mnt/us).
  * Each folder is its own page, so the Back button goes up one folder. A tap
  * opens what it can (a folder, a book, a text, a picture); ⋯ has the rest.
- * Deleting moves things to /mnt/us/.trash (the kernel never erases).
+ * Deleting moves things to /mnt/us/.trash; only what is there can be deleted
+ * for good (Empty trash, or Delete once more in that folder).
  *
  * kv files: prefs { hidden: bool }
  */
@@ -88,6 +89,14 @@
 
       function changed() { version++; }
 
+      var inTrash = { files: 0, bytes: 0 }; // what is in the trash, asked with each folder
+      function askTrash(then) {
+        KOS.get('/api/fs/trash', function (err, held) {
+          if (!err && held && held.files >= 0) inTrash = held;
+          if (then) then(err);
+        });
+      }
+
       // ------------------------------------------------------------ folder page
 
       function folderPage(path) {
@@ -122,6 +131,7 @@
             }
             entries = list || [];
             render();
+            askTrash();
           });
         }
 
@@ -190,7 +200,8 @@
             if (!e.dir && BOOK_EXT[x] && /^documents\//.test(e.path) && KOS.beam.can()) item('send', 'Beam to another Kindle', function () { KOS.beam(ctx, 'book', e.path, e.name); });
             if (!e.kept) {
               item('edit', 'Rename', function () { rename(e); });
-              item('trash', 'Delete', function () { remove(e); });
+              // (in the Kids profile nothing is deleted for good: kernel/kids.go)
+              if (!KOS.kids.on() || !/^\.trash(\/|$)/.test(e.path)) item('trash', 'Delete', function () { remove(e); });
             }
             item('info', 'Info', function () { info(e); });
           });
@@ -222,9 +233,37 @@
           });
         }
 
+        // once more, in the trash: for good
+        function erase(e) {
+          ui.confirm('Delete for good?', '“' + e.name + '”' + (e.dir ? ' and everything in it' : '') + ' can’t be brought back.', 'Delete', function () {
+            KOS.post('/api/fs/erase', { path: e.path }, function (err) {
+              if (err) return ui.alert('Delete failed', err.message);
+              changed();
+              ui.toast('Deleted for good');
+              load();
+            });
+          }, true);
+        }
+
+        function emptyTrash() {
+          var held = inTrash;
+          if (!held.files) return ui.toast('The trash is empty');
+          ui.confirm('Empty the trash?', (held.files === 1 ? 'The file in it' : 'All ' + held.files + ' files in it') + ' (' + size(held.bytes) + ') will be deleted for good.', 'Empty trash', function () {
+            KOS.post('/api/fs/erase', { path: '.trash' }, function (err) {
+              if (err) return ui.alert('Couldn’t empty the trash', err.message);
+              changed();
+              ui.toast('Trash emptied: ' + size(held.bytes) + ' free again');
+              if (/^\.trash(\/|$)/.test(path)) return KOS.shell.launch('files'); // (this folder is gone)
+              load();
+            });
+          }, true);
+        }
+
         function remove(e) {
+          if (/^\.trash\//.test(e.path)) return erase(e);
+          if (e.path === '.trash') return askTrash(function (err) { if (err) ui.alert('Delete failed', err.message); else emptyTrash(); });
           ui.confirm('Delete ' + (e.dir ? 'folder' : 'file') + '?',
-            '“' + e.name + '”' + (e.dir ? ' and everything in it' : '') + ' will be moved to the .trash folder in your Kindle storage. You can restore it from there (show hidden files).',
+            '“' + e.name + '”' + (e.dir ? ' and everything in it' : '') + ' will be moved to the .trash folder in your Kindle storage. You can restore it from there (show hidden files). It takes up room until you empty the trash.',
             'Move to trash', function () {
               KOS.post('/api/fs/delete', { path: e.path }, function (err) {
                 if (err) return ui.alert('Delete failed', err.message);
@@ -300,7 +339,8 @@
             } },
             { icon: 'refresh', label: 'Refresh', onclick: load },
             path !== SHOTS && { icon: 'camera', label: 'Screenshots', onclick: function () { ctx.show(folderPage(SHOTS)); } },
-            path && { icon: 'home', label: 'Go to /mnt/us', onclick: function () { KOS.shell.launch('files'); } }
+            path && { icon: 'home', label: 'Go to /mnt/us', onclick: function () { KOS.shell.launch('files'); } },
+            inTrash.files > 0 && !KOS.kids.on() && { icon: 'trash', label: 'Empty trash', sub: size(inTrash.bytes), onclick: emptyTrash }
           ]);
         }
 

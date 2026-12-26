@@ -24,7 +24,7 @@ When the screen is narrow or the text is large, favourites that don't fit are le
 ### Home and Back
 
 - **Home** always brings you to the Home screen.
-- **Back**: tap the title tab with **‹**, or swipe in from the left edge (see Gestures). In one-hand mode, a Back button sits in the bottom bar.
+- **Back**: tap the title tab with **‹**, or swipe in from the left edge (see Gestures). A long page is where you were reading it. In one-hand mode, a Back button sits in the bottom bar.
 
 When one app opens another (for example Today opening Notes, or a link in a note opening the Browser), Back returns you to where you were.
 

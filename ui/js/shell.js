@@ -268,6 +268,28 @@
     if (shell.updateNav) shell.updateNav();
   }
 
+  // A page that another one opens over comes back where it was being read (off
+  // the screen the browser forgets it: Back always showed the top. 2026-12-25).
+  // Pages that draw themselves again when they are back, some of them after an
+  // answer of the kernel, get it as soon as they are that long again; a finger
+  // on the page, or another page, ends the wait.
+  var comingBack = null;
+  function placeOf(top) { if (top) top.at = top.page.scroller ? top.page.scroller.scrollTop : 0; }
+  function backTo(top) {
+    var sc = top.page.scroller, at = top.at, tries = [60, 150, 300, 600, 1000, 1500], me = {};
+    comingBack = at > 0 && sc ? me : null;
+    function put() {
+      if (comingBack !== me || stack[stack.length - 1] !== top) return;
+      var was = sc.scrollTop;
+      if (was < at) sc.scrollTop = at;
+      if (sc.scrollTop !== was && top.page.refreshPager) top.page.refreshPager(); // (the page buttons go with it)
+      if (tries.length) setTimeout(put, tries.shift()); else comingBack = null;
+    }
+    if (comingBack) put();
+  }
+  function touched() { comingBack = null; }
+  U.each(['touchstart', 'mousedown', 'mousewheel', 'wheel', 'keydown', 'click'], function (e) { document.addEventListener(e, touched, true); });
+
   // The page on top re-measures what fits (the keyboard opened or closed).
   shell.refreshTop = function () {
     var top = stack[stack.length - 1];
@@ -280,6 +302,7 @@
       app: app,
       params: params || {},
       show: function (page) {
+        placeOf(stack[stack.length - 1]);
         stack.push({ app: app, page: page });
         setSilk(!(app.fullscreen || page.fullscreen)); // a book has the whole screen, its contents page the bottom bar
         mount(page);
@@ -375,7 +398,9 @@
     if (prev.app && prev.app.id) shell.current = prev.app.id;
     setSilk(!(prev.app && prev.app.fullscreen || prev.page.fullscreen));
     mount(prev.page);
+    if (prev.at && prev.page.scroller) prev.page.scroller.scrollTop = prev.at; // (onShow may read it)
     if (prev.page.onShow) prev.page.onShow();
+    backTo(prev);
     KOS.screen.changed(1);
   };
 
@@ -1799,6 +1824,15 @@
         shell.home(true);
       }
     });
+    // The frame round the pages never scrolls. A field that takes the focus, or a page in
+    // an app's frame that goes to something in it, can move it all the same: the bar ends
+    // 2 px below the Kindle's screen, and everything stood 2 px too high until the shell
+    // began anew (25 Dec 2026).
+    window.addEventListener('scroll', function (e) {
+      var el = e.target;
+      if (el === document || el === window) { if (window.pageYOffset || window.pageXOffset) window.scrollTo(0, 0); }
+      else if (el.id === 'os' || el.id === 'view' || el === document.body) { if (el.scrollTop) el.scrollTop = 0; if (el.scrollLeft) el.scrollLeft = 0; }
+    }, true);
     window.addEventListener('resize', U.debounce(function () { sizeRoot(); shell.refreshFavs(); if (!shell.current) renderHome(); }, 300), false);
 
     // Keyboard shortcuts in the simulator: Esc = back, Home = home.

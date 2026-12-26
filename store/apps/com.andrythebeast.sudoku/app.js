@@ -151,9 +151,21 @@
     }
     for (var i = 0; i < 81; i++) {
       cells[i].style.width = cell + 'px';
-      cells[i].style.height = cell + 'px';
+      if (i % 9 === 0) cells[i].parentNode.style.height = cell + 'px';
     }
     $('board').setAttribute('data-cell', cell);
+  }
+
+  // The lines are shared by two squares. The Kindle's browser takes them out of
+  // a column's width, newer ones out of a row's height: measured, and given
+  // back, every square is as wide as it is tall (they were 87 to 89 px wide, 90 tall).
+  // (the row has the height, not its squares: the Kindle adds to a square's
+  // height the px that KOS.middle puts under its figure)
+  function square(cell) {
+    var w = [], t = [], i;
+    for (i = 0; i < 9; i++) { w.push(2 * cell - cells[i].clientWidth); t.push(2 * cell - cells[i * 9].clientHeight); }
+    for (i = 0; i < 81; i++) cells[i].style.width = w[i % 9] + 'px';
+    for (i = 0; i < 9; i++) cells[i * 9].parentNode.style.height = t[i] + 'px';
   }
 
   // Same rules as the other games: equal gaps in whole pixels, the button
@@ -170,12 +182,14 @@
     $('pad').style.borderSpacing = $('tools').style.borderSpacing = sp + 'px';
     $('keys').style.margin = (gap - sp) + 'px -' + sp + 'px 0';
     $('tools').style.marginTop = (gap - 2 * sp) + 'px';
-    var cell = Math.floor((window.innerWidth - 2 * side - 8) / 9);
+    var lines = 20; // the frame (4 + 4), two thick lines (3 + 3) and six thin ones
+    var cell = Math.floor((window.innerWidth - 2 * side - lines) / 9);
     sizeCells(cell);
     var other = b.scrollHeight - $('wrap').offsetHeight;
-    var fit = Math.floor((H - other - 2 * gap - 8) / 9);
+    var fit = Math.floor((H - other - 2 * gap - lines) / 9);
     if (fit < cell) cell = Math.max(20, fit);
     sizeCells(cell);
+    square(cell);
     // the buttons' border spacing below the last row is empty: it doesn't count
     var left = Math.max(0, H - (b.scrollHeight - sp));
     b.style.paddingTop = Math.floor(left / 2) + 'px';

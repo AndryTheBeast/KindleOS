@@ -53,6 +53,19 @@ func keptPath(rel string) bool {
 	return false
 }
 
+// trashDir is where Files moves what is deleted, a folder for each second.
+const trashDir = ".trash"
+
+// trashed says where in the trash rel is ("" is all of it); false for
+// everything else, however the path is written.
+func trashed(rel string) (string, bool) {
+	p := strings.Trim(path.Clean("/"+rel), "/")
+	if p == trashDir {
+		return "", true
+	}
+	return strings.CutPrefix(p, trashDir+"/")
+}
+
 // wrongName is why a file or folder can't be called n ("" when it can). The
 // drive is read by computers too, so what one of them doesn't take isn't
 // taken here either.
@@ -272,7 +285,7 @@ func (k *Kernel) fsRoutes(mux *routeMux) {
 		}
 		writeJSON(w, map[string]bool{"ok": true})
 	})
-	// Delete moves to a .trash folder instead of erasing, so it can be undone.
+	// Delete moves to the .trash folder instead of erasing, so it can be undone.
 	mux.HandleFunc("/api/fs/delete", func(w http.ResponseWriter, r *http.Request) {
 		var in struct{ Path string }
 		if err := readJSON(r, &in); err != nil || in.Path == "" || strings.Trim(in.Path, "/") == "" {
@@ -288,12 +301,16 @@ func (k *Kernel) fsRoutes(mux *routeMux) {
 			writeErr(w, 403, errKept)
 			return
 		}
+		if rel, ok := trashed(in.Path); ok && rel == "" {
+			writeErr(w, 400, errors.New("this is the trash: Empty trash in Files deletes what is in it"))
+			return
+		}
 		if _, err := os.Lstat(p); err != nil {
 			writeErr(w, 404, err)
 			return
 		}
 		// a folder for each second; a second file of that name in it gets one of its own
-		stamp := filepath.Join(k.userRoot(), ".trash", time.Now().Format("20060102-150405"))
+		stamp := filepath.Join(k.userRoot(), trashDir, time.Now().Format("20060102-150405"))
 		trash := stamp
 		for i := 2; ; i++ {
 			if _, err := os.Lstat(filepath.Join(trash, filepath.Base(p))); err != nil {
@@ -308,6 +325,66 @@ func (k *Kernel) fsRoutes(mux *routeMux) {
 		if err := os.Rename(p, filepath.Join(trash, filepath.Base(p))); err != nil {
 			writeErr(w, 500, err)
 			return
+		}
+		writeJSON(w, map[string]bool{"ok": true})
+	})
+
+	// What the trash holds, and emptying it: until then a deleted file still
+	// takes up its room (Amazon's own memory dumps are 187 MB each).
+	mux.HandleFunc("/api/fs/trash", func(w http.ResponseWriter, r *http.Request) {
+		var files int
+		var bytes int64
+		_ = filepath.WalkDir(filepath.Join(k.userRoot(), trashDir), func(_ string, d os.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return nil
+			}
+			files++
+			if info, err := d.Info(); err == nil {
+				bytes += info.Size()
+			}
+			return nil
+		})
+		writeJSON(w, map[string]int64{"files": int64(files), "bytes": bytes})
+	})
+
+	// Erase for good: only the trash, or something in it.
+	mux.HandleFunc("/api/fs/erase", func(w http.ResponseWriter, r *http.Request) {
+		var in struct{ Path string }
+		if err := readJSON(r, &in); err != nil {
+			writeErr(w, 400, errors.New("bad path"))
+			return
+		}
+		rel, ok := trashed(in.Path)
+		if !ok {
+			writeErr(w, 403, errors.New("only what is in the trash can be deleted for good"))
+			return
+		}
+		top := filepath.Join(k.userRoot(), trashDir)
+		if info, err := os.Lstat(top); err == nil && !info.IsDir() { // (a link to another folder)
+			writeErr(w, 403, errors.New("the trash isn’t a folder of its own"))
+			return
+		}
+		p, err := safeJoin(top, rel)
+		if err != nil {
+			writeErr(w, 400, err)
+			return
+		}
+		if _, err := os.Lstat(p); err != nil {
+			writeErr(w, 404, err)
+			return
+		}
+		// (nor through a link in it to a folder outside)
+		in1, err1 := filepath.EvalSymlinks(filepath.Dir(p))
+		in2, err2 := filepath.EvalSymlinks(filepath.Dir(top))
+		if rel != "" && (err1 != nil || err2 != nil || !strings.HasPrefix(in1+string(filepath.Separator), filepath.Join(in2, trashDir)+string(filepath.Separator))) {
+			writeErr(w, 403, errors.New("only what is in the trash can be deleted for good"))
+			return
+		}
+		if err := os.RemoveAll(p); err != nil {
+			writeErr(w, 500, err)
+			return
+		}
+		for d := filepath.Dir(p); rel != "" && d != filepath.Dir(top) && os.Remove(d) == nil; d = filepath.Dir(d) { // the folders it leaves empty
 		}
 		writeJSON(w, map[string]bool{"ok": true})
 	})

@@ -10,7 +10,7 @@
   var D = 'documents', SHOTS = 'documents/screenshots', FOLDER = 'documents/Self-test folder';
 
   // one row per file or folder is one control
-  ST.alike('files', /^(?!(Back|New|More|Options|New folder|New text file|Show hidden files|Hide hidden files|Refresh|Screenshots|Go to \/mnt\/us|Open folder|View picture|View text|Read|Read in the Library|Read in the Kindle’s reader|Beam to another Kindle|Rename|Delete|Info|Cancel|Create|Move to trash|OK|New…|Try again|Previous|Next|Previous page|Next page|field .*|hold .*|\(no label.*)$)/, 'a file or folder');
+  ST.alike('files', /^(?!(Back|New|More|Options|New folder|New text file|Show hidden files|Hide hidden files|Refresh|Screenshots|Go to \/mnt\/us|Open folder|View picture|View text|Read|Read in the Library|Read in the Kindle’s reader|Beam to another Kindle|Rename|Delete|Info|Cancel|Create|Move to trash|Empty trash|OK|New…|Try again|Previous|Next|Previous page|Next page|field .*|hold .*|\(no label.*)$)/, 'a file or folder');
 
   function hidden(t, on) { return MF.kvPut(t, 'files', 'prefs', { hidden: on }); }
   function rows() { return MF.titles(); }
@@ -334,6 +334,89 @@
       .tap('Move to trash')
       .until(function () { return rows().indexOf('Self-test renamed') < 0; }, 'the folder is gone');
     inTrash(t, 'Self-test renamed');
+  });
+
+  T('The trash: one file deleted for good, then all of it; what a person sees when it can’t be', function (t) {
+    var A = 'Self-test for good.txt', B = 'Self-test and this.txt', C = 'Self-test meanwhile.txt', held = null, there = null, kidsOn = null;
+    // the folder of the trash that holds a file, opened
+    function openIn(name) {
+      return t.step('the trash’s folder of ' + name, function (done) {
+        there = null;
+        KOS.get('/api/fs/list?path=.trash&hidden=1', function (err, dirs) {
+          var left = (dirs || []).length;
+          if (!left) return done('nothing in the trash');
+          U.each(dirs, function (d) {
+            KOS.get('/api/fs/list?path=' + MF.enc(d.path) + '&hidden=1', function (e2, l) {
+              U.each(l || [], function (x) { if (x.name === name) there = d.path; });
+              if (--left) return;
+              if (there) KOS.shell.launch('files', { path: there });
+              done(there ? null : name + ' is not in the trash');
+            });
+          });
+        });
+      }).until(function () { return has(name); }, 'opened');
+    }
+    function trash(what, ok) {
+      return t.step(what, function (done) { KOS.get('/api/fs/trash', function (err, d) { var r = err ? err.message : ok(d); held = d; done(r === true ? null : what + ': ' + (typeof r === 'string' ? r : JSON.stringify(d))); }); });
+    }
+    function has(n) { return rows().indexOf(n) >= 0; }
+    hidden(t, true);
+    MF.write(t, D + '/' + A, '12345');
+    MF.write(t, D + '/' + B, new Array(3001).join('x'));
+    MF.remove(t, D + '/' + A).wait(1100); // (a folder for each second)
+    MF.remove(t, D + '/' + B);
+    trash('both in the trash', function (d) { return d.files >= 2 && d.bytes >= 3005; });
+    // one of them, in its folder of the trash
+    t.launch('files', { path: '.trash' }).until(function () { return rows().length >= 2; }, 'a folder for each');
+    openIn(A);
+    tapOptions(t, A);
+    t.tap('Delete').see('Delete for good?').see('“' + A + '” can’t be brought back.').tap('Cancel').noOverlay()
+      .ok(function () { return has(A); }, 'Cancel: still there');
+    // gone meanwhile (a computer over USB, or the same page twice): it says so
+    MF.write(t, D + '/' + C, '1');
+    MF.remove(t, D + '/' + C);
+    openIn(C);
+    tapOptions(t, C);
+    t.tap('Delete').see('Delete for good?')
+      .step('put back meanwhile', function (done) { KOS.post('/api/fs/rename', { from: there + '/' + C, to: D + '/' + C }, function (err) { done(err ? err.message : null); }); })
+      .tap('Delete').see('Delete failed').tap('OK').noOverlay();
+    MF.exists(t, D + '/' + C, true);
+    openIn(A);
+    trash('what is in the trash now', function (d) { return d.files >= 2; });
+    MF.markToasts(t);
+    tapOptions(t, A);
+    t.tap('Delete').tap('Delete');
+    MF.toast(t, 'Deleted for good');
+    trash('only the other is left', function (d) { return !!held && d.files === held.files - 1 && d.bytes === held.bytes - 5; });
+    // all of it, from any folder's menu
+    t.launch('files', { path: D }).until(function () { return /^documents /.test(MF.title()); }, 'another folder').wait(400)
+      .tap('More').ok(function () { return /Empty trash\s*[\d.]+ (KB|MB)/.test(sheetText()); }, 'the menu says how much it holds')
+      .tap(/^Empty trash/).see('Empty the trash?').see('will be deleted for good.').tap('Cancel').noOverlay();
+    trash('Cancel: all still there', function (d) { return d.files > 0; });
+    MF.markToasts(t);
+    t.tap('More').tap(/^Empty trash/).tap('Empty trash');
+    MF.toast(t, /^Trash emptied: [\d.]+ (KB|MB) free again$/);
+    trash('nothing in it', function (d) { return d.files === 0 && d.bytes === 0; });
+    MF.exists(t, D + '/Self-test Book.epub', true);
+    t.wait(400).tap('More').ok(function () { return !/Empty trash/.test(sheetText()); }, 'nothing to empty: the menu leaves it out').tap('$.scrim');
+    // from inside the trash: the storage comes back
+    MF.write(t, D + '/' + A, '1');
+    MF.remove(t, D + '/' + A);
+    // (a child finds neither: nothing is deleted for good in the Kids profile)
+    t.launch('files', { path: '.trash' }).until(function () { return rows().length === 1; }, 'in the trash').wait(400)
+      ['do']('as in the Kids profile', function () { kidsOn = KOS.kids.on; KOS.kids.on = function () { return true; }; })
+      .tap('More').ok(function () { return !/Empty trash/.test(sheetText()) && /Refresh/.test(sheetText()); }, 'no Empty trash for a child').tap('$.scrim')
+      .tap('Options').ok(function () { return !/Delete/.test(sheetText()) && /Rename/.test(sheetText()); }, 'and no Delete in the trash').tap('$.scrim')
+      ['do']('and back', function () { KOS.kids.on = kidsOn; })
+      .tap('More').tap(/^Empty trash/).see('The file in it (1 B) will be deleted for good.').tap('Empty trash')
+      .until(function () { return /^Files /.test(MF.title()) && rows().indexOf('.trash') < 0; }, 'the storage, without a trash');
+    // Delete on the trash's own row is the same question
+    MF.write(t, D + '/' + A, '1');
+    MF.remove(t, D + '/' + A);
+    t.launch('files').until(function () { return rows().indexOf('.trash') >= 0; }, 'a trash again');
+    tapOptions(t, '.trash');
+    t.tap('Delete').see('Empty the trash?').tap('Empty trash').until(function () { return rows().indexOf('.trash') < 0; }, 'emptied, and off the list');
+    hidden(t, false);
   });
 
   T('More: hidden files, Refresh, Screenshots, Go to /mnt/us; kept after reopening', function (t) {

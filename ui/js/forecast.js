@@ -16,6 +16,8 @@
  *                           one came. As long as el is on the page a newer one
  *                           is asked for every half hour. fn(…, true) when the
  *                           asking failed.
+ *   KOS.forecast.day(f, '2026-12-26')
+ *                           that whole day of it, hour by hour
  *   KOS.forecast.sky(code)  {icon, text} of a WMO weather code
  */
 (function (KOS) {
@@ -53,14 +55,24 @@
     return !!(d && d.sunrise && d.sunset && (t < d.sunrise || t >= d.sunset));
   }
 
+  function known(v) { return typeof v === 'number'; } // (0 is a figure too; an older forecast has none)
+
   // in the units of Settings, also when they were changed without Wi-Fi
   function inYours(f) {
     var out = U.extend({}, f), want = KOS.settings.get('units') === 'imperial' ? 'imperial' : 'metric', F = want === 'imperial';
     if ((f.units || 'metric') === want) return out;
     function deg(v) { return F ? v * 9 / 5 + 32 : (v - 32) * 5 / 9; }
+    function by(v, metric) { return F ? v / metric : v * metric; }
     out.units = want;
-    out.temp = deg(f.temp); out.feels = deg(f.feels); out.wind = F ? f.wind / 1.609344 : f.wind * 1.609344;
-    out.hourly = (f.hourly || []).map(function (x) { return U.extend({}, x, { temp: deg(x.temp) }); });
+    out.temp = deg(f.temp); out.feels = deg(f.feels); out.wind = by(f.wind, 1.609344);
+    out.hourly = (f.hourly || []).map(function (x) {
+      var y = U.extend({}, x, { temp: deg(x.temp) });
+      if (known(x.feels)) y.feels = deg(x.feels);
+      if (known(x.wind)) y.wind = by(x.wind, 1.609344);
+      if (known(x.gust)) y.gust = by(x.gust, 1.609344);
+      if (known(x.wet)) y.wet = by(x.wet, 25.4);
+      return y;
+    });
     out.daily = (f.daily || []).map(function (d) { return U.extend({}, d, { min: deg(d.min), max: deg(d.max) }); });
     return out;
   }
@@ -77,8 +89,20 @@
     if (!h || h.time.slice(0, 13) !== hour) return null;
     s = sky(h.code);
     out.temp = h.temp; out.code = h.code; out.icon = s.icon; out.text = s.text; out.isDay = !night(f, t);
-    out.old = true; // how it feels, the wind and the humidity are of the hour it came
+    // (an older KindleOS kept no such figures by the hour: then the page leaves
+    // them out, they were of the hour the forecast came)
+    if (known(h.feels) && known(h.wind) && known(h.hum)) { out.feels = h.feels; out.wind = h.wind; out.humidity = h.hum; }
+    else out.old = true;
     return out;
+  }
+
+  // One whole day of it: {date, day, hours, now}, in your units. now is the hour
+  // it is there ("2026-12-25T14"), so what has passed can be told from what comes.
+  function day(f, date) {
+    var g = inYours(f), t = stamp(f);
+    return { date: date, now: t.slice(0, 13), today: t.slice(0, 10), units: g.units,
+      day: (g.daily || []).filter(function (d) { return d.date === date; })[0] || null,
+      hours: (g.hourly || []).filter(function (x) { return String(x.time).slice(0, 10) === date; }) };
   }
 
   // your city's: not the one of the city before it
@@ -121,7 +145,7 @@
   }
 
   KOS.forecast = {
-    at: at, now: now, sky: sky, night: night,
+    at: at, now: now, day: day, sky: sky, night: night,
     watch: function (el, fn) {
       var e = { el: el, fn: fn, seen: false, born: Date.now() }, f = now();
       e.last = says(f); e.failed = failed = false;

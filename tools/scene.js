@@ -14,6 +14,8 @@
 // --books: files put into the throwaway documents folder, for the Library.
 // --sample: not this PC's data but the sample things of sweep-data.js, on the
 // Kindle of Ada in Lisbon: for pictures that anybody may see.
+// weigh: true gives, after a real clean-up of its memory, what the page holds:
+// put one before and one after a scene that does something a hundred times.
 // --packs: a folder with finished dictionaries (kosd dictpack), put on the Kindle.
 // Prints each scene with its value, script errors and what is off centre.
 'use strict';
@@ -86,6 +88,14 @@ const USE = `(function () {
       if (s.then) v = await js(s.then);
       for (let i = 0; s.wait && i < 60; i++) { if (await js(s.wait)) break; if (i === 59) errors.push('never: ' + s.wait); await sleep(150); }
       await sleep(s.ms || 300);
+      if (s.weigh) {
+        await sleep(4500); // (what waits a moment has gone by then)
+        await send('Performance.enable');
+        for (let i = 0; i < 3; i++) { await send('HeapProfiler.collectGarbage'); await sleep(80); }
+        const m = {}; for (const x of ((await send('Performance.getMetrics')).result || { metrics: [] }).metrics) m[x.name] = x.value;
+        console.log(s.name + ': ' + Math.round(m.JSHeapUsedSize / 1024) + ' KB, ' + m.Nodes + ' nodes, ' + m.JSEventListeners + ' listeners');
+        continue;
+      }
       if (s.hidden) { if (errors.length) { bad++; console.log(s.name + '\n  ' + errors.splice(0).join('\n  ')); } continue; }
       const shot = await send('Page.captureScreenshot', { format: 'png' }), f = path.join(OUT, s.name.replace(/[^\w-]+/g, '-'));
       fs.writeFileSync(f + '.png', Buffer.from(shot.result.data, 'base64'));

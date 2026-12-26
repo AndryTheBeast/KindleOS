@@ -2,7 +2,7 @@
 
 Every screen of KindleOS that the machine could reach, looked at and measured on its drawn ink (item 64). Made by `node tools/sweep-table.js write` from the runs of `tools/page-sweep.js`; a screen without a line here was **not** checked.
 
-1817 screens, 18342 pictures, 307184 controls measured, 0 faults open.
+1833 screens, 18596 pictures, 318630 controls measured, 0 faults open.
 
 **Looks:** A = 100%; B = 100%, ink; C = 100%, mono; D = 100%, serif; E = 100%, no data; F = 100%, offline; G = 100%, contrast; H = 100%, one hand; I = 100%, long names; J = 100%, page by page; K = 140% large targets; L = 100%, lots of data; M = 140% large targets, ink; N = 140% large targets, mono; O = 140% large targets, serif; P = 140% large targets, serif, offline; Q = 140% large targets, serif, no data; R = 140% large targets, serif, long names; S = 140% large targets, serif, page by page; T = 140% large targets, serif, lots of data; U = 140% large targets, contrast, lots of data.
 
@@ -371,7 +371,7 @@ Last swept 2026-12-25 04:25 (UTC).
 
 ## files
 
-Last swept 2026-12-25 04:34 (UTC). 10 more taps were left out (the limit of taps for one app). Folder names cut by the ⋯ at 140%.
+Last swept 2026-12-25 23:24 (UTC). 10 more taps were left out (the limit of taps for one app). Folder names cut by the ⋯ at 140%.
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
@@ -394,28 +394,6 @@ Last swept 2026-12-25 04:34 (UTC). 10 more taps were left out (the limit of taps
 | files › documentsFolder · Today 02:04 › Walden - Henry David Thoreau.mobiBook (MOBI) · 8 B | C | 1 | 21 |  |  |  |
 | files › documentsFolder · Today 02:04 › photo.pngImage · 70 B · Today 02:04 | C | 1 | 10 |  |  |  |
 | files › documentsFolder · Today 02:04 › readme.logText (LOG) · 27 B · Today 02:04 | C | 1 | 8 |  |  |  |
-| files › documentsFolder · Today 04:11 | A | 1 | 24 |  |  |  |
-| files › documentsFolder · Today 04:11 › A Winter Story - Ada Finch.txtText (TXT) · 8.4 KB | A | 6 | 48 |  |  |  |
-| files › documentsFolder · Today 04:11 › More | A | 1 | 13 |  |  |  |
-| files › documentsFolder · Today 04:11 › New | A | 1 | 7 |  |  |  |
-| files › documentsFolder · Today 04:11 › NotesFolder · Today 04:11 | A | 1 | 14 |  |  |  |
-| files › documentsFolder · Today 04:11 › Options | A | 1 | 13 |  |  |  |
-| files › documentsFolder · Today 04:11 › The Left Hand of Darkness - Ursula K. Le Guin.epub | A | 1 | 0 |  |  |  |
-| files › documentsFolder · Today 04:11 › Tides of the harbour.pdfBook (PDF) · 8 B · Today 0 | A | 1 | 22 |  |  |  |
-| files › documentsFolder · Today 04:11 › Walden - Henry David Thoreau.mobiBook (MOBI) · 8 B | A | 1 | 22 |  |  |  |
-| files › documentsFolder · Today 04:11 › photo.pngImage · 70 B · Today 04:11 | A | 1 | 10 |  |  |  |
-| files › documentsFolder · Today 04:11 › readme.logText (LOG) · 27 B · Today 04:11 | A | 1 | 8 |  |  |  |
-| files › documentsFolder · Today 04:13 | O | 3 | 36 |  |  |  |
-| files › documentsFolder · Today 04:13 › A Winter Story - Ada Finch.txtText (TXT) · 8.4 KB | O | 6 | 24 |  |  |  |
-| files › documentsFolder · Today 04:13 › More | O | 1 | 13 |  |  |  |
-| files › documentsFolder · Today 04:13 › New | O | 1 | 7 |  |  |  |
-| files › documentsFolder · Today 04:13 › NotesFolder · Today 04:13 | O | 1 | 10 |  |  |  |
-| files › documentsFolder · Today 04:13 › Options | O | 1 | 13 |  |  |  |
-| files › documentsFolder · Today 04:13 › The Left Hand of Darkness - Ursula K. Le Guin.epub | O | 1 | 0 |  |  |  |
-| files › documentsFolder · Today 04:13 › Tides of the harbour.pdfBook (PDF) · 8 B · Today 0 | O | 2 | 21 |  |  |  |
-| files › documentsFolder · Today 04:13 › Walden - Henry David Thoreau.mobiBook (MOBI) · 8 B | O | 2 | 21 |  |  |  |
-| files › documentsFolder · Today 04:13 › photo.pngImage · 70 B · Today 04:13 | O | 1 | 6 |  |  |  |
-| files › documentsFolder · Today 04:13 › readme.logText (LOG) · 27 B · Today 04:13 | O | 1 | 4 |  |  |  |
 | files › documentsFolder · Today 04:32 | N | 3 | 36 |  |  |  |
 | files › documentsFolder · Today 04:32 › More | N | 1 | 13 |  |  |  |
 | files › documentsFolder · Today 04:32 › New | N | 1 | 7 |  |  |  |
@@ -543,6 +521,17 @@ Last swept 2026-12-25 04:34 (UTC). 10 more taps were left out (the limit of taps
 | files › documentsFolder · Today 20:01 › Walden - Henry David Thoreau.mobiBook (MOBI) · 8 B | K | 2 | 21 |  |  |  |
 | files › documentsFolder · Today 20:01 › photo.pngImage · 70 B · Today 20:01 | K | 1 | 6 |  |  |  |
 | files › documentsFolder · Today 20:01 › readme.logText (LOG) · 27 B · Today 20:01 | K | 1 | 4 |  |  |  |
+| files › documentsFolder · Today 23:23 | AO | 4 | 60 |  |  |  |
+| files › documentsFolder · Today 23:23 › A Winter Story - Ada Finch.txtText (TXT) · 8.4 KB | AO | 12 | 72 |  |  |  |
+| files › documentsFolder · Today 23:23 › More | AO | 2 | 26 |  |  |  |
+| files › documentsFolder · Today 23:23 › New | AO | 2 | 14 |  |  |  |
+| files › documentsFolder · Today 23:23 › NotesFolder · Today 23:23 | AO | 2 | 24 |  |  |  |
+| files › documentsFolder · Today 23:23 › Options | AO | 2 | 26 |  |  |  |
+| files › documentsFolder · Today 23:23 › The Left Hand of Darkness - Ursula K. Le Guin.epub | AO | 2 | 0 |  |  |  |
+| files › documentsFolder · Today 23:23 › Tides of the harbour.pdfBook (PDF) · 8 B · Today 2 | AO | 3 | 43 |  |  |  |
+| files › documentsFolder · Today 23:23 › Walden - Henry David Thoreau.mobiBook (MOBI) · 8 B | AO | 3 | 43 |  |  |  |
+| files › documentsFolder · Today 23:23 › photo.pngImage · 70 B · Today 23:23 | AO | 2 | 16 |  |  |  |
+| files › documentsFolder · Today 23:23 › readme.logText (LOG) · 27 B · Today 23:23 | AO | 2 | 12 |  |  |  |
 | files › documentsFolder · Today 23:24 | D | 1 | 24 |  |  |  |
 | files › documentsFolder · Today 23:24 › A Winter Story - Ada Finch.txtText (TXT) · 8.4 KB | D | 6 | 48 |  |  |  |
 | files › documentsFolder · Today 23:24 › More | D | 1 | 13 |  |  |  |
@@ -1866,22 +1855,49 @@ Last swept 2026-12-25 04:13 (UTC). 17 more taps were left out (the limit of taps
 
 ## weather
 
-Last swept 2026-12-25 05:08 (UTC). Hours crowded in Mono and at 140%; yesterday's forecast shown as today's without Wi‑Fi.
+Last swept 2026-12-25 21:57 (UTC). 47 more taps were left out (the limit of taps for one app). Hours crowded in Mono and at 140%; yesterday's forecast shown as today's without Wi‑Fi.
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| weather | ABCDFGHJKNOPS | 34 | 1067 | Hours crowded in Mono and at 140%; yesterday's forecast shown as today's without Wi‑Fi. | Every second hour; the saved week goes on by the clock. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| weather › More | ABCDFGHJKNOPS | 13 | 114 | measured off, but right: Mono's ° is lower on the page than in the measuring: °C, km/h beside it, on the same line, is even |  |  |
+| weather | ABCDFGHJKNOPS | 34 | 1170 | Hours crowded in Mono and at 140%; yesterday's forecast shown as today's without Wi‑Fi. | Every second hour; the saved week goes on by the clock. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| weather › Feels like, 9°, by the hour | AB | 2 | 128 |  |  |  |
+| weather › Feels like, 9°, by the hour › Rain | AB | 2 | 128 |  |  |  |
+| weather › Feels, 9°, by the hour | NOS | 6 | 165 |  |  |  |
+| weather › Feels, 9°, by the hour › Next page | S | 1 | 35 |  |  |  |
+| weather › Feels, 9°, by the hour › Rain | NOS | 6 | 165 |  |  |  |
+| weather › Humidity, 91%, by the hour | ABNOS | 8 | 194 |  |  |  |
+| weather › Humidity, 91%, by the hour › Next page | S | 1 | 23 |  |  |  |
+| weather › Humidity, 91%, by the hour › The day after | ABNOS | 17 | 520 |  |  |  |
+| weather › Mon 28, by the hour | ABNOS | 17 | 778 |  |  |  |
+| weather › Mon 28, by the hour › Humidity | BNO | 10 | 290 |  |  |  |
+| weather › Mon 28, by the hour › Rain | BNO | 10 | 428 |  |  |  |
+| weather › Mon 28, by the hour › Wind | BNO | 10 | 428 |  |  |  |
+| weather › More | ABCDFGHJKNOPS | 13 | 116 | measured off, but right: Mono's ° is lower on the page than in the measuring: °C, km/h beside it, on the same line, is even |  |  |
 | weather › More › Change home city | ABCDFGHJKNOPS | 13 | 624 |  |  |  |
-| weather › More › Use °F and mph | ABCDFGHJKNOPS | 34 | 1039 |  |  |  |
-| weather › Next page | JS | 5 | 95 |  |  |  |
-| weather › Next page › More | JS | 2 | 10 |  |  |  |
-| weather › Places | ABCDFGHJKNOPS | 13 | 166 |  |  |  |
+| weather › More › Use °F and mph | ABCDFGHJKNOPS | 34 | 1142 |  |  |  |
+| weather › Next page | JS | 5 | 140 |  |  |  |
+| weather › Next page › More | JS | 2 | 11 |  |  |  |
+| weather › Places | ABCDFGHJKNOPS | 13 | 169 |  |  |  |
 | weather › Places › Add place | ABCDFGHJKNOPS | 13 | 624 |  |  |  |
-| weather › Places › AthensHome city | KN | 8 | 176 |  |  |  |
-| weather › Places › LisbonLisbon, Portugal | ABCDFGHJKNOPS | 34 | 929 |  |  |  |
-| weather › Places › OsloOslo, Norway | ABCDFGHJKNOPS | 32 | 961 |  |  |  |
+| weather › Places › AthensHome city | K | 4 | 67 |  |  |  |
+| weather › Places › LisbonLisbon, Portugal | ABCDFGHJKNOPS | 34 | 1040 |  |  |  |
+| weather › Places › OsloOslo, Norway | ABCDFGHJKNOPS | 34 | 1159 |  |  |  |
 | weather › Places › Remove | ABCDFGHJKNOPS | 13 | 39 |  |  |  |
+| weather › Sun 27, by the hour | ABNOS | 17 | 778 |  |  |  |
+| weather › Sun 27, by the hour › Humidity | ABNO | 12 | 400 |  |  |  |
+| weather › Sun 27, by the hour › Rain | ABNO | 12 | 610 |  |  |  |
+| weather › Sun 27, by the hour › Wind | ABNO | 12 | 610 |  |  |  |
+| weather › Thu 31, by the hour | ABNOS | 17 | 778 |  |  |  |
+| weather › Tomorrow, by the hour | ABNOS | 17 | 778 |  |  |  |
+| weather › Tomorrow, by the hour › Rain | ABNO | 13 | 647 |  |  |  |
+| weather › Tue 29, by the hour | ABNOS | 17 | 778 |  |  |  |
+| weather › Tue 29, by the hour › Humidity | A | 2 | 110 |  |  |  |
+| weather › Tue 29, by the hour › Rain | A | 2 | 182 |  |  |  |
+| weather › Tue 29, by the hour › Wind | A | 2 | 182 |  |  |  |
+| weather › Wed 30, by the hour | ABNOS | 17 | 778 |  |  |  |
+| weather › Wind, 4 km/h, by the hour | ABNOS | 8 | 275 |  |  |  |
+| weather › Wind, 4 km/h, by the hour › Next page | S | 1 | 35 |  |  |  |
+| weather › Wind, 4 km/h, by the hour › The day after | ABNOS | 17 | 766 |  |  |  |
 
 ## web
 

@@ -204,7 +204,18 @@
         } },
         { icon: 'exit', label: 'Disconnect this Kindle', onclick: function () {
           ui.confirm('Disconnect?', 'You’ll need a new pairing code to connect again.', 'Disconnect', function () {
-            KOS.post('/api/claude/unpair', {}, function () { KOS.shell.back(); });
+            // (no more asking: “not connected” would be news to the page, and its alert in the way)
+            var was = polling;
+            alive = false;
+            polling = null;
+            if (was) try { was.abort(); } catch (e) {}
+            KOS.post('/api/claude/unpair', {}, function (err) {
+              if (!err) return KOS.shell.back();
+              if (!p.el.parentNode) return;
+              alive = true;
+              poll();
+              ui.alert('Couldn’t disconnect', err.message);
+            });
           }, true);
         } }
       ]);
@@ -472,8 +483,9 @@
             ui.alert('Not connected', err.message);
             return ctx.replace(connectPage(ctx, function () { ctx.replace(mainPage(ctx)); }));
           }
+          var again = offline ? 8000 : 1500; // one missed answer isn't a computer that is off
           if (!offline) { offline = true; p.setTitle('Claude', subtitle()); }
-          return setTimeout(poll, 8000);
+          return setTimeout(poll, again);
         }
         var wasOffline = offline;
         offline = false;

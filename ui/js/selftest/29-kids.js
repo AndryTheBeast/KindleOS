@@ -265,7 +265,7 @@
       ['do']('take it in', function () { KOS.settings.apply({ kids: { on: true, apps: KIDS } }); })
       .kernel('device-log', {}, function (r) { exits = (r.data || []).filter(function (c) { return c === 'exit'; }).length; return true; });
     kidsApi(function (d) { return d.on; }, 'on')(t);
-    U.each([['POST', '/api/settings/reset', {}], ['POST', '/api/store/install', { id: 'x' }], ['POST', '/api/store/uninstall', { id: 'x' }],
+    U.each([['POST', '/api/settings/reset', {}], ['POST', '/api/store/install', { id: 'x' }], ['POST', '/api/store/uninstall', { id: 'x' }], ['POST', '/api/fs/erase', { path: '.trash' }],
       ['POST', '/api/backups/restore', { name: 'x' }], ['POST', '/api/kids/pin', { pin: '0000' }], ['POST', '/api/kids/start', { apps: ['notes'] }],
       ['POST', '/api/system/home', {}], ['POST', '/api/system/exit', {}], ['PUT', '/api/secrets/kidsPin', { value: 'x' }],
       ['DELETE', '/api/secrets/kidsPin', null], ['POST', '/api/selftest/start', {}],
@@ -346,6 +346,8 @@
 
   T('A new PIN: the old one no longer leaves, the new one does', function (t) {
     leaveIfOn(t);
+    t.api('POST', '/api/settings', { kids: { apps: KIDS } }) // (run without the tests before it, too)
+      ['do']('take it in', function () { KOS.settings.apply({ kids: { apps: KIDS.slice() } }); });
     settingsPage(t)
       .tap('PIN');
     digits(t, PIN2);

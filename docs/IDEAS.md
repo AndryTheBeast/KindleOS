@@ -868,7 +868,8 @@ typing costs ten, and a black box that moves leaves a ghost.
 - Clock: several timers at once, each with a name (the kernel's notice reads one, kv
   `clock/timer`).
 - News: pictures kept with the articles; a site's articles as a book for the evening.
-- Files: what was moved to the trash, in Recently deleted with the rest.
+- Files: what was moved to the trash, in Recently deleted with the rest. (Empty trash and
+  “Delete” inside it for good: done 2026-12-25.)
 - The words looked up this week as cards, offered at the end of the week.
 - **Home page by page, large text**: the three lines on top (weather, calendar, tasks)
   stay on every page, so at the largest size one row of apps fits under them (7 pages;
@@ -879,12 +880,12 @@ typing costs ten, and a black box that moves leaves a ghost.
 Asked for: each day of the week opens and shows its hours; the Wind and Humidity
 cards open theirs. Around that, the most useful first:
 
-1. **One page for a day**, with tabs Temperature, Rain, Wind, Humidity and a
-   simple curve over the hours; ‹ › go to the next day. Everything above opens it.
+1. ~~**One page for a day**, with tabs Temperature, Rain, Wind, Humidity; ‹ › go to
+   the next day. Everything above opens it.~~ Done 2026-12-25, with bars instead of a curve.
 2. **The rain in a sentence**: "Rain from 16:00 to 19:00", "Dry until tomorrow".
    On top of Weather, in Home's tile and on the lock screen.
-3. **The whole week kept on the Kindle**, so the days open with Wi-Fi off, with
-   the time it was fetched.
+3. ~~**The whole week kept on the Kindle**, so the days open with Wi-Fi off, with
+   the time it was fetched.~~ Done 2026-12-25, every figure by the hour.
 4. **Compared with yesterday**: "4° colder than yesterday"; "the coldest night is
    Friday's".
 5. **A good time to go out**: the longest dry, light and calm stretch of the day.

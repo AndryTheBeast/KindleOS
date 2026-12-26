@@ -31,7 +31,8 @@
   function el(target) { return ST['find'](target); }
 
   function now() { return KOS.time.now(); }
-  function ymd(n) { var d = now(); return U.ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + (n || 0))); }
+  // (from one day all through a test: a run goes over midnight now and then)
+  function ymd(n) { var d = S.day || now(); return U.ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + (n || 0))); }
   function dayWords(n) {
     return ST.dateLong(U.parseYmd(ymd(n))) + (n === 0 ? ' (today)' : n === 1 ? ' (tomorrow)' : '');
   }
@@ -98,6 +99,7 @@
   // the bridge as the computer would leave it: nothing running, an empty chat,
   // and Claude allowed to use the KindleOS tools (Away has its own test)
   function fresh(t) {
+    S.day = now();
     return paired(t).step('a fresh chat on the bridge', function (done) {
       KOS.post(B + '/chat/stop', {}, function () {
         KOS.post(B + '/chat/new', {}, function (e) {
@@ -1213,6 +1215,24 @@
   });
 
   // ------------------------------------------------------------ the end
+
+  // (the page asks the computer all the time: when it heard “not connected” before
+  // the answer to Disconnect had come, its alert took the way Home. 26 Dec 2026)
+  T('Disconnect, and the page hears of it before the answer comes', function (t) {
+    var post = null;
+    fresh(t);
+    open(t)['do']('the answer comes two seconds late', function () {
+      post = KOS.post;
+      KOS.post = function (path, body, cb) {
+        if (path !== '/api/claude/unpair') return post.apply(KOS, arguments);
+        return post.call(KOS, path, body, function (e, d) { setTimeout(function () { cb(e, d); }, 2000); });
+      };
+    })
+      .tap('More').tap('Disconnect this Kindle').tap('Disconnect').wait(1500)
+      ['do']('as before', function () { KOS.post = post; })
+      .until(function () { return KOS.shell.current === null || KOS.shell.current + ': ' + ST.norm(document.querySelector('#overlay').textContent).slice(0, 80); }, 'back to Home')
+      .noOverlay();
+  });
 
   T('Disconnect this Kindle (Cancel, then Disconnect); the data Claude used is put back', function (t) {
     fresh(t);

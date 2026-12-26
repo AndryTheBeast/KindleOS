@@ -35,7 +35,7 @@
       "name": "Sudoku",
       "kind": "game",
       "category": "games",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "author": "AndryTheBeast",
       "summary": "Classic 9 × 9 number puzzle with three difficulty levels.",
       "description": "Endless Sudoku puzzles made on your Kindle, each with exactly one solution. Choose easy, medium or hard, tap a square and pick a number, or switch to pencil mode for notes. Undo, hints and optional mistake highlighting help when you are stuck, and your game is saved so you can pick it up later. Best times are kept for each level.",
@@ -91,6 +91,13 @@
         }
       ],
       "changelog": [
+        {
+          "version": "1.1.3",
+          "date": "2026-12-25",
+          "notes": [
+            "Every square is exactly as wide as it is tall."
+          ]
+        },
         {
           "version": "1.1.2",
           "date": "2026-12-23",
@@ -293,7 +300,7 @@
       "name": "Minesweeper",
       "kind": "game",
       "category": "games",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "AndryTheBeast",
       "summary": "Clear the field without touching a mine. First tap is always safe.",
       "description": "Clear the field without touching a mine. Your first tap is always safe, numbers tell how many mines touch a square, and a long press (or Flag mode) marks a mine. Tap a number whose mines are all flagged to open its neighbours. Three square sizes made for a finger on E-Ink, an undo for the last tap when you hit a mine, and best times per level.",
@@ -350,6 +357,14 @@
       ],
       "changelog": [
         {
+          "version": "1.1.1",
+          "date": "2026-12-25",
+          "notes": [
+            "Flags and mines have their full size on the Kindle, and no white stripe under them.",
+            "Every square is exactly as wide as it is tall."
+          ]
+        },
+        {
           "version": "1.1.0",
           "date": "2026-12-23",
           "notes": [
@@ -373,7 +388,7 @@
       "name": "Nonograms",
       "kind": "game",
       "category": "games",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "author": "AndryTheBeast",
       "summary": "Picture logic puzzles with one answer you reach without guessing.",
       "description": "Picture logic puzzles: the numbers beside each row and above each column give the runs of filled squares, in order. Every puzzle is made on your Kindle and checked to have one answer you can reach by logic alone, no guessing. Drag along a row or column to fill or cross many squares at once; finished clues turn gray. Three sizes, undo, hints, and best times.",
@@ -430,6 +445,14 @@
       ],
       "changelog": [
         {
+          "version": "1.0.3",
+          "date": "2026-12-25",
+          "notes": [
+            "Crosses have their full size on the Kindle, and no white stripe under them.",
+            "Every square is exactly as wide as it is tall."
+          ]
+        },
+        {
           "version": "1.0.2",
           "date": "2026-12-24",
           "notes": [
@@ -458,7 +481,7 @@
       "name": "Chess",
       "kind": "game",
       "category": "games",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "author": "AndryTheBeast",
       "summary": "Play chess against a built-in engine, from Beginner to Strong.",
       "description": "Play chess against KindleOS's own engine, from Beginner to Strong, as white or black. Tap a piece to see where it can go and tap again to move; the last move stays marked, so you can look away and come back. Full rules: castling, en passant, promotion, and every kind of draw. Undo, hints and the move list are there when you want them, and an unfinished game waits for you.",
@@ -515,6 +538,13 @@
       ],
       "changelog": [
         {
+          "version": "1.0.3",
+          "date": "2026-12-25",
+          "notes": [
+            "The board’s frame is whole on every Kindle: a line of paper ran through it below the first row."
+          ]
+        },
+        {
           "version": "1.0.2",
           "date": "2026-12-24",
           "notes": [
@@ -544,7 +574,7 @@
       "name": "Word Search",
       "kind": "game",
       "category": "fun",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "author": "AndryTheBeast",
       "summary": "Find hidden words in themed letter grids.",
       "description": "Freshly generated word search puzzles in ten themes, from animals to travel. Tap the first and the last letter of a word to circle it; found words are crossed off the list. Three sizes add diagonal and backwards words as they get harder, and the timer keeps your best times.",
@@ -592,6 +622,13 @@
         }
       ],
       "changelog": [
+        {
+          "version": "1.1.3",
+          "date": "2026-12-25",
+          "notes": [
+            "The grid is drawn the same way on every Kindle."
+          ]
+        },
         {
           "version": "1.1.2",
           "date": "2026-12-23",

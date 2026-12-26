@@ -147,6 +147,18 @@
       .see('The news you choose');
   });
 
+  // (the list comes a moment after “Following”: until then Look for news opened
+  // the Follow page again, as if no site were followed. 25 Dec 2026, on a busy computer)
+  T('Look for news right after following, before the list has come', function (t) {
+    ST.kit.fake(t, '/api/news', undefined, undefined, 3000); // the real answers, three seconds late
+    follow(t);
+    net(t, { more: true }).tap('Look for news').wait(300)
+      .ok(function () { return /^News/.test(ST.norm(L().textContent)) || ST.norm(L().textContent).slice(0, 60); }, 'it stays on the list')
+      .ok(function () { return /Looking for news…/.test(ST.norm(L().textContent)) || ST.norm(L().textContent).slice(0, 60); }, 'and says that it looks');
+    shows(t, [LAMP, STORM, YEAR, BRIDGE], 'the new one is there');
+    t.until(function () { return /^News ?4 to read\s+· +looked at/.test(ST.norm(L().textContent)) || ST.norm(L().textContent).slice(0, 60); }, 'it has looked', 15000);
+  });
+
   T('Look for news: a new article; a site that doesn’t answer; without a connection', function (t) {
     follow(t);
     net(t, { more: true }).tap('Look for news');

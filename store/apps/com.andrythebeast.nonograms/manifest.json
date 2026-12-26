@@ -2,7 +2,7 @@
   "id": "com.andrythebeast.nonograms",
   "name": "Nonograms",
   "kind": "game",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "AndryTheBeast",
   "entry": "index.html",
   "icon": "nonogram",

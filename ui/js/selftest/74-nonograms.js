@@ -80,6 +80,7 @@
         .until(function () { return SK.titled('Nonograms', name); }, 'the title says ' + name)
         .fsee('#lvl', name).fsee('#time', '0 min')
         .fok(function (d) { return d.querySelectorAll('#board td[data-rc]').length === n && d.querySelectorAll('#board td[data-cc]').length === n; }, 'a clue for every row and column')
+        .fok(SK.squares('#board td[data-i]'), 'every square as wide as it is tall, no gap between the rows')
         .fok(function (d) { return d.getElementById('t-fill').className === 'on' && d.getElementById('t-undo').className === 'off'; }, 'Fill on, nothing to undo')
         .kv(ID, 'game', function (v) {
           if (!v || v.level !== l || v.n !== n || v.sol.length !== n * n) return 'not saved yet';

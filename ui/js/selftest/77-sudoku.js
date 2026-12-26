@@ -109,7 +109,9 @@
           var n = solutions(v.vals, 2);
           return n === 1 ? true : n + ' solutions';
         }, 15000)
-        .fok(function (d) { return d.querySelectorAll('#board td.given').length >= clues; }, 'the given numbers are shown');
+        .fok(function (d) { return d.querySelectorAll('#board td.given').length >= clues; }, 'the given numbers are shown')
+        .fok(SK.squares('#board td[data-i]'), 'every square as wide as it is tall, no gap between the rows')
+        .fok(function (d) { var b = d.getElementById('board').getBoundingClientRect(); return b.left >= 0 && b.right <= SK.win().innerWidth ? true : 'the board runs off the screen'; }, 'the board fits the screen');
     }
     t.seed(ID, 'game', null)
       .openApp(ID, loaded);

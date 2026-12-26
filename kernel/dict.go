@@ -645,7 +645,37 @@ func (d *Dicts) find(pk *dictPack, key, asked string) []DictEntry {
 		}
 		return n
 	}
-	sort.SliceStable(out, func(i, j int) bool { return rank(out[i]) < rank(out[j]) })
+	// Asked for by another form, two words can answer: "casas" is casa's and
+	// casar's. The one with the most meanings is the likelier, and of two alike
+	// the noun; the entries of one word stay together.
+	type weight struct{ most, noun, at int }
+	words := map[string]weight{}
+	for i, e := range out {
+		w, ok := words[e.W]
+		if !ok {
+			w.at = i
+		}
+		if len(e.S) > w.most {
+			w.most, w.noun = len(e.S), 0
+			if strings.HasPrefix(e.P, "noun") {
+				w.noun = 1
+			}
+		}
+		words[e.W] = w
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if a, b := rank(out[i]), rank(out[j]); a != b || a < 3 {
+			return a < b
+		}
+		a, b := words[out[i].W], words[out[j].W]
+		if a.most != b.most {
+			return a.most > b.most
+		}
+		if a.noun != b.noun {
+			return a.noun > b.noun
+		}
+		return a.at < b.at
+	})
 	if len(out) > dictMaxHits {
 		out = out[:dictMaxHits]
 	}

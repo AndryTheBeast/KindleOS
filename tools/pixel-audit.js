@@ -66,6 +66,7 @@ function audit(P, it, k) {
   const fg = (x, y) => dark(x, y) !== fillDark && !(rad && out(x, y) && x > 0 && y > 0 && x < W - 1 && y < H - 1);
   // ink components; those touching the box's edge are its border (or a
   // neighbour's), the rest is the content
+  const signs = [], figs = it.kind === 'pager' && !it.icon && /^\d+ \/ \d+$/.test(it.label) ? it.label : ''; // (page buttons: "5 / 5" between two arrows)
   const lab = new Int32Array(W * H).fill(-1), rows = new Int32Array(H); let cl = 1e9, ct = 1e9, cr = -1, cb = -1;
   const stack = [], rim = it.b.some(Boolean) ? Math.max(...bw) + 1 : 0; // (a box at half a pixel, a gray border: its ink starts a little inside)
   for (let y0 = 0; y0 < H; y0++) for (let x0 = 0; x0 < W; x0++) {
@@ -94,15 +95,21 @@ function audit(P, it, k) {
       const gx = L + sx / pts.length, gy = T + sy / pts.length;
       if (!(gx >= it.ic.x * k - 1 && gx <= (it.ic.x + it.ic.w) * k + 1 && gy >= it.ic.y * k - 1 && gy <= (it.ic.y + it.ic.h) * k + 1)) continue;
     }
+    if (figs && pts.length > 8) signs.push(pts.reduce((a, q) => { const x = q % W, y = (q / W) | 0; return [Math.min(a[0], x), Math.min(a[1], y), Math.max(a[2], y)]; }, [W, H, 0]));
     for (const q of pts) { const x = q % W, y = (q / W) | 0; rows[y]++; lab[q] = 2; cl = Math.min(cl, x); cr = Math.max(cr, x); ct = Math.min(ct, y); cb = Math.max(cb, y); }
   }
   if (cr < 0) return { it, none: true };
   // text is centred as the OS centres it (ui.inkCentre): from the top of its
   // ink to its baseline, descenders left out; the baseline is the ink's top
   // plus the label's own ink above the baseline, measured on the Kindle
+  // (the figures of the page buttons, by their own ink: the slash is taller and
+  // hangs below the line, and the second arrow is a control beside them)
+  const own = figs.replace(/\s/g, '').length, slash = figs.indexOf(' ');
+  const digits = figs && signs.length === own + 1 ? signs.sort((a, b) => a[0] - b[0]).slice(0, own).filter((s, i) => i !== slash) : null;
+  if (digits) { ct = Math.min(...digits.map((s) => s[1])); cb = Math.max(...digits.map((s) => s[2])); }
   if (it.hang) cb -= Math.round(it.hang * k);
   if (it.first) ct = Math.round(it.first * k) - T;
-  if (it.text && it.cap) {
+  if (it.text && it.cap && !digits) {
     // (without a letter that hangs below the line, the ink's end is nearer the
     // truth: a tall b or l is drawn up to 2 px taller than it is measured)
     const flat = !/[gjpqyQJ%#,;()\[\]{}|@$/\u00C0-\u1FFF]/.test(it.label) && !it.ic, from = ct + Math.round(it.cap * k) - 1;

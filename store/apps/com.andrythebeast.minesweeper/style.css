@@ -10,7 +10,8 @@ body { padding: 0.6rem 1.1rem; }
 #board td.open { background: #fff; }
 #board td.boom { background: #000; color: #fff; }
 /* (a block: on a line it stood on the middle of the small letters, 5 px low) */
-#board svg { display: block; margin: 0 auto; width: 62%; height: 62%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+/* (its size comes from app.js, in px: with a height in % the Kindle drew a flag a third of its size in half a square) */
+#board svg { display: block; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 #board svg .f { fill: currentColor; stroke: none; }
 
 .tools-wrap { margin: 0.35rem -0.25rem 0; }   /* set in px by app.js */

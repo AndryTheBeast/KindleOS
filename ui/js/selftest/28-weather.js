@@ -1,5 +1,6 @@
 /* Weather (ui/js/apps/weather.js): asking for a city, the forecast (now,
- * 12 hours, 7 days, sunrise and sunset), 12/24-hour times, refresh, units,
+ * 12 hours, 7 days, sunrise and sunset), a day by the hour (temperature, rain,
+ * wind, humidity), 12/24-hour times, refresh, units,
  * changing the home city, saved places, and the errors: a search that
  * fails or finds nothing, a place the service can't answer for, offline. */
 (function () {
@@ -11,8 +12,11 @@
   var NOLOC = { name: '', lat: 0, lon: 0 };
   var FIELD = 'City name';
   // a place's row (search result, saved place, home): one control
+  ST.alike('weather', /^(Today|Tomorrow|[A-Z][a-z]{2} \d+), by the hour$/, 'a day of the week');
+  ST.alike('weather', /^(Feels like|Feels|Wind|Humidity), .*by the hour$/, 'a card that opens its hours');
   ST.alike('weather', /^(Lisbon|Tokyo|Kathmandu|Null Island)$/, 'a place row');
 
+  var real = null; // the zone's offset, while a test moves the clock
   function hero() { return K.text('.wx-temp'); }
   function placeRow(name, sub) {
     var rows = K.all('.row');
@@ -27,6 +31,10 @@
   function begin(t, places) {
     K.save(t, ['weather/last', 'weather/places'], ['location', 'units', 'clock24h', 'textScale']);
     K.set(t, { location: LISBON, units: 'metric', clock24h: true });
+    // a few steps from the last test's: the kernel keeps a forecast for half an
+    // hour, and one of before the full hour has other figures for this one
+    // (a run over 21:00, 25 Dec 2026)
+    t.step('a forecast of this hour', function (done) { KOS.settings.set({ location: U.extend(U.clone(LISBON), { lat: Math.round(LISBON.lat * 1000 + Date.now() / 1000 % 400) / 1000 }) }, function (e) { done(e ? e.message : null); }); });
     return K.put(t, 'weather', 'places', places || []);
   }
   // at the text size that shows all of it: twelve hours, the week's bars (a
@@ -139,7 +147,7 @@
     whole(t);
     // (a few seconds before the hour the page would begin one hour later)
     t.until(function () { return new Date().getMinutes() !== 59 || new Date().getSeconds() < 45; }, 'not on the stroke of the hour', 20000);
-    t.step('the forecast from the kernel', function (done) { KOS.get('/api/weather', function (e, v) { f = v; done(e ? e.message : null); }); });
+    t.step('the forecast from the kernel', function (done) { KOS.get('/api/weather', function (e, v) { f = KOS.forecast.at(v); done(e ? e.message : null); }); });
     t.launch('weather')
       .until(function () { return hero() === '16°'; }, 'the temperature now')
       .ok(function () { return title() === 'Lisbon' && /^Updated \d\d:\d\d$/.test(subtitle()); }, 'the place, and when it was updated')
@@ -219,6 +227,136 @@
       .tap('Back').until(function () { return KOS.shell.current === null; }, 'Back leaves Weather');
     K.restore(t);
   });
+
+  // what the made-up service says of an hour, i hours from this one
+  function made(i) {
+    if (i < 0) return { temp: 9, feels: 7, rain: 5, wet: 0, wind: 4, gust: 9, from: 'S', hum: 90 };
+    return { temp: 14 + i % 6, feels: 12 + i % 6, rain: i * 7 % 100, wet: Math.round(i % 8 * 4) / 10, wind: i * 5 % 60, gust: Math.round(i * 5 % 60 + 12.4),
+      from: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][i % 8], hum: 40 + i * 3 % 60 };
+  }
+  // the n-th line of the hours, through all the cards of the day
+  function line(n) { var out = []; U.each(K.all('.wx-hours'), function (tb) { U.each(tb.querySelectorAll('tr')[n].querySelectorAll('td'), function (td) { out.push(ST.norm(td.textContent)); }); }); return out.join(' '); }
+  // every figure's ink on the middle of its cell, within a pixel and a half of the screen's
+  // (the first drawing left them as the letters lie: 2.5 px to the left in Mono, 25 Dec 2026)
+  function onMiddle() {
+    var out = [], n = 0;
+    U.each(K.all('.wx-hours .mid'), function (m) {
+      var cs = window.getComputedStyle(m), g = document.createRange(), td = m.parentNode.getBoundingClientRect(), t, off;
+      g.selectNodeContents(m);
+      t = g.getBoundingClientRect();
+      off = ((t.left + t.right) / 2 - KOS.ui.inkShift(cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily, m.textContent) - (td.left + td.right) / 2) * KOS.ui.canvasRatio();
+      n++;
+      if (Math.abs(off) > 1.5) out.push(m.textContent + ' ' + off.toFixed(1));
+    });
+    return n > 0 && !out.length || n + ' figures, off: ' + out.slice(0, 8).join(', ');
+  }
+  // the week's icons, bars and arrows between their row's lines, to half a pixel
+  function weekLevel() {
+    var out = [], n = 0, R = KOS.ui.canvasRatio();
+    U.each(ST.layer().querySelectorAll('.wx-days .ic, .wx-days .wx-bar'), function (e) {
+      var td = e.parentNode.getBoundingClientRect(), r = e.getBoundingClientRect(), off = ((r.top + r.bottom) - (td.top + td.bottom - 1)) / 2 * R;
+      if (!r.height) return;
+      n++;
+      if (Math.abs(off) > 0.51) out.push(ST.norm(e.parentNode.parentNode.textContent).slice(0, 8) + ' ' + off.toFixed(2));
+    });
+    return n > 13 && !out.length || n + ' of them, off: ' + out.slice(0, 8).join(', ');
+  }
+  function on() { var b = K.one('.seg .on'); return b ? ST.norm(b.textContent) : ''; }
+  // all of a day's lines as they should be: first is its first hour's distance from now, from its first hour shown
+  function dayIs(first, from) {
+    var want = { Temperature: [['temp', '°'], ['feels', '°']], Rain: [['rain', ''], ['wet', '']], Wind: [['wind', ''], ['gust', ''], ['from', '']], Humidity: [['hum', '']] }[on()], at = on() === 'Temperature' || on() === 'Rain' ? 3 : 2, n, i;
+    for (i = 0; i < want.length; i++) {
+      var w = [];
+      for (n = from; n < 24; n++) w.push(made(first + n)[want[i][0]] + want[i][1]);
+      if (line(at + i) !== w.join(' ')) throw new Error(on() + ', ' + want[i][0] + ': ' + line(at + i) + ' instead of ' + w.join(' '));
+    }
+    return true;
+  }
+
+  T('A day by the hour: temperature, rain, wind and humidity, the day before and after, today from now on', function (t) {
+    var H = 0, perCard = 12, at = 0;
+    begin(t);
+    t.until(function () { var n = KOS.time.now(); return n.getMinutes() < 58; }, 'not near the end of the hour', 130000)
+      ['do']('this hour', function () { H = KOS.time.now().getHours(); perCard = /\b(big-text|f-mono)\b/.test(document.body.className) ? 6 : 12; });
+    t.launch('weather').until(function () { return hero() === '16°' && !/Updating/.test(ST.textIn()); }, 'the forecast, and nothing on its way')
+      .ok(weekLevel, 'the week’s icons, bars and arrows on the middle of their rows')
+      ['do']('down to the week', function () { var s = ST.layer().querySelector('.body'); K.one('.wx-days').scrollIntoView(); at = s.scrollTop; })
+      .tap('Tomorrow, by the hour')
+      .until(function () { return title() === 'Tomorrow' && on() === 'Temperature'; }, 'tomorrow, its temperature')
+      .ok(function () { var d = KOS.time.now(); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1); return !subtitle() && KOS.settings.get('textScale') > 1 || subtitle() === KOS.time.dateShort(d) || subtitle(); }, 'and its date')
+      .ok(function () { var h = cells('.wx-hours tr.wx-time td'); return h.length === 24 && h[0] === '00h' && h[23] === '23h' && h.indexOf('Now') < 0 && K.all('.wx-hours').length === 24 / perCard || h.join(' '); }, 'all 24 hours')
+      .ok(function () { return dayIs(24 - H, 0); }, 'the temperatures, and how they feel')
+      .ok(onMiddle, 'each figure on the middle of its column, at the first look already')
+      .see(/Forecast from \d\d:\d\d/).see('Overcast').see('High 19° · Low 9°').see('In °C. Small: how it feels.')
+      .ok(function () { // the highest hour's bar is full, the lowest one's still to be seen, none has passed
+        var h = [], b = K.all('.wx-col i'); U.each(b, function (x) { h.push(parseInt(x.style.height, 10)); });
+        return Math.max.apply(null, h) === 100 && Math.min.apply(null, h) === 12 && !K.all('.wx-gone').length || h.join(' ');
+      }, 'their bars')
+      .tap('Rain').ok(function () { return dayIs(24 - H, 0); }, 'the chance of rain, and how much')
+      .ok(function () { var b = K.all('.wx-col i'), n; for (n = 0; n < 24; n++) if (b[n].style.height !== made(24 - H + n).rain + '%') return n + 'h: ' + b[n].style.height; return true; }, 'its bars')
+      .ok(function () { return /Up to \d+% · [\d.]+ mm in all/.test(ST.textIn()) || ST.textIn().slice(0, 160); }, 'the most, and all of it')
+      .tap('Wind').ok(function () { return dayIs(24 - H, 0); }, 'the wind, its gusts and where from')
+      .ok(function () { return /Up to 5\d km\/h · gusts to \d+/.test(ST.textIn()) || ST.textIn().slice(0, 160); }, 'the strongest').see('In km/h. Small: the gusts, and where it blows from.')
+      .tap('Humidity').ok(function () { return dayIs(24 - H, 0); }, 'the humidity')
+      .ok(function () { return /From 4\d% to 9\d%/.test(ST.textIn()) || ST.textIn().slice(0, 160); }, 'from the least to the most')
+      .tap('The day after').until(function () { return title() === KOS.time.DAYS[(KOS.time.now().getDay() + 2) % 7] && on() === 'Humidity'; }, 'the day after: the same figures')
+      .ok(function () { return dayIs(48 - H, 0); }, 'of that day')
+      .tap('The day after').tap('The day after').tap('The day after').tap('The day after')
+      .ok(function () { return title() === KOS.time.DAYS[(KOS.time.now().getDay() + 6) % 7] && dayIs(144 - H, 0); }, 'the last of the week')
+      .ok(function () { return ST.find('The day after').disabled === true && !ST.find('The day before').disabled; }, 'nothing after it');
+    for (var i = 0; i < 6; i++) t.tap('The day before');
+    t.until(function () { return title() === 'Today' && ST.find('The day before').disabled === true; }, 'back to today')
+      .ok(function () { // the parts of the day that are over are left out
+        var h = cells('.wx-hours tr.wx-time td'), from = H - H % perCard;
+        return h.length === 24 - from && h[H - from] === 'Now' && K.all('.wx-gone').length === H - from && dayIs(-H, from) || h.join(' ');
+      }, 'today from now on, the hours before in gray')
+      .tap('Rain').ok(function () { var m = 0, n; for (n = H; n < 24; n++) m = Math.max(m, made(n - H).rain); return ST.textIn().indexOf(m ? 'Up to ' + m + '%' : 'No rain expected') >= 0 || ST.textIn().slice(0, 200); }, 'the rain still to come')
+      .tap('Back').until(function () { return title() === 'Lisbon'; }, 'back on the forecast')
+      .ok(function () { var s = ST.layer().querySelector('.body').scrollTop; return at > 40 && Math.abs(s - at) <= 2 || 'it is at ' + s + ', it was at ' + at; }, 'where one was reading')
+      .tap(/^Wind, .*by the hour$/).until(function () { return title() === 'Today' && on() === 'Wind'; }, 'the Wind card: its hours').tap('Back')
+      .tap(/^Humidity, .*by the hour$/).until(function () { return title() === 'Today' && on() === 'Humidity'; }, 'the Humidity card').tap('Back')
+      .tap(/^Feels.*by the hour$/).until(function () { return title() === 'Today' && on() === 'Temperature'; }, 'Feels like: the temperature').tap('Back');
+    K.set(t, { clock24h: false });
+    t.launch('weather').until(function () { return hero() === '16°'; }, 'the forecast').tap('Tomorrow, by the hour')
+      .ok(function () { var h = cells('.wx-hours tr.wx-time td'); return h[0] === '12a' && h[13] === '1p' || h.join(' '); }, 'in 12-hour time');
+    K.restore(t);
+  }, { timeout: 300000 });
+
+  T('A day by the hour in every look: nothing runs together or past the side, whatever the figures', function (t) {
+    begin(t);
+    K.save(t, [], ['font', 'bigTargets']);
+    function worst(f) { // the longest there can be: deep frost, a hurricane, rain all day
+      U.each(f.hourly, function (x, i) { x.temp = -28 - i % 9; x.feels = -38; x.rain = 100; x.wet = 28.4; x.wind = 108; x.gust = 188; x.hum = 100; x.from = 225; });
+      U.each(f.daily, function (d) { d.min = -36; d.max = -28; d.rain = 100; });
+      return f;
+    }
+    function apart() {
+      var out = [], page = ST.layer().querySelector('.wx-days, .wx-hours').parentNode.getBoundingClientRect(), edge = document.documentElement.clientWidth;
+      U.each(ST.layer().querySelectorAll('.wx-hours tr, .wx-days tr'), function (tr) {
+        var last = null;
+        U.each(tr.querySelectorAll('.mid'), function (m) {
+          var r = m.getBoundingClientRect();
+          if (!r.width) return;
+          if (last && r.left - last.right < 3) out.push(last.t + ' and ' + m.textContent + ' ' + (r.left - last.right).toFixed(1));
+          last = { right: r.right, t: m.textContent };
+        });
+        if (tr.getBoundingClientRect().right > page.right + 1 || tr.getBoundingClientRect().right > edge) out.push('past the side: ' + ST.norm(tr.textContent));
+      });
+      return !out.length || out.slice(0, 5).join(', ');
+    }
+    U.each([['sans', 1, false], ['serif', 1, false], ['mono', 1, true], ['sans', 1.2, false], ['serif', 1.4, true], ['mono', 1.4, true], ['sans', 1.6, true]], function (l) {
+      var look = l[0] + ', ' + l[1] * 100 + '%';
+      K.set(t, { font: l[0], textScale: l[1], bigTargets: l[2] });
+      t['do']('the worst weather', function () { KOS.kv('weather').put('last', null); });
+      K.fake(t, '/api/weather', '', worst(came(0)));
+      t.launch('weather').until(function () { return !!K.one('.wx-days .mid') && /28/.test(K.text('.wx-days .wx-x')); }, 'the forecast').wait(100)
+        .ok(apart, 'the week, ' + look)
+        .tap('Tomorrow, by the hour').until(function () { return title() === 'Tomorrow'; }, 'the day').ok(apart, 'temperature, ' + look);
+      U.each(['Rain', 'Wind', 'Humidity'], function (k) { t.tap(k).ok(apart, k + ', ' + look); });
+      K.unfake(t);
+    });
+    K.restore(t);
+  }, { timeout: 300000 });
 
   T('Units: °F and mph, then back to °C and km/h', function (t) {
     begin(t);
@@ -445,7 +583,7 @@
     saved(t, 50);
     var hi = (30 + dayOf(50)) + '° / ' + dayOf(50) + '°';
     t.launch('weather')
-      .until(function () { return hero() === '50°' && K.text('.wx-cond') === 'Overcast'; }, 'this hour’s temperature and sky, not the 99° of then')
+      .until(function () { var s = hero() + ' ' + K.text('.wx-cond'); return s === '50° Overcast' || s + ' ' + ST.textIn().slice(0, 90); }, 'this hour’s temperature and sky, not the 99° of then')
       .ok(function () { return ST.textIn().indexOf('High ' + (30 + dayOf(50)) + '° · Low ' + dayOf(50) + '°') >= 0; }, 'today’s high and low')
       .ok(function () { return cells('.wx-stat').length === 0; }, 'no wind, humidity or “feels like” of two days ago')
       .ok(function () { var c = cells('.wx-hours .wx-t'), h = cells('.wx-hours tr.wx-time td'); return c.length === 12 / step() && h[0] === 'Now' && c[0] === '50°' && c[c.length - 1] === (62 - step()) + '°' && h[1] === U.pad((KOS.time.now().getHours() + step()) % 24) + 'h'; }, 'the hours start now')
@@ -504,7 +642,55 @@
     K.restore(t);
   });
 
-  var real = null; // the zone's offset, while the test moves the clock
+  T('A day by the hour from an older forecast, over midnight, and in the other units', function (t) {
+    var F = KOS.forecast, now = null;
+    begin(t);
+    offline(t);
+    saved(t, 5);
+    t.launch('weather').until(function () { return hero() === '5°'; }, 'a forecast of five hours ago, without the new figures')
+      ['do']('down', function () { K.one('.wx-days').scrollIntoView(); })
+      .tap('Tomorrow, by the hour').until(function () { return title() === 'Tomorrow'; }, 'its temperatures are there')
+      .ok(function () { return cells('.wx-hours .wx-t').length === 24; }, 'all of them')
+      .see('In °C.').ok(function () { return new RegExp('Forecast from (yesterday |[A-Z][a-z]{2} )?.*\\d\\d:\\d\\d').test(ST.textIn()); }, 'and when it came')
+      .tap('Wind').see('Not known by the hour').see('The next forecast brings it, with Wi-Fi on.')
+      .tap('Try again').wait(300).see('Not known by the hour');
+    // the Wi-Fi is back: Try again, and the page has them
+    var full = came(0);
+    U.each(full.hourly, function (x, i) { x.feels = 9; x.wind = i % 40; x.gust = 44; x.from = 90; x.hum = 70; x.wet = 0; });
+    K.fake(t, '/api/weather', '', full);
+    t.tap('Try again').until(function () { return title() === 'Tomorrow' && on() === 'Wind' && cells('.wx-hours .wx-t').length === 24; }, 'the wind has come, on the same page')
+      .tap('Temperature');
+    // left open over midnight: tomorrow is today
+    offline(t);
+    t['do']('past midnight', function () { real = KOS.time.offsetMs; now = KOS.time.now(); KOS.time.set(real + (24 - now.getHours()) * 3600000); })
+      .until(function () { return title() === 'Today' && ST.find('The day before').disabled === true; }, 'tomorrow is today now', 75000)
+      .ok(function () { return cells('.wx-hours tr.wx-time td').indexOf('Now') >= 0; }, 'and has a Now')
+      ['do']('a week and more later', function () { KOS.time.set(real + 9 * 86400000); })
+      .until(function () { return F.now() === null; }, 'the forecast says nothing about now')
+      .tap('The day after').until(function () { return title() !== 'Today'; }, 'the page goes back rather than show nothing')
+      ['do']('the clock back', function () { KOS.time.set(real); real = null; });
+    K.unfake(t);
+    t.ok(function () {
+      // the figures by the hour in the units of Settings, also offline
+      var f = came(0), d;
+      U.each(f.hourly, function (x) { x.temp = 10; x.feels = 0; x.wind = 16.09344; x.gust = 32.18688; x.wet = 25.4; x.hum = 50; });
+      f.units = 'metric';
+      KOS.settings.set('units', 'imperial');
+      d = F.day(f, f.daily[0].date).hours[0];
+      KOS.settings.set('units', 'metric');
+      return [d.temp, d.feels, Math.round(d.wind), Math.round(d.gust), d.wet.toFixed(2), d.hum].join() === '50,32,10,20,1.00,50' || JSON.stringify(d);
+    }, '10° feels like 0°, 16 km/h, 25.4 mm: 50°, 32°, 10 mph, 1 inch')
+      .ok(function () {
+        // five hours old, with the figures by the hour: the cards show this hour's
+        var f = came(5), g;
+        U.each(f.hourly, function (x, i) { x.feels = 20 + i; x.wind = 30 + i; x.hum = 40 + i; });
+        g = F.at(f);
+        return !g.old && g.feels === 25 && g.wind === 35 && g.humidity === 45 || JSON.stringify([g.old, g.feels, g.wind, g.humidity]);
+      }, 'how it feels, the wind and the humidity of this hour, not of the one it came')
+      .ok(function () { var d = F.day(came(0), '1999-01-01'); return d.day === null && d.hours.length === 0; }, 'a day it knows nothing of');
+    K.restore(t);
+  }, { timeout: 240000, after: function () { if (real !== null) KOS.time.set(real); } });
+
   T('The hour turns while Weather, Today and Home are open: they go on by themselves', function (t) {
     begin(t);
     offline(t);

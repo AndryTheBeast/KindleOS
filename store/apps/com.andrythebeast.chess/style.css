@@ -6,7 +6,8 @@ body { padding: 0.6rem 1.1rem; }
 
 #wrap { text-align: center; }
 /* The board is a picture: it looks the same in Paper and Ink (like a QR code). */
-#board { margin: 0 auto; border-collapse: collapse; border: 3px solid #000; table-layout: fixed; }
+/* (separate: with shared borders the Kindle's browser leaves 2 px after the first row, a break in the frame) */
+#board { margin: 0 auto; border-collapse: separate; border-spacing: 0; border: 3px solid #000; table-layout: fixed; }
 #board td { padding: 0; position: relative; background: #fff; text-align: center; vertical-align: middle; }
 #board td.dk { background: #bbb; }
 #board td svg.pc { display: block; width: 100%; height: 100%; }

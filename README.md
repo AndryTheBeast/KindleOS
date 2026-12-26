@@ -139,13 +139,14 @@ Drawn by the kernel straight to the panel with FBInk. The clock keeps ticking wh
 </details>
 
 <details>
-<summary><b>📅 Today, Week in review, Clock and Calendar</b></summary>
+<summary><b>📅 Today, Week in review, Clock, Calendar and Weather</b></summary>
 
 - **Today**: the date and a greeting, the weather, today's schedule, overdue, due and undated tasks (tick them right there), habit check-ins with streaks, the journal prompt, focus time, the book you're reading and the quote of the day. Each section opens its app; Back returns. Optionally it opens instead of Home before noon (Settings → Home screen → Start with Today).
 - **Week in review**: on the last day of the week (and the first, for the week just over) Today offers your week: the tasks you ticked, each habit against its goal, your mood day by day, focus time, the days you read and the books you finished, new notes, and next week's events. *Save as a note* keeps it. Also Find "weekly".
 - **Clock**: alarms, a world clock, a timer and a stopwatch.
 - **Sunrise alarm** (Clock → Alarm): the Kindle has no speaker, so it wakes you with light. The front light rises from off (warm first) over 10, 20 or 30 minutes; at the time the alarm screen shows at full light until *Stop* or *Snooze 9 min*. *Try the sunrise* shows a one-minute version. Leave the Kindle locked, not off.
 - **Calendar**: your events, and **subscriptions**: a Google, iCloud or Outlook calendar by its iCal address (the feed icon, or send a `webcal://` or `.ics` link with Receive), refreshed every 3 hours, read-only, with repeats, time zones and exceptions. The address stays on the Kindle and out of backups. *Copy to my calendar* makes an event your own.
+- **Weather**: now, the next 12 hours and seven days, for your city and saved places. Tap a day, or the wind or humidity card, for that day by the hour: temperature, rain, wind with its gusts and direction, humidity. A forecast holds for a week without Wi‑Fi. °C and km/h, or °F and mph.
 
 </details>
 

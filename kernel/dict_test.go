@@ -718,3 +718,49 @@ func TestDictFormsOfOneKind(t *testing.T) {
 		}
 	}
 }
+
+// "casas" is casa's plural and a form of casar: the word with the most
+// meanings first, the noun when they have as many, one word's entries together.
+func TestDictFormsLikelierFirst(t *testing.T) {
+	b := &dictBuild{}
+	many := func(w string, n int) (out []DictSense) {
+		for i := 0; i < n; i++ {
+			out = append(out, DictSense{G: fmt.Sprint(w, i)})
+		}
+		return
+	}
+	for _, e := range []struct {
+		w, p string
+		n    int
+	}{{"casar", "verb", 6}, {"casa", "noun, feminine", 7}, {"portar", "verb", 5}, {"portar", "verb", 1}, {"porta", "noun", 5}, {"ir", "verb", 9}, {"ser", "verb", 3}, {"fui", "noun", 1}} {
+		b.add(DictEntry{W: e.w, P: e.p, S: many(e.w, e.n)})
+	}
+	for f, ws := range map[string][]string{"casas": {"casar", "casa"}, "portas": {"portar", "porta"}, "fui": {"ser", "ir"}} {
+		for _, w := range ws {
+			b.formOf(f, w, "", "")
+		}
+	}
+	var buf bytes.Buffer
+	meta := DictMeta{ID: "dict.pt.pt.t", From: "pt", To: "pt", Date: "2026-12-25"}
+	if err := b.write(&buf, &meta); err != nil {
+		t.Fatal(err)
+	}
+	k := newTestKernel(t)
+	if err := os.MkdirAll(k.Dicts.dir(), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(k.Dicts.file(meta.ID), buf.Bytes(), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for q, want := range map[string]string{"casas": "casa casar", "portas": "porta portar portar", "fui": "fui ir ser"} {
+		got := []string{}
+		for _, r := range k.Dicts.Lookup(q, "") {
+			for _, e := range r.Entries {
+				got = append(got, e.W)
+			}
+		}
+		if strings.Join(got, " ") != want {
+			t.Errorf("%s: %v, not %s", q, got, want)
+		}
+	}
+}

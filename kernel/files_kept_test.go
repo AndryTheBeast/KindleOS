@@ -88,3 +88,78 @@ func TestFactTree(t *testing.T) {
 		}
 	}
 }
+
+// Delete moves to the trash; only what is there can be deleted for good, and
+// nothing outside it however the path is written.
+func TestTrashForGood(t *testing.T) {
+	k := oddLived(t, t.TempDir())
+	h, root := k.Routes(), k.userRoot()
+	ask := func(m, p, b string) (int, string) { return askKernelHere(t, h, m, p, b) }
+	there := func(rel string) bool {
+		_, err := os.Lstat(filepath.Join(root, filepath.FromSlash(rel)))
+		return err == nil
+	}
+	held := func() string { _, b := ask("GET", "/api/fs/trash", ""); return strings.TrimSpace(b) }
+	if b := held(); b != `{"bytes":0,"files":0}` {
+		t.Fatalf("no trash yet: %s", b)
+	}
+	for f, s := range map[string]string{"a.core": "12345", "documents/b.txt": "abc", "documents/dir/c.txt": "x", "documents/dir/low/d.txt": "yz", "documents/stays.txt": "stays"} {
+		oddWrite(t, filepath.Join(root, filepath.FromSlash(f)), s)
+	}
+	for _, p := range []string{"a.core", "documents/b.txt", "documents/dir"} {
+		if c, b := ask("POST", "/api/fs/delete", `{"path":"`+p+`"}`); c != 200 {
+			t.Fatalf("delete %s: %d %s", p, c, b)
+		}
+	}
+	if b := held(); b != `{"bytes":11,"files":4}` {
+		t.Errorf("four files of 11 bytes in the trash: %s", b)
+	}
+	// nothing that isn't in it, however it is written
+	for _, p := range []string{"", "/", ".", "documents", "documents/stays.txt", ".trash/../documents/stays.txt", "/.trash/x/../../documents", "../documents/stays.txt", ".trashed", ".trash2/x", "documents/.trash", `.trash\\..\\documents\\stays.txt`, ".trash/../../../etc"} {
+		if c, b := ask("POST", "/api/fs/erase", `{"path":"`+p+`"}`); c == 200 {
+			t.Errorf("erase %q: %d %s", p, c, b)
+		}
+	}
+	if c, _ := ask("POST", "/api/fs/erase", `nonsense`); c != 400 {
+		t.Errorf("no JSON: %d", c)
+	}
+	if c, _ := ask("POST", "/api/fs/erase", `{"path":".trash/nowhere"}`); c != 404 {
+		t.Errorf("what isn’t there: %d", c)
+	}
+	if !there("documents/stays.txt") || !there("documents") {
+		t.Fatal("something outside the trash is gone")
+	}
+	// the trash isn't moved into itself
+	if c, b := ask("POST", "/api/fs/delete", `{"path":".trash"}`); c != 400 {
+		t.Errorf("delete the trash: %d %s", c, b)
+	}
+	// one file, and the folder it leaves empty; the others stay
+	one, _ := filepath.Glob(filepath.Join(root, trashDir, "*", "a.core"))
+	if len(one) != 1 {
+		t.Fatalf("a.core in the trash: %v", one)
+	}
+	rel, _ := filepath.Rel(root, one[0])
+	if c, b := ask("POST", "/api/fs/erase", `{"path":"`+filepath.ToSlash(rel)+`"}`); c != 200 {
+		t.Fatalf("a.core for good: %d %s", c, b)
+	}
+	if b := held(); there(filepath.ToSlash(rel)) || b != `{"bytes":6,"files":3}` {
+		t.Errorf("after one: %s", b)
+	}
+	// a link in the trash to a folder outside is no way out (a computer without links skips this)
+	link := filepath.Join(root, trashDir, "out")
+	if os.Symlink(filepath.Join(root, "documents"), link) == nil {
+		if c, _ := ask("POST", "/api/fs/erase", `{"path":".trash/out/stays.txt"}`); c == 200 || !there("documents/stays.txt") {
+			t.Errorf("through a link: %d", c)
+		}
+	}
+	// all of it
+	if c, b := ask("POST", "/api/fs/erase", `{"path":".trash"}`); c != 200 {
+		t.Fatalf("empty it: %d %s", c, b)
+	}
+	if b := held(); there(trashDir) || b != `{"bytes":0,"files":0}` || !there("documents/stays.txt") {
+		t.Errorf("after emptying: %s", b)
+	}
+	if c, _ := ask("POST", "/api/fs/erase", `{"path":".trash"}`); c != 404 {
+		t.Errorf("an empty trash again: %d", c)
+	}
+}

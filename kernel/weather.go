@@ -53,6 +53,14 @@ type Hour struct {
 	Temp float64 `json:"temp"`
 	Code int     `json:"code"`
 	Rain int     `json:"rain"`
+	// for a day's own page (weather.js). nil: a forecast kept by an older
+	// KindleOS, or an hour the service has nothing for; that isn't 0.
+	Feels *float64 `json:"feels,omitempty"`
+	Humid *float64 `json:"hum,omitempty"`
+	Wind  *float64 `json:"wind,omitempty"`
+	Gust  *float64 `json:"gust,omitempty"`
+	From  *float64 `json:"from,omitempty"` // where the wind blows from, in degrees
+	Wet   *float64 `json:"wet,omitempty"`  // rain and snow: mm, or inches
 }
 
 type Day struct {
@@ -119,6 +127,9 @@ func (f *Forecast) At(now time.Time) *Forecast {
 	}
 	g.Temp, g.Code, g.IsDay = g.Hourly[0].Temp, g.Hourly[0].Code, !f.dark(t)
 	g.Text, g.Icon = wmo(g.Code)
+	if h := g.Hourly[0]; h.Feels != nil && h.Wind != nil && h.Humid != nil {
+		g.Feels, g.Wind, g.Humid = *h.Feels, *h.Wind, *h.Humid
+	}
 	return &g
 }
 
@@ -202,14 +213,14 @@ func (w *Weather) ask(lat, lon float64, place, units, key string) (*Forecast, er
 	q.Set("latitude", strconv.FormatFloat(lat, 'f', 4, 64))
 	q.Set("longitude", strconv.FormatFloat(lon, 'f', 4, 64))
 	q.Set("current", "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day")
-	q.Set("hourly", "temperature_2m,weather_code,precipitation_probability")
+	q.Set("hourly", "temperature_2m,weather_code,precipitation_probability,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation")
 	q.Set("daily", "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset")
 	q.Set("timezone", "auto")
-	q.Set("forecast_days", "7")
-	q.Set("forecast_hours", "168") // the whole week: it may be read without Wi-Fi
+	q.Set("forecast_days", "7") // every hour of them: it may be read without Wi-Fi
 	if units == "imperial" {
 		q.Set("temperature_unit", "fahrenheit")
 		q.Set("wind_speed_unit", "mph")
+		q.Set("precipitation_unit", "inch")
 	}
 	resp, err := w.client.Get(w.k.endpoint("meteo", "https://api.open-meteo.com") + "/v1/forecast?" + q.Encode())
 	if err != nil {
@@ -237,6 +248,13 @@ func (w *Weather) ask(lat, lon float64, place, units, key string) (*Forecast, er
 			Temp []float64 `json:"temperature_2m"`
 			Code []int     `json:"weather_code"`
 			Rain []int     `json:"precipitation_probability"`
+
+			Feels []*float64 `json:"apparent_temperature"`
+			Humid []*float64 `json:"relative_humidity_2m"`
+			Wind  []*float64 `json:"wind_speed_10m"`
+			Gust  []*float64 `json:"wind_gusts_10m"`
+			From  []*float64 `json:"wind_direction_10m"`
+			Wet   []*float64 `json:"precipitation"`
 		} `json:"hourly"`
 		Daily struct {
 			Time    []string  `json:"time"`
@@ -269,6 +287,14 @@ func (w *Weather) ask(lat, lon float64, place, units, key string) (*Forecast, er
 		if i < len(raw.Hourly.Rain) {
 			h.Rain = raw.Hourly.Rain[i]
 		}
+		of := func(l []*float64) *float64 {
+			if i < len(l) {
+				return l[i]
+			}
+			return nil
+		}
+		h.Feels, h.Humid, h.Wind = of(raw.Hourly.Feels), of(raw.Hourly.Humid), of(raw.Hourly.Wind)
+		h.Gust, h.From, h.Wet = of(raw.Hourly.Gust), of(raw.Hourly.From), of(raw.Hourly.Wet)
 		f.Hourly = append(f.Hourly, h)
 	}
 	d := raw.Daily
@@ -375,15 +401,25 @@ func (w *Weather) saved(units string) *Forecast {
 			*v = (*v - 32) * 5 / 9
 		}
 	}
+	times := func(v *float64, metric float64) {
+		if v != nil && want {
+			*v /= metric
+		} else if v != nil {
+			*v *= metric
+		}
+	}
 	deg(&f.Temp)
 	deg(&f.Feels)
-	if want {
-		f.Wind /= 1.609344
-	} else {
-		f.Wind *= 1.609344
-	}
+	times(&f.Wind, 1.609344)
 	for i := range f.Hourly {
-		deg(&f.Hourly[i].Temp)
+		h := &f.Hourly[i]
+		deg(&h.Temp)
+		if h.Feels != nil {
+			deg(h.Feels)
+		}
+		times(h.Wind, 1.609344)
+		times(h.Gust, 1.609344)
+		times(h.Wet, 25.4)
 	}
 	for i := range f.Daily {
 		deg(&f.Daily[i].Max)

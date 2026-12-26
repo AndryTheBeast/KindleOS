@@ -57,8 +57,8 @@
   ST.near = function (px) { return liesOf() ? px + 0.6 : px; };
   ST.icBox = function (svg) {
     if (!liesOf()) return svg.getBoundingClientRect();
-    var doc = svg.ownerDocument, cs = doc.defaultView.getComputedStyle(svg), up = svg.parentNode, e = doc.createElement('span'), r;
-    e.className = svg.getAttribute('class') || '';
+    var doc = svg.ownerDocument, cs = doc.defaultView.getComputedStyle(svg), up = svg.parentNode, e = doc.createElement('svg'), r; // (a plain element of that name: the page's rules for svg, a margin auto too, hold for it)
+    e.setAttribute('class', svg.getAttribute('class') || '');
     e.style.cssText = (svg.getAttribute('style') || '') + ';width:' + cs.width + ';height:' + cs.height + ';display:' + (cs.display === 'inline' ? 'inline-block' : cs.display) + ';vertical-align:' + cs.verticalAlign;
     up.replaceChild(e, svg);
     r = e.getBoundingClientRect();

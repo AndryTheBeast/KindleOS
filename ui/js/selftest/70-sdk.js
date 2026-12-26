@@ -156,6 +156,22 @@
   };
   SK.coverage = function (app) { return cov[app]; };
 
+  // A board’s squares: all of one size, as wide as they are tall between their
+  // lines, with nothing between two rows (the Kindle's browser shares borders
+  // in its own way: Chess had a gap in its frame, 25 Dec 2026).
+  SK.squares = function (sel) {
+    return function (d) {
+      var a = d.querySelectorAll(sel), odd = [], w = a.length ? a[0].clientWidth : 0;
+      for (var i = 0; i < a.length; i++) if (a[i].clientWidth !== w || a[i].clientHeight !== w) odd.push('square ' + i + ' is ' + a[i].clientWidth + ' × ' + a[i].clientHeight);
+      var rows = a.length ? a[0].parentNode.parentNode.rows : [];
+      for (i = 1; i < rows.length; i++) {
+        var gap = rows[i].cells[0].getBoundingClientRect().top - rows[i - 1].cells[0].getBoundingClientRect().bottom;
+        if (Math.abs(gap) > 0.01) odd.push('a gap of ' + gap + ' px above row ' + (i + 1));
+      }
+      return !w ? 'no squares' : odd.length ? 'the first square is ' + w + ' wide; ' + odd.slice(0, 4).join(', ') : true;
+    };
+  };
+
   // For fok: what stands in each square (a figure, a letter, a drawing) is in
   // its middle, by its drawn ink. Flags stood 5 px low and a player's own
   // figures 3 px lower than the given ones, and nothing had looked (24 Dec 2026).

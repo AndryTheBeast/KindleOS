@@ -162,7 +162,7 @@ func (k *Kernel) setKids(on bool, apps []string) error {
 
 // kidsBlocked says whether a request is refused while the profile is on:
 // anything that changes the profile, installs or removes apps, replaces the
-// data, writes a secret, changes Flashcards' decks, or leaves KindleOS for
+// data, deletes a file for good, writes a secret, changes Flashcards' decks, or leaves KindleOS for
 // the Kindle's own UI.
 // (A settings change that touches "kids" is refused in its handler.)
 func kidsBlocked(r *http.Request) bool {
@@ -178,7 +178,8 @@ func kidsBlocked(r *http.Request) bool {
 		"/api/backups/restore", "/api/kids/pin", "/api/kids/start",
 		"/api/system/home", "/api/koreader/open", "/api/koreader/install", "/api/koreader/stop", "/api/koreader/remove", "/api/system/exit", "/api/stock", "/api/boot",
 		"/api/applock/pin", "/api/applock/apps", "/api/applock/off",
-		"/api/dict/install", "/api/dict/stop", "/api/dict/remove":
+		"/api/dict/install", "/api/dict/stop", "/api/dict/remove",
+		"/api/fs/erase": // (Files moves things to the trash there; nobody empties it)
 		return true
 	}
 	// Flashcards' decks can be reviewed, not changed (the Kids profile has

@@ -157,7 +157,7 @@
   /** Words of their own in a cell, on its middle by their ink (class mid). */
   ui.mid = function (text, bold) { return ui.h('span', { cls: 'mid' + (bold ? ' mid-b' : '') + figures(text), text: text }); };
   function figures(text) { return /^[\d\s.,:%\u00B0\u2212-]*\d[\d\s.,:%\u00B0\u2212-]*$/.test(text) ? ' mid-n' : ''; }
-  /** The same from side to side, for words in a row of cells: by their first and last sign's ink. */
+  /** The same from side to side, for words in a row of cells: by their first and last sign's ink (once they are on the page: only then has a cell a font). */
   ui.midAcross = function (list) {
     var cs = list.length ? window.getComputedStyle(list[0]) : null, font = cs && cs.fontSize ? cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily : '';
     if (font) U.each(list, function (m) { m.style.left = ui.inkShift(font, m.textContent) + 'px'; });

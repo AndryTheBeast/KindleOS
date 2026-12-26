@@ -79,6 +79,66 @@
       .ok(function () { var e = document.getElementById('toast'), s = e.textContent; return s.length <= 220 && /…$/.test(s) && e.getBoundingClientRect().top > window.innerHeight * 0.4 || s.length + ' letters from ' + Math.round(e.getBoundingClientRect().top); }, 'some lines, not a page');
   });
 
+  T('Back to a long page: where one was reading, also when it draws itself again late, is shorter now, or a finger is quicker', function (t) {
+    var at = 0;
+    function sc() { return ST.layer().querySelector('.body'); }
+    function low() { var s = sc(); s.scrollTop = Math.round((s.scrollHeight - s.clientHeight) * 0.6); at = s.scrollTop; }
+    function same() { return Math.abs(sc().scrollTop - at) <= 2 || 'it is at ' + sc().scrollTop + ', it was at ' + at; }
+    // page by page, the buttons are at the foot of what is seen
+    function buttons() {
+      var b = sc().querySelector('.pager'), r = b && b.offsetWidth && b.getBoundingClientRect(), s = sc().getBoundingClientRect();
+      return !r || r.bottom <= s.bottom && r.bottom > s.bottom - 40 || 'the page buttons end at ' + Math.round(r.bottom) + ', the page at ' + Math.round(s.bottom);
+    }
+    // off the page and on again after half a second, as a list does that asks the kernel first
+    function late(then) {
+      var inner = sc().firstChild, kids = [];
+      while (inner.firstChild) { kids.push(inner.firstChild); inner.removeChild(inner.firstChild); }
+      setTimeout(function () { then(inner, kids); }, 500);
+    }
+    function all(inner, kids) { for (var i = 0; i < kids.length; i++) inner.appendChild(kids[i]); }
+    KOS.util.each(['settings', 'store'], function (id) {
+      t.launch(id).until(function () { var s = sc(); return s && s.scrollHeight > s.clientHeight * 1.4; }, id + ', a long page', 15000)
+        ['do']('down', low).ok(function () { return at > 40 || 'only ' + at; }, 'well down')
+        ['do']('another app over it', function () { KOS.shell.launch('clock', null, { stack: true }); }).wait(300)
+        .ok(function () { return sc().scrollTop === 0 || 'the new page is at ' + sc().scrollTop; }, 'the new page begins at its top')
+        ['do']('back', function () { KOS.shell.back(); }).ok(same, id + ': the same place, at once').wait(700).ok(same, 'and it stays').ok(buttons, 'with its page buttons');
+    });
+    t.launch('settings').until(function () { var s = sc(); return s.scrollHeight > s.clientHeight * 1.4; }, 'a long page')['do']('down', low)
+      ['do']('over it', function () { KOS.shell.launch('clock', null, { stack: true }); }).wait(200)
+      ['do']('back, and its rows come late', function () { KOS.shell.back(); late(all); })
+      .ok(function () { return sc().scrollTop === 0; }, 'nothing there yet').wait(1300).ok(same, 'the same place once they are there').ok(buttons, 'and the page buttons')
+      ['do']('over it', function () { KOS.shell.launch('clock', null, { stack: true }); }).wait(200)
+      ['do']('back, late, and a finger is quicker', function () {
+        KOS.shell.back(); late(all);
+        var e = document.createEvent('Event'); e.initEvent('touchstart', true, true); e.touches = [{ clientX: 5, clientY: 300 }]; document.dispatchEvent(e);
+      }).wait(1500).ok(function () { return sc().scrollTop === 0 || 'it moved under the finger, to ' + sc().scrollTop; }, 'then it stays where the finger has it')
+      ['do']('down', low)['do']('over it', function () { KOS.shell.launch('clock', null, { stack: true }); }).wait(200)
+      ['do']('back, and only two rows are left', function () { KOS.shell.back(); late(function (inner, kids) { all(inner, kids.slice(0, 2)); }); }).wait(4000)
+      .ok(function () { return sc().scrollTop <= Math.max(0, sc().scrollHeight - sc().clientHeight); }, 'no further than its end')
+      ['do']('two pages over it, and home in between', function () { KOS.shell.launch('clock', null, { stack: true }); KOS.shell.back(); KOS.shell.home(true); }).wait(700)
+      .ok(function () { return KOS.shell.current === null; }, 'Home is left alone');
+  });
+
+  T('Something scrolls the frame round the pages: it is back at once', function (t) {
+    var low = null, os = document.getElementById('os'), view = document.getElementById('view');
+    function still() { return os.scrollTop + '/' + os.scrollLeft + '/' + view.scrollTop + '/' + window.pageYOffset; }
+    function below(where) {
+      low = ui.h('input', { style: 'position:absolute;left:0;bottom:-60px;width:40px;height:40px' });
+      where.appendChild(low);
+      where.scrollTop = 2;
+      if (!where.scrollTop) throw new Error('it can’t be scrolled: this test looks at nothing');
+    }
+    t.home()['do']('a field below the bar', function () { below(os); })
+      .until(function () { return still() === '0/0/0/0' || still(); }, 'the frame is where it was', 2000)
+      ['do']('it is gone to', function () { low.scrollIntoView(); try { low.focus(); } catch (e) {} })
+      .until(function () { return still() === '0/0/0/0' || still(); }, 'and again', 2000)
+      ['do']('away', function () { os.removeChild(low); })
+      .launch('clock')['do']('one below the page', function () { below(view); })
+      .until(function () { return still() === '0/0/0/0' || still(); }, 'the pages too', 2000)
+      ['do']('away', function () { view.removeChild(low); })
+      .ok(function () { return Math.abs(view.getBoundingClientRect().top - os.getBoundingClientRect().top) < 0.01; }, 'the page begins at the top of the screen');
+  });
+
   T('Two dialogs, the lower one closed first: Back still closes the one on top', function (t) {
     var low = null, high = 0;
     t.launch('clock')['do']('one over the other', function () {

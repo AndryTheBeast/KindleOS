@@ -62,6 +62,7 @@
       .fok(function (d) { return !SK.visible(d.getElementById('p-close')); }, 'no Continue without a game')
       .fok(function (d) { return d.querySelector('#p-side td.on').getAttribute('data-s') === 'w'; }, 'White is picked')
       .fok(function (d) { return d.querySelectorAll('#board td').length === 64; }, 'an 8×8 board')
+      .fok(SK.squares('#board td'), 'every square as wide as it is tall, no gap between the rows')
       .shellBar(ID, 'Chess');
   });
 

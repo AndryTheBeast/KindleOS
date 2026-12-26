@@ -39,7 +39,8 @@ const faces = face('normal', 'Arial') + face('bold', 'Arial Bold') + serif('norm
 };
 // which lines of pixel-audit.js count here: Edge keeps fractions of a pixel the
 // Kindle drops, so 2-3 px is noise (the same controls measure even on the
-// Kindle): 4 px up and down, 6 across for text
+// Kindle): 4 px up and down, 6 across for text (KOS_ACROSS=4 asks for less: a
+// whole row of figures stood 2.5 px left, 25 Dec 2026)
 // (the battery and Wi-Fi are flat icons: in the middle of its own box, as the ones beside it)
 // (x², xʸ, x⁻¹ stand on the line of the words beside them, their sign above it: tools/key-ink.js measures those rows)
-exports.misses = (l) => { if (/quick tile "(Battery|Wi-Fi)"/.test(l)) return false; if (/calculator key "[^"]*[\u207b\u00b9\u00b2\u00b3\u02b8\u02e3]"/.test(l) && !/<-.*left/.test(l)) return false; const d = (re) => { const m = re.exec(l); return m ? Math.abs(m[1] - m[2]) : 0; }; return d(/<-.*top (\d+) vs bottom (\d+)/) >= 4 || d(/<-.*left (\d+) vs right (\d+)/) >= 6 || /knob|of its text|gaps: /.test(l); };
+exports.misses = (l) => { if (/quick tile "(Battery|Wi-Fi)"/.test(l)) return false; if (/calculator key "[^"]*[\u207b\u00b9\u00b2\u00b3\u02b8\u02e3]"/.test(l) && !/<-.*left/.test(l)) return false; const d = (re) => { const m = re.exec(l); return m ? Math.abs(m[1] - m[2]) : 0; }; return d(/<-.*top (\d+) vs bottom (\d+)/) >= 4 || d(/<-.*left (\d+) vs right (\d+)/) >= (+process.env.KOS_ACROSS || 6) || /knob|of its text|gaps: /.test(l); };

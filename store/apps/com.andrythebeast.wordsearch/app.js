@@ -157,7 +157,9 @@
     var size = Math.round(cell * 0.6) + 'px';
     $('grid').style.fontSize = size;
     if (KOS.middle) KOS.middle('#grid td', 'bold ' + size + ' "Courier New", Courier, monospace', 'H'); // (style.css: #grid td)
-    for (var i = 0; i < cells.length; i++) { cells[i].style.width = cell + 'px'; cells[i].style.height = cell + 'px'; }
+    // (the row has the height: the Kindle adds to a square's own height the px
+    // that KOS.middle puts under its letter)
+    for (var i = 0; i < cells.length; i++) { cells[i].style.width = cell + 'px'; if (i % S.size === 0) cells[i].parentNode.style.height = cell + 'px'; }
   }
 
   function cellClass(i) { return i === pick ? 'pick' : (foundMap[i] ? 'found' : ''); }

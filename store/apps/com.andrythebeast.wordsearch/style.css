@@ -9,7 +9,7 @@ body { padding: 0 1.1rem; }   /* set in px by app.js */
 .tools td.off { color: #767676; border-color: #777; }
 
 #wrap { text-align: center; }
-#grid { margin: 0 auto; border-collapse: collapse; border: 2px solid #000; table-layout: fixed; }
+#grid { margin: 0 auto; border-collapse: separate; border-spacing: 0; border: 2px solid #000; table-layout: fixed; }
 #grid td { text-align: center; vertical-align: middle; padding: 0; font-weight: bold; font-family: "Courier New", Courier, monospace; }
 #grid td.found { background: #ddd; }
 #grid td.pick { background: #000; color: #fff; }

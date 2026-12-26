@@ -217,6 +217,19 @@
     for (i = 0; i < n; i++) { rowClueEls[i].style.height = cell + 'px'; colClueEls[i].style.width = cell + 'px'; }
   }
 
+  // The lines are shared by two squares. The Kindle's browser takes them out of
+  // a column's width, newer ones out of a row's height: measured, and given
+  // back, every square is as wide as it is tall.
+  function square(cell) {
+    var n = S.n, w = [], t = [], i;
+    for (i = 0; i < n; i++) { w.push(2 * cell - cellEls[i].clientWidth); t.push(2 * cell - cellEls[i * n].clientHeight); }
+    for (i = 0; i < n * n; i++) {
+      cellEls[i].style.width = w[i % n] + 'px';
+      cellEls[i].style.height = t[Math.floor(i / n)] + 'px';
+    }
+    for (i = 0; i < n; i++) { colClueEls[i].style.width = w[i] + 'px'; rowClueEls[i].style.height = t[i] + 'px'; }
+  }
+
   function layout() {
     fitFont();
     var g = gaps();
@@ -234,7 +247,10 @@
       if (next === cell) { if (k < 1) cell--; else break; } else cell = next;
     }
     sizeCells(cell);
-    if ($('board').offsetWidth > availW || $('board').offsetHeight > availH) sizeCells(cell - 1);
+    square(cell);
+    if ($('board').offsetWidth > availW || $('board').offsetHeight > availH) { sizeCells(cell - 1); square(cell - 1); }
+    drawn = parseInt(cellEls[0].clientWidth, 10) || cell;
+    drawn = Math.round(drawn * 0.28) * 2 + drawn % 2; // (as odd or even as the square: the same room on both sides)
     for (var i = 0; i < cellKey.length; i++) cellKey[i] = '';
     clueDone = {};
     renderAll();
@@ -244,13 +260,14 @@
     document.body.style.paddingBottom = '0';
   }
 
+  var drawn = 0; // px of a cross
   function renderCell(i) {
     var v = S.cells[i], base = cellEls[i].getAttribute('data-base');
     var key = String(v);
     if (cellKey[i] === key) return;
     cellKey[i] = key;
     cellEls[i].className = base + (v === 1 ? ' f' : v === 2 ? ' x' : '');
-    cellEls[i].innerHTML = v === 2 ? CROSS : '';
+    cellEls[i].innerHTML = v === 2 ? CROSS.replace('<svg', '<svg style="width:' + drawn + 'px;height:' + drawn + 'px"') : '';
   }
 
   function lineDone(kind, k) {

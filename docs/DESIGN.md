@@ -155,6 +155,9 @@ Rules that came out of the sweep:
   button, 3 px low in the forecast's rows, 5 px low in a game's squares. An icon
   alone in a table's cell is `display: block`. The switch is content-box so its
   border doesn't eat the knob's gap.
+- A board's squares are as wide as they are tall between their lines, all of one
+  size, and its frame has no break. Browsers share a table's lines differently
+  (`square()` in the Store's Sudoku; `SK.squares` in the tests looks at every board).
 - A book font's capitals stand lower on their line than the system font's
   (0.055 of the letter's size in the simulator's serif: 3 px at 140%). Words in a
   row, a table's cell, a circle or a black strip are put on the middle of their

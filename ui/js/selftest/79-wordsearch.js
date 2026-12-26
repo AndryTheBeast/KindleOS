@@ -107,6 +107,7 @@
       })
       .kv(ID, 'prefs', function (v) { return v && v.theme === 'Random'; })
       .fok(function (d) { return d.querySelectorAll('#grid td').length === 121; }, '11 × 11')
+      .fok(SK.squares('#grid td'), 'every square as wide as it is tall, no gap between the rows')
       .ftap('#tools td[data-t=new]')
       .ftap('#p-levels [data-l=hard]')
       .funtil(panelDown, 'a hard puzzle')
@@ -115,6 +116,7 @@
         return inGrid(v);
       })
       .fok(function (d) { return d.querySelectorAll('#grid td').length === 196; }, '14 × 14')
+      .fok(SK.squares('#grid td'), 'every square as wide as it is tall, no gap between the rows')
       .fok(function (d) {
         var g = d.getElementById('grid').getBoundingClientRect();
         return g.right <= SK.win().innerWidth && g.bottom <= SK.win().innerHeight ? true : 'the grid runs off the screen';

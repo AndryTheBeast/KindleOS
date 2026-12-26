@@ -72,6 +72,7 @@ func TestKidsProfile(t *testing.T) {
 	for _, p := range []struct{ path, body string }{
 		{"/api/store/install", `{"id":"x"}`},
 		{"/api/store/uninstall", `{"id":"x"}`},
+		{"/api/fs/erase", `{"path":".trash"}`},
 		{"/api/settings/reset", `{}`},
 		{"/api/backups/restore", `{}`},
 		{"/api/secrets/gemini", `{"value":"x"}`},

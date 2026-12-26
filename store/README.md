@@ -159,6 +159,8 @@ The Kindle browser (mesquite) is an old WebKit, roughly Safari 5. One unsupporte
 - Use `XMLHttpRequest` (or `KOS.fetch`), `className`, `getAttribute`, callbacks.
 - Keep scripts in `.js` files so `tools/check-es5.js` can check them.
 
+**Boards:** a table with a frame of its own and no lines inside wants `border-collapse: separate; border-spacing: 0`: with shared borders the Kindle leaves 2 px after the first row. One with lines inside keeps `collapse`, and the app measures: browsers don't agree on whether a line is part of a square's width or height, so set the size (the height on the rows: the Kindle adds a cell's padding to its own), read `clientWidth` and `clientHeight`, and give each column and row what is missing (`square()` in Sudoku). A picture inside a square gets its size in px, never a height in %.
+
 **CSS:** no flexbox, CSS grid, CSS variables, `vh`/`vw`, transforms, transitions or animations. Use tables, `inline-block` and absolute positioning.
 
 **E-Ink:**
