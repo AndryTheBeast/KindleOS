@@ -61,9 +61,19 @@ func main() {
 			i++
 		case strings.HasPrefix(a, "--settings="):
 			settingsOverride = strings.TrimPrefix(a, "--settings=")
-		case a == "--trial" && i+1 < len(args):
-			trial = args[i+1]
-			i++
+		case a == "--trial" || strings.HasPrefix(a, "--trial="):
+			// without its folder this would be the real window, whose Set up
+			// changes the real autostart and Claude Code's settings
+			trial = strings.TrimPrefix(a, "--trial=")
+			if a == "--trial" {
+				trial = ""
+				if i++; i < len(args) {
+					trial = args[i]
+				}
+			}
+			if trial == "" || strings.HasPrefix(trial, "-") {
+				fatal("--trial needs a folder")
+			}
 		case strings.HasPrefix(a, "-psn"): // macOS adds this to what is opened by a click
 		case strings.HasPrefix(a, "-"):
 			flags[strings.TrimLeft(a, "-")] = true

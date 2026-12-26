@@ -15,7 +15,7 @@
   'use strict';
 
   var KOS = window.KOS = window.KOS || {};
-  KOS.version = '0.2.0';
+  KOS.version = '0.3.0-dev';
 
   // ------------------------------------------------------------ utils
 

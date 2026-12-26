@@ -332,7 +332,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DESIGN.md](docs/DESIGN.m
 - anything that needs a second device: Beam and Shared lists between two Kindles, Receive from a phone, QR codes and Wallet passes read off the E-Ink by a scanner;
 - a real Home Assistant (tested with a sample home), a real Obsidian vault over Wi‑Fi, backups to a real WebDAV server, and kosbridge with the real Claude Code (tested with a stand-in);
 - MOBI, AZW3, comics and Word books other than the tests' own files (PDFs were read there);
-- translations, answers and drawings by the real Gemini and Claude (tested with stand-ins), and a report really sent;
+- translations, answers and drawings by the real Gemini and Claude (tested with stand-ins);
 - kosbridge on a Mac or a Linux desktop (its files are built for them, nobody has opened them there);
 - every other Kindle than the one above (the simulator plays seven).
 

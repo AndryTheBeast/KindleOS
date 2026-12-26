@@ -35,6 +35,7 @@ fs.readFileSync(path.join(root, 'docs/MANUAL.md'), 'utf8').split('\n').forEach((
   for (const m of line.matchAll(/\*\*(.+?)\*\*/g)) for (const part of m[1].split(/\s*(?:→|›|\/|,)\s*/)) {
     const q = norm(part).replace(/^[ .:;…]+|[ .:;…]+$/g, '');
     if (q.length < 3 || pages.includes(q) || KNOWN.includes(norm(m[1]).replace(/^[ .:;…]+|[ .:;…]+$/g, '')) || KNOWN.includes(q)) continue;
+    if (/^\d+\.\d+\.\d+$/.test(q) && fs.existsSync(path.join(root, 'docs/releases', q + '.md'))) continue; // the released version the manual describes
     bad.push('docs/MANUAL.md:' + (i + 1) + ': **' + part.trim() + '** is on no page');
   }
 });
