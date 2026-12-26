@@ -12,7 +12,7 @@ const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 // headings within a page, words of the glossary and of the computer's side,
 // signs that are pictures on the page, and lines that the page puts together
-const KNOWN = `status: early pre-release|kindle paperwhite 11th generation|5.17.1.0.3|jailbroken|action buttons|wi-fi and battery|bell button
+const KNOWN = `status: early release|kindle 11th generation|5.17.1.0.3|jailbroken|action buttons|wi-fi and battery|bell button
 more than one word|in a text field|move the caret|long texts|a finger that slips|all ▾|the date and a greeting|your apps|how you see them|on the notifications page
 quiet hours until 07:00|claude draws one|⋯ more|editing a task|the list’s name|÷ × − +|‹ ›|the reading page|n more from this day|it runs no scripts
 menu · 12 links|part 2 ›|to follow a site|in an article|on a recipe|start a 25-minute timer|to make a deck|to connect home assistant

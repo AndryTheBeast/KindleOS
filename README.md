@@ -6,16 +6,16 @@
   </picture>
 </p>
 <p align="center"><b>A calm, E-Ink-first home for a jailbroken Kindle.</b><br>
-Your day on one page, notes, tasks, a calendar and habits, a lock screen whose clock keeps ticking while the Kindle sleeps, a wall dashboard with Home Assistant, flashcards, recipes, a Store of apps and games, and Claude through your own computer. A Palm-inspired design, drawn for E-Ink.<br>
-By <a href="https://github.com/AndryTheBeast"><b>AndryTheBeast</b></a> · version 0.1.0 · inspired by <a href="https://github.com/philffm/kindle-palmos"><b>kindle-palmos</b></a><br>
-<a href="#building"><b>🛠️ Build it</b></a> · <a href="docs/MANUAL.md"><b>📖 The manual</b></a></p>
+Your day on one page, notes, tasks, a calendar and habits, a reader for books, PDFs and comics, a lock screen whose clock keeps ticking while the Kindle sleeps, a wall dashboard with Home Assistant, flashcards, recipes, a Store of apps and games, and Claude through your own computer. A Palm-inspired design, drawn for E-Ink.<br>
+By <a href="https://github.com/AndryTheBeast"><b>AndryTheBeast</b></a> · version 0.2.0 · inspired by <a href="https://github.com/philffm/kindle-palmos"><b>kindle-palmos</b></a><br>
+<a href="https://github.com/AndryTheBeast/KindleOS/releases/latest"><b>⬇️ Download</b></a> · <a href="docs/MANUAL.md"><b>📖 The manual</b></a> · <a href="#building"><b>🛠️ Build it</b></a></p>
 
 <p align="center"><i>"Simplicity is the ultimate sophistication."</i></p>
 
 > [!IMPORTANT]
-> **This is an early pre-release**, made by one person for one Kindle, and shared as it is. It is built and checked in a simulator (a Kindle-sized browser with every device call faked) by about 750 tests of its own, and since December 2026 used and tested on a real Kindle: installing over Wi‑Fi with automatic rollback, the touchscreen, every app in every theme, the lock screen by the button and the cover, its clock ticking while the Kindle sleeps, and the online services. Not everything has been seen on the device yet: [Known limits](#known-limits) says what.
+> **This is an early release**, made by one person for one Kindle, and shared as it is. It is built and checked in a simulator (a Kindle-sized browser with every device call faked) by about 800 tests of its own, and since December 2026 used and tested on a real Kindle: installing over Wi‑Fi with automatic rollback, the touchscreen, every app in every theme, the lock screen by the button and the cover, its clock ticking while the Kindle sleeps, and the online services. Not everything has been seen on the device yet: [Known limits](#known-limits) says what.
 >
-> **Made for the Kindle Paperwhite 11th generation, firmware 5.17.1.0.3, jailbroken, with KUAL.** Other 5.16+ Kindles may work, but nothing has been tested on them.
+> **Made and tested on one Kindle: the 11th generation (the plain 6″ one of 2022, 1072 × 1448), firmware 5.17.1.0.3, jailbroken, with KUAL.** Paperwhites and other 5.16+ Kindles may work, but nothing has been tested on them.
 >
 > **KindleOS does not flash anything.** It runs on top of the Kindle's own system and takes over the screen; you can leave it for the normal Kindle at any time.
 
@@ -27,6 +27,7 @@ KindleOS is a Go kernel (`kosd`) that talks to the Kindle (the screen, the front
 
 - 📅 **Today.** Your day on one page: the weather, the schedule, tasks to tick, habits, the journal prompt, focus time, your book and a quote. **Week in review** on Sundays.
 - 🔒 **A living lock screen.** Drawn straight to the panel; the clock keeps time while the Kindle sleeps. Your week, the weather, events and tasks, the book you're reading, or a word of the day. An *If found* card with a QR code. Or only a picture: Gemini makes one from a few words, Claude draws one, and you see it before it is kept.
+- 📚 **A reader of its own.** EPUB, PDF, comics, Word and more, and MOBI and AZW3 without a lock. Hold a word, take the whole sentence, then **Translate** it or **Ask** about it.
 - 🔔 **Notifications.** Tasks due, events soon, timers, backups and Claude, with a dot on the clock. An event about to start wakes the Kindle, except in your quiet hours.
 - 🔍 **Find.** Searches every app, and runs commands: “timer 10”, “dark”, “task buy milk friday”, “light 8”, “12*7”.
 - 📝 **Notes, To-Do, Calendar, Habits, Journal, Focus.** Linked notes with history and sketch pages, repeating tasks, subscribed calendars, habits that tick themselves when you read or write.
@@ -43,6 +44,8 @@ KindleOS is a Go kernel (`kosd`) that talks to the Kindle (the screen, the front
 - ⌨️ **Its own keyboard.** Fast on E-Ink, with accents, suggestions and three layouts.
 - 🧒 **Kids profile and App lock.** A child gets only the apps you pick; a PIN keeps your journal yours.
 - 🌙 **Night light, sunrise alarm, standby clock.** Warmer at night, a wake-up with light, a desk clock on the charger.
+- 🔄 **Updates over the Wi‑Fi.** It looks once a day, shows what’s new, and installs only when you say so. The version before comes back if the new one doesn’t start.
+- 💬 **Support.** A place for reports, ideas and wishes in Settings; nothing goes out before you have seen every word of it.
 - ✅ **A self-test.** One tap checks every part of KindleOS on a throwaway copy, never your data.
 - 🧪 **Remote testing.** Claude, on your paired computer, runs the tests on the real Kindle, photographs the E-Ink screen and installs new builds (rolled back by itself if one doesn't start), so nobody has to test by hand.
 
@@ -52,6 +55,7 @@ KindleOS is a Go kernel (`kosd`) that talks to the Kindle (the screen, the front
 
 <table>
 <tr><td align="center" width="25%"><img src="docs/screenshots/home.png" width="190" alt="Home"><br><sub><b>Home</b></sub></td><td align="center" width="25%"><img src="docs/screenshots/today.png" width="190" alt="Today"><br><sub><b>Today</b></sub></td><td align="center" width="25%"><img src="docs/screenshots/notes.png" width="190" alt="Notes"><br><sub><b>Notes</b></sub></td><td align="center" width="25%"><img src="docs/screenshots/calendar.png" width="190" alt="Calendar"><br><sub><b>Calendar</b></sub></td></tr>
+<tr><td align="center" width="25%"><img src="docs/screenshots/reader.png" width="190" alt="A PDF in the reader"><br><sub><b>A PDF in the reader</b></sub></td><td align="center" width="25%"><img src="docs/screenshots/translate.png" width="190" alt="Translate"><br><sub><b>Translate</b></sub></td><td align="center" width="25%"><img src="docs/screenshots/ask.png" width="190" alt="Ask"><br><sub><b>Ask</b></sub></td><td align="center" width="25%"><img src="docs/screenshots/backgrounds.png" width="190" alt="Backgrounds"><br><sub><b>Backgrounds</b></sub></td></tr>
 <tr><td align="center" width="25%"><img src="docs/screenshots/find.png" width="190" alt="Find"><br><sub><b>Find</b></sub></td><td align="center" width="25%"><img src="docs/screenshots/quick-settings.png" width="190" alt="Quick settings"><br><sub><b>Quick settings</b></sub></td><td align="center" width="25%"><img src="docs/screenshots/wall.png" width="190" alt="The Wall"><br><sub><b>The Wall</b></sub></td><td align="center" width="25%"><img src="docs/screenshots/lock-screen.png" width="190" alt="Lock screen settings"><br><sub><b>Lock screen settings</b></sub></td></tr>
 </table>
 
@@ -63,7 +67,7 @@ KindleOS is a Go kernel (`kosd`) that talks to the Kindle (the screen, the front
 <tr><td align="center" width="25%"><img src="docs/screenshots/todo.png" width="190" alt="To-Do"><br><sub><b>To-Do</b></sub></td><td align="center" width="25%"><img src="docs/screenshots/library.png" width="190" alt="Library"><br><sub><b>Library</b></sub></td><td align="center" width="25%"><img src="docs/screenshots/journal.png" width="190" alt="Journal"><br><sub><b>Journal</b></sub></td><td align="center" width="25%"><img src="docs/screenshots/cooking.png" width="190" alt="Cooking"><br><sub><b>Cooking</b></sub></td></tr>
 <tr><td align="center" width="25%"><img src="docs/screenshots/wallet.png" width="190" alt="Wallet"><br><sub><b>Wallet</b></sub></td><td align="center" width="25%"><img src="docs/screenshots/clock.png" width="190" alt="Clock"><br><sub><b>Clock</b></sub></td><td align="center" width="25%"><img src="docs/screenshots/weather.png" width="190" alt="Weather"><br><sub><b>Weather</b></sub></td><td align="center" width="25%"><img src="docs/screenshots/habits.png" width="190" alt="Habits"><br><sub><b>Habits</b></sub></td></tr>
 <tr><td align="center" width="25%"><img src="docs/screenshots/claude.png" width="190" alt="Claude"><br><sub><b>Claude</b></sub></td><td align="center" width="25%"><img src="docs/screenshots/settings.png" width="190" alt="Settings"><br><sub><b>Settings</b></sub></td><td align="center" width="25%"><img src="docs/screenshots/flashcards.png" width="190" alt="Flashcards"><br><sub><b>Flashcards</b></sub></td><td align="center" width="25%"><img src="docs/screenshots/store.png" width="190" alt="Store"><br><sub><b>Store</b></sub></td></tr>
-<tr><td align="center" width="25%"><img src="docs/screenshots/news.png" width="190" alt="News"><br><sub><b>News</b></sub></td><td align="center" width="25%"><img src="docs/screenshots/dictionary.png" width="190" alt="Dictionary"><br><sub><b>Dictionary</b></sub></td><td align="center" width="25%"><img src="docs/screenshots/calculator.png" width="190" alt="Calculator"><br><sub><b>Calculator</b></sub></td><td></td></tr>
+<tr><td align="center" width="25%"><img src="docs/screenshots/news.png" width="190" alt="News"><br><sub><b>News</b></sub></td><td align="center" width="25%"><img src="docs/screenshots/dictionary.png" width="190" alt="Dictionary"><br><sub><b>Dictionary</b></sub></td><td align="center" width="25%"><img src="docs/screenshots/calculator.png" width="190" alt="Calculator"><br><sub><b>Calculator</b></sub></td><td align="center" width="25%"><img src="docs/screenshots/update.png" width="190" alt="Update KindleOS"><br><sub><b>Update KindleOS</b></sub></td></tr>
 </table>
 
 </details>
@@ -81,9 +85,9 @@ KindleOS is a Go kernel (`kosd`) that talks to the Kindle (the screen, the front
 
 ## 💾 Installation
 
-You need a **jailbroken Kindle** with **KUAL**, and **FBInk** on it (KOReader and libkh both ship it). **Made for the Kindle Paperwhite 11th generation, firmware 5.17.1.0.3, and tested on one (December 2026).**
+You need a **jailbroken Kindle** with **KUAL**, and **FBInk** on it (KOReader and libkh both ship it). **Made for the Kindle 11th generation (2022), firmware 5.17.1.0.3, and tested on one (December 2026).**
 
-1. [Build](#building) `KindleOS-<version>.zip`. (There is no finished download yet; when there is one, it will be under [Releases](https://github.com/AndryTheBeast/KindleOS/releases).)
+1. Download `KindleOS-<version>.zip` from the [latest release](https://github.com/AndryTheBeast/KindleOS/releases/latest), or [build](#building) it.
 2. Plug in the Kindle and unzip the archive onto the **root** of the Kindle drive. It holds:
 
 | Path | What |
@@ -97,13 +101,15 @@ You need a **jailbroken Kindle** with **KUAL**, and **FBInk** on it (KOReader an
 3. Make sure FBInk is there: KindleOS looks in `kindleos/bin/fbink`, `/mnt/us/libkh/bin/fbink` and `/mnt/us/koreader/fbink`. It's needed for the lock screen and full refreshes.
 4. Eject the Kindle.
 
+🔄 **Later versions** install over the Wi‑Fi: Settings → About → *Update KindleOS*.
+
 ▶️ **Open it** from the Library (the book called **KindleOS**) or from KUAL (**KindleOS → Open KindleOS**). The first start installs the shell, which takes a few seconds, then the setup assistant asks for your name, place and taste.
 
 ↩️ **Leave it** from quick settings (tap the bar's clock) → **Kindle UI**. In KUAL, *Stop KindleOS* shuts the kernel down completely; *Reinstall shell (after an update)* copies a new shell in.
 
 🔁 **Start with the Kindle** (optional, beta): Settings → Advanced, or KUAL → KindleOS → *Start with the Kindle: on*. Turn it off the same way.
 
-🧠 **More memory** (optional, beta): Settings → Advanced → Memory stops Amazon's own programs while KindleOS is open. On a Paperwhite 11 that left 324 MB free instead of 190. Nothing is removed; a restart brings everything back.
+🧠 **More memory** (optional, beta): Settings → Advanced → Memory stops Amazon's own programs while KindleOS is open. On a Kindle 11th generation that left 324 MB free instead of 190. Nothing is removed; a restart brings everything back.
 
 📖 **Everything else is in [the manual](docs/MANUAL.md):** every app, every setting, step by step.
 
@@ -235,6 +241,10 @@ Claude on KindleOS works through a **bridge**, not the API, as in kindle-palmos.
 
 **Setup**: open the `kosbridge` file for your computer (Windows, macOS or Linux) from the [Releases](https://github.com/AndryTheBeast/KindleOS/releases) page. Its window asks what the Kindle may use, sets it up (Claude Code's `settings.json` is backed up first) and shows a 6-digit code. Then open **Claude** on the Kindle: it finds the computer by itself, and you type the code. Details and security notes: [bridge/README.md](bridge/README.md).
 
+<table>
+<tr><td align="center" valign="top"><img src="docs/screenshots/kosbridge-setup.png" width="290" alt="kosbridge: What the Kindle may use"><br><sub><b>What the Kindle may use</b></sub></td><td align="center" valign="top"><img src="docs/screenshots/kosbridge-code.png" width="290" alt="kosbridge: The code to type on the Kindle"><br><sub><b>The code to type on the Kindle</b></sub></td></tr>
+</table>
+
 **Gemini** uses your own API key from Google AI Studio (Settings → AI), kept on the Kindle with mode 0600; the shell can never read it back.
 
 </details>
@@ -309,12 +319,13 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DESIGN.md](docs/DESIGN.m
 <details>
 <summary><a name="known-limits"></a><b>⚠️ Known limits</b></summary>
 
-**Tested on a real Kindle (Paperwhite 11th gen, FW 5.17.1.0.3, December 2026):** installing and updating over Wi‑Fi (with rollback), the touchscreen (taps, scrolling that follows the finger, edge gestures, long presses, drawing, KindleOS's keyboard), full screen without the Kindle's status bar, every app in Paper, Ink and High contrast, 140% text and Larger tap targets, the lock screen by the power button and by the cover, its live clock on battery, staying online while locked, setting the front light, starting with the Kindle, stopping Amazon's own programs to free memory, the book reader and the Browser, KOReader and back, weather and other HTTPS services, and screenshots.
+**Tested on one real Kindle (11th generation, 2022, FW 5.17.1.0.3, December 2026):** installing and updating over Wi‑Fi (with rollback), the touchscreen (taps, scrolling that follows the finger, edge gestures, long presses, drawing, KindleOS's keyboard), full screen without the Kindle's status bar, every app in Paper, Ink and High contrast, 140% text and Larger tap targets, the lock screen by the power button and by the cover, its live clock on battery, staying online while locked, setting the front light, starting with the Kindle, stopping Amazon's own programs to free memory, the book reader and the Browser, KOReader and back, weather and other HTTPS services, and screenshots.
 
 **What it costs:** the live clock, at a new time every minute, took about 17% of a full battery in a day (measured once); a longer step in Settings → Lock screen costs less. *Stay online while locked* adds about 1 to 3% a day.
 
 **Checked in the simulator only, so far:**
 
+- an update from GitHub itself (on the Kindle, one from a test address worked, and so did the way back to the version before);
 - alarms, alerts and the morning brief waking a sleeping Kindle;
 - the light changing over time (night light, sunrise alarm), warm light (this Kindle has none), and standby on the charger for hours;
 - books of several hundred pages, and a USB cable plugged in while something is written;
@@ -322,6 +333,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DESIGN.md](docs/DESIGN.m
 - a real Home Assistant (tested with a sample home), a real Obsidian vault over Wi‑Fi, backups to a real WebDAV server, and kosbridge with the real Claude Code (tested with a stand-in);
 - MOBI, AZW3, comics and Word books other than the tests' own files (PDFs were read there);
 - translations, answers and drawings by the real Gemini and Claude (tested with stand-ins), and a report really sent;
+- kosbridge on a Mac or a Linux desktop (its files are built for them, nobody has opened them there);
 - every other Kindle than the one above (the simulator plays seven).
 
 If anything misbehaves, `kindleos/logs/kosd.log` is the first place to look, and the Self-test's *On this Kindle* list checks the device itself.

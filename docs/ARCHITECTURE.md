@@ -115,7 +115,7 @@ when KindleOS doesn't answer for a minute, when the owner goes back to the Kindl
 and when a book opens in Amazon's reader (the shell shows a still page meanwhile:
 `shell.waitStock`). Amazon's reader and dialogs live inside the framework, so kosd
 then waits until the framework itself says it is up (`com.lab126.kaf
-frameworkStarted` = 1; 39 to 53 s on the Paperwhite 11), not only until its program
+frameworkStarted` = 1; 39 to 53 s on the Kindle 11th gen), not only until its program
 runs. `GET|POST /api/stock`, event `stock`. Tests: `stock_test.go`.
 
 - **The framework first, alone.** The others wait for it (`frameworkUp`, and
@@ -136,7 +136,7 @@ runs. `GET|POST /api/stock`, event `stock`. Tests: `stock_test.go`.
   `keepFront` brings KindleOS back (about 3 s to be seen). On this firmware that Home
   calls itself `com.lab126.KPPMainApp` (`stockHome`).
 
-Measured on the Paperwhite 11 (2026-12-23): 330 MB available instead of 190, all
+Measured on the Kindle 11th gen (2026-12-23): 330 MB available instead of 190, all
 five parts stopped 70 s after switching it on, all started again in 16 s, a book in
 Amazon's reader after 68 s instead of 5. By hand, one part at a time: `kosbridge lab
 stock op=stop id=…`, which stands for 30 minutes also with Free memory off.
@@ -1751,8 +1751,9 @@ and leaves out rows, commands, tiles, words in Find and parts of the manual
 (`<!--if warm-->…<!--end-->` and `<!--only light-->` in `docs/MANUAL.md`) the Kindle has no use
 for. The simulator plays seven Kindles: `KOS_SIM_KINDLE=basic-8`, `basic-11`, `pw11`,
 `pw11-warm`, `oasis`, `scribe`, `colorsoft` (also for `tools/scene.js` and
-`tools/page-sweep.js`), and the self-test's tool `play-kindle`. Only the Paperwhite 11 without
-warm light was ever seen for real.
+`tools/page-sweep.js`), and the self-test's tool `play-kindle`. Only the Kindle
+11th gen (`basic-11`, the one the simulator plays by itself) was ever seen for real. The
+name comes from the model code in the serial number (`kindleCodes` in `device.go`).
 
 ## Reports
 

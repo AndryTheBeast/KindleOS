@@ -318,8 +318,9 @@ func (s *AppStore) Install(id string) (*Manifest, error) {
 		return m.manifest(), nil
 	}
 
-	var files map[string][]byte
+	files := s.simFiles(app)
 	switch {
+	case files != nil:
 	case app.Download != "":
 		b, err := s.get(app.Download, 64<<20)
 		if err != nil {
@@ -357,6 +358,33 @@ func (s *AppStore) Install(id string) (*Manifest, error) {
 		return nil, errors.New("store entry has neither download nor repo")
 	}
 	return s.installFiles(id, files, "store")
+}
+
+// simFiles: the simulator installs the app that lies in its own store folder,
+// so that a changed game is tested before it is published (until 26 Dec 2026
+// the self-test always tried GitHub's). nil: not there, or a real Kindle.
+func (s *AppStore) simFiles(app *StoreApp) map[string][]byte {
+	if _, sim := s.k.Dev.(*SimDevice); !sim || app.Repo == "" || !filepath.IsLocal(filepath.FromSlash(app.Path)) {
+		return nil
+	}
+	dir := filepath.Join(s.k.Root, filepath.FromSlash(app.Path))
+	files := map[string][]byte{}
+	err := filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(dir, p)
+		files[filepath.ToSlash(rel)] = b
+		return err
+	})
+	if err != nil || files["manifest.json"] == nil {
+		return nil
+	}
+	return files
 }
 
 // installFiles installs an app's files (manifest.json among them) as id:

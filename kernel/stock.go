@@ -2,7 +2,7 @@ package main
 
 // Free memory: Amazon's side goes to sleep while KindleOS is open.
 //
-// The Paperwhite 11 has 474 MB. Amazon's Home screen and its Java framework
+// The Kindle 11th gen has 474 MB. Amazon's Home screen and its Java framework
 // hold about 155 MB of it with their swap (measured on the Kindle,
 // 2026-12-22), for a screen nobody sees while KindleOS is the home screen.
 // With "Free memory" on (setting freeMemory, off by default) kosd stops them,

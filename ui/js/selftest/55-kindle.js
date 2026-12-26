@@ -12,12 +12,12 @@
   // the names, then: light, warm light, sensor, pen, buttons, Bluetooth, mobile, color, screen
   var KINDLES = [
     ['basic-8', 'Kindle 8th gen', 0, 0, 0, 0, 0, 0, 0, 0, '600 × 800'],
-    ['basic-11', 'Kindle 11th gen', 24, 0, 0, 0, 0, 1, 0, 0, '1072 × 1448'],
+    ['pw11', 'Kindle Paperwhite 11th gen', 24, 24, 0, 0, 0, 1, 0, 0, '1236 × 1648'],
     ['pw11-warm', 'Kindle Paperwhite Signature 11th gen', 24, 24, 1, 0, 0, 1, 0, 0, '1236 × 1648'],
     ['oasis', 'Kindle Oasis 10th gen', 24, 24, 1, 0, 1, 1, 1, 0, '1264 × 1680'],
     ['scribe', 'Kindle Scribe', 24, 24, 1, 1, 0, 1, 0, 0, '1860 × 2480'],
     ['colorsoft', 'Kindle Colorsoft', 24, 24, 1, 0, 0, 1, 0, 1, '1264 × 1680'],
-    ['pw11', 'Kindle Paperwhite 11th gen', 24, 0, 0, 0, 0, 1, 0, 0, '1236 × 1648']
+    ['basic-11', 'Kindle 11th gen', 24, 0, 0, 0, 0, 1, 0, 0, '1072 × 1448']
   ];
 
   function play(t, id) {
@@ -83,7 +83,7 @@
         .ok(function () { return (ST.textIn().indexOf('never brighter than it is') >= 0) === light; }, light ? 'and about the light' : 'nor of a light')
         .ok(function () { return !/<!--|--&gt;|-->/.test(ST.textIn()); }, 'no mark is left in it');
     }
-    play(t, 'pw11');
+    play(t, 'basic-11');
     find('amber', 'No matches'); find('warm light', 'What this Kindle has', 'Night light'); find('brightness', 'Display & refresh');
     manual(false, true);
     play(t, 'oasis');
@@ -92,7 +92,7 @@
     play(t, 'basic-8');
     find('light 8', 'No matches', 'Front light to'); find('brightness', 'No matches');
     manual(false, false);
-    play(t, 'pw11');
+    play(t, 'basic-11');
     find('light 8', 'Front light to 33%');
     t.home();
   });

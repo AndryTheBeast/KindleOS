@@ -150,7 +150,7 @@ func injectTouch(pts [][2]float64, d time.Duration, screen []int, cal map[string
 		}
 		return nil
 	}
-	// the same sequence as a real finger on the Paperwhite 11 (recorded with
+	// the same sequence as a real finger on the Kindle 11th gen (recorded with
 	// "lab touchrec", 2026-12-17): BTN_TOUCH first, a small tracking id, X,
 	// Y, the contact size, SYN; moves send X/Y and SYN; up is BTN_TOUCH 0
 	// and tracking id -1. The slot comes first: a real finger's isn't in the

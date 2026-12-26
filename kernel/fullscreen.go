@@ -14,7 +14,7 @@ import (
 // by the upstart job "statusbar"; stopping it gives the page the whole
 // screen. It comes back within a second of leaving KindleOS (a book, the
 // Kindle's Home), when kosd stops, and on every restart of the Kindle.
-// Proved on the Paperwhite 11, FW 5.17, 2026-12-17.
+// Proved on the Kindle 11th gen, FW 5.17, 2026-12-17.
 
 // fullScreenWants: should the stock bar be paused for this active app?
 func (k *Kernel) fullScreenWants(active string) bool {

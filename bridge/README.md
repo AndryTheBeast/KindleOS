@@ -163,7 +163,7 @@ Hidden files and `node_modules` are left out; at most 400 files, 4 MB each, 16 M
 kosbridge lab status
 kosbridge lab screenshot name=home-paper note="Home, first page"
 kosbridge lab selftest suites=Notes,To-Do
-kosbridge lab install dist/KindleOS-0.1.0.zip
+kosbridge lab install dist/KindleOS-0.2.0.zip
 kosbridge lab sheet
 ```
 

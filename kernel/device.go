@@ -130,18 +130,36 @@ func readKindleVersion() (model, fw string) {
 	return
 }
 
-// kindleModel maps the serial-number prefix to a friendly name for the most
-// common recent devices; anything else is just "Kindle".
+// kindleCodes are the model codes of the Kindles since 2015, as KOReader's
+// developers have collected them.
+var kindleCodes = map[string]string{
+	"Kindle 8th gen":                       "0DU 0K9 0KA",
+	"Kindle 10th gen":                      "10L 0WF 0WG 0WH 0WJ 0VB",
+	"Kindle 11th gen":                      "22D 25T 23A 2AQ 2AP 1XH 22C",
+	"Kindle 11th gen (2024)":               "A89 3L2 3L3 3L4 3L5 3L6 3KM",
+	"Kindle Paperwhite 7th gen":            "0G1 0G2 0G4 0G5 0G6 0G7 0KB 0KC 0KD 0KE 0KF 0KG 0LK 0LL",
+	"Kindle Paperwhite 10th gen":           "0PP 0T1 0T2 0T3 0T4 0T5 0T6 0T7 0TJ 0TK 0TL 0TM 0TN 102 103 16Q 16R 16S 16T 16U 16V",
+	"Kindle Paperwhite 11th gen":           "1Q0 1PX 1VD 21A 2BJ 2DK",
+	"Kindle Paperwhite Signature 11th gen": "1LG 219 2BH",
+	"Kindle Paperwhite 12th gen":           "33W 33X 346 349 3H3 3H5 3H8 3HA 3J5 3JS",
+	"Kindle Oasis 8th gen":                 "0GC 0GD 0GR 0GS 0GT 0GU",
+	"Kindle Oasis 9th gen":                 "0LM 0LN 0LP 0LQ 0P1 0P2 0P6 0P7 0P8 0S1 0S2 0S3 0S4 0S7 0SA",
+	"Kindle Oasis 10th gen":                "11L 0WQ 0WP 0WN 0WM 0WL",
+	"Kindle Scribe":                        "27J 2BL 263 227 2BM 23L 23M 270",
+	"Kindle Scribe (2024)":                 "3V0 3V1 3X5 3UV 3X4 3X3 41E 410",
+	"Kindle Colorsoft":                     "3H2 3H4 3H6 3H7 3H9 3JT 3J6 455 456 4EP 34X 3HB",
+}
+
+// kindleModel names a Kindle by its serial number: in one that begins with G,
+// the 4th to the 6th character are the model's code. Any other: "Kindle".
 func kindleModel(serial string) string {
-	codes := map[string]string{
-		"G000S1": "Kindle 11th gen", "G0005E": "Kindle Paperwhite 11th gen",
-		"G00012": "Kindle Paperwhite 11th gen", "G001LG": "Kindle Paperwhite 11th gen",
-		"G001PX": "Kindle Paperwhite Signature", "G000T6": "Kindle 11th gen",
-		"G0011L": "Kindle Scribe", "G003JQ": "Kindle 12th gen", "G003DQ": "Kindle Paperwhite 12th gen",
-	}
-	for p, n := range codes {
-		if strings.HasPrefix(serial, p) {
-			return n
+	if len(serial) >= 6 && serial[0] == 'G' {
+		for name, codes := range kindleCodes {
+			for _, c := range strings.Fields(codes) {
+				if c == serial[3:6] {
+					return name
+				}
+			}
 		}
 	}
 	return "Kindle"
@@ -249,7 +267,7 @@ func (d *KindleDevice) Status() Status {
 	s.Charging = lipcGetInt("com.lab126.powerd", "isCharging") == 1
 	s.Plugged = s.Charging || powerSupplyOnline()
 	// A Kindle without warm light answers "not registered" and logs two
-	// warnings and an error each time (seen on the Paperwhite 11): asked once.
+	// warnings and an error each time (seen on the Kindle 11th gen): asked once.
 	if can.Light > 0 {
 		s.Frontlight = lipcGetInt("com.lab126.powerd", "flIntensity")
 	}
@@ -608,7 +626,7 @@ func NewSimDevice() *SimDevice {
 		start: time.Now(),
 	}
 	if !d.Play(os.Getenv("KOS_SIM_KINDLE")) {
-		d.Play("pw11")
+		d.Play("basic-11")
 	}
 	return d
 }

@@ -55,7 +55,7 @@
   // The Kindle's web engine holds back the press of a sideways swipe until
   // the finger has moved about 40 px, then reports it there (a swipe in from
   // x = 3 pressed at x = 44; up, down and taps are reported where they start:
-  // measured on the Paperwhite 11, FW 5.17). So on the Kindle the Back edge
+  // measured on the Kindle 11th gen, FW 5.17). So on the Kindle the Back edge
   // reaches that much further in. lateDown is in CSS pixels.
   var G = KOS.gestures = { judge: judge, run: run, lateDown: KOS.kindle && KOS.kindle.available ? 48 : 0 };
 

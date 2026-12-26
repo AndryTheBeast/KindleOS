@@ -29,7 +29,7 @@ The clock's colon sits on the middle of the digits in every style.
 
 A locked Kindle sleeps, and its Wi-Fi with it. **Settings → Wi-Fi → Stay online while locked** (off at first) has it join your Wi-Fi for a moment every half hour, fetch what is new, draw the lock screen again and sleep on: the forecast, your calendar subscriptions, News, currency rates, shared lists and the Markdown folder.
 
-- It uses about 1 to 3% more battery a day (measured on a Paperwhite 11: some 0.3% of a full battery every ten times it goes online).
+- It uses about 1 to 3% more battery a day (measured on a Kindle 11th generation: some 0.3% of a full battery every ten times it goes online).
 - It joins only networks the Kindle already knows. Where there is none it tries less and less often, down to every four hours.
 - It never turns Wi-Fi on when you turned it off, and stops trying when the battery is under 10% (not on the charger). The battery saver leaves the Wi-Fi on while the Kindle is locked.
 
@@ -53,7 +53,7 @@ You see the picture first. **Don't** throws it away, **Keep** puts it in Backgro
 
 ### Update clock every
 
-**Live clock** updates the time while the Kindle is asleep. That uses battery: at every minute, about 15 to 20% of a full battery a day (measured on a Paperwhite 11 over 50 minutes); every 15 or 30 minutes uses much less. With it on, the Kindle wakes briefly every **1 min**, **5 min**, **15 min** or **30 min** to redraw the time without a flash, then sleeps again. **Smart updates** updates every minute when charging and every 15 minutes on low battery. Leave the Kindle locked, not switched off.
+**Live clock** updates the time while the Kindle is asleep. That uses battery: at every minute, about 15 to 20% of a full battery a day (measured on a Kindle 11th generation over 50 minutes); every 15 or 30 minutes uses much less. With it on, the Kindle wakes briefly every **1 min**, **5 min**, **15 min** or **30 min** to redraw the time without a flash, then sleeps again. **Smart updates** updates every minute when charging and every 15 minutes on low battery. Leave the Kindle locked, not switched off.
 
 ### Name label
 

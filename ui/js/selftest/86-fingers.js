@@ -519,7 +519,7 @@
 
   // A press, its way and its lift as the Kindle's web engine sends them: mouse
   // events only, each to what is under the finger, no mouseleave, a click only
-  // where it was pressed (recorded on the Paperwhite 11, 23 Dec 2026).
+  // where it was pressed (recorded on the Kindle 11th gen, 23 Dec 2026).
   function at(x, y) { return document.elementFromPoint(Math.max(1, Math.min(window.innerWidth - 1, x)), Math.max(1, Math.min(window.innerHeight - 1, y))) || document.body; }
   function press(p) { ST.mouse(at(p[0], p[1]), 'mousemove', p[0], p[1]); var el = at(p[0], p[1]); ST.mouse(el, 'mousedown', p[0], p[1]); return el; }
   function slide(a, b) { for (var i = 1; i <= 5; i++) { var x = a[0] + (b[0] - a[0]) * i / 5, y = a[1] + (b[1] - a[1]) * i / 5; ST.mouse(at(x, y), 'mousemove', x, y); } }

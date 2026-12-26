@@ -4,7 +4,7 @@ package main
 
 // Our own framebuffer grab: the E-Ink panel's memory (/dev/fb0) read through
 // the standard Linux framebuffer ioctls and saved as a PNG. FW 5.17 on the
-// Paperwhite 11 has no fbgrab (found on the device, 2026-12-17), so kosd
+// Kindle 11th gen has no fbgrab (found on the device, 2026-12-17), so kosd
 // doesn't depend on one; a fbgrab in kindleos/bin or on the system is only
 // the fallback when this fails.
 

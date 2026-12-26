@@ -111,7 +111,7 @@ func TestReportCompose(t *testing.T) {
 	if rep.Title != "[Bug] The clock stops" || strings.Contains(rep.Body, "Sekrit") || strings.Contains(rep.Body, "\r") || strings.Contains(rep.Body, "long ago") {
 		t.Errorf("%s\n%s", rep.Title, rep.Body)
 	}
-	for _, w := range []string{"It stops.\nAt noon.\n", "**What to do to see it**\n\nWait\n", "**How often:** Always\n", "**Where:** Clock\n", "Text 140%", "font other, theme ink", "Paperwhite 11th gen", "it crashed", "koreader: (not sent)\n2026/12/26 04:00:01 kosd: the page takes 90 MB\n"} {
+	for _, w := range []string{"It stops.\nAt noon.\n", "**What to do to see it**\n\nWait\n", "**How often:** Always\n", "**Where:** Clock\n", "Text 140%", "font other, theme ink", "Kindle 11th gen", "it crashed", "koreader: (not sent)\n2026/12/26 04:00:01 kosd: the page takes 90 MB\n"} {
 		if !strings.Contains(rep.Body, w) {
 			t.Errorf("%q is missing:\n%s", w, rep.Body)
 		}

@@ -275,3 +275,38 @@ func TestGithubAddress(t *testing.T) {
 		t.Errorf("the token went to %s: %q %v", srv.URL, got, err)
 	}
 }
+
+// The simulator installs the app of its own store folder, a Kindle never does.
+func TestSimulatorInstallsItsOwnStore(t *testing.T) {
+	k := newTestKernel(t)
+	dir := filepath.Join(k.Root, "store", "apps", "com.x.game")
+	if err := os.MkdirAll(filepath.Join(dir, "img"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for n, b := range map[string]string{"manifest.json": `{"id":"com.x.game","name":"Game","entry":"index.html"}`, "index.html": "<p>mine</p>", "img/a.svg": "<svg/>"} {
+		if err := os.WriteFile(filepath.Join(dir, filepath.FromSlash(n)), []byte(b), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	app := &StoreApp{Repo: "A/K", Path: "store/apps/com.x.game"}
+	app.ID = "com.x.game"
+	files := k.Store.simFiles(app)
+	if len(files) != 3 || string(files["img/a.svg"]) != "<svg/>" || string(files["index.html"]) != "<p>mine</p>" {
+		t.Errorf("%d files", len(files))
+	}
+	for _, p := range []string{"store/apps/com.x.gone", "../com.x.game", "store/apps", ""} {
+		if k.Store.simFiles(&StoreApp{Repo: "A/K", Path: p}) != nil {
+			t.Errorf("%q: something out of nothing", p)
+		}
+	}
+	if k.Store.simFiles(&StoreApp{Path: "store/apps/com.x.game"}) != nil {
+		t.Error("an app with a download of its own")
+	}
+	kindle, _ := newStandIn(t)
+	if err := os.CopyFS(filepath.Join(kindle.Root, "store"), os.DirFS(filepath.Join(k.Root, "store"))); err != nil {
+		t.Fatal(err)
+	}
+	if kindle.Store.simFiles(app) != nil {
+		t.Error("a real Kindle takes what lies beside it")
+	}
+}

@@ -1,6 +1,6 @@
 ### Install
 
-1. Build `KindleOS-x.y.z.zip` as the README of `github.com/AndryTheBeast/KindleOS` says, or download it from its Releases page once there is one.
+1. Download `KindleOS-x.y.z.zip` from the Releases page of `github.com/AndryTheBeast/KindleOS`, or build it as the README there says.
 2. Plug the Kindle into your computer.
 3. Unzip the archive into the **root** of the Kindle drive. You get three things: the folder `kindleos/`, the folder `extensions/kindleos/` and the file `documents/KindleOS.sh`.
 4. Make sure FBInk is on the Kindle (see Before you start).

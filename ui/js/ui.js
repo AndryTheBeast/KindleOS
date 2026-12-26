@@ -1420,7 +1420,7 @@
     }, true);
     // The Kindle's web engine adds a wheel step of 120 px in the middle of
     // every swipe, on top of the finger's own moves (measured on the
-    // Paperwhite 11, FW 5.17): while a finger is down, and just after, the
+    // Kindle 11th gen, FW 5.17): while a finger is down, and just after, the
     // drag has already moved the page, so the wheel step is ignored.
     function wheeled(e, dy) {
       e.preventDefault();

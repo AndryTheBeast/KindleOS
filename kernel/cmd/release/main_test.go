@@ -3,6 +3,7 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"crypto/sha256"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -28,10 +29,11 @@ func newRig(t *testing.T) *rig {
 	r.tool = &tool{repo: t.TempDir(), key: filepath.Join(t.TempDir(), "home", "release-key"), today: "2026-12-26",
 		say: func(f string, a ...any) { fmt.Fprintf(&r.said, f+"\n", a...) },
 		files: func(string) ([]string, error) {
-			return []string{"ui/VERSION", "ui/js/kos.js", "store/apps/chess/app.js"}, nil
+			return []string{"ui/VERSION", "ui/licences.txt", "ui/js/kos.js", "store/apps/chess/app.js"}, nil
 		}}
 	r.put("ui/VERSION", "0.2.0-dev\n")
 	r.put("ui/js/kos.js", "var KOS = {};\n  KOS.version = '0.2.0-dev';\n")
+	r.put("ui/licences.txt", "MIT, BSD, OFL\n")
 	r.put("store/apps/chess/app.js", "// chess\n")
 	r.put("kernel/update.pub", "")
 	r.put("CHANGELOG.md", "# What's new\n\n## 0.2.0 (26 December 2026)\n\n- **Updates** over the Wi-Fi: `Settings`\n  › About\n- Books\n\n## 0.1.0\n\n- Old\n")
@@ -128,8 +130,14 @@ func TestReleaseIsMadeSignedAndChecked(t *testing.T) {
 	if l.Version != "0.2.0" || l.Date != "2026-12-26" || l.Data != dataFormat || len(l.Files) != 7 || strings.Join(l.Notes, "|") != "Updates over the Wi-Fi: Settings › About|Books" {
 		t.Errorf("the list: %+v", l)
 	}
-	if got := r.get("dist/v0.2.0/notes.md"); got != "- Updates over the Wi-Fi: Settings › About\n- Books\n" {
+	if got := r.get("dist/v0.2.0/notes.md"); !strings.HasPrefix(got, "- Updates over the Wi-Fi: Settings › About\n- Books\n\n**SHA-256**\n\n") || !strings.Contains(got, "- `KindleOS-0.2.0.zip`: `"+l.SHA+"`\n") {
 		t.Errorf("notes.md: %q", got)
+	}
+	if r.get("dist/v0.2.0/licences.txt") != "MIT, BSD, OFL\n" || !strings.Contains(r.said.String(), "dist/v0.2.0/licences.txt") {
+		t.Error("the licences don't lie beside the programs")
+	}
+	if !strings.Contains(r.said.String(), "no report.key") {
+		t.Error("nothing said about the missing report.key")
 	}
 	if said := r.said.String(); !strings.Contains(said, "gh release create v0.2.0") || strings.Contains(said, "/notes.md\" ") {
 		t.Errorf("said: %s", said)
@@ -212,6 +220,37 @@ func TestReleaseKeyInTheProjectIsHiddenFromGit(t *testing.T) {
 	}
 	if keyFile(repo, home) != there {
 		t.Error("the home folder's key isn't found")
+	}
+}
+
+// The page GitHub shows: the one written for this version, filled in.
+func TestReleasePage(t *testing.T) {
+	r := newRig(t)
+	r.must("key")
+	r.put("report.key", "a key\n")
+	r.put("docs/screenshots/home.png", "a picture")
+	r.put("docs/releases/0.2.0.md", "**KindleOS {{version}}**\r\n<img src=\"{{files}}/docs/screenshots/home.png\">\r\n\r\n{{sha256}}\r\n")
+	r.must("make", "0.2.0")
+	got := r.get("dist/v0.2.0/notes.md")
+	if !strings.HasPrefix(got, "**KindleOS 0.2.0**\n<img src=\"https://raw.githubusercontent.com/AndryTheBeast/KindleOS/v0.2.0/docs/screenshots/home.png\">\n\n- `") {
+		t.Errorf("the page: %q", got)
+	}
+	ents, _ := os.ReadDir(r.at("dist/v0.2.0"))
+	for _, e := range ents {
+		if b, _ := os.ReadFile(r.at("dist/v0.2.0/" + e.Name())); e.Name() != "notes.md" && !strings.Contains(got, fmt.Sprintf("- `%s`: `%x`", e.Name(), sha256.Sum256(b))) {
+			t.Errorf("%s has no sum, or a wrong one", e.Name())
+		}
+	}
+	if strings.Contains(r.said.String(), "no report.key") {
+		t.Error("says the report.key is missing")
+	}
+	for want, page := range map[string]string{
+		"no place for the SHA-256": "KindleOS {{version}}\n",
+		"nothing to put at":        "{{sha256}} {{support}}\n",
+		"which isn't there":        "{{files}}/docs/screenshots/gone.png {{sha256}}\n",
+	} {
+		r.put("docs/releases/0.2.0.md", page)
+		r.refuses(want, "make", "0.2.0")
 	}
 }
 

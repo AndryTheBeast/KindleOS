@@ -3,7 +3,7 @@
 # which, last stopped last). For stop.sh, start.sh and KUAL: it works without
 # kosd. Restarting the Kindle does the same.
 #   --wait: come back only when Amazon's Home can be opened (its framework
-#   needs 48 to 53 s on a Paperwhite 11).
+#   needs 48 to 53 s on a Kindle 11th gen).
 export PATH="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin${PATH:+:$PATH}"
 ROOT="${KOS_ROOT:-/mnt/us/kindleos}"
 LIST="$ROOT/cache/stock-stopped"

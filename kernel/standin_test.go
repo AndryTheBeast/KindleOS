@@ -152,7 +152,7 @@ func newStandIn(t *testing.T) (*Kernel, *fakeKindle) {
 	s.file("/sys/class/power_supply/battery/online", "1\n")
 	s.file("/sys/class/power_supply/usb/type", "USB\n")
 	s.file("/sys/class/power_supply/usb/online", "0\n")
-	s.set("say-cat", "G0005E0123456789")
+	s.set("say-cat", "G0022D0123456789")
 	s.set("say-fbink", "viewWidth=1072;viewHeight=1448;screenWidth=1072;screenHeight=1448;")
 	s.set("say-wpa_cli", "bssid=00:11\nssid=Harbour\nwpa_state=COMPLETED")
 	s.set("say-status", "statusbar start/running")

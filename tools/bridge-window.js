@@ -2,7 +2,7 @@
 // pictures of every state. Nothing outside the folder is touched, nothing
 // starts with the computer, and only this computer can connect.
 //
-//   node tools/bridge-window.js OUT [--dark] [--wide=480] [--exe=dist/kosbridge-windows.exe]
+//   node tools/bridge-window.js OUT [--public] [--dark] [--wide=480] [--exe=dist/kosbridge-windows.exe]
 //
 // It is also a test: it fails when a step doesn't do what it should.
 const { spawn, execFileSync } = require('child_process');
@@ -63,7 +63,9 @@ async function open(dir, errors) {
   const url = await new Promise((done) => { let s = ''; w.stdout.on('data', (d) => { s += d; if (/\n/.test(s)) done(s.trim()); }); });
   const errors = [], p = await open(trial, errors);
   let n = 0;
-  const shot = async (name) => { await new Promise((r) => setTimeout(r, 150)); await p.screenshot(path.join(out, String(++n).padStart(2, '0') + '-' + name + '.png'));
+  // (--public: pictures for everybody to see, without this computer's folders, address and name)
+  const veil = () => p.evaluate((host) => { const w = document.createTreeWalker(document.body, 4); let t; while ((t = w.nextNode())) { const s = t.nodeValue.replace(/[A-Z]:\\\S*kosbridge\.exe/g, 'C:\\Users\\Ada\\AppData\\Local\\KindleOS\\kosbridge.exe').replace(/(\d+\.\d+\.\d+)-dev/g, '$1').replace(/\d+\.\d+\.\d+\.\d+:\d+/g, '192.168.1.20:8018').split(host).join('study'); if (s !== t.nodeValue) t.nodeValue = s; } }, os.hostname());
+  const shot = async (name) => { if (process.argv.includes('--public')) await veil(); await new Promise((r) => setTimeout(r, 150)); await p.screenshot(path.join(out, String(++n).padStart(2, '0') + '-' + name + '.png'));
     const over = await p.evaluate(() => { const o = []; document.querySelectorAll('main *, #over *').forEach((e) => { if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible' || e.getBoundingClientRect().right > innerWidth + 0.5) o.push(e.className || e.tagName); }); return o; });
     if (over.length) ok(false, name + ': too wide: ' + over.slice(0, 4).join(', ')); };
   const text = () => p.evaluate(() => document.body.innerText);

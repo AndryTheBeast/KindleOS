@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// The Paperwhite 11's panel is 8-bit grey with rows padded past the visible
+// The Kindle 11th gen's panel is 8-bit grey with rows padded past the visible
 // width; others are inverted grey, RGB565 or 32-bit.
 func TestFramebufferToPNG(t *testing.T) {
 	dir := t.TempDir()

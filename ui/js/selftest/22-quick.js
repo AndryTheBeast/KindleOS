@@ -435,7 +435,7 @@
       .tap('$#overlay .scrim').noOverlay()
       .launch('settings', { section: 'display' })
       .ok(function () { return ST.layer().querySelectorAll('.slider').length === 2; }, 'Settings › Display: the light and the warmth')
-      .kernel('play-kindle', { id: 'pw11' })
+      .kernel('play-kindle', { id: 'basic-11' })
       ['do']('ask it again', function () { KOS.shell.refreshStatus(); })
       .until(function () { return KOS.can('warm') === 0; }, 'the simulator’s own Kindle again')
       .launch('settings', { section: 'display' })

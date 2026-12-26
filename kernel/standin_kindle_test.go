@@ -25,7 +25,7 @@ func TestKindleDevice(t *testing.T) {
 	k, s := newStandIn(t)
 	d := k.Dev.(*KindleDevice)
 	st := d.Status()
-	if st.Model != "Kindle Paperwhite 11th gen" || st.Firmware != "5.17.1.0.3" || st.Battery != 84 || st.Charging || st.Plugged ||
+	if st.Model != "Kindle 11th gen" || st.Firmware != "5.17.1.0.3" || st.Battery != 84 || st.Charging || st.Plugged ||
 		st.Frontlight != 19 || st.HasWarmth || !st.WifiOn || !st.Online || st.SSID != "Harbour" || st.Uptime != 90061 {
 		t.Fatalf("status: %+v", st)
 	}
@@ -131,7 +131,8 @@ func TestKindleDevice(t *testing.T) {
 }
 
 func TestKindleModels(t *testing.T) {
-	for in, want := range map[string]string{"G0005E01": "Kindle Paperwhite 11th gen", "G0011L99": "Kindle Scribe", "B0XX": "Kindle", "": "Kindle"} {
+	for in, want := range map[string]string{"G0922D01": "Kindle 11th gen", "G0021A01": "Kindle Paperwhite 11th gen", "G001LG01": "Kindle Paperwhite Signature 11th gen",
+		"G0011L99": "Kindle Oasis 10th gen", "G0023L99": "Kindle Scribe", "G000T6": "Kindle Paperwhite 10th gen", "G00ZZZ01": "Kindle", "G0022": "Kindle", "B022D": "Kindle", "B0022D01": "Kindle", "": "Kindle"} {
 		if got := kindleModel(in); got != want {
 			t.Errorf("%q: %q", in, got)
 		}
@@ -141,6 +142,19 @@ func TestKindleModels(t *testing.T) {
 	s.set("say-cat", "")
 	if m, fw := readKindleVersion(); m != "Kindle" || fw != "" {
 		t.Fatalf("%q %q", m, fw)
+	}
+}
+
+// A code belongs to one Kindle alone.
+func TestKindleCodes(t *testing.T) {
+	whose := map[string]string{}
+	for name, codes := range kindleCodes {
+		for _, c := range strings.Fields(codes) {
+			if len(c) != 3 || whose[c] != "" {
+				t.Errorf("%q: %s and %q", c, name, whose[c])
+			}
+			whose[c] = name
+		}
 	}
 }
 

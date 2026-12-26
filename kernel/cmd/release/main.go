@@ -290,21 +290,78 @@ func (t *tool) make(version string) error {
 	if err != nil {
 		return fmt.Errorf("what was made isn't right: %w", err)
 	}
-	body := "- " + strings.Join(notes, "\n- ") + "\n"
+	// what the programs contain has its licences beside them
+	lic, err := os.ReadFile(t.at("ui/licences.txt"))
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(dir, "licences.txt"), lic, 0o644); err != nil {
+		return err
+	}
+	var files, names []string
+	ents, err := os.ReadDir(dir)
+	if err != nil {
+		return err
+	}
+	for _, e := range ents {
+		files = append(files, e.Name())
+		names = append(names, `"dist/v`+version+"/"+e.Name()+`"`)
+	}
+	body, err := t.page(version, dir, notes, files)
+	if err != nil {
+		return err
+	}
 	if err := os.WriteFile(filepath.Join(dir, "notes.md"), []byte(body), 0o644); err != nil {
 		return err
 	}
-	var names []string
-	ents, _ := os.ReadDir(dir)
-	for _, e := range ents {
-		if e.Name() != "notes.md" {
-			names = append(names, `"dist/v`+version+"/"+e.Name()+`"`)
-		}
+	if b, err := os.ReadFile(t.at("report.key")); err != nil || len(bytes.TrimSpace(b)) == 0 {
+		t.say("NOTE: there is no report.key, so Settings › Support can't send anything from this build.")
 	}
 	t.say("KindleOS %s is in dist/v%s: %d files for the Kindle, %.1f MB, signed.", version, version, len(l.Files), float64(l.Size)/(1<<20))
 	t.say("Commit the version first, look once more for private things, then publish it with:\n\ngh release create v%s %s --title \"KindleOS %s\" --notes-file dist/v%s/notes.md\n", version, strings.Join(names, " "), version, version)
 	t.say("After it: go run ./cmd/release next <the next version>")
 	return nil
+}
+
+// page is what GitHub shows with the release: docs/releases/<version>.md with
+// its {{version}}, {{files}} (where its pictures lie) and {{sha256}} filled in,
+// or the plain points where nobody wrote one.
+func (t *tool) page(version, dir string, notes, files []string) (string, error) {
+	var sums strings.Builder
+	for _, n := range files {
+		f, err := os.Open(filepath.Join(dir, n))
+		if err != nil {
+			return "", err
+		}
+		sum, err := osup.Sum(f)
+		f.Close()
+		if err != nil {
+			return "", err
+		}
+		fmt.Fprintf(&sums, "- `%s`: `%s`\n", n, sum.SHA)
+	}
+	b, err := os.ReadFile(t.at("docs/releases/" + version + ".md"))
+	if errors.Is(err, os.ErrNotExist) {
+		return "- " + strings.Join(notes, "\n- ") + "\n\n**SHA-256**\n\n" + sums.String(), nil
+	}
+	if err != nil {
+		return "", err
+	}
+	s := strings.ReplaceAll(string(b), "\r\n", "\n")
+	if !strings.Contains(s, "{{sha256}}") {
+		return "", fmt.Errorf("docs/releases/%s.md has no place for the SHA-256 sums ({{sha256}})", version)
+	}
+	s = strings.NewReplacer("{{version}}", version, "{{files}}", "https://raw.githubusercontent.com/AndryTheBeast/KindleOS/v"+version,
+		"{{sha256}}", strings.TrimRight(sums.String(), "\n")).Replace(s)
+	if i := strings.Index(s, "{{"); i >= 0 {
+		return "", fmt.Errorf("docs/releases/%s.md: nothing to put at %.30q", version, s[i:])
+	}
+	for _, m := range regexp.MustCompile(`/v`+regexp.QuoteMeta(version)+`/(docs/[\w./-]+)`).FindAllStringSubmatch(s, -1) {
+		if _, err := os.Stat(t.at(m[1])); err != nil {
+			return "", fmt.Errorf("docs/releases/%s.md shows %s, which isn't there", version, m[1])
+		}
+	}
+	return s, nil
 }
 
 // strangers: a file that git doesn't know would go to everybody unseen.

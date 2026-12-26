@@ -236,6 +236,9 @@
     if (!S) return;
     var availW = window.innerWidth - 2 * g.side;
     var availH = window.innerHeight - ($('bar').offsetHeight + $('tools').offsetHeight - 2 * g.sp + 4 * g.gap);
+    // a table never gets wider than its place, it makes its squares narrower:
+    // while it is measured there is room for whatever it wants
+    $('wrap').style.width = 3 * window.innerWidth + 'px';
     // size once from a guess, then scale by what the clues really take
     var cell = Math.floor(Math.min(availW / (S.n + S.kr * 0.75), availH / (S.n + S.kc * 0.7)));
     for (var pass = 0; pass < 3; pass++) {
@@ -248,7 +251,13 @@
     }
     sizeCells(cell);
     square(cell);
-    if ($('board').offsetWidth > availW || $('board').offsetHeight > availH) { sizeCells(cell - 1); square(cell - 1); }
+    // (the exact width: 988.3 px in a place of 988 is too wide by a third of a pixel)
+    for (pass = 0; pass < 4 && ($('board').getBoundingClientRect().width > availW || $('board').offsetHeight > availH); pass++) {
+      cell--;
+      sizeCells(cell);
+      square(cell);
+    }
+    $('wrap').style.width = '';
     drawn = parseInt(cellEls[0].clientWidth, 10) || cell;
     drawn = Math.round(drawn * 0.28) * 2 + drawn % 2; // (as odd or even as the square: the same room on both sides)
     for (var i = 0; i < cellKey.length; i++) cellKey[i] = '';

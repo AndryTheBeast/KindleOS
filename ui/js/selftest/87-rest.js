@@ -556,7 +556,7 @@
     t.kernel('play-kindle', { id: 'pw11-warm' })['do']('ask it again', function () { KOS.shell.refreshStatus(); }).until(function () { return KOS.can('warm') === 24; }, 'a Kindle with warm light')
       .launch('settings', { section: 'night' }).see('Now: winding down.').slide('Warmth', 9)
       .setting('nightLight.warmth', function (v) { return v === 9 || v; })
-      .kernel('play-kindle', { id: 'pw11' })['do']('ask it again', function () { KOS.shell.refreshStatus(); }).until(function () { return !KOS.can('warm'); }, 'its own Kindle again');
+      .kernel('play-kindle', { id: 'basic-11' })['do']('ask it again', function () { KOS.shell.refreshStatus(); }).until(function () { return !KOS.can('warm'); }, 'its own Kindle again');
     K.unfake(t); K.restore(t);
   });
 

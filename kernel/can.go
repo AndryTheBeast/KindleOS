@@ -100,7 +100,7 @@ var simKindles = map[string]struct {
 }{
 	"basic-8":   {"Kindle 8th gen", Can{Width: 600, Height: 800}},
 	"basic-11":  {"Kindle 11th gen", Can{Light: 24, Bluetooth: true, Width: 1072, Height: 1448}},
-	"pw11":      {"Kindle Paperwhite 11th gen", Can{Light: 24, Bluetooth: true, Width: 1236, Height: 1648}},
+	"pw11":      {"Kindle Paperwhite 11th gen", Can{Light: 24, Warm: 24, Bluetooth: true, Width: 1236, Height: 1648}},
 	"pw11-warm": {"Kindle Paperwhite Signature 11th gen", Can{Light: 24, Warm: 24, Sensor: true, Bluetooth: true, Width: 1236, Height: 1648}},
 	"oasis":     {"Kindle Oasis 10th gen", Can{Light: 24, Warm: 24, Sensor: true, Buttons: true, Bluetooth: true, Cellular: true, Width: 1264, Height: 1680}},
 	"scribe":    {"Kindle Scribe", Can{Light: 24, Warm: 24, Sensor: true, Pen: true, Bluetooth: true, Width: 1860, Height: 2480}},

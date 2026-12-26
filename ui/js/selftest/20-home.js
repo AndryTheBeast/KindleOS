@@ -503,7 +503,7 @@
       body().dispatchEvent(e);
     }
     // what the Kindle's web engine sends for a swipe (measured on the
-    // Paperwhite 11): press, a move every few pixels, one wheel step of 120
+    // Kindle 11th gen): press, a move every few pixels, one wheel step of 120
     // in the middle, release
     function swipe(y0, y1) {
       return t.step('a Kindle swipe ' + y0 + ' → ' + y1, function (done) {

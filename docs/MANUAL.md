@@ -1,8 +1,8 @@
 # KindleOS User Manual
 
-KindleOS turns a jailbroken Kindle Paperwhite into a calm little computer for your day: a Home screen with widgets, a live lock screen, notes, tasks, a calendar, a sunrise alarm, a reader's corner for your books and highlights, an app Store with games, and Claude on your computer within reach. It runs on top of the Kindle's own software and never replaces it, so you can go back to the normal Kindle screens at any time. This manual explains how to install it, how to find your way around, and how to use every app and setting, in plain words.
+KindleOS turns a jailbroken Kindle into a calm little computer for your day: a Home screen with widgets, a live lock screen, notes, tasks, a calendar, a sunrise alarm, a reader's corner for your books and highlights, an app Store with games, and Claude on your computer within reach. It runs on top of the Kindle's own software and never replaces it, so you can go back to the normal Kindle screens at any time. This manual explains how to install it, how to find your way around, and how to use every app and setting, in plain words.
 
-> **Status: early pre-release.** This manual describes KindleOS **0.2.0** (a build made from the source calls itself `0.2.0-dev`). KindleOS is built in a simulator and used and tested on one real Kindle since December 2026: the touchscreen, full screen, every app and theme, the lock screen and its clock while the Kindle sleeps, updates over Wi-Fi and the online services work there. Not yet seen on the device: alarms and alerts waking a sleeping Kindle, the light changing over time, and features that need a phone or a second Kindle. If something misbehaves, see [Troubleshooting](#troubleshooting).
+> **Status: early release.** This manual describes KindleOS **0.2.0** (a build made from the source calls itself `0.2.0-dev`). KindleOS is built in a simulator and used and tested on one real Kindle since December 2026: the touchscreen, full screen, every app and theme, the lock screen and its clock while the Kindle sleeps, updates over Wi-Fi and the online services work there. Not yet seen on the device: alarms and alerts waking a sleeping Kindle, the light changing over time, and features that need a phone or a second Kindle. If something misbehaves, see [Troubleshooting](#troubleshooting).
 
 ## Contents
 
@@ -37,7 +37,7 @@ KindleOS turns a jailbroken Kindle Paperwhite into a calm little computer for yo
 
 You need:
 
-- A **Kindle Paperwhite 11th generation** on firmware **5.17.1.0.3** (other 5.16+ Kindles will probably work, but they are untested).
+- A **Kindle 11th generation** (the plain 6-inch one of 2022) on firmware **5.17.1.0.3**. Paperwhites and other Kindles on 5.16 or newer will probably work, but they are untested.
 - The Kindle **jailbroken**, with **KUAL** (the Kindle Unified Application Launcher) installed.
 - **FBInk** on the Kindle. KindleOS needs it for the lock screen and for full screen refreshes. KOReader and libkh both include it. KindleOS looks for it in `kindleos/bin/fbink`, `/mnt/us/libkh/bin/fbink` and `/mnt/us/koreader/fbink`.
 - A computer and a USB cable to copy the files.
@@ -55,7 +55,7 @@ KindleOS does not flash or change the Kindle's firmware. It runs as an app on to
 
 ### Install
 
-1. Build `KindleOS-x.y.z.zip` as the README of `github.com/AndryTheBeast/KindleOS` says, or download it from its Releases page once there is one.
+1. Download `KindleOS-x.y.z.zip` from the Releases page of `github.com/AndryTheBeast/KindleOS`, or build it as the README there says.
 2. Plug the Kindle into your computer.
 3. Unzip the archive into the **root** of the Kindle drive. You get three things: the folder `kindleos/`, the folder `extensions/kindleos/` and the file `documents/KindleOS.sh`.
 4. Make sure FBInk is on the Kindle (see [Before you start](#before-you-start)).
@@ -523,7 +523,7 @@ The clock's colon sits on the middle of the digits in every style.
 
 A locked Kindle sleeps, and its Wi-Fi with it. **Settings → Wi-Fi → Stay online while locked** (off at first) has it join your Wi-Fi for a moment every half hour, fetch what is new, draw the lock screen again and sleep on: the forecast, your calendar subscriptions, News, currency rates, shared lists and the Markdown folder.
 
-- It uses about 1 to 3% more battery a day (measured on a Paperwhite 11: some 0.3% of a full battery every ten times it goes online).
+- It uses about 1 to 3% more battery a day (measured on a Kindle 11th generation: some 0.3% of a full battery every ten times it goes online).
 - It joins only networks the Kindle already knows. Where there is none it tries less and less often, down to every four hours.
 - It never turns Wi-Fi on when you turned it off, and stops trying when the battery is under 10% (not on the charger). The battery saver leaves the Wi-Fi on while the Kindle is locked.
 
@@ -547,7 +547,7 @@ You see the picture first. **Don't** throws it away, **Keep** puts it in Backgro
 
 ### Update clock every
 
-**Live clock** updates the time while the Kindle is asleep. That uses battery: at every minute, about 15 to 20% of a full battery a day (measured on a Paperwhite 11 over 50 minutes); every 15 or 30 minutes uses much less. With it on, the Kindle wakes briefly every **1 min**, **5 min**, **15 min** or **30 min** to redraw the time without a flash, then sleeps again. **Smart updates** updates every minute when charging and every 15 minutes on low battery. Leave the Kindle locked, not switched off.
+**Live clock** updates the time while the Kindle is asleep. That uses battery: at every minute, about 15 to 20% of a full battery a day (measured on a Kindle 11th generation over 50 minutes); every 15 or 30 minutes uses much less. With it on, the Kindle wakes briefly every **1 min**, **5 min**, **15 min** or **30 min** to redraw the time without a flash, then sleeps again. **Smart updates** updates every minute when charging and every 15 minutes on low battery. Leave the Kindle locked, not switched off.
 
 ### Name label
 
@@ -1713,7 +1713,7 @@ That's what fits on the Kindle's screen without crowding.
 Not without the PIN from inside KindleOS. A restart of the Kindle itself leads to the Kindle's own home screen, so also turn on the Kindle's Parental Controls.
 
 **Will it work on my Kindle model?**
-It is built for the Kindle Paperwhite 11th generation on firmware 5.17.1.0.3. Other 5.16+ Kindles will probably work, but nothing has been verified on real hardware yet.
+It is built and tested on the Kindle 11th generation (the plain 6-inch one of 2022) on firmware 5.17.1.0.3. Paperwhites and other Kindles on 5.16 or newer will probably work, but nobody has tried them yet.
 
 ---
 

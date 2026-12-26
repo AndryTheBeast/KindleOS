@@ -18,4 +18,4 @@
 
 **Can a child get out of the Kids profile?** Not without the PIN from inside KindleOS. A restart of the Kindle itself leads to the Kindle's own home screen, so also turn on the Kindle's Parental Controls.
 
-**Will it work on my Kindle model?** It is built for the Kindle Paperwhite 11th generation on firmware 5.17.1.0.3. Other 5.16+ Kindles will probably work, but nothing has been verified on real hardware yet.
+**Will it work on my Kindle model?** It is built and tested on the Kindle 11th generation (the plain 6-inch one of 2022) on firmware 5.17.1.0.3. Paperwhites and other Kindles on 5.16 or newer will probably work, but nobody has tried them yet.

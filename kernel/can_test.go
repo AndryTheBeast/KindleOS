@@ -38,7 +38,7 @@ func TestCanKindle(t *testing.T) {
 	d.canKnown = false
 	st := d.Status()
 	if st.Can.Light != 24 || st.FrontMax != 24 || st.Frontlight != 7 || st.HasWarmth || st.Can.Warm != 0 || st.Can.Pen || st.Can.Sensor || st.Can.Bluetooth {
-		t.Fatalf("a Paperwhite: %+v", st)
+		t.Fatalf("a Kindle 11th gen: %+v", st)
 	}
 	// asked once: what comes later isn't seen
 	s.set("com.lab126.powerd.currentAmberLevel", "3")
@@ -59,7 +59,7 @@ func TestCanKindle(t *testing.T) {
 
 func TestSimulatorPlaysKindles(t *testing.T) {
 	d := NewSimDevice()
-	if st := d.Status(); st.HasWarmth || st.FrontMax != 24 || !strings.Contains(st.Model, "Paperwhite 11th") {
+	if st := d.Status(); st.HasWarmth || st.FrontMax != 24 || !strings.Contains(st.Model, "(Kindle 11th gen)") {
 		t.Errorf("%+v", st)
 	}
 	if d.Play("nothing") {
