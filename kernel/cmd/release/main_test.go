@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -161,6 +162,56 @@ func TestReleaseKeyIsMadeOnce(t *testing.T) {
 	r.refuses("already", "key")
 	if now, _ := os.ReadFile(key); !bytes.Equal(was, now) || r.get("kernel/update.pub") != pub {
 		t.Error("the first key was touched")
+	}
+}
+
+// The key may lie in the project, but only where git doesn't see it.
+func TestReleaseKeyInTheProjectIsHiddenFromGit(t *testing.T) {
+	repo, home := t.TempDir(), t.TempDir()
+	if out, err := exec.Command("git", "-C", repo, "init", "-q").CombinedOutput(); err != nil {
+		t.Skipf("no git here: %v %s", err, out)
+	}
+	if err := os.MkdirAll(filepath.Join(repo, "kernel"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	here, there := filepath.Join(repo, "keys", "release-key"), filepath.Join(home, ".kindleos", "release-key")
+	tl := &tool{repo: repo, key: keyFile(repo, home), say: func(string, ...any) {}}
+	if tl.key != here {
+		t.Fatalf("a new key would go to %s", tl.key)
+	}
+	if err := tl.run([]string{"key"}); err == nil || !strings.Contains(err.Error(), "doesn't ignore") {
+		t.Fatalf("a key git can see: %v", err)
+	}
+	for _, p := range []string{here, filepath.Join(repo, "kernel", "update.pub")} {
+		if _, err := os.Stat(p); err == nil {
+			t.Fatalf("%s was made all the same", p)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(repo, ".gitignore"), []byte("/keys/\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := tl.run([]string{"key"}); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command("git", "-C", repo, "status", "--porcelain", "-uall").Output()
+	if err != nil || strings.Contains(string(out), "release-key") || !strings.Contains(string(out), "update.pub") {
+		t.Fatalf("git sees: %s %v", out, err)
+	}
+	// one in the home folder counts only while the project has none
+	if err := os.MkdirAll(filepath.Dir(there), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(there, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if keyFile(repo, home) != here {
+		t.Error("the home folder's key is taken before the project's")
+	}
+	if err := os.Remove(here); err != nil {
+		t.Fatal(err)
+	}
+	if keyFile(repo, home) != there {
+		t.Error("the home folder's key isn't found")
 	}
 }
 

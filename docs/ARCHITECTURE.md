@@ -626,7 +626,7 @@ on every call and the kernel keeps no state:
 kosbridge programs. `update.json` names the version, its date, what's new, the package's
 size and SHA-256 and those of every file in it. The signature (Ed25519, base64) is over that
 file's bytes. kosd carries the public key (`kernel/update.pub`, embedded); the private one is
-a file in the maintainer's home folder. kosd runs as root: a hash that lies beside a file
+`keys/release-key`, which git ignores (the tool makes no key where git would take it along). kosd runs as root: a hash that lies beside a file
 proves nothing, a signature does. A build without a key (made by hand) says so on the page
 and never asks.
 

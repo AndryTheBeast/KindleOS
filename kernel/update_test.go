@@ -441,6 +441,10 @@ func TestUpdateDue(t *testing.T) {
 	k := updKernel(t, nil)
 	u := k.Update
 	now := wall()
+	if len(u.pub) != 32 {
+		t.Fatal("kernel/update.pub holds no release key: no Kindle could check an update")
+	}
+	u.setKey("") // a build made by hand, without one
 	if u.dueAt(now) {
 		t.Fatal("asks without a key")
 	}

@@ -16,8 +16,8 @@ ui/token.js
 tools/node_modules/
 # moving PCs: private transcripts and memory, never commit
 _transition/
-# the key KindleOS releases are signed with belongs into the home folder; should
-# it ever lie here, it stays here (kernel/cmd/release)
+# the maintainer's private keys: the one releases are signed with (kernel/cmd/release)
+/keys/
 release-key*
 # the key KindleOS sends reports with (kernel/cmd/reportkey puts it, scrambled, into a build)
 report.key

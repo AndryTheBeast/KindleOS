@@ -282,7 +282,7 @@ Requirements: **Go 1.23+** and **Node** (for the ES5 check only).
 
 This checks that the shell is valid ES5 (the Kindle's browser is roughly Safari 5), cross-compiles `kosd` for `linux/arm` (GOARM=7, static), draws the Library cover, builds kosbridge for Windows, macOS and Linux, and writes `dist/KindleOS-<version>.zip`.
 
-**Two files of your own, both left out of git and both optional:** `report.key`, a GitHub token that Settings → Support sends reports with (without it, Support shows this page's address instead), and the key releases are signed with, which lies in your home folder, never here (`cd kernel && go run ./cmd/release key`; without it, a build can't offer itself as an update).
+**Two files of your own, both left out of git and both optional:** `report.key`, a GitHub token that Settings → Support sends reports with (without it, Support shows this page's address instead), and `keys/release-key`, the key releases are signed with (`cd kernel && go run ./cmd/release key`; without it, a build can't offer itself as an update).
 
 **Simulator**: `kernel/kosd.exe -sim -root .`, open http://localhost:8017, and size the browser to about 536×724. Every device call is faked, the lock screen opens as a PNG preview, and full refreshes show a black flash.
 

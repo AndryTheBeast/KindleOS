@@ -7,8 +7,9 @@
 //	go run ./cmd/release next 0.3.0      afterwards: the tree goes on as 0.3.0-dev
 //	go run ./cmd/release check DIR       looks at a finished folder again
 //
-// The private key is a file in the maintainer's home folder (~/.kindleos/
-// release-key, or KINDLEOS_RELEASE_KEY), never in the repo. Its public half is
+// The private key is keys/release-key at the top of the project (or in
+// ~/.kindleos/, or where KINDLEOS_RELEASE_KEY says). Git ignores that folder, and
+// no key is made where git would take it along. Its public half is
 // kernel/update.pub, which every kosd carries. Whoever has the private key can
 // put any program on every Kindle with KindleOS: keep a copy in a safe place,
 // and nowhere else. Lost, no Kindle takes an update any more without a cable.
@@ -52,7 +53,7 @@ type tool struct {
 
 func main() {
 	home, _ := os.UserHomeDir()
-	t := &tool{repo: "..", key: filepath.Join(home, ".kindleos", "release-key"), say: func(f string, a ...any) { fmt.Printf(f+"\n", a...) },
+	t := &tool{repo: "..", key: keyFile("..", home), say: func(f string, a ...any) { fmt.Printf(f+"\n", a...) },
 		build: buildAll, files: tracked, today: time.Now().Format("2006-01-02")}
 	if k := os.Getenv("KINDLEOS_RELEASE_KEY"); k != "" {
 		t.key = k
@@ -61,6 +62,33 @@ func main() {
 		fmt.Fprintln(os.Stderr, "release:", err)
 		os.Exit(1)
 	}
+}
+
+// keyFile: in the project's own keys folder, or in the home folder if only there.
+func keyFile(repo, home string) string {
+	here, there := filepath.Join(repo, "keys", "release-key"), filepath.Join(home, ".kindleos", "release-key")
+	if _, err := os.Stat(here); err != nil {
+		if _, err := os.Stat(there); err == nil {
+			return there
+		}
+	}
+	return here
+}
+
+// hidden: a key inside the project must be one git leaves alone.
+func (t *tool) hidden() error {
+	repo, err1 := filepath.Abs(t.repo)
+	key, err2 := filepath.Abs(t.key)
+	if err1 != nil || err2 != nil {
+		return errors.Join(err1, err2)
+	}
+	if rel, err := filepath.Rel(repo, key); err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return nil // somewhere else
+	}
+	if err := exec.Command("git", "-C", repo, "check-ignore", "-q", key).Run(); err != nil {
+		return fmt.Errorf("git doesn't ignore %s: the private key could end up in the repo. Nothing was made.", t.key)
+	}
+	return nil
 }
 
 func (t *tool) run(args []string) error {
@@ -101,6 +129,9 @@ func (t *tool) version() string {
 func (t *tool) makeKey() error {
 	if _, err := os.Stat(t.key); err == nil {
 		return fmt.Errorf("there is a key already: %s\nA second one would shut out every Kindle that has the first. Nothing was changed.", t.key)
+	}
+	if err := t.hidden(); err != nil {
+		return err
 	}
 	pub, key, err := ed25519.GenerateKey(nil)
 	if err != nil {
