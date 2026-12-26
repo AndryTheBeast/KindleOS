@@ -2,7 +2,7 @@ Clock has five tabs: **Clock**, **Alarm**, **World**, **Timer** and **Stopwatch*
 
 **Clock** shows the time large, the date, and under it the year, the week number, the day of the year and your UTC offset. **Show seconds** updates the screen every second.
 
-**Alarm** (the sunrise alarm). The Kindle has no speaker, so an alarm wakes you with light: before the time, the front light rises slowly from off, warm first on a Kindle with warm light.
+**Alarm** (the sunrise alarm). The Kindle has no speaker, so an alarm wakes you with light: before the time, the front light rises slowly from off<!--if warm-->, warm first on a Kindle with warm light<!--end-->.
 
 To add an alarm:
 

@@ -160,7 +160,7 @@
     MF.toast(t, 'Simulator: the Kindle’s reader would open Self-test Guide.pdf');
     t.ok(function () { return MF.last('POST', OPEN).body.path === 'documents/Self-test Guide.pdf'; }, 'the Kindle’s reader was asked for the PDF');
     tapOptions(t, 'Self-test Guide.pdf');
-    t.see('Book (PDF)').see('Read in the Kindle’s reader').see('Beam to another Kindle')
+    t.see('Book (PDF), locked').see('Read in the Kindle’s reader').see('Beam to another Kindle')
       .tap('$.scrim').noOverlay()
       .tap('Self-test Book.epub')
       .until(function () { return /^Self-test Book/.test(MF.title()) && KOS.reader.page && KOS.reader.page.reader.at().pages > 0; }, 'an EPUB opens in our own reader')

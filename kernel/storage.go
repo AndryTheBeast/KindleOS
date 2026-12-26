@@ -19,8 +19,8 @@ import (
 // most keys; the kernel only reads a few (location, lockscreen, timezone).
 func DefaultSettings() map[string]any {
 	return map[string]any{
-		"owner":      "AndryTheBeast",
-		"deviceName": "AndryTheBeast’s Kindle",
+		"owner":      "", // asked by the setup (welcome.js)
+		"deviceName": "My Kindle",
 		"theme":      "paper", // paper | ink (dark) | contrast
 		"font":       "sans",  // sans | serif | mono
 		"textScale":  1.0,
@@ -126,6 +126,13 @@ func DefaultSettings() map[string]any {
 			"geminiModel": geminiDefault,
 			// the model that makes backgrounds: "" picks one from the key's list
 			"geminiImageModel": "",
+		},
+		// Translate and Ask, for marked words (ask.go): the language, chosen the
+		// first time, and who is asked first ("": the first that is set up)
+		"reports": map[string]any{"offer": true}, // a crash is offered to be reported (report.go)
+		"ask": map[string]any{
+			"lang": "",
+			"way":  "",
 		},
 		// Claude runs on the user's computer through kosbridge (see bridge/).
 		"claude": map[string]any{

@@ -1,11 +1,16 @@
 /*
  * Backgrounds: pictures for the lock screen's "Picture" style
- * (kernel/backgrounds.go). Gemini makes one from a few words, Claude draws
- * one (claudetools.js: make_background); either way the picture is shown
- * first and is kept only with the user's OK.
+ * (kernel/backgrounds.go). Three ways to a new one: KindleOS draws a scene
+ * itself (kernel/scenes.go, without Wi-Fi), Gemini or Claude draws one from a
+ * few words (or Claude in its chat, claudetools.js: make_background; or
+ * Gemini's picture models, with billing), and photos from Wikimedia Commons
+ * (kernel/commons.go). The picture is always shown first and is kept only
+ * with the user's OK.
  *
  *   KOS.backgrounds.page(ctx)       the Backgrounds page (Settings › Lock screen)
- *   KOS.backgrounds.make(ctx)       "Make a background" with Gemini
+ *   KOS.backgrounds.make(ctx)       "Make a background", from words
+ *   KOS.backgrounds.scenes(ctx)     "Draw a scene"
+ *   KOS.backgrounds.photos(ctx)     "Find a photo"
  *   KOS.backgrounds.review(d, o, cb) the preview and the three answers
  */
 (function (KOS) {
@@ -24,7 +29,8 @@
   // third tile ended 4 px before the page's edge, measured 2026-12-21): the
   // widths and the two gaps are set here so the row ends on the edge.
   function evenTiles(grid) {
-    var W = grid.clientWidth, ts = grid.children;
+    // (clientWidth is rounded: up, and the third tile no longer fitted, at 140%)
+    var W = Math.floor(grid.getBoundingClientRect().width), ts = grid.children;
     if (!W) return;
     var w = Math.floor(W * 0.31), spare = W - 3 * w, g1 = Math.floor(spare / 2), g2 = spare - g1;
     for (var i = 0; i < ts.length; i++) {
@@ -39,20 +45,22 @@
       '.bg-tile:nth-child(3n){margin-right:0}' +
       '.bg-tile img{display:block;width:100%;border:2px solid #000;border-radius:0.55rem;background:#fff;-webkit-box-sizing:border-box;box-sizing:border-box}' +
       '.bg-tile.on img{border-width:5px}' +
-      '.bg-name{font-size:0.8rem;font-weight:bold;line-height:1.2;margin-top:0.4rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.bg-name{font-size:0.8rem;font-weight:bold;line-height:1.3;margin-top:0.36rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
       '.bg-by{font-size:0.72rem;line-height:1.2;margin-top:0.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
       '.bg-big{display:block;width:56%;margin:0 auto;border:2px solid #000;border-radius:0.55rem;background:#fff}' +
       '.bg-meta{text-align:center;margin:0.7rem 0 1rem}' +
       '.bg-review img{display:block;margin:0 auto 0.9rem;border:2px solid #000;border-radius:0.55rem;background:#fff}' +
       '.bg-review .bg-rname{text-align:center;font-weight:bold;margin-bottom:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.bg-grid.whole .bg-name{white-space:normal}' + // KindleOS's own names, to the end
       '.bg-ideas{font-size:0;margin:0.8rem 0 0}' +
       '.bg-ideas .btn{font-size:0.85rem;margin:0 0.5rem 0.5rem 0}' +
       '.bg-wait{text-align:center;margin-top:1rem}' +
       'body.t-ink .bg-tile img,body.t-ink .bg-big,body.t-ink .bg-review img{border-color:#fff}';
 
-  var MAKER = { you: 'You', gemini: 'Gemini', claude: 'Claude' };
+  var MAKER = { you: 'You', gemini: 'Gemini', claude: 'Claude', kindleos: 'KindleOS', commons: 'Commons' };
   function makerOf(x) { return MAKER[x.maker] || 'You'; }
   function madeLine(x) {
+    if (x.credit) return x.credit;
     return (x.kind === 'drawing' ? 'Drawn by ' : 'Made by ') + makerOf(x) + ' · ' + KOS.time.dateShort(new Date(x.created + KOS.time.offsetMs));
   }
   function src(x, q) { return KOS.url('/api/backgrounds/' + x.id + '.png?' + q + '&t=' + x.created); }
@@ -171,12 +179,17 @@
     function load() {
       KOS.get('/api/backgrounds', function (err, d) {
         failed = err ? err.message : '';
-        if (!err) data = d;
+        if (!err) shaped(data = d);
         paint();
       });
     }
-    function makeBtn(cls) {
-      return h('button', { cls: 'btn primary' + (cls || ''), html: KOS.icon('star4') + 'Make one with Gemini', onclick: function () { make(ctx); } });
+    // where a new one comes from
+    function newOnes(b) {
+      var l = h('div', { cls: 'list boxed' });
+      l.appendChild(ui.row({ icon: 'moon', title: 'Draw a scene', sub: 'Made here, without Wi-Fi', chevron: true, onclick: function () { scenes(ctx); } }));
+      l.appendChild(ui.row({ icon: 'star4', title: 'Make one from words', sub: 'Gemini or Claude draws it', chevron: true, onclick: function () { make(ctx); } }));
+      l.appendChild(ui.row({ icon: 'image', title: 'Find a photo', sub: 'Wikimedia Commons, free', chevron: true, onclick: function () { photos(ctx); } }));
+      b.appendChild(l);
     }
     function paint() {
       var b = ui.clear(p.body);
@@ -187,11 +200,11 @@
       var items = data.items || [];
       p.setTitle('Backgrounds', items.length ? items.length + ' of ' + data.max : '');
       if (!items.length) {
-        b.appendChild(ui.empty('image', 'No backgrounds yet', 'Gemini can make a picture from a few words, and Claude can draw one: ask it in the Claude app. You see each one first and decide.',
-          { icon: 'star4', label: 'Make one with Gemini', onclick: function () { make(ctx); } }));
+        newOnes(b);
+        b.appendChild(ui.empty('image', 'No backgrounds yet', 'You see each one first, and it is kept only when you say so.'));
         return p.refreshPager();
       }
-      b.appendChild(makeBtn(' block'));
+      newOnes(b);
       var grid = h('div', { cls: 'bg-grid' });
       U.each(items, function (x) {
         var t = h('div', { cls: 'bg-tile tap' + (onLock(x) ? ' on' : ''), role: 'button', 'aria-label': x.name + (onLock(x) ? ', on your lock screen' : '') }, [
@@ -203,9 +216,8 @@
         grid.appendChild(t);
       });
       b.appendChild(grid);
-      evenTiles(grid);
-      b.appendChild(h('div', { cls: 'small muted', text: 'Claude can draw one too: ask it in the Claude app. ' + data.max + ' are kept at most.' }));
-      p.refreshPager();
+      b.appendChild(h('div', { cls: 'small muted', text: data.max + ' are kept at most.' }));
+      lay(grid, p);
     }
     // onShow comes when the page is shown again (back from a picture's page)
     p.onShow = load;
@@ -213,19 +225,162 @@
     ctx.show(p);
   }
 
-  // ------------------------------------------------------------ Gemini makes one
+  // ------------------------------------------------------------ KindleOS draws a scene
+
+  // the screen's height by its width, as the kernel says it (the page is
+  // shorter than the screen on the Kindle: the browser keeps a strip)
+  var shape = 1448 / 1072;
+  function shaped(d) { if (d && d.width > 0 && d.height > 0) shape = d.height / d.width; }
+
+  // three tiles to a row of pictures that aren't kept yet: {src, name, by, onclick}
+  function tile(o) {
+    var t = h('div', { cls: 'bg-tile tap', role: 'button', 'aria-label': o.name }, [
+      h('img', { src: o.src, alt: '' }), h('div', { cls: 'bg-name', text: o.name }), o.by ? h('div', { cls: 'bg-by muted', text: o.by }) : null
+    ]);
+    ui.tap(t, o.onclick);
+    return t;
+  }
+  // The tiles in their places. A picture still on its way holds its own, in
+  // the screen's shape; and a page that has become long enough to scroll is
+  // narrower by its bar, so the widths are asked for once more.
+  function lay(grid, p) {
+    for (var i = 0; i < 2; i++) {
+      evenTiles(grid);
+      U.each(grid.querySelectorAll('img'), function (im) { im.style.height = Math.round(im.offsetWidth * shape) + 'px'; });
+      p.refreshPager();
+    }
+  }
+  function anySeed() { return 1 + Math.floor(Math.random() * 99999); }
+  function sceneSrc(id, seed, w) { return KOS.url('/api/backgrounds/scene.png?scene=' + id + '&seed=' + seed + '&w=' + w); }
+
+  function scenes(ctx) {
+    css();
+    var p = ui.page({ title: 'Draw a scene' });
+    KOS.get('/api/backgrounds/scenes', function (err, d) {
+      var b = ui.clear(p.body);
+      if (err) { b.appendChild(ui.empty('image', 'Couldn’t load', err.message)); return p.refreshPager(); }
+      shaped(d);
+      b.appendChild(h('p', { cls: 'small muted', style: 'margin:0', text: 'KindleOS draws these itself, a new one each time.' }));
+      var grid = h('div', { cls: 'bg-grid whole' });
+      U.each(d.scenes, function (x) {
+        grid.appendChild(tile({ src: sceneSrc(x.id, 1, 268), name: x.name, onclick: function () { scene(ctx, x); } }));
+      });
+      b.appendChild(grid);
+      lay(grid, p);
+    });
+    ctx.show(p);
+  }
+
+  // one scene: another of its kind until it is the right one
+  function scene(ctx, x) {
+    var p = ui.page({ title: x.name }), b = p.body, seed = 1, busy = false;
+    var pic = h('img', { cls: 'bg-big', src: sceneSrc(x.id, seed, 600), alt: x.name });
+    b.appendChild(pic);
+    var yes = h('button', { cls: 'btn primary block', style: 'margin-top:1rem', html: KOS.icon('lock') + 'Use on the lock screen' });
+    var more = h('button', { cls: 'btn', html: KOS.icon('refresh') + 'Another one' }), keep = h('button', { cls: 'btn', html: KOS.icon('check') + 'Keep' });
+    b.appendChild(yes);
+    b.appendChild(h('div', { cls: 'btn-row', style: 'margin-top:0.7rem' }, [more, keep]));
+    if (x.id === 'night') b.appendChild(h('p', { cls: 'small muted', style: 'text-align:center;margin:0.8rem 0 0', text: 'The Moon is as it is tonight.' }));
+    pic.onload = pic.onerror = function () { more.disabled = false; };
+    ui.tap(more, function () {
+      if (busy || more.disabled) return;
+      seed = anySeed();
+      more.disabled = true; // while it is drawn, a second or two on the Kindle
+      pic.src = sceneSrc(x.id, seed, 600);
+    });
+    function take(then) {
+      if (busy) return;
+      busy = true;
+      KOS.api('POST', '/api/backgrounds/scene', { scene: x.id, seed: seed }, function (err, d) {
+        if (err) { busy = false; return ui.alert('Couldn’t draw it', err.message); }
+        KOS.api('POST', '/api/backgrounds/keep', { id: d.id }, function (err2) {
+          busy = false;
+          if (err2) return ui.alert('Couldn’t keep it', err2.message);
+          then(d);
+        });
+      }, { timeout: 60000 });
+    }
+    ui.tap(keep, function () { take(function () { ui.toast('Kept in Backgrounds'); }); });
+    ui.tap(yes, function () { take(function (d) { use(d); }); });
+    pic.style.height = '1px'; // until its width is known: then the screen's shape
+    ctx.show(p);
+    pic.style.height = Math.round(pic.clientWidth * shape) + 'px';
+    p.refreshPager();
+  }
+
+  // ------------------------------------------------------------ a photo from Wikimedia Commons
+
+  var LOOK = ['Galaxy', 'The Moon', 'Mountains', 'Lighthouse', 'Forest', 'Birds', 'Old map', 'Woodcut'];
+
+  function photos(ctx) {
+    css();
+    var p = ui.page({ title: 'Find a photo', subtitle: 'Wikimedia Commons' }), b = p.body, seq = 0, busy = false, have = {};
+    var q = ui.input('', 'What should it show?');
+    q.setAttribute('aria-label', 'What the photo shows');
+    b.appendChild(ui.searchField(q));
+    var ideas = h('div', { cls: 'bg-ideas' }), out = h('div', {});
+    U.each(LOOK, function (t) {
+      ideas.appendChild(h('button', { cls: 'btn small', text: t, onclick: function () { q.value = t; find(); } }));
+    });
+    b.appendChild(ideas);
+    b.appendChild(out);
+    q.addEventListener('keydown', function (e) { if (e.keyCode === 13) { e.preventDefault(); find(); } }, false);
+    function find() {
+      var words = q.value.replace(/^\s+|\s+$/g, '');
+      if (!words) return ui.need(q, 'Say what the photo should show');
+      try { q.blur(); } catch (e) {}
+      ui.clear(out).appendChild(h('div', { cls: 'bg-wait small muted', text: 'Looking…' }));
+      p.refreshPager();
+      get(words, 0, null);
+    }
+    function get(words, from, grid) {
+      var mine = ++seq;
+      KOS.get('/api/backgrounds/photos?q=' + encodeURIComponent(words) + '&from=' + from, function (err, d) {
+        if (mine !== seq) return; // other words since
+        if (err && grid) return ui.toast(err.message);
+        if (!grid) ui.clear(out);
+        if (err) { out.appendChild(ui.empty('image', 'No photos', err.message)); return p.refreshPager(); }
+        if (!grid && !d.photos.length) { out.appendChild(ui.empty('image', 'Nothing found', 'Try other words, in English best.')); return p.refreshPager(); }
+        if (!grid) { have = {}; out.appendChild(grid = h('div', { cls: 'bg-grid' })); }
+        U.each(d.photos, function (x) {
+          if (have[x.id]) return; // the good ones are among all of them again
+          have[x.id] = true;
+          var t = tile({ src: KOS.url('/api/backgrounds/photo.png?id=' + encodeURIComponent(x.id)), name: x.name, by: x.by || 'Unknown', onclick: function () { take(x); } });
+          // one that doesn't come leaves its frame empty, not a broken picture
+          t.firstChild.onerror = function () { this.style.visibility = 'hidden'; };
+          grid.appendChild(t);
+        });
+        if (more && more.parentNode) out.removeChild(more);
+        if (d.more) {
+          var m = more = h('button', { cls: 'btn block', text: 'Show more', onclick: function () { if (m.disabled) return; m.disabled = true; get(words, d.more, grid); setTimeout(function () { m.disabled = false; }, 8000); } });
+          out.appendChild(m);
+        }
+        lay(grid, p);
+      }, { timeout: 40000 });
+    }
+    var more = null;
+    function take(x) {
+      if (busy) return;
+      busy = true;
+      ui.toast('Getting the photo…');
+      KOS.api('POST', '/api/backgrounds/photo', { id: x.id }, function (err, d) {
+        busy = false;
+        if (err) return ui.alert('No photo', err.message);
+        review(d, { intro: d.credit }, function () {});
+      }, { timeout: 90000 });
+    }
+    ctx.show(p);
+  }
+
+  // ------------------------------------------------------------ from words
 
   var IDEAS = ['A quiet lake at dawn', 'Mountains in mist', 'A lighthouse in a storm', 'Ferns, close up', 'A city street in the rain', 'The Moon over the sea'];
 
   function make(ctx) {
     css();
-    var p = ui.page({ title: 'Make a background', subtitle: 'Gemini' });
-    var b = p.body, busy = false;
-    b.appendChild(h('p', { cls: 'small muted', style: 'margin:0 0 0.8rem', text: 'Say what the picture should show. Gemini makes it in black, white and grays for this screen; you see it before anything changes.' }));
-    // until a picture has come once: Google's free plan makes none
-    var plan = h('p', { cls: 'small muted', style: 'margin:0 0 0.8rem;display:none', text: 'It needs a Gemini key with billing turned on: Google’s free plan makes no pictures.' });
-    b.appendChild(plan);
-    KOS.get('/api/ai/model?id=', function (err, d) { if (!err && d && !d.works) { plan.style.display = ''; p.refreshPager(); } });
+    var p = ui.page({ title: 'Make a background' });
+    var b = p.body, busy = false, btns = [];
+    b.appendChild(h('p', { cls: 'small muted', style: 'margin:0 0 0.8rem', text: 'Say what it should show. You see it before anything changes.' }));
     var input = h('textarea', { cls: 'input', rows: 3, placeholder: 'A quiet lake at dawn', 'aria-label': 'What the picture shows' });
     b.appendChild(ui.grows(input));
     var ideas = h('div', { cls: 'bg-ideas' });
@@ -233,31 +388,67 @@
       ideas.appendChild(h('button', { cls: 'btn small', text: t, onclick: function () { if (!busy) { input.value = t; input.fit(); } } }));
     });
     b.appendChild(ideas);
-    var go = h('button', { cls: 'btn primary block', html: KOS.icon('star4') + 'Make it' });
-    var wait = h('div', { cls: 'bg-wait small muted' });
-    b.appendChild(go);
+    var out = h('div', {}), wait = h('div', { cls: 'bg-wait small muted' });
+    b.appendChild(out);
     b.appendChild(wait);
-    function setBusy(on) {
-      busy = on;
-      go.disabled = on;
-      input.disabled = on;
-      wait.textContent = on ? 'Gemini is making it: this can take a minute.' : '';
+    function setBusy(who) {
+      busy = !!who;
+      U.each(btns, function (g) { g.disabled = busy; });
+      input.disabled = busy;
+      wait.textContent = who ? who + ' is making it: this can take a minute or two.' : '';
       p.refreshPager();
     }
-    ui.tap(go, function () {
-      if (busy) return;
-      var words = input.value.replace(/^\s+|\s+$/g, '');
-      if (!words) return ui.need(input, 'Say what the picture should show');
-      try { input.blur(); } catch (e) {}
-      setBusy(true);
-      KOS.api('POST', '/api/backgrounds/generate', { prompt: words }, function (err, d) {
-        setBusy(false);
-        if (err) return ui.alert('No picture', err.message);
-        review(d, { intro: 'Gemini made this for your lock screen.' }, function () {});
-      }, { timeout: 170000 });
-    });
+    // o: {label, who, url, way, intro}
+    function button(o, cls) {
+      var go = h('button', { cls: 'btn block' + cls, style: 'margin-top:0.7rem', html: KOS.icon(o.icon) + U.esc(o.label) });
+      btns.push(go);
+      ui.tap(go, function () {
+        if (busy) return;
+        var words = input.value.replace(/^\s+|\s+$/g, '');
+        if (!words) return ui.need(input, 'Say what the picture should show');
+        try { input.blur(); } catch (e) {}
+        setBusy(o.who);
+        KOS.api('POST', '/api/backgrounds/' + o.url, { prompt: words, way: o.way }, function (err, d) {
+          setBusy('');
+          if (err) return ui.alert('No picture', err.message);
+          review(d, { intro: o.intro }, function () {});
+        }, { timeout: 180000 });
+      });
+      out.appendChild(go);
+    }
+    function paint(ways) {
+      var to = [];
+      ui.clear(out);
+      btns = [];
+      if (!ways.length) {
+        out.appendChild(h('p', { cls: 'small muted', style: 'margin:0.4rem 0 0', text: 'Gemini draws it with a free key from Google (Gemini app), Claude through your computer (Claude app). Neither is set up yet.' }));
+        out.appendChild(h('button', { cls: 'btn block', style: 'margin-top:0.7rem', html: KOS.icon('star4') + 'Set up Gemini', onclick: function () { KOS.shell.launch('gemini', {}, { stack: true }); } }));
+        out.appendChild(h('button', { cls: 'btn block', style: 'margin-top:0.7rem', html: KOS.icon('moon') + 'Draw a scene instead', onclick: function () { scenes(ctx); } }));
+        return p.refreshPager();
+      }
+      var gem = false;
+      U.each(ways, function (w, i) {
+        if (w.id === 'gemini') gem = true;
+        to.push(w.id === 'gemini' ? 'Google with Gemini' : w.to + ' with Claude');
+        button({ label: 'Draw it with ' + w.name, icon: 'edit', who: w.name, url: 'draw', way: w.id, intro: w.name + ' drew this for your lock screen.' }, i ? '' : ' primary');
+      });
+      if (gem) {
+        button({ label: 'Make a picture with Gemini', icon: 'star4', who: 'Gemini', url: 'generate', intro: 'Gemini made this for your lock screen.' }, '');
+        // until a picture has come once: Google's free plan makes none
+        var plan = h('p', { cls: 'small muted', style: 'margin:0.5rem 0 0;display:none', text: 'Drawing works with a free key. A picture, like a painting or a photo, needs one with billing turned on.' });
+        out.appendChild(plan);
+        KOS.get('/api/ai/model?id=', function (err, d) { if (!err && d && !d.works) { plan.style.display = ''; p.refreshPager(); } });
+      }
+      out.appendChild(h('p', { cls: 'small muted', style: 'margin:0.5rem 0 0', text: 'Your words go to ' + to.join('; to ') + ', only when you tap.' }));
+      p.refreshPager();
+    }
+    function load() {
+      KOS.get('/api/backgrounds/scenes', function (err, d) { if (!busy) paint(!err && d.ways || []); });
+    }
+    p.onShow = load; // back from setting one up
+    load();
     ctx.show(p);
   }
 
-  KOS.backgrounds = { page: page, make: make, review: review, makerOf: makerOf };
+  KOS.backgrounds = { page: page, make: make, scenes: scenes, photos: photos, review: review, makerOf: makerOf };
 })(window.KOS);

@@ -51,6 +51,13 @@ func (r *reloadWatch) said(stamp string) {
 	r.mu.Unlock()
 }
 
+// last is the shell that said hello since kosd began ("": none yet).
+func (r *reloadWatch) last() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.hello
+}
+
 func (r *reloadWatch) is(stamp string) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()

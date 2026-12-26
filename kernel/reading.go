@@ -239,10 +239,15 @@ func mergeBooks(lists ...[]ReadingBook) []ReadingBook {
 // cleanTitle) leaves it out too.
 var amazonCode = regexp.MustCompile(`([-_ ]+cdeKey)?[_ ]([0-9A-F]{32}|B0[0-9A-Z]{8})$`)
 
+// nameWithoutCode is a book's file name as one reads it.
+func nameWithoutCode(p string) string {
+	base := amazonCode.ReplaceAllString(norm.NFC.String(strings.TrimSuffix(filepath.Base(p), filepath.Ext(p))), "") // (an accent as a sign of its own: one letter)
+	return strings.Join(strings.Fields(strings.ReplaceAll(base, "_", " ")), " ")
+}
+
 // titleFromName turns "The_Hobbit - J. R. R. Tolkien.epub" into "The Hobbit".
 func titleFromName(p string) string {
-	base := amazonCode.ReplaceAllString(norm.NFC.String(strings.TrimSuffix(filepath.Base(p), filepath.Ext(p))), "") // (an accent as a sign of its own: one letter)
-	base = strings.Join(strings.Fields(strings.ReplaceAll(base, "_", " ")), " ")
+	base := nameWithoutCode(p)
 	if i := strings.Index(base, " - "); i > 0 {
 		base = base[:i]
 	}

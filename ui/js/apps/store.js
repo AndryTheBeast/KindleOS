@@ -765,6 +765,7 @@
 
           if (app.minOS && cmpVer(app.minOS, KOS.version) > 0) {
             b.appendChild(h('div', { cls: 'card sto-warn', text: 'Needs KindleOS ' + str(app.minOS) + ' or newer (you have ' + KOS.version + '). It may not work correctly.' }));
+            b.appendChild(h('button', { cls: 'btn block sto-up', html: KOS.icon('download') + 'Update KindleOS', onclick: function () { KOS.shell.launch('settings', { section: 'update', only: true }); } }));
           }
 
           if (app === KO) return drawKO(b);

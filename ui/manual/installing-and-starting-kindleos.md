@@ -57,13 +57,28 @@ With **Stay on top** on, KindleOS reopens itself whenever the Kindle's own Home 
 
 ### Updating
 
-KindleOS updates itself from the files on the Kindle drive:
+**Settings → About → Update KindleOS.** KindleOS looks once a day whether a new version is out, when the Wi-Fi is on anyway, and tells you with a notification. It never installs by itself. The page shows what's new and how large it is; tap **Update now**.
+
+1. The new version is downloaded, 5 to 10 MB. You can go on using the Kindle, and **Stop** ends it: nothing has changed yet.
+2. Each file is checked against a list that KindleOS's maker has signed. Without the right signature nothing is installed.
+3. If a page has something unsaved in it, the update waits until you close that page.
+4. A backup is made, then KindleOS starts again by itself: about a minute. Your notes, settings and apps stay as they are.
+
+If the new version doesn't come up, KindleOS puts the old one back by itself and tells you. The power going off in the middle does no harm: the next start goes on where it was.
+
+- **Look now** asks at once. **Look every day** (on) can be switched off.
+- **Go back to KindleOS …** puts the version before the last update back, also without Wi-Fi. If that version can't read what the newer one keeps, your things go back to that day too: the page says so first, and what came after stays in a backup.
+- The update needs 30% battery or the charger, and some free space. The page says when something is missing.
+- The question goes to GitHub, where KindleOS is published, and says nothing about you or your Kindle.
+- **Updates come by cable** means that this KindleOS was built by hand, without the maker's key. It is updated as below.
+
+**By cable**
 
 1. In KUAL, choose **KindleOS → Stop KindleOS**.
 2. Plug in the Kindle and unzip the new release into the root of the drive, over the old files. Your data lives in `kindleos/data`, `kindleos/config` and `kindleos/backups`, so make a backup first to be safe (see Backup, restore and Copy off the Kindle).
 3. Eject the Kindle and open KindleOS again.
 
-When the shell's version has changed, KindleOS copies the new shell into place by itself, and an open KindleOS loads itself again without leaving the screen. If the screens still look old, use **KUAL → KindleOS → Reinstall shell (after an update)**.
+If the screens still look old, use **KUAL → KindleOS → Reinstall shell (after an update)**.
 
 ### Removing KindleOS
 

@@ -179,6 +179,8 @@ func kidsBlocked(r *http.Request) bool {
 		"/api/system/home", "/api/koreader/open", "/api/koreader/install", "/api/koreader/stop", "/api/koreader/remove", "/api/system/exit", "/api/stock", "/api/boot",
 		"/api/applock/pin", "/api/applock/apps", "/api/applock/off",
 		"/api/dict/install", "/api/dict/stop", "/api/dict/remove",
+		"/api/ask", // (Translate and Ask send what is marked to Google or the computer)
+		"/api/report/preview", "/api/report/send", "/api/report/take",
 		"/api/fs/erase": // (Files moves things to the trash there; nobody empties it)
 		return true
 	}
@@ -191,8 +193,8 @@ func kidsBlocked(r *http.Request) bool {
 	if p == "/api/ha/config" || p == "/api/ha/toggle" || p == "/api/ha/climate" {
 		return true
 	}
-	// nor install an app from the computer
-	if p == "/api/lab" || p == "/api/lab/reply" || p == "/api/dev/pull" || p == "/api/mdsync/now" || p == "/api/beam" || p == "/api/highlights/send" || p == "/api/share/sync" || p == "/api/share/stop" || p == "/api/peers/forget" {
+	// nor install an app from the computer, or another KindleOS
+	if strings.HasPrefix(p, "/api/update/") || p == "/api/lab" || p == "/api/lab/reply" || p == "/api/dev/pull" || p == "/api/mdsync/now" || p == "/api/beam" || p == "/api/highlights/send" || p == "/api/share/sync" || p == "/api/share/stop" || p == "/api/peers/forget" {
 		return true
 	}
 	// nor show the Wi-Fi password as a QR code

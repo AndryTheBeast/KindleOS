@@ -1,22 +1,20 @@
 package main
 
 import (
-	"archive/zip"
 	"bytes"
 	"encoding/xml"
 	"errors"
-	"fmt"
 	_ "image/gif"
 	_ "image/jpeg"
-	"io"
 	"net/http"
 	"net/url"
 	"os"
 	"path"
-	"path/filepath"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 
 	"golang.org/x/net/html"
@@ -39,12 +37,13 @@ import (
 // it, names only ever point inside it, and what it unpacks to is limited.
 
 const (
-	bookFiles   = 20000    // entries in the book
+	bookEntries = 20000    // entries in the book
 	bookTextMax = 12 << 20 // one text file, unpacked
 	bookPicMax  = 25 << 20 // one picture, as it is stored
 	bookPicDots = 30e6     // ...and its size drawn
 	bookSplit   = 100 << 10
 	bookPartMin = 48 << 10
+	bookRest    = 4 * time.Minute
 )
 
 var (
@@ -66,11 +65,18 @@ type bookTOC struct {
 type bookPart struct{ file, piece int }
 
 type book struct {
+	Kind   string    `json:"kind"`
 	Title  string    `json:"title"`
 	Author string    `json:"author,omitempty"`
 	Lang   string    `json:"lang,omitempty"`
 	Parts  []int     `json:"parts"` // how long each is, for "43%"
 	TOC    []bookTOC `json:"toc"`
+	// a book of pages (a PDF, a comic): how many; can it be shown as text; is it now,
+	// and then the part each page is in (bookpages.go)
+	Pages     int    `json:"pages,omitempty"`
+	Text      bool   `json:"text,omitempty"`
+	As        string `json:"as,omitempty"`
+	PageParts []int  `json:"pageParts,omitempty"`
 
 	names []string // the text files, in reading order
 	parts []bookPart
@@ -84,8 +90,12 @@ type Books struct {
 	mu sync.Mutex
 	// the book that is open, and the last of its files that was cut
 	path   string
+	as     string // "", or "text": a PDF as running text
 	mod    int64
+	idle   *time.Timer
 	size   int64
+	file   *bookFile
+	z      bookBox
 	b      *book
 	cut    int
 	pieces []string
@@ -94,36 +104,6 @@ type Books struct {
 func NewBooks(k *Kernel) *Books { return &Books{k: k, cut: -1} }
 
 // ---------------------------------------------------------------- the file
-
-// bookZip finds an entry by its exact name.
-func bookEntry(z *zip.Reader, name string) *zip.File {
-	for _, f := range z.File {
-		if f.Name == name {
-			return f
-		}
-	}
-	return nil
-}
-
-func readEntry(z *zip.Reader, name string, max int64) ([]byte, error) {
-	f := bookEntry(z, name)
-	if f == nil {
-		return nil, fmt.Errorf("%s isn't in the book", path.Base(name))
-	}
-	r, err := f.Open()
-	if err != nil {
-		return nil, err
-	}
-	defer r.Close()
-	b, err := io.ReadAll(io.LimitReader(r, max+1)) // what it really is, not what it says
-	if err != nil {
-		return nil, err
-	}
-	if int64(len(b)) > max {
-		return nil, fmt.Errorf("%s is too large", path.Base(name))
-	}
-	return b, nil
-}
 
 // bookRef resolves a reference made in the file from: the name inside the
 // book and what comes after #. Nothing outside the book has a name.
@@ -172,7 +152,7 @@ func bookXML(b []byte, v any) error {
 }
 
 // readOPF: the book's own record, and where in it that is.
-func readOPF(z *zip.Reader) (*opfFile, string, error) {
+func readOPF(z bookBox) (*opfFile, string, error) {
 	var box struct {
 		Roots []struct {
 			Path string `xml:"full-path,attr"`
@@ -210,10 +190,7 @@ func (o *opfFile) names() (title, author string) {
 	return firstWord(o.Meta.Title), strings.Join(who, ", ")
 }
 
-func openBook(z *zip.Reader) (*book, error) {
-	if len(z.File) > bookFiles {
-		return nil, errBookBad
-	}
+func openBook(z bookBox) (*book, error) {
 	if b, err := readEntry(z, "META-INF/encryption.xml", 1<<20); err == nil && bookLocked(b) {
 		return nil, errBookLocked
 	}
@@ -221,8 +198,8 @@ func openBook(z *zip.Reader) (*book, error) {
 	if err != nil {
 		return nil, err
 	}
-	bk := &book{Lang: firstWord(opf.Meta.Lang), Parts: []int{}, TOC: []bookTOC{},
-		first: map[string]int{}, ids: map[string]map[string]int{}, css: &bookStyles{}}
+	bk := newBook()
+	bk.Lang = firstWord(opf.Meta.Lang)
 	bk.Title, bk.Author = opf.names()
 	byID := map[string]string{}
 	nav, ncx := "", ""
@@ -244,43 +221,22 @@ func openBook(z *zip.Reader) (*book, error) {
 		}
 	}
 	if bk.css.rules == nil { // not in the book's list of files: by their names
-		for _, f := range z.File {
-			if strings.HasSuffix(strings.ToLower(f.Name), ".css") {
-				if b, err := readEntry(z, f.Name, 512<<10); err == nil {
+		for _, name := range z.List() {
+			if strings.HasSuffix(strings.ToLower(name), ".css") {
+				if b, err := readEntry(z, name, 512<<10); err == nil {
 					bk.css.add(string(b))
 				}
 			}
 		}
 	}
+	var names []string
 	for _, r := range opf.Spine.Refs {
-		name := byID[r.ID]
-		f := bookEntry(z, name)
-		if name == "" || f == nil || r.Linear == "no" {
-			continue
-		}
-		if _, twice := bk.first[name]; twice {
-			continue
-		}
-		i := len(bk.names)
-		bk.names = append(bk.names, name)
-		bk.first[name] = len(bk.parts)
-		if f.UncompressedSize64 <= bookSplit {
-			bk.parts = append(bk.parts, bookPart{i, 0})
-			bk.Parts = append(bk.Parts, max(1, int(f.UncompressedSize64)))
-			continue
-		}
-		pieces, ids, err := bk.clean(z, i)
-		if err != nil {
-			return nil, err
-		}
-		bk.ids[name] = ids
-		for j, p := range pieces {
-			bk.parts = append(bk.parts, bookPart{i, j})
-			bk.Parts = append(bk.Parts, max(1, len(p)))
+		if r.Linear != "no" {
+			names = append(names, byID[r.ID])
 		}
 	}
-	if len(bk.parts) == 0 {
-		return nil, errBookBad
+	if err := bk.lay(z, names); err != nil {
+		return nil, err
 	}
 	if nav != "" {
 		if b, err := readEntry(z, nav, bookTextMax); err == nil {
@@ -437,42 +393,79 @@ func clip(s string, n int) string {
 
 // with opens the book at rel and calls fn with it. The file is closed again
 // after each request, so a book can be moved or deleted while it is read.
-func (s *Books) with(rel string, fn func(z *zip.Reader, b *book) error) error {
+func (s *Books) with(rel, as string, fn func(z bookBox, b *book) error) error {
 	p, err := safeJoin(s.k.userRoot(), rel)
 	if err != nil {
 		return err
 	}
-	if !strings.EqualFold(filepath.Ext(p), ".epub") {
+	if bookByExt[fileExt(p)] == "" {
 		return errBookBad
 	}
 	st, err := os.Stat(p)
 	if err != nil || !st.Mode().IsRegular() {
 		return errors.New("the book isn't there any more.")
 	}
-	zc, err := zip.OpenReader(p)
+	f, err := os.Open(p)
 	if err != nil {
 		return errBookBad
 	}
-	defer zc.Close()
+	defer f.Close()
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.b == nil || s.path != p || s.mod != st.ModTime().UnixNano() || s.size != st.Size() {
-		b, err := openBook(&zc.Reader)
+	if s.b == nil || s.path != p || s.as != as || s.mod != st.ModTime().UnixNano() || s.size != st.Size() {
+		s.shut()
+		bf := &bookFile{path: p, size: st.Size(), f: f}
+		b, z, err := openAny(bf, as)
+		bf.f = nil
 		if err != nil {
 			return err
 		}
 		if b.Title == "" {
-			b.Title = strings.TrimSuffix(filepath.Base(p), filepath.Ext(p))
+			b.Title = nameWithoutCode(p)
 		}
-		s.b, s.path, s.mod, s.size, s.cut, s.pieces = b, p, st.ModTime().UnixNano(), st.Size(), -1, nil
+		s.b, s.z, s.file, s.path, s.as, s.mod, s.size = b, z, bf, p, as, st.ModTime().UnixNano(), st.Size()
 	}
-	return fn(&zc.Reader, s.b)
+	s.file.f = f
+	defer func() {
+		s.file.f = nil
+		if s.idle != nil {
+			s.idle.Stop()
+		}
+		s.idle = time.AfterFunc(bookRest, s.rest)
+	}()
+	return fn(s.z, s.b)
 }
 
-func (s *Books) part(rel string, n int) (out string, err error) {
-	err = s.with(rel, func(z *zip.Reader, b *book) error {
+// rest: nobody has turned a page for a while. The book is forgotten and its
+// memory goes back; it is opened again when it is read on.
+func (s *Books) rest() {
+	s.mu.Lock()
+	s.shut()
+	s.mu.Unlock()
+	debug.FreeOSMemory()
+}
+
+// shut forgets the book that was open.
+func (s *Books) shut() {
+	s.b, s.z, s.file, s.path, s.cut, s.pieces = nil, nil, nil, "", -1, nil
+}
+
+// part: gone, when there is one, says that nobody waits for it any more.
+func (s *Books) part(gone func() bool, rel, as string, n int) (out string, err error) {
+	err = s.with(rel, as, func(z bookBox, b *book) error {
 		if n < 0 || n >= len(b.parts) {
 			return errBookPart
+		}
+		if pb, ok := z.(pageBox); ok {
+			if gone != nil && gone() {
+				return errBookPart
+			}
+			if z, ok := z.(*pdfBox); ok {
+				z.d.Gone = gone
+				defer func() { z.d.Gone = nil }()
+			}
+			out = pb.html(n)
+			return nil
 		}
 		p := b.parts[n]
 		if s.cut != p.file {
@@ -491,8 +484,8 @@ func (s *Books) part(rel string, n int) (out string, err error) {
 }
 
 // picture: the picture's bytes, made no larger than the screen.
-func (s *Books) picture(rel, name string) (out []byte, kind string, err error) {
-	err = s.with(rel, func(z *zip.Reader, _ *book) error {
+func (s *Books) picture(rel, as, name string) (out []byte, kind string, err error) {
+	err = s.with(rel, as, func(z bookBox, _ *book) error {
 		b, err := readEntry(z, name, bookPicMax)
 		if err != nil {
 			return err
@@ -508,11 +501,16 @@ func (s *Books) routes(mux *routeMux) {
 		code := 400
 		if errors.Is(err, errBookPart) {
 			code = 404
+		} else if errors.Is(err, errBookLocked) || errors.Is(err, errBookPassword) {
+			code = 423 // (the shell offers the Kindle's reader)
+		} else if errors.Is(err, errBookNew) {
+			code = 415 // ... and here
 		}
 		writeErr(w, code, err)
 	}
+	s.pageRoutes(mux, fail)
 	mux.HandleFunc("/api/book", func(w http.ResponseWriter, r *http.Request) {
-		err := s.with(r.URL.Query().Get("path"), func(_ *zip.Reader, b *book) error {
+		err := s.with(r.URL.Query().Get("path"), r.URL.Query().Get("as"), func(_ bookBox, b *book) error {
 			writeJSON(w, b)
 			return nil
 		})
@@ -525,7 +523,7 @@ func (s *Books) routes(mux *routeMux) {
 		if err != nil {
 			n = -1
 		}
-		h, err := s.part(r.URL.Query().Get("path"), n)
+		h, err := s.part(func() bool { return r.Context().Err() != nil }, r.URL.Query().Get("path"), r.URL.Query().Get("as"), n)
 		if err != nil {
 			fail(w, err)
 			return
@@ -534,7 +532,7 @@ func (s *Books) routes(mux *routeMux) {
 	})
 	mux.HandleFunc("/api/book/search", func(w http.ResponseWriter, r *http.Request) {
 		from, _ := strconv.Atoi(r.URL.Query().Get("from"))
-		hits, next, err := s.search(r.URL.Query().Get("path"), r.URL.Query().Get("q"), from)
+		hits, next, err := s.search(r.URL.Query().Get("path"), r.URL.Query().Get("as"), r.URL.Query().Get("q"), from)
 		if err != nil {
 			fail(w, err)
 			return
@@ -542,7 +540,7 @@ func (s *Books) routes(mux *routeMux) {
 		writeJSON(w, map[string]any{"hits": hits, "next": next})
 	})
 	mux.HandleFunc("/api/book/image", func(w http.ResponseWriter, r *http.Request) {
-		b, kind, err := s.picture(r.URL.Query().Get("path"), r.URL.Query().Get("f"))
+		b, kind, err := s.picture(r.URL.Query().Get("path"), r.URL.Query().Get("as"), r.URL.Query().Get("f"))
 		if err != nil {
 			fail(w, err)
 			return

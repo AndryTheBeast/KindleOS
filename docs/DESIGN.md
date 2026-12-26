@@ -337,8 +337,8 @@ Rules that came out of the sweep:
   Its menu is asked for (a tap at the top) and lies over the page; a line it would cut
   in half is covered whole.
 - **A still page** (`.covered-page`): a title, a line and one sentence in the middle of an empty page while
-  another program draws on the screen (KOReader) or Amazon's side starts again. It
-  takes no taps.
+  another program draws on the screen (KOReader), Amazon's side starts again or KindleOS
+  updates itself (`KOS.readers.still`). It takes no taps.
 - **Long text for reading** is even on both sides from about 34 letters a line; in a
   narrower column it is ragged, since the gaps would get wider than the words.
 - **Page by page: nothing is hidden, nothing is cut.** Everything is whole on some page
@@ -487,7 +487,7 @@ invisible in Ink (24 Dec 2026), each a `#444` nobody had given an Ink rule.
   true)`, `ui.facts([…])`. A longer fact (over 24 signs, fewer in a wider look) may break
   between two of its words, never inside one ("reade / r"): `ui.facts` sees to it.
 - An accent that came as a sign of its own (a book's file name) is joined to its letter
-  before it is drawn, "Robótica": the Kindle's fonts put the loose one beside it
+  before it is drawn, "Música": the Kindle's fonts put the loose one beside it
   (`ui.composed`; in the kernel `norm.NFC`).
 - Spaced capitals that are centred leave out the white after their last letter
   (`.center .caps` has it built in; a class of an app's own: `margin-right: -0.08em`):
@@ -604,6 +604,21 @@ invisible in Ink (24 Dec 2026), each a `#444` nobody had given an Ink rule.
   Scrolling**. No page decides that for itself.
 - An article: its title at 1.6em bold, one line of who and when in gray over a dotted
   rule, then the text; what comes next is a boxed row after its end.
+
+- **A page that is a picture** (PDF, comic) follows the same rules as a text: the same
+  head, foot, turning and panel; only the picture moves under it. The next page is drawn
+  ahead, and while a sharper piece comes the coarser one stays.
+- **Sending words away** (Translate, Ask, a report): the page names who gets them before
+  the button that sends them, in one gray line, and shows what is sent. No assistant set
+  up: the page says so and leads to Settings, it doesn't hide the button.
+
+## Pictures to choose from
+
+- Tiles, three to a row at every text size, each in the
+  shape of **the screen, not of the page**: on the Kindle the page is 112 px shorter. The
+  shape comes from the kernel. Every tile of a row is equally high, its name under it whole.
+- A tile keeps its place while its picture comes: an empty frame, then the picture. What is
+  wanted in large opens on a page of its own, with who made it under it.
 
 ## Asking before a change
 

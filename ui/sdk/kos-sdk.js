@@ -264,7 +264,7 @@
     return out;
   }
   function wordState(op, more) {
-    var m = { action: 'words', op: op, text: held.text(), lines: plainLines(), whole: !!heldField && heldField.whole() };
+    var m = { action: 'words', op: op, text: held.text(), wide: held.wider(), lines: plainLines(), whole: !!heldField && heldField.whole() };
     for (var k in more) if (more.hasOwnProperty(k)) m[k] = more[k];
     post(m);
   }
@@ -313,6 +313,7 @@
     if (m.op === 'close') { if (heldField) heldField.done(); return; } // it stays for a Paste or Cut on its way
     if (m.op === 'move') { if (held.move(m.end, m.x, m.y)) wordState('state'); return; }
     if (m.op === 'pick') held.pick(m.a, m.b);
+    else if (m.op === 'grow') held.grow();
     else if (m.op === 'all') { if (heldField) heldField.all(); }
     else if (m.op === 'put') { if (heldField) heldField.put(m.text); return; }
     else if (m.op === 'find') {

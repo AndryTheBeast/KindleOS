@@ -21,8 +21,7 @@ import (
 
 type bookEnt struct{ name, body string }
 
-func makeZip(t testing.TB, ents []bookEnt) []byte {
-	t.Helper()
+func makeZip(t testing.TB, ents []bookEnt) []byte { // (t may be nil)
 	var b bytes.Buffer
 	z := zip.NewWriter(&b)
 	for _, e := range ents {
@@ -36,7 +35,7 @@ func makeZip(t testing.TB, ents []bookEnt) []byte {
 	return b.Bytes()
 }
 
-const bookBox = `<?xml version="1.0"?><container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OPS/book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`
+const theContainer = `<?xml version="1.0"?><container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OPS/book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`
 
 func pagePNG(w, h int) string {
 	g := image.NewGray(image.Rect(0, 0, w, h))
@@ -50,7 +49,7 @@ func pagePNG(w, h int) string {
 func smallBook(extra ...bookEnt) []bookEnt {
 	return append([]bookEnt{
 		{"mimetype", "application/epub+zip"},
-		{"META-INF/container.xml", bookBox},
+		{"META-INF/container.xml", theContainer},
 		{"OPS/book.opf", `<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>The  Made-up
  Book</dc:title><dc:creator>Ada Example</dc:creator><dc:creator>Bob Sample</dc:creator><dc:language>en</dc:language></metadata>
 <manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="css" href="style/main.css" media-type="text/css"/>
@@ -159,19 +158,19 @@ func TestBookHostile(t *testing.T) {
 		"empty.epub":  makeZip(t, nil),
 		"nobox.epub":  makeZip(t, []bookEnt{{"a.xhtml", "x"}}),
 		"badbox.epub": makeZip(t, []bookEnt{{"META-INF/container.xml", "<<<"}}),
-		"away.epub":   makeZip(t, []bookEnt{{"META-INF/container.xml", strings.Replace(bookBox, "OPS/book.opf", "../../../etc/passwd", 1)}}),
-		"spine.epub":  makeZip(t, []bookEnt{{"META-INF/container.xml", bookBox}, {"OPS/book.opf", opf(`<itemref idref="b"/><itemref idref="none"/>`)}}),
+		"away.epub":   makeZip(t, []bookEnt{{"META-INF/container.xml", strings.Replace(theContainer, "OPS/book.opf", "../../../etc/passwd", 1)}}),
+		"spine.epub":  makeZip(t, []bookEnt{{"META-INF/container.xml", theContainer}, {"OPS/book.opf", opf(`<itemref idref="b"/><itemref idref="none"/>`)}}),
 		"locked.epub": makeZip(t, smallBook(bookEnt{"META-INF/encryption.xml", `<encryption><EncryptedData><EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#aes128-cbc"/></EncryptedData></encryption>`})),
 		"fonts.epub":  makeZip(t, smallBook(bookEnt{"META-INF/encryption.xml", `<encryption><EncryptedData><EncryptionMethod Algorithm="http://www.idpf.org/2008/embedding"/></EncryptedData></encryption>`})),
-		"bomb.epub":   makeZip(t, []bookEnt{{"META-INF/container.xml", bookBox}, {"OPS/book.opf", opf(`<itemref idref="a"/>`)}, {"OPS/a.xhtml", bomb}}),
-		"deep.epub":   makeZip(t, []bookEnt{{"META-INF/container.xml", bookBox}, {"OPS/book.opf", opf(`<itemref idref="a"/>`)}, {"OPS/a.xhtml", deep}}),
+		"bomb.epub":   makeZip(t, []bookEnt{{"META-INF/container.xml", theContainer}, {"OPS/book.opf", opf(`<itemref idref="a"/>`)}, {"OPS/a.xhtml", bomb}}),
+		"deep.epub":   makeZip(t, []bookEnt{{"META-INF/container.xml", theContainer}, {"OPS/book.opf", opf(`<itemref idref="a"/>`)}, {"OPS/a.xhtml", deep}}),
 	}
 	k, get := bookKernel(t, files)
 	_ = os.WriteFile(filepath.Join(k.userRoot(), "documents", "a.mobi"), []byte("x"), 0o644)
 	for n := range files {
 		at := time.Now()
 		c, s := get("/api/book?path=documents/" + n)
-		if want := map[string]int{"fonts.epub": 200, "deep.epub": 200}[n]; want == 0 && c != 400 || want != 0 && c != want {
+		if want := map[string]int{"fonts.epub": 200, "deep.epub": 200, "locked.epub": 423}[n]; want == 0 && c != 400 || want != 0 && c != want {
 			t.Error(n, c, s[:min(200, len(s))])
 		}
 		if d := time.Since(at); d > 5*time.Second {
@@ -186,10 +185,10 @@ func TestBookHostile(t *testing.T) {
 			t.Error(p, c)
 		}
 	}
-	if _, err := k.Books.part("documents/deep.epub", 0); err != nil {
+	if _, err := k.Books.part(nil, "documents/deep.epub", "", 0); err != nil {
 		t.Error(err)
 	}
-	if err := k.Books.with("documents/fonts.epub", func(*zip.Reader, *book) error { return errBookPart }); !errors.Is(err, errBookPart) {
+	if err := k.Books.with("documents/fonts.epub", "", func(bookBox, *book) error { return errBookPart }); !errors.Is(err, errBookPart) {
 		t.Error(err)
 	}
 }
@@ -207,11 +206,11 @@ func TestBookOneLongFile(t *testing.T) {
 	}
 	s.WriteString("</div></body></html>")
 	ncx := `<ncx><navMap><navPoint><navLabel><text>First</text></navLabel><content src="a.xhtml"/></navPoint><navPoint><navLabel><text>Last</text></navLabel><content src="a.xhtml#c30"/><navPoint><navLabel><text>Under</text></navLabel><content src="a.xhtml#c29"/></navPoint></navPoint></navMap></ncx>`
-	k, _ := bookKernel(t, map[string][]byte{"long.epub": makeZip(t, []bookEnt{{"META-INF/container.xml", bookBox},
+	k, _ := bookKernel(t, map[string][]byte{"long.epub": makeZip(t, []bookEnt{{"META-INF/container.xml", theContainer},
 		{"OPS/book.opf", `<package><metadata><title>Long</title></metadata><manifest><item id="a" href="a.xhtml"/><item id="n" href="toc.ncx" media-type="application/x-dtbncx+xml"/></manifest><spine toc="n"><itemref idref="a"/></spine></package>`},
 		{"OPS/a.xhtml", s.String()}, {"OPS/toc.ncx", ncx}})})
 	var b *book
-	if err := k.Books.with("documents/long.epub", func(_ *zip.Reader, x *book) error { b = x; return nil }); err != nil {
+	if err := k.Books.with("documents/long.epub", "", func(_ bookBox, x *book) error { b = x; return nil }); err != nil {
 		t.Fatal(err)
 	}
 	if len(b.parts) < 3 || len(b.parts) > 8 || len(b.TOC) != 3 || b.TOC[0].Part != 0 || b.TOC[1].Part < 2 || b.TOC[2].Level != 1 {
@@ -219,7 +218,7 @@ func TestBookOneLongFile(t *testing.T) {
 	}
 	all, open := "", regexp.MustCompile(`^<(p|h2)( data-new="1")?>`)
 	for i := range b.parts {
-		h, err := k.Books.part("documents/long.epub", i)
+		h, err := k.Books.part(nil, "documents/long.epub", "", i)
 		if err != nil || !open.MatchString(h) || !strings.HasSuffix(h, "</p>") && !strings.HasSuffix(h, "</h2>") {
 			t.Fatal(i, err, h[:min(len(h), 80)])
 		}
@@ -250,13 +249,13 @@ func TestBookTitle(t *testing.T) {
 
 // The style a file carries itself, and a style sheet the book's list leaves out.
 func TestBookOwnStyle(t *testing.T) {
-	k, _ := bookKernel(t, map[string][]byte{"style.epub": makeZip(t, []bookEnt{{"META-INF/container.xml", bookBox},
+	k, _ := bookKernel(t, map[string][]byte{"style.epub": makeZip(t, []bookEnt{{"META-INF/container.xml", theContainer},
 		{"OPS/book.opf", `<package xmlns="http://www.idpf.org/2007/opf"><metadata/><manifest><item id="a" href="a.html" media-type="application/xhtml+xml"/><item id="b" href="b.html" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>`},
 		{"OPS/s.css", ".mid { text-align: center }"},
 		{"OPS/a.html", `<html><head><style>.own { font-style: italic } .mid { text-align: right }</style></head><body><p class="mid">One</p><p><span class="own">Two</span></p></body></html>`},
 		{"OPS/b.html", `<html><body><p class="mid">One</p><p><span class="own">Two</span></p></body></html>`}})})
 	for i, want := range []string{`<p class="r">One</p><p><i>Two</i></p>`, `<p class="c">One</p><p>Two</p>`} {
-		if got, err := k.Books.part("documents/style.epub", i); got != want {
+		if got, err := k.Books.part(nil, "documents/style.epub", "", i); got != want {
 			t.Errorf("part %d: %v %s", i, err, got)
 		}
 	}
@@ -274,4 +273,18 @@ func TestBookUTF8(t *testing.T) {
 			t.Errorf("%q: %q, want %q", in, got, want)
 		}
 	}
+}
+
+// madeFile puts b where a book's file would be.
+func madeFile(t testing.TB, name string, b []byte) (*bookFile, func()) {
+	t.Helper()
+	p := filepath.Join(t.TempDir(), name)
+	if err := os.WriteFile(p, b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.Open(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &bookFile{path: p, size: int64(len(b)), f: f}, func() { f.Close() }
 }

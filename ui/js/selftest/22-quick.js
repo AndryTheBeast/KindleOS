@@ -345,7 +345,19 @@
         var f = sl().querySelector('.sl-f').getBoundingClientRect(), w = sl().clientWidth;
         return val() === pct(v) && +sl().getAttribute('aria-valuenow') === v && Math.abs(f.width - v / max * w) < 1.5 || val() + ', ' + Math.round(f.width) + ' of ' + w + ' px';
       }, pct(v) + ', and the bar filled as far');
-      log(t, function (c) { return c[c.length - 1] === 'frontlight ' + v || c.join(', '); }, 'the Kindle’s light: ' + v);
+      // (the shell's request may still be on its way when the bar has moved: wait for it)
+      t.step('the Kindle’s light: ' + v, function (done) {
+        var end = Date.now() + 6000;
+        (function poll() {
+          ST.ask('kernel', { id: 'device-log', args: {} }, function (r) {
+            var c = (r && r.data) || [];
+            if (c[c.length - 1] === 'frontlight ' + v) return done();
+            if (Date.now() > end) return done('the Kindle’s light should be ' + v + ' (the Kindle was asked: ' + JSON.stringify(c) + ')');
+            setTimeout(poll, 200);
+          });
+        })();
+      });
+      log(t, function () { return true; }, 'clear');
     }
     t.api('POST', '/api/system/frontlight', { level: start }, function (s) { max = s.frontlightMax || 24; return s.frontlight === start || 'frontlight ' + s.frontlight; })
       ['do']('refresh the status', function () { KOS.shell.refreshStatus(); })
@@ -408,13 +420,9 @@
     function warm() { return ST.layer().querySelector('.slider[aria-label="Warmth"]'); }
     function said() { return ST.norm(warm().parentNode.querySelector('.sl-h b').textContent); }
     t.home()
-      ['do']('a Kindle with warm light', function () {
-        var s = {};
-        for (var k in KOS.shell.status) if (KOS.shell.status.hasOwnProperty(k)) s[k] = KOS.shell.status[k];
-        s.hasWarmth = true;
-        s.warmth = 0;
-        KOS.shell.status = s;
-      });
+      .kernel('play-kindle', { id: 'pw11-warm' })
+      ['do']('ask it again', function () { KOS.shell.refreshStatus(); })
+      .until(function () { return KOS.can('warm') === 24; }, 'a Kindle with warm light');
     log(t, function () { return true; }, 'clear');
     open(t)
       .see('Warmth')
@@ -425,11 +433,11 @@
     t.slide('Warmth', 0);
     log(t, function (c) { return c[c.length - 1] === 'warmth 0' || c.join(', '); }, 'and back to 0')
       .tap('$#overlay .scrim').noOverlay()
-      ['do']('still that Kindle', function () { KOS.shell.status.hasWarmth = true; })
       .launch('settings', { section: 'display' })
       .ok(function () { return ST.layer().querySelectorAll('.slider').length === 2; }, 'Settings › Display: the light and the warmth')
-      ['do']('the real status again', function () { KOS.shell.refreshStatus(); })
-      .until(function () { return KOS.shell.status.hasWarmth === false; }, 'the status is the simulator’s again')
+      .kernel('play-kindle', { id: 'pw11' })
+      ['do']('ask it again', function () { KOS.shell.refreshStatus(); })
+      .until(function () { return KOS.can('warm') === 0; }, 'the simulator’s own Kindle again')
       .launch('settings', { section: 'display' })
       .ok(function () { return ST.layer().querySelectorAll('.slider').length === 1; }, 'one slider without a warm light');
   });

@@ -305,8 +305,8 @@
     // light 8 · light off · brightness 50%
     function (t) {
       var m = /^(?:front ?light|light|brightness)\s+(off|max|\d{1,3}\s*%?)$/i.exec(t);
-      if (!m) return null;
-      var max = KOS.shell.status && KOS.shell.status.frontlightMax || 24, v = m[1].toLowerCase(), level;
+      if (!m || !KOS.can('light')) return null;
+      var max = KOS.can('light'), v = m[1].toLowerCase(), level;
       if (v === 'off') level = 0;
       else if (v === 'max') level = max;
       else if (/%/.test(v)) level = Math.round(Math.min(100, parseInt(v, 10)) / 100 * max);

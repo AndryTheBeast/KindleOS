@@ -27,7 +27,7 @@ if (opt.changed) await changed();
 for (const f of fs.readdirSync(dir)) if (/^sheet-\d+\./.test(f)) fs.unlinkSync(path.join(dir, f));
 let n = 0; const todo = [];
 for (let i = 0; i < pics.length; i += cols * rows) {
-  const page = pics.slice(i, i + cols * rows), html = path.join(dir, 'sheet-' + (++n) + '.html'), png = path.join(dir, 'sheet-' + n + '.png'), high = Math.ceil(page.length / cols) * (H + 34) + 8;
+  const page = pics.slice(i, i + cols * rows), html = path.resolve(dir, 'sheet-' + (++n) + '.html'), png = path.resolve(dir, 'sheet-' + n + '.png'), high = Math.ceil(page.length / cols) * (H + 34) + 8;
   fs.writeFileSync(html, `<!DOCTYPE html><meta charset="utf-8"><style>body{margin:4px;background:#8aa;font:15px Arial;width:${cols * (W + 8)}px}div{float:left;width:${W}px;margin:2px 4px;height:${H + 30}px}img{width:${W}px;height:${H}px;display:block}b{display:block;height:26px;line-height:26px;overflow:hidden;white-space:nowrap}</style>` + page.map((p, k) => `<div><b>${i + k + 1}. ${esc(p.t.slice(-52))}${p.bad ? ' ✗' + p.bad : ''}</b><img src="${p.f}"></div>`).join(''));
   todo.push({ html, args: (profile) => ['--headless=new', '--user-data-dir=' + profile, '--hide-scrollbars', '--allow-file-access-from-files', `--window-size=${cols * (W + 8) + 8},${high}`, '--screenshot=' + png, 'file:///' + html.replace(/\\/g, '/')] });
 }

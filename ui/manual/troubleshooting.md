@@ -8,7 +8,8 @@
 - **The lock screen clock doesn't update**: Check **Live clock** is on and the Kindle is locked, not switched off. On the charger the Kindle stays awake and KindleOS redraws each minute; asleep, the Kindle's own timer wakes it for each new time.
 - **The Kindle's own screensaver shows for a moment first**: The Kindle draws it while Amazon's programs run. With **Settings → Advanced → Memory → Stop Amazon's Home** on, it doesn't show at all.
 - **"Can't reach the Store"**: Check that Wi-Fi is on, then **Try again**. If you hit GitHub's limits, add a GitHub token in **Settings → Store**.
-- **"Needs KindleOS … or newer" on a Store app**: Update KindleOS; the app may not work correctly until then.
+- **"Needs KindleOS … or newer" on a Store app**: Tap **Update KindleOS** under it (see Updating); the app may not work correctly until then.
+- **"The update was taken back"**: The new version didn't start or its pages didn't come up, so the version before was put back. Nothing is lost. Try again later, or with the cable.
 - **Weather unavailable**: Check Wi-Fi and try again. Once a forecast has come, the last one is shown without Wi-Fi too.
 - **Receive: "Not on Wi-Fi"**: Connect the Kindle to the same network as your phone (**Turn on Wi-Fi**).
 - **Receive: "Receiving stopped"**: It stops after 15 minutes without use, after 5 wrong PINs, or when you leave the screen. Tap **Start again** for a new PIN.

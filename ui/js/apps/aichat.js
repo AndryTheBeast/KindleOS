@@ -109,6 +109,12 @@
       ]
     });
     p.onShow = function () { renderList(); };
+    // {chat: id}: that chat at once (Ask's "Go on in Gemini"); Back is the list
+    if (ctx.params && ctx.params.chat) setTimeout(function () {
+      convos = db.peek('convos', []) || [];
+      U.each(convos, function (c) { if (c.id === ctx.params.chat) openChat(c); });
+      ctx.params.chat = null;
+    }, 0);
 
     function saveConvos() { db.put('convos', convos); }
 

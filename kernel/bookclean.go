@@ -1,7 +1,6 @@
 package main
 
 import (
-	"archive/zip"
 	"bytes"
 	"fmt"
 	"image"
@@ -252,7 +251,7 @@ var bookInline = map[atom.Atom]string{
 type bookCleaner struct {
 	b      *book
 	css    *bookStyles
-	z      *zip.Reader
+	z      bookBox
 	web    *webClean // a web page, not a book (webclean.go)
 	name   string
 	out    strings.Builder
@@ -271,12 +270,67 @@ type bookCleaner struct {
 
 // clean gives file i of the book in one piece, or cut between paragraphs when
 // it is long, and in which piece each id is.
-func (b *book) clean(z *zip.Reader, i int) ([]string, map[string]int, error) {
+// shallow leaves out the boxes of a page that has hundreds of them inside one
+// another: the parser looks through all that are open at each new one, and a
+// file made to do harm (300,000 deep) kept it busy for hours.
+func shallow(raw []byte) []byte {
+	open := 0
+	for i := 0; ; {
+		j := bytes.IndexByte(raw[i:], '<')
+		if j < 0 {
+			return raw
+		}
+		if i += j + 1; i < len(raw) && raw[i] == '/' {
+			open--
+		} else if open++; open > 2000 { // (or it only has many <br>)
+			break
+		}
+	}
+	const most = 300
+	var out bytes.Buffer
+	t := html.NewTokenizer(bytes.NewReader(raw))
+	var in []atom.Atom
+	left := map[atom.Atom]int{}
+	for {
+		k := t.Next()
+		if k == html.ErrorToken {
+			return out.Bytes()
+		}
+		r := append([]byte(nil), t.Raw()...)
+		if k == html.StartTagToken || k == html.EndTagToken {
+			n, _ := t.TagName()
+			switch a := atom.Lookup(n); a {
+			case atom.Br, atom.Img, atom.Hr, atom.Meta, atom.Link, atom.Input, atom.Col, atom.Wbr, atom.P, atom.Li, atom.Dd, atom.Dt, atom.Tr, atom.Td, atom.Th:
+			default:
+				if k == html.StartTagToken {
+					if len(in) >= most {
+						left[a]++
+						continue
+					}
+					in = append(in, a)
+				} else if left[a] > 0 {
+					left[a]--
+					continue
+				} else {
+					for i := len(in) - 1; i >= 0 && i > len(in)-20; i-- {
+						if in[i] == a {
+							in = in[:i]
+							break
+						}
+					}
+				}
+			}
+		}
+		out.Write(r)
+	}
+}
+
+func (b *book) clean(z bookBox, i int) ([]string, map[string]int, error) {
 	raw, err := readEntry(z, b.names[i], bookTextMax)
 	if err != nil {
 		return nil, nil, err
 	}
-	doc, err := html.Parse(bytes.NewReader(bookUTF8(raw)))
+	doc, err := html.Parse(bytes.NewReader(shallow(bookUTF8(raw))))
 	if err != nil {
 		return nil, nil, errBookBad
 	}
@@ -681,17 +735,21 @@ func (c *bookCleaner) picture(n *html.Node) {
 		}
 	}
 	name, _ := bookRef(c.name, src)
-	f := bookEntry(c.z, name)
 	alt := strings.Join(strings.Fields(attr(n, "alt")), " ")
-	if name == "" || f == nil {
+	if name == "" || c.z.Size(name) < 0 {
 		return
 	}
 	w, h := 0, 0
-	if r, err := f.Open(); err == nil {
-		if ic, _, err := image.DecodeConfig(r); err == nil {
-			w, h = ic.Width, ic.Height
+	if z, ok := c.z.(interface{ picSize(string) (int, int) }); ok { // (a PDF's figures are drawn when they are asked for)
+		w, h = z.picSize(name)
+	}
+	if w < 1 {
+		if r, err := c.z.Open(name); err == nil {
+			if ic, _, err := image.DecodeConfig(r); err == nil {
+				w, h = ic.Width, ic.Height
+			}
+			r.Close()
 		}
-		r.Close()
 	}
 	if w < 1 || h < 1 { // SVG and what can't be read: its words
 		if alt != "" {

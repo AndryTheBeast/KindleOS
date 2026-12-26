@@ -1,0 +1,72 @@
+/* The KindleOS look (ui/css/os.css, docs/DESIGN.md): black on white, tabs,
+   boxes with a 2px line and round corners, bold words, no shadows. */
+:root { --ink: #000; --paper: #fff; --soft: #444; --line: #777; }
+@media (prefers-color-scheme: dark) { :root { --ink: #fff; --paper: #000; --soft: #bbb; --line: #888; } }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html { font-size: 17px; }
+body { font-family: "Amazon Ember", "Helvetica Neue", Helvetica, Arial, sans-serif; line-height: 1.35; color: var(--ink); background: var(--paper); -webkit-user-select: none; user-select: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+a { color: inherit; }
+b, h1, h2 { font-weight: bold; }
+:focus-visible { outline: 3px solid var(--line); outline-offset: 2px; }
+.ic { width: 1.5rem; height: 1.5rem; display: block; }
+.ic .f { fill: currentColor; stroke: none; }
+
+header { border-bottom: 2px solid var(--ink); padding-top: 0.5rem; }
+.tab { display: inline-block; background: var(--ink); color: var(--paper); font-size: 1.15rem; line-height: 1.35; padding: 0.5rem 1.2rem 0.5rem 1rem; border-radius: 0 0.9rem 0 0; vertical-align: top; }
+main { padding: 1.2rem 1rem 1.4rem; max-width: 34rem; margin: 0 auto; }
+.pad { padding: 1rem; }
+
+.head { text-align: center; padding: 0.6rem 0 1.2rem; }
+.head .ic { width: 3.4rem; height: 3.4rem; margin: 0 auto 0.7rem; }
+.head h2 { font-size: 1.4rem; line-height: 1.2; margin-bottom: 0.4rem; }
+.soft { color: var(--soft); }
+.small { font-size: 0.8rem; color: var(--soft); }
+.caps { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; font-weight: bold; border-bottom: 1px solid var(--ink); padding-bottom: 0.2rem; margin: 1.4rem 0 0.6rem; }
+main > .caps:first-child { margin-top: 0.2rem; }
+
+.box { border: 2px solid var(--ink); border-radius: 0.55rem; overflow: hidden; }
+.row { display: flex; align-items: center; width: 100%; min-height: 3.4rem; padding: 0.7rem 0.9rem; border-bottom: 1px dotted var(--line); text-align: left; }
+.row:last-child { border-bottom: 0; }
+.row .ic { flex: none; margin-right: 0.9rem; }
+.row .words { flex: 1; min-width: 0; }
+.row .words b { display: block; overflow-wrap: anywhere; }
+.row .words span { display: block; font-size: 0.8rem; color: var(--soft); overflow-wrap: anywhere; }
+.row .end { flex: none; margin-left: 0.9rem; }
+.row.later .words b, .row.later .ic { color: var(--line); }
+
+.switch { display: block; width: 3.1rem; height: 1.8rem; border: 2px solid var(--ink); border-radius: 0.4rem; padding: 0.15rem; background: var(--paper); }
+.switch i { display: block; width: 1.25rem; height: 100%; border-radius: 0.2rem; background: var(--ink); }
+.switch[aria-checked="true"] { background: var(--ink); }
+.switch[aria-checked="true"] i { background: var(--paper); margin-left: auto; }
+.switch[disabled] { opacity: 0.4; cursor: default; }
+
+.btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 2.7rem; padding: 0.55rem 1.2rem; border: 2px solid var(--ink); border-radius: 0.55rem; font-weight: bold; margin-top: 0.7rem; }
+.btn .ic { width: 1.25rem; height: 1.25rem; margin: 0 0.4rem 0 -0.2rem; }
+.btn.primary { background: var(--ink); color: var(--paper); }
+.btn:active { background: var(--ink); color: var(--paper); }
+.btn.primary:active { background: var(--soft); }
+.btn[disabled] { border-color: var(--line); color: var(--line); background: var(--paper); cursor: default; }
+.btn.danger { border-style: dashed; }
+.btn.slim { display: inline-flex; width: auto; min-height: 0; margin: 0; padding: 0.35rem 0.9rem; font-size: 0.85rem; text-decoration: none; }
+.box + .box, .box + .btn, .box + .small, .btn + .small, .small + .box { margin-top: 0.7rem; }
+
+.codebox { text-align: center; padding: 1.1rem 0.9rem 1rem; }
+.code { font-size: 3.1rem; line-height: 1.1; font-weight: bold; font-variant-numeric: tabular-nums; -webkit-user-select: text; user-select: text; margin: 0.25rem 0 0.2rem; }
+.code i { display: inline-block; width: 0.35em; }
+.codebox p { margin-top: 0.15rem; }
+.addr { -webkit-user-select: text; user-select: text; white-space: nowrap; font-weight: bold; color: var(--ink); }
+.steps { counter-reset: n; list-style: none; }
+.steps li { display: flex; align-items: center; padding: 0.7rem 0.9rem; border-bottom: 1px dotted var(--line); }
+.steps li:last-child { border-bottom: 0; }
+.steps li::before { counter-increment: n; content: counter(n); flex: none; width: 1.3rem; height: 1.3rem; line-height: 1.3rem; border-radius: 0.4rem; background: var(--ink); color: var(--paper); font-size: 0.72rem; font-weight: bold; text-align: center; margin-right: 0.9rem; }
+
+#over { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 1rem; background: color-mix(in srgb, var(--paper) 55%, transparent); }
+.dialog { width: 100%; max-width: 25rem; border: 2px solid var(--ink); border-radius: 0.55rem; background: var(--paper); overflow: hidden; }
+.dialog h2 { background: var(--ink); color: var(--paper); text-align: center; font-size: 1.15rem; padding: 0.45rem 1.1rem; }
+.dialog div { padding: 0.9rem 1.1rem 1.1rem; }
+.dialog p { overflow-wrap: anywhere; }
+.two { display: flex; gap: 0.8rem; margin-top: 1.1rem; }
+.two .btn { margin: 0; flex: 1; padding-left: 0.4rem; padding-right: 0.4rem; }
+.lone { margin-top: 1.1rem; }

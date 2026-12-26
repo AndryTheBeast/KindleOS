@@ -33,6 +33,15 @@ var KINDS = [
   ['box', 'body *', 'xy', 'auto']
 ];
 var out = { w: window.innerWidth, h: window.innerHeight, items: [] }, taken = [];
+/* The box of a drawing. The Kindle's WebKit gives an svg the box of its shapes
+   without their lines (6 px short for a 2.7 px line at 1.7rem, 2026-12-26): its own is
+   worked out from the shapes' place in the viewBox. */
+function drawingBox(e) {
+  var q = e.getBoundingClientRect(), cs = window.getComputedStyle(e), w = parseFloat(cs.width), v = (e.getAttribute('viewBox') || '').split(' ');
+  if (!/^svg$/i.test(e.tagName) || !e.getBBox || v.length !== 4 || !(w > q.width + 1.5)) return q;
+  var b = e.getBBox(), k = w / v[2], l = q.left - (b.x - v[0]) * k, t = q.top - (b.y - v[1]) * k, hh = parseFloat(cs.height);
+  return { left: l, top: t, width: w, height: hh, right: l + w, bottom: t + hh };
+}
 function px(v) { return parseFloat(v) || 0; }
 /* partly scrolled out of its list: half an icon has no middle */
 function cutOff(e, r) {
@@ -317,7 +326,7 @@ for (var k = 0; k < KINDS.length; k++) {
     if (low && alone === 'y') continue;
     /* text with an icon beside it: the icon is checked on its own */
     var icr = null, ic = isText && el.querySelector('.ic, svg');
-    if (ic) { var q = ic.getBoundingClientRect(); icr = { x: q.left, y: q.top, w: q.width, h: q.height }; }
+    if (ic) { var q = drawingBox(ic); icr = { x: q.left, y: q.top, w: q.width, h: q.height }; }
     /* an icon over its words (a held word's panel): each centred across, the two together up and down */
     var over = ic && te && q.bottom <= te.getBoundingClientRect().top + 3 ? 1 : 0;
     var label = el.getAttribute('aria-label') || (el.textContent || '').replace(/\s+/g, ' ').slice(0, 24);

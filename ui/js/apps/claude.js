@@ -76,45 +76,99 @@
 
   // ------------------------------------------------------------ connect
 
+  // The computer is found on the Wi-Fi (kernel/bridgelook.go), so only the
+  // code is typed. Its address can be typed too: Tailscale, or a network that
+  // lets nobody look around.
   function connectPage(ctx, onDone) {
     var p = ui.page({ title: 'Connect Claude' });
     var b = p.body;
     b.appendChild(h('h2', { text: 'Claude runs on your computer' }));
     b.appendChild(h('p', { cls: 'muted', style: 'margin:0.4rem 0 1rem', text:
-      'KindleOS talks to kosbridge, a small program on your computer that uses Claude Code with your own Claude sign-in. ' +
-      'No API key, and nothing about your account is stored on the Kindle.' }));
+      'kosbridge, a small program there, uses Claude Code with your own sign-in: no API key, and nothing about your account on the Kindle.' }));
     var steps = h('div', { cls: 'list boxed', style: 'margin-bottom:1.1rem' });
     U.each([
-      ['1', 'Install Claude Code on your computer and sign in.'],
-      ['2', 'Download kosbridge from the KindleOS releases page and run: kosbridge install'],
-      ['3', 'It prints an address and a 6‑digit code. Enter both below. Same Wi-Fi, or Tailscale.']
+      ['1', 'On your computer, download kosbridge from the KindleOS releases page and open it.'],
+      ['2', 'It shows a 6\u2011digit code: type it here. Both on the same Wi\u2011Fi.']
     ], function (s) {
       steps.appendChild(ui.row({ left: h('span', { cls: 'badge', text: s[0] }), title: s[1], wrap: true, cls: 'cl-step' }));
     });
     b.appendChild(steps);
+    b.appendChild(h('div', { cls: 'caps section-title', text: 'Your computer' }));
+    var where = h('div', { style: 'margin-bottom:1.1rem' });
+    b.appendChild(where);
     var addr = ui.input(KOS.settings.get('claude.bridge', '') || '', '192.168.1.20:8018');
     var code = ui.input('', '123456', 'tel'); // digits only: the keyboard opens on 123
     code.setAttribute('maxlength', '6');
+    var typed = false, pick = '', mine = false, st = { looking: true, found: [] }, drawn = '';
+
+    function draw() {
+      // (only what changed: the list comes in while somebody types the code)
+      var sig = JSON.stringify([typed, pick, st]);
+      if (sig === drawn) return;
+      drawn = sig;
+      ui.clear(where);
+      if (typed) {
+        where.appendChild(ui.field('Address', addr));
+        where.appendChild(h('button', { cls: 'btn block cl-find', html: KOS.icon('search') + 'Look on the Wi\u2011Fi', onclick: function () { typed = false; look(); } }));
+        return p.refreshPager();
+      }
+      var l = h('div', { cls: 'list boxed' });
+      U.each(st.found, function (c) {
+        l.appendChild(ui.row({ left: h('span', { cls: 'check round' + (c.address === pick ? ' on' : ''), html: KOS.icon('check'), role: 'radio' }),
+          title: c.host || 'A computer', titleWrap: true, sub: c.address + (c.open ? '' : ', no code yet'), onclick: function () { pick = c.address; mine = true; draw(); } }));
+      });
+      if (!st.found.length) {
+        l.appendChild(ui.row(st.looking ? { icon: 'wifi', title: 'Looking on your Wi\u2011Fi\u2026', sub: 'It takes a few seconds' }
+          : { icon: 'wifiOff', title: 'No computer found', sub: 'Is kosbridge open on it, on the same Wi\u2011Fi?', wrap: true }));
+      }
+      if (!st.looking) l.appendChild(ui.row({ icon: 'refresh', title: 'Look again', onclick: look }));
+      l.appendChild(ui.row({ icon: 'keyboard', title: 'Type the address', chevron: true, onclick: function () { typed = true; draw(); } }));
+      where.appendChild(l);
+      p.refreshPager();
+    }
+    function take(s) {
+      if (!s || !s.found) return;
+      st = s;
+      var there = false;
+      U.each(s.found, function (c) { if (c.address === pick) there = true; });
+      // The one that shows a code; the only one in any case, once all have had
+      // their time to answer. A choice made by hand stays.
+      if (!there || !mine) {
+        mine = false;
+        pick = s.found.length && (s.found[0].open || s.found.length === 1 && !s.looking) ? s.found[0].address : '';
+      }
+      draw();
+    }
+    function look() {
+      st = { looking: true, found: [] };
+      draw();
+      KOS.post('/api/claude/find', {}, function (err, s) { take(err ? { looking: false, found: [] } : s); });
+    }
+    KOS.events.on('bridges', take);
+    p.onClose = function () { KOS.events.off('bridges', take); };
     // the kernel keeps the last bridge address (pairing saves it there, not in
     // this page's copy of the settings): offer it again after a disconnect
-    KOS.get('/api/claude/status', function (err, st) {
-      if (!err && st && st.bridge && !addr.value) addr.value = st.bridge;
+    KOS.get('/api/claude/status', function (err, s) {
+      if (!err && s && s.bridge && !addr.value) addr.value = s.bridge;
     });
-    b.appendChild(ui.field('Bridge address', addr));
+    look();
+
     b.appendChild(ui.field('Pairing code', code));
     var go = h('button', { cls: 'btn primary block', html: KOS.icon('sparkle') + 'Connect' });
     b.appendChild(go);
     b.appendChild(h('p', { cls: 'small muted', style: 'margin-top:0.9rem', text:
-      'Code expired? Run “kosbridge pair” on the computer for a new one.' }));
+      'A code lasts 10 minutes and works once. \u201cNew code\u201d on the computer makes another.' }));
     ui.tap(go, function () {
-      if (!addr.value.replace(/\s/g, '')) return ui.need(addr, 'Enter the address kosbridge printed');
-      if (!code.value.replace(/\s/g, '')) return ui.need(code, 'Enter the 6‑digit code kosbridge printed');
+      var to = typed ? addr.value.replace(/\s/g, '') : pick;
+      if (!to && typed) return ui.need(addr, 'Enter the address kosbridge shows');
+      if (!to) return ui.toast(st.found.length ? 'Choose your computer first' : st.looking ? 'Still looking for your computer' : 'No computer found yet: look again, or type its address');
+      if (!code.value.replace(/\s/g, '')) return ui.need(code, 'Enter the 6\u2011digit code kosbridge shows');
       go.disabled = true;
-      go.innerHTML = 'Connecting…';
-      KOS.post('/api/claude/pair', { address: addr.value, code: code.value }, function (err) {
+      go.innerHTML = 'Connecting\u2026';
+      KOS.post('/api/claude/pair', { address: to, code: code.value }, function (err) {
         go.disabled = false;
         go.innerHTML = KOS.icon('sparkle') + 'Connect';
-        if (err) return ui.alert('Couldn’t connect', err.message);
+        if (err) return ui.alert('Couldn\u2019t connect', err.message);
         ui.toast('Connected to your computer');
         onDone();
       }, { timeout: 15000 });
@@ -152,6 +206,11 @@
     var sendBtn = h('button', { cls: 'btn-ic', html: KOS.icon('send'), 'aria-label': 'Send' });
     var composer = ui.composer(p, input, sendBtn);
     composer.show(false);
+    if (ctx.params.draft) { // words to go on with (Ask's "Go on in Claude"): sent when you say so
+      input.value = String(ctx.params.draft);
+      ctx.params.draft = null;
+      setTimeout(composer.grow, 400);
+    }
 
     function setActions() {
       var away = S && S.away;

@@ -1,6 +1,6 @@
 **Does KindleOS replace the Kindle's software?** No. It runs on top of the stock firmware. Choose **Kindle UI** in quick settings to go back at any time, or **Stop KindleOS** in KUAL to stop it completely.
 
-**Can I still read books normally?** Yes. EPUB books and texts open in KindleOS's own reader, every other kind in the Kindle's. Highlights and reading progress from both are in KindleOS.
+**Can I still read books normally?** Yes. KindleOS's own reader opens EPUB, PDF, MOBI, AZW3, comics, Word documents and texts. Locked books bought from Amazon, and KFX, open in the Kindle's. Highlights and reading progress from both are in KindleOS.
 
 **Do I need an internet connection?** No. Most apps work offline. Wi-Fi is needed for the weather, the Store, calendar subscriptions, Receive, Beam, Claude and Gemini.
 

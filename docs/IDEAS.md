@@ -250,6 +250,9 @@ week on a charge, a light instead of a speaker) and fixes for what it's bad at
     warning that the password shows on screen;
   - QR codes in Notes ("show as QR" for a link or text, to move it to a phone);
   - a "pair with kosbridge" QR holding the Kindle's IP and a one-time code.
+  - a sealed line between Kindle and kosbridge: the 6-digit code as the password of a key
+    exchange (PAKE, such as SPAKE2 or CPace), and everything after it encrypted. Today the
+    token travels in the clear on the home Wi-Fi. Found while building the search, December 2026.
 - ~~Smart wake interval~~ (done: every minute while charging, at least 15 minutes
   below 20% battery; Settings → Lock screen → Smart updates).
 
@@ -349,14 +352,14 @@ week on a charge, a light instead of a speaker) and fixes for what it's bad at
   has nothing else to do.
 - **The assistant tidies a badly made book** (asked by the user, 2026-12-23; the plan
   is item 60 in NEXT-SESSION).
-- **Our reader opens every known format, PDF too** (asked by the user, 2026-12-23; the
-  plan is item 65 in NEXT-SESSION): MOBI, AZW3, FB2, HTML, DOCX, comics, then PDF.
+- ~~**Our reader opens every known format, PDF too**~~ (asked by the user, 2026-12-23;
+  done 26 December, item 65; left: CBR, DjVu, KFX, JBIG2 in PDFs).
   Books bought from Amazon are locked and stay with Amazon's reader or closed.
-- **KOReader as a Store app** (asked by the user, 2026-12-23; item 66): its tile, and
+- ~~**KOReader as a Store app**~~ (done; asked by the user, 2026-12-23; item 66): its tile, and
   the Store fetches it from its own repo when it isn't there. The Library then reads
   in our own reader only.
-- **Report a bug, an idea or a feature from the Kindle** (asked by the user,
-  2026-12-23; the plan is item 67 in NEXT-SESSION): a form in Settings › Support as
+- ~~**Report a bug, an idea or a feature from the Kindle**~~ (done 26 December; asked by
+  the user, 2026-12-23, item 67): a form in Settings › Support as
   in Songate, sent only when Send is pressed, with a look at everything it sends.
 - **Our own browser** (asked by the user, 2026-12-22; the plan is item 58; the light one is built, 2026-12-23: next are tabs, sending a passage to a note, a sign-in kept over a restart if asked).
 - **Signed apps**: ed25519 signatures on releases, with registry entries pinned to a
@@ -902,3 +905,37 @@ cards open theirs. Around that, the most useful first:
 
 Not suggested: a moving rain radar. Many pictures, much Wi-Fi, and on E-Ink every
 one of them is a flash.
+
+## From the night of 26 December 2026 (updater, PDFs, Translate and Ask, backgrounds)
+
+The PC AI, the tiny AI and the Companion Pet have their own lists in NEXT-SESSION (76, 77, 75).
+
+### The reader
+1. **Fit to the ink for a whole PDF at once**: the margins of all pages measured on the
+   charger, so that a turn never changes the size of the letters.
+2. **Two columns read as one**: a paper's page cut at its gutter, the left half first.
+3. **A comic's panels one by one**, large, in reading order (and from right to left for manga).
+4. **"Where was that?"**: a small map of a PDF, forty pages on a screen, to jump by eye.
+5. **Handwritten remarks in a PDF** as Sketch strokes over the page, kept beside the file.
+6. **JBIG2 and CBR**: the two kinds left out that people really have.
+
+### Words
+7. **A translation that stays**: a marked sentence and its translation as a card
+   (Flashcards), in one tap.
+8. **Two languages, line by line**: an article with its translation under each paragraph,
+   fetched only for what is on the screen.
+9. **What I asked**: the last twenty questions with their books, on the Kindle only.
+
+### Backgrounds
+10. **A new scene each morning**: the lock screen's picture drawn from the day's date and
+    weather (rain over the sea when it rains). No Wi-Fi, no battery to speak of.
+11. **The covers of the books you finished** as one picture, a shelf that grows.
+12. **The real stars over your place tonight** (a catalogue of the 1 500 brightest is 20 KB).
+
+### The system
+13. **Update from another Kindle** over Beam's pairing, for one that has no Wi-Fi out.
+14. **What changed since I last looked**: after an update, a dot on each page that is new.
+15. **A report's answer**: when an issue is closed, Support says "mended in 0.3", asked with
+    the daily look for updates.
+16. **A page "This computer"** on the Kindle: is it on, what does kosbridge allow, wake it up
+    (Wake-on-LAN).

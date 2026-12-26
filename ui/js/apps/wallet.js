@@ -351,7 +351,7 @@
           var st = KOS.shell.status || {};
           if (light === null) {
             light = st.frontlight || 0;
-            KOS.post('/api/system/frontlight', { level: st.frontlightMax || 24 });
+            KOS.post('/api/system/frontlight', { level: KOS.can('light') });
             bright.innerHTML = KOS.icon('light') + 'Back to the usual light';
           } else {
             KOS.post('/api/system/frontlight', { level: light });
@@ -359,8 +359,8 @@
             bright.innerHTML = KOS.icon('light') + 'Brighter for the scanner';
           }
         });
-        if (x.kind !== 'text') sp.body.appendChild(bright);
-        sp.body.appendChild(h('div', { cls: 'small muted', style: 'margin-top:1.1rem', text: 'Hold the Kindle flat under the scanner. A code that won’t scan often reads once the light is up.' }));
+        if (x.kind !== 'text' && KOS.can('light')) sp.body.appendChild(bright);
+        sp.body.appendChild(h('div', { cls: 'small muted', style: 'margin-top:1.1rem', text: 'Hold the Kindle flat under the scanner.' + (KOS.can('light') ? ' A code that won’t scan often reads once the light is up.' : '') }));
         sp.onClose = function () { if (light !== null) KOS.post('/api/system/frontlight', { level: light }); };
         sp.onShow = function () { var n = byId(x.id); if (!n) return; x = n; sp.setTitle(x.name, x.note || ''); paint(); };
         ctx.show(sp);

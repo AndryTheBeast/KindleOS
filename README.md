@@ -133,6 +133,7 @@ Drawn by the kernel straight to the panel with FBInk. The clock keeps ticking wh
 - **Six styles**, including **Word** (a word of the day with its definition).
 - **The bottom card**: a quote (or the highlight of the day from your own books), your text, a countdown, habits, the word of the day, or **Book**: the book you're reading, its cover and how far you are.
 - **If found**: your contact details with a QR code any phone camera reads.
+- **Backgrounds** for the Picture style, for everybody: eight scenes KindleOS draws itself (mountains in mist, the sea under tonight's Moon…), a drawing from your words by Gemini's free text model or Claude, free photos from Wikimedia Commons with their credit, your own pictures, and pictures by Gemini for a key with billing.
 - An event about to start takes the bottom card, and the Kindle wakes to show it.
 - **Morning brief**: until noon, the bottom card shows the day ahead on one line (the weather, your first event, the tasks due), from your first alarm.
 
@@ -168,12 +169,13 @@ Drawn by the kernel straight to the panel with FBInk. The clock keeps ticking wh
 <details>
 <summary><b>📚 Library, Wikipedia, reading and highlights</b></summary>
 
-- **A book reader of its own** for EPUB and texts: pages that never cut a line, chapters on a fresh page, contents, bookmarks, highlights with notes, search in the book, notes that open over the page, a held word's meaning, how long the chapter and the book still take at your pace, and settings for the text. Other formats open in the Kindle's own reader for now. KOReader can be put on the Kindle from the Store.
+- **A book reader of its own** for EPUB, PDF, MOBI, AZW3, comics (CBZ), Word, FB2, RTF and texts: pages that never cut a line, chapters on a fresh page, contents, bookmarks, highlights with notes, search in the book, notes that open over the page, a held word's meaning, how long the chapter and the book still take at your pace, and settings for the text. Locked books and KFX open in the Kindle's own reader. KOReader can be put on the Kindle from the Store.
 - **Continue reading**: the book you're in, with its real progress read from KindleOS's reader, the Kindle reader's own database and KOReader's sidecars, and how long it will take at your pace.
 - **The Reading page**: your streak, best streak and finished books, four weeks of reading days, and every book in progress. Also a Home widget and on Today.
 - **Highlights**: everything you highlighted, read from `My Clippings.txt`. A few come back each day (*Again*, *Good*, *Easy*), browse them by book, hide some, copy one to Notes, beam one to another Kindle or send it to a Markdown file on your computer. The highlight of the day is on Home, Today and the lock screen.
 - **Files**: browse the Kindle's storage, with pictures full-width and a Screenshots folder.
 - **Wikipedia**: search, or type `wiki lisbon` in Find. Articles come clean (no references, navigation boxes or pictures), set like the Library's, with the infobox as a few facts, links you tap, Contents, and pages that turn a whole line at a time. **Save** one and it opens without Wi‑Fi, where you left it. **Offline packs** from the Store put a thousand essential articles on the Kindle (about 20 MB): they open at once, follow each other's links and answer search with Wi‑Fi off. The featured article and *On this day*, in eight languages or any other Wikipedia by its code.
+- **Hold a word** in anything you read: its meaning, the whole sentence or paragraph, Wikipedia, a note or a card. **Translate** and **Ask** put it to Gemini (a free key will do) or to Claude on your computer; nothing is sent before you tap, and the page says who gets it.
 - **Browser**: web pages set in KindleOS's own look, without scripts: search (DuckDuckGo) or type an address, links, folded menus, tables, forms, gray pictures, the article alone, bookmarks, and Save to the Library. For reading, news and forums; sites that are programs don't work in it.
 
 </details>
@@ -204,7 +206,7 @@ A full-screen dashboard for a Kindle on the wall or the fridge: a big clock and 
 <details>
 <summary><b>📲 Receive, Beam and the Markdown folder</b></summary>
 
-- **Receive**: open Receive and a phone on the same Wi‑Fi scans the QR code (or opens the address and types the 6-digit PIN). Send books (EPUB, MOBI, AZW3, PDF, TXT, up to 200 MB) to the Library, notes, links (a web page becomes a clean article in `documents/Articles`; a recipe page goes to Cooking) and CSV flashcards. Nothing goes through the internet except the link you send. It stops when you leave, after 15 minutes unused, or after 5 wrong PINs.
+- **Receive**: open Receive and a phone on the same Wi‑Fi scans the QR code (or opens the address and types the 6-digit PIN). Send books (EPUB, PDF, MOBI, AZW3, CBZ, Word, FB2, RTF, TXT, up to 200 MB) to the Library, notes, links (a web page becomes a clean article in `documents/Articles`; a recipe page goes to Cooking) and CSV flashcards. Nothing goes through the internet except the link you send. It stops when you leave, after 15 minutes unused, or after 5 wrong PINs.
 - **Beam**: send a note, a deck, a recipe or a book to another Kindle with KindleOS on your Wi‑Fi (*Beam to another Kindle* in Notes, Flashcards, Cooking and Files). Open Receive on the other Kindle and type the address and PIN it shows. Beam only sends to your home network, never the internet. **Known Kindles**: leave *Remember this Kindle* on, and from then on one tap sends, either way, with no PIN (Settings → Known Kindles forgets one).
 - **Markdown folder** (Settings → Markdown folder): your notes and tasks in step with a folder of `.md` files on your computer, such as an Obsidian vault, through kosbridge (`kosbridge sync <folder>`). Each note is a file; tasks are `- [ ]` lines in `KindleOS Tasks.md` (a due date as 📅 2026-12-24). Changes go both ways every 5 minutes and soon after you edit; when both sides changed a note, the computer's version becomes a note of its own, so nothing is lost. Deleted files go to `.kindleos-trash`, deleted notes to Recently deleted.
 
@@ -231,7 +233,7 @@ Claude on KindleOS works through a **bridge**, not the API, as in kindle-palmos.
 - **Approve**: turn on *Away*, and permission requests wait on the Kindle for **Allow** or **Deny**.
 - **Tasks**: hand work to Claude Code in a project folder and read the result when it's done.
 
-**Setup**: [build](#building) `kosbridge` for your computer (it lands in `dist/`), run `kosbridge install` (it adds Claude Code hooks, backing up `settings.json`, sets up autostart, and prints an address and a 6-digit code), then on the Kindle open **Claude** and enter them. Details and security notes: [bridge/README.md](bridge/README.md).
+**Setup**: open the `kosbridge` file for your computer (Windows, macOS or Linux) from the [Releases](https://github.com/AndryTheBeast/KindleOS/releases) page. Its window asks what the Kindle may use, sets it up (Claude Code's `settings.json` is backed up first) and shows a 6-digit code. Then open **Claude** on the Kindle: it finds the computer by itself, and you type the code. Details and security notes: [bridge/README.md](bridge/README.md).
 
 **Gemini** uses your own API key from Google AI Studio (Settings → AI), kept on the Kindle with mode 0600; the shell can never read it back.
 
@@ -251,7 +253,9 @@ Claude on KindleOS works through a **bridge**, not the API, as in kindle-palmos.
 - **Its own memory**: the Kindle's browser never gives memory back. When it holds too much, KindleOS begins anew by itself in the same app, only while nobody is looking and never over something half written.
 - **Backup and restore**: one tap, plus one a day, to `kindleos/backups` (API keys left out); a restore saves the current state first. **Copy off the Kindle** sends each backup to WebDAV (Nextcloud, a NAS) or a private GitHub repository.
 - **Screenshots**: the Screenshot tile saves a PNG in `documents/screenshots/`.
-- **Privacy**: your data stays on the Kindle. Network calls are the weather (Open-Meteo), Wikipedia and the web pages you open when you use them, Wiktionary for a word your dictionaries don't have, the dictionaries you download, your calendar subscriptions, the sites you follow in News, the day's exchange rates once you use Currency, the Store's registries, links you send, Home Assistant and kosbridge on your own network, and Gemini if you add a key.
+- **Only what your Kindle has**: no warm light, pen or page buttons in the settings of a Kindle without them (Settings → About lists what was found).
+- **Support** (Settings → Support): report a problem, an idea or a feature. It shows every word before it is sent, waits for the Wi‑Fi if there is none, and never adds names of your books, notes or files.
+- **Privacy**: your data stays on the Kindle. Network calls are the weather (Open-Meteo), Wikipedia and the web pages you open when you use them, Wiktionary for a word your dictionaries don't have, the dictionaries you download, your calendar subscriptions, the sites you follow in News, the day's exchange rates once you use Currency, the Store's registries, links you send, photos you look for on Wikimedia Commons, a question once a day whether there is a newer KindleOS (it can be switched off), a report when you send one, Home Assistant and kosbridge on your own network, and Gemini if you add a key.
 
 </details>
 
@@ -278,6 +282,8 @@ Requirements: **Go 1.23+** and **Node** (for the ES5 check only).
 
 This checks that the shell is valid ES5 (the Kindle's browser is roughly Safari 5), cross-compiles `kosd` for `linux/arm` (GOARM=7, static), draws the Library cover, builds kosbridge for Windows, macOS and Linux, and writes `dist/KindleOS-<version>.zip`.
 
+**Two files of your own, both left out of git and both optional:** `report.key`, a GitHub token that Settings → Support sends reports with (without it, Support shows this page's address instead), and the key releases are signed with, which lies in your home folder, never here (`cd kernel && go run ./cmd/release key`; without it, a build can't offer itself as an update).
+
 **Simulator**: `kernel/kosd.exe -sim -root .`, open http://localhost:8017, and size the browser to about 536×724. Every device call is faked, the lock screen opens as a PNG preview, and full refreshes show a black flash.
 
 **Tests**: `cd kernel && go test ./...`, `cd bridge && go test ./...`, and the Self-test app in the simulator.
@@ -291,7 +297,9 @@ device/      start and stop scripts, the KUAL extension
 bridge/      kosbridge: runs on your computer, for Claude, dev and sync
 store/       registry.json and the first-party Store apps
 docs/        the manual, architecture, design and ideas
-tools/       ES5 checker, contrast audit
+tools/       the checks, the sweeps and the simulator's helpers
+CHANGELOG.md what each version brings, as the Kindle shows it
+LICENSE      MIT
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DESIGN.md](docs/DESIGN.md) (the design tokens and rules every screen follows), [store/README.md](store/README.md) and [docs/IDEAS.md](docs/IDEAS.md) (the roadmap).
@@ -312,7 +320,9 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DESIGN.md](docs/DESIGN.m
 - books of several hundred pages, and a USB cable plugged in while something is written;
 - anything that needs a second device: Beam and Shared lists between two Kindles, Receive from a phone, QR codes and Wallet passes read off the E-Ink by a scanner;
 - a real Home Assistant (tested with a sample home), a real Obsidian vault over Wi‑Fi, backups to a real WebDAV server, and kosbridge with the real Claude Code (tested with a stand-in);
-- every other Kindle than the one above.
+- MOBI, AZW3, comics and Word books other than the tests' own files (PDFs were read there);
+- translations, answers and drawings by the real Gemini and Claude (tested with stand-ins), and a report really sent;
+- every other Kindle than the one above (the simulator plays seven).
 
 If anything misbehaves, `kindleos/logs/kosd.log` is the first place to look, and the Self-test's *On this Kindle* list checks the device itself.
 
@@ -334,6 +344,10 @@ KindleOS's approach, running on top of the stock firmware and taking over the sc
 - 🔤 **The dictionaries**: [Open English WordNet](https://en-word.net) (CC BY 4.0), the Portuguese Wiktionary taken out by [kaikki.org](https://kaikki.org) (CC BY-SA 4.0) and [FreeDict](https://freedict.org) (GPL 2 or later). They are on the branch [`dictionaries`](https://github.com/AndryTheBeast/KindleOS/tree/dictionaries), with their licences.
 - 🏠 **[Home Assistant](https://www.home-assistant.io)**: the Wall talks to yours through its REST API.
 - ✨ **Claude Code** by Anthropic, on your own computer, through kosbridge.
+
+### ⚖️ Licence
+
+KindleOS and kosbridge are under the [MIT licence](LICENSE): use them, change them and share them, as long as the notice stays with them. The parts by others keep their own licences ([ui/licences.txt](ui/licences.txt)), and so do the dictionaries on their branch.
 
 ### 👥 Authors
 

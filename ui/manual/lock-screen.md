@@ -45,10 +45,11 @@ Until a picture is chosen, the lock screen keeps the Tab style.
 
 Where the pictures come from:
 
-- **Gemini makes one.** In **Backgrounds** tap **Make one with Gemini** (or in the **Gemini** app, **Make a background**). Say what it should show, or tap one of the ideas, then **Make it**. It takes up to a minute and needs Wi-Fi and a Gemini key **with billing turned on**: Google's free plan makes no pictures. If your key can't, it says so.
-- **Claude draws one.** In the **Claude** app's chat, ask for a background ("draw me a lock screen with mountains"). Claude draws it as shapes, and the Kindle turns the drawing into a picture.
+- **Draw a scene.** KindleOS draws mountains, the sea at night, a forest in fog, dunes, a city in the rain and more by itself, without Wi-Fi. **Another one** draws a new one of its kind. The Moon in **A night sky** is as it is that night.
+- **Make one from words.** Say what it should show, or tap one of the ideas. **Draw it with Gemini** works with a free key; **Draw it with Claude** goes through your computer. They draw with shapes, so it looks like a woodcut or a poster, and it takes a minute or two. **Make a picture with Gemini** makes one like a photo or a painting, and needs a key **with billing turned on**: Google's free plan makes no pictures. You can also ask Claude in its chat ("draw me a lock screen with mountains").
+- **Find a photo.** Search Wikimedia Commons, where photos, paintings, old maps and pictures of space are free for everybody. The ones its own people marked as very good come first. Who made it and its licence stay on the picture's page.
 
-Either way you see the picture first, with three answers: **Don't** throws it away, **Keep** puts it in Backgrounds, **Use it** keeps it and makes it the lock screen. Nothing changes before you answer. Every picture is fitted to the screen's exact size and shown in its 16 grays. Backgrounds are not part of the Kids profile.
+You see the picture first. **Don't** throws it away, **Keep** puts it in Backgrounds, **Use it** keeps it and makes it the lock screen. Nothing changes before you answer. Every picture is fitted to the screen's exact size and shown in its 16 grays. Backgrounds are not part of the Kids profile.
 
 ### Update clock every
 

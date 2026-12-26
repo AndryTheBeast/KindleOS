@@ -24,3 +24,7 @@ func killTree(cmd *exec.Cmd) {
 	_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 	_ = cmd.Process.Kill()
 }
+
+func attachConsole() {} // Windows only
+
+func tellInWindow(string) {} // (there it is printed)

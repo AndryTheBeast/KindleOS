@@ -25,7 +25,7 @@
 
   var state = { items: [], unread: 0, next: 0, quiet: '' };
   var listeners = [];
-  var ICON = { task: 'todo', event: 'calendar', timer: 'timer', backup: 'upload', claude: 'sparkle', share: 'share', winddown: 'moon', system: 'cpu' };
+  var ICON = { task: 'todo', event: 'calendar', timer: 'timer', backup: 'upload', claude: 'sparkle', share: 'share', winddown: 'moon', system: 'cpu', update: 'download' };
 
   function changed() {
     shell.setDot(state.unread > 0);
@@ -116,7 +116,7 @@
     var ctx = shell.systemCtx('__notify', 'Notifications');
     var unreadAtOpen = {}; // shown as New during this visit
     U.each(state.items, function (it) { if (!it.read) unreadAtOpen[it.id] = true; });
-    var p = ui.page({ title: 'Notifications' });
+    var p = ui.page({ wide: true, title: 'Notifications' });
     var rows = [];
     var shown = null;
     function draw() {
@@ -128,7 +128,7 @@
       var items = state.items;
       p.setActions(items.length ? [
         { icon: 'settings', label: 'Notification settings', onclick: function () { shell.launch('settings', { section: 'notify', only: true }, { stack: true }); } },
-        { text: U.hasClass(document.body, 'big-text') ? 'Clear' : 'Clear all', label: 'Clear all', // (“Notificati…” beside it at 140%)
+        { icon: 'trash', text: U.hasClass(document.body, 'big-text') ? 'Clear' : 'Clear all', label: 'Clear all', // (“Notificati…” beside it at 140%)
           onclick: function () {
           ui.confirm('Clear all notifications?', 'They go from this list. Anything that becomes due again comes back.', 'Clear all', function () { N.clear(); });
         } }

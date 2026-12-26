@@ -34,7 +34,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
 	"path"
 	"path/filepath"
 	"sort"
@@ -278,6 +277,7 @@ func (l *Lab) rejoin() {
 
 // Once reports a finished install, then asks for one job and does it.
 func (l *Lab) Once() {
+	l.labLegacy()
 	l.reportInstall()
 	var job labJob
 	dev := url.QueryEscape(l.k.Settings.String("deviceName"))
@@ -629,7 +629,7 @@ func (l *Lab) labDo(job labJob, a map[string]any) (any, []byte, error) {
 		if k.Sim {
 			return nil, nil, errors.New("the simulator doesn’t restart itself")
 		}
-		if err := l.swap(job.ID, nil, k.build()); err != nil {
+		if err := k.startSwap(swapJob{ID: job.ID, Kind: "lab", Version: Version, Build: k.build()}, nil, nil, nil); err != nil {
 			return nil, nil, err
 		}
 		return map[string]any{"restarting": true}, nil, nil
@@ -942,7 +942,10 @@ func (l *Lab) install(id string) (map[string]any, error) {
 	if man.Build == k.build() {
 		return map[string]any{"same": true, "build": man.Build}, nil
 	}
-	stage := filepath.Join(k.Root, "cache", "lab-stage")
+	if k.swapGoing() {
+		return nil, errSwapBusy
+	}
+	stage := k.swapStage()
 	_ = os.RemoveAll(stage)
 	names := make([]string, 0, len(man.Files))
 	for n := range man.Files {
@@ -952,10 +955,12 @@ func (l *Lab) install(id string) (map[string]any, error) {
 		names = append(names, n)
 	}
 	sort.Strings(names)
-	var changed []string
+	var changed, put []string
+	sums, tops := map[string]string{}, map[string]bool{}
 	total := 0
 	for _, n := range names {
 		f := man.Files[n]
+		tops[strings.SplitN(n, "/", 2)[0]] = true
 		if fileSHA(filepath.Join(k.Root, filepath.FromSlash(n))) == f.SHA {
 			continue
 		}
@@ -967,7 +972,7 @@ func (l *Lab) install(id string) (map[string]any, error) {
 		if len(b) != f.Size || hex.EncodeToString(sum[:]) != f.SHA {
 			return nil, fmt.Errorf("%s arrived damaged (%d of %d bytes): nothing was changed", n, len(b), f.Size)
 		}
-		dst := filepath.Join(stage, filepath.FromSlash(n))
+		dst := filepath.Join(stage, "kindleos", filepath.FromSlash(n))
 		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 			return nil, err
 		}
@@ -975,162 +980,81 @@ func (l *Lab) install(id string) (map[string]any, error) {
 			return nil, err
 		}
 		changed = append(changed, n)
+		put = append(put, "kindleos/"+n)
+		sums["kindleos/"+n] = f.SHA
 		total += len(b)
 	}
-	out := map[string]any{"build": man.Build, "changed": len(changed), "bytes": total, "files": changed}
+	del := k.leftOver(func(n string) bool { _, ok := man.Files[strings.TrimPrefix(n, "kindleos/")]; return ok }, tops)
+	out := map[string]any{"build": man.Build, "changed": len(changed), "bytes": total, "files": changed, "gone": len(del)}
 	if k.Sim {
 		_ = os.RemoveAll(stage)
 		out["sim"] = true
 		return out, nil
 	}
-	if err := l.swap(id, changed, man.Build); err != nil {
+	if err := k.startSwap(swapJob{ID: id, Kind: "lab", Version: Version, Build: man.Build}, put, del, sums); err != nil {
 		return nil, err
 	}
 	out["restarting"] = true
 	return out, nil
 }
 
-// labInstall is what the swap left for the next kosd to report.
-type labInstall struct {
-	ID       string   `json:"id"`
-	Build    string   `json:"build"`
-	Files    []string `json:"files"`
-	At       int64    `json:"at"`
-	Reported bool     `json:"reported"`
-}
-
-func (l *Lab) installPath() string { return filepath.Join(l.k.Root, "cache", "lab-install.json") }
-func (l *Lab) statePath() string   { return filepath.Join(l.k.Root, "cache", "lab-install.state") }
-
-// swap writes the list and the script, then starts the script on its own
-// (it outlives this kosd, which it stops).
-func (l *Lab) swap(id string, files []string, build string) error {
-	k := l.k
-	cache := filepath.Join(k.Root, "cache")
-	if err := os.MkdirAll(filepath.Join(cache, "lab-stage"), 0o755); err != nil {
-		return err
-	}
-	list := strings.Join(files, "\n")
-	if list != "" {
-		list += "\n"
-	}
-	if err := os.WriteFile(filepath.Join(cache, "lab-files.txt"), []byte(list), 0o644); err != nil {
-		return err
-	}
-	if err := os.WriteFile(filepath.Join(cache, "lab-stage", "BUILD"), []byte(build+"\n"), 0o644); err != nil {
-		return err
-	}
-	_ = os.Remove(l.statePath())
-	rec, _ := json.Marshal(labInstall{ID: id, Build: build, Files: files, At: time.Now().UnixMilli()})
-	if err := writeFileAtomic(l.installPath(), rec, 0o644); err != nil {
-		return err
-	}
-	script := filepath.Join(cache, "lab-swap.sh")
-	if err := os.WriteFile(script, []byte(labSwapScript), 0o755); err != nil {
-		return err
-	}
-	logf := filepath.Join(k.Root, "logs", "lab-install.log")
-	sh := "sh"
-	if _, err := os.Stat("/bin/sh"); err == nil {
-		sh = "/bin/sh" // not through PATH: kosd may have been started without one
-	}
-	cmd := exec.Command(sh, "-c", `(setsid sh "$1" "$2" "$3" || sh "$1" "$2" "$3") >> "$4" 2>&1 < /dev/null &`, "sh", script, k.Root, build, logf)
-	if err := cmd.Run(); err != nil {
-		_ = os.Remove(l.installPath()) // nothing was swapped: nothing to report later
-		return err
-	}
-	return nil
-}
-
 // reportInstall tells the bridge how the last install went, once the swap
-// script has written its verdict (this may be the new kosd, or the old one
-// put back).
+// script has its verdict (this may be the new kosd, or the old one put back).
 func (l *Lab) reportInstall() {
-	b, err := os.ReadFile(l.installPath())
-	if err != nil {
+	k := l.k
+	told := filepath.Join(k.Root, "cache", "lab-told")
+	job, ok := k.swapJob()
+	if !ok || job.Kind != "lab" || k.swapGoing() {
 		return
 	}
-	var in labInstall
-	if json.Unmarshal(b, &in) != nil || in.Reported {
+	if b, _ := os.ReadFile(told); string(b) == job.ID {
 		return
 	}
-	st, err := os.ReadFile(l.statePath())
-	if err != nil {
-		return // the script is still at work
+	verdict, why := k.swapState()
+	if verdict != "ok" {
+		verdict = "rolled back: " + why
 	}
-	verdict := strings.TrimSpace(string(st))
-	out := labOut{ID: in.ID + ".done", OK: verdict == "ok",
-		Data: map[string]any{"build": l.k.build(), "wanted": in.Build, "files": len(in.Files), "verdict": verdict, "version": Version,
-			"seconds": (time.Now().UnixMilli() - in.At) / 1000}}
+	out := labOut{ID: job.ID + ".done", OK: verdict == "ok",
+		Data: map[string]any{"build": k.build(), "wanted": job.Build, "files": job.Files, "verdict": verdict, "version": Version,
+			"seconds": (time.Now().UnixMilli() - job.At) / 1000}}
 	if !out.OK {
 		out.Error = verdict
 	}
 	if _, err := l.request("POST", "/lab/result", out, nil); err != nil {
 		return // try again on the next round
 	}
-	in.Reported = true
-	rec, _ := json.Marshal(in)
-	_ = writeFileAtomic(l.installPath(), rec, 0o644)
-	log.Printf("lab: install of %s reported: %s", in.Build, verdict)
+	_ = writeFileAtomic(told, []byte(job.ID), 0o644)
+	log.Printf("lab: install of %s reported: %s", job.Build, verdict)
 }
 
-// labSwapScript: $1 the kindleos folder, $2 the build. It keeps the files it
-// replaces, restarts kosd, and puts them back if the new kosd doesn't answer
-// with the new build within 60 s. Its verdict goes to cache/lab-install.state.
-const labSwapScript = `#!/bin/sh
-export PATH="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin${PATH:+:$PATH}"
-ROOT="$1"; BUILD="$2"
-STAGE="$ROOT/cache/lab-stage"; PREV="$ROOT/cache/lab-prev"; LIST="$ROOT/cache/lab-files.txt"
-STATE="$ROOT/cache/lab-install.state"
-echo "--- $(date) lab swap to ${BUILD:-the same build}"
-sleep 3   # the result of the install command reaches the computer first
-rm -rf "$PREV"; mkdir -p "$PREV"; : > "$PREV/.new"
-cp -p "$ROOT/BUILD" "$PREV/BUILD" 2>/dev/null || echo BUILD >> "$PREV/.new"
-while read -r f; do
-  [ -z "$f" ] && continue
-  if [ -e "$ROOT/$f" ]; then mkdir -p "$PREV/$(dirname "$f")"; cp -p "$ROOT/$f" "$PREV/$f"; else echo "$f" >> "$PREV/.new"; fi
-done < "$LIST"
-stop_kosd() {
-  killall kosd 2>/dev/null
-  i=0; while pidof kosd >/dev/null 2>&1 && [ $i -lt 20 ]; do sleep 1; i=$((i+1)); done
-  killall -9 kosd 2>/dev/null
+// labLegacy: a kosd from before swap.go installed this one, and left its
+// verdict in its own files.
+func (l *Lab) labLegacy() {
+	p := filepath.Join(l.k.Root, "cache", "lab-install.json")
+	var in struct {
+		ID    string   `json:"id"`
+		Build string   `json:"build"`
+		Files []string `json:"files"`
+		At    int64    `json:"at"`
+		Told  bool     `json:"reported"`
+	}
+	b, err := os.ReadFile(p)
+	if err != nil || json.Unmarshal(b, &in) != nil || in.Told {
+		return
+	}
+	st, err := os.ReadFile(filepath.Join(l.k.Root, "cache", "lab-install.state"))
+	if err != nil {
+		return // its script is still at work
+	}
+	v := strings.TrimSpace(string(st))
+	out := labOut{ID: in.ID + ".done", OK: v == "ok", Data: map[string]any{"build": l.k.build(), "wanted": in.Build, "files": len(in.Files), "verdict": v, "version": Version, "seconds": (time.Now().UnixMilli() - in.At) / 1000}}
+	if _, err := l.request("POST", "/lab/result", out, nil); err == nil {
+		for _, n := range []string{"lab-install.json", "lab-install.state", "lab-files.txt", "lab-swap.sh"} {
+			_ = os.Remove(filepath.Join(l.k.Root, "cache", n))
+		}
+		_ = os.RemoveAll(filepath.Join(l.k.Root, "cache", "lab-prev"))
+	}
 }
-start_kosd() { cd "$ROOT" && nohup "$ROOT/bin/kosd" -root "$ROOT" >> "$ROOT/logs/kosd.log" 2>&1 & }
-answers() {
-  i=0
-  while [ $i -lt "${LAB_WAIT:-60}" ]; do
-    if wget -q -O - http://127.0.0.1:8017/api/ping 2>/dev/null | grep -q "\"build\":\"$BUILD\""; then return 0; fi
-    sleep 1; i=$((i+1))
-  done
-  return 1
-}
-stop_kosd
-UI=0
-while read -r f; do
-  [ -z "$f" ] && continue
-  mkdir -p "$ROOT/$(dirname "$f")"
-  mv -f "$STAGE/$f" "$ROOT/$f"
-  case "$f" in ui/*) UI=1;; esac
-done < "$LIST"
-[ -f "$STAGE/BUILD" ] && mv -f "$STAGE/BUILD" "$ROOT/BUILD"
-chmod +x "$ROOT/bin/kosd" "$ROOT"/bin/*.sh 2>/dev/null
-start_kosd
-if answers; then
-  echo "new kosd answers"
-  [ $UI = 1 ] && sh "$ROOT/bin/start.sh" --reinstall
-  echo ok > "$STATE"
-else
-  echo "no answer within 60 s: rolling back"
-  stop_kosd
-  (cd "$PREV" && find . -type f ! -name .new) | while read -r f; do f="${f#./}"; mkdir -p "$ROOT/$(dirname "$f")"; cp -p "$PREV/$f" "$ROOT/$f"; done
-  while read -r f; do [ -n "$f" ] && rm -f "$ROOT/$f"; done < "$PREV/.new"
-  chmod +x "$ROOT/bin/kosd" 2>/dev/null
-  echo "rolled back: the new kosd didn't answer within 60 s (see logs/kosd.log)" > "$STATE"
-  start_kosd
-  [ $UI = 1 ] && sh "$ROOT/bin/start.sh" --reinstall
-fi
-rm -rf "$STAGE"
-`
 
 // ------------------------------------------------------------ routes
 

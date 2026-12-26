@@ -39,7 +39,7 @@ Find also *does* things. When what you type is a command, a **Do** row appears a
 - `define lantern`: Opens the word in the Dictionary.
 - `wiki lisbon` (also `wikipedia …`, `look up …`): Searches Wikipedia, in the language you read it in.
 - `web e-ink paper` (also `google …`), `example.org/news` (also `open example.org`): Searches the web, or opens that address, in the Browser.
-- `light 8`, `light off`, `light max`, `brightness 50%`: Sets the front light.
+- `light 8`, `light off`, `light max`, `brightness 50%`: Sets the front light. <!--only light-->
 - `wifi on`, `wifi off`: Turns Wi-Fi on or off.
 - `lock`, `sleep`: Locks the Kindle.
 - `refresh`, `flash`, `clean the screen`: A full E-Ink refresh.

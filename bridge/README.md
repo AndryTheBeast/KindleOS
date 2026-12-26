@@ -20,40 +20,31 @@ kosbridge is a separate implementation in Go, a single file with nothing else to
 
 ## Install
 
-### Windows
+Take the file for your computer from the Releases page and open it. Its window does the rest: choose what the
+Kindle may use, press **Set up**, and type the code it shows on the Kindle (**Claude → Connect**), which finds the
+computer by itself.
 
-1. Download `kosbridge-windows-amd64.exe` and rename it to `kosbridge.exe` if you like.
-2. Open a terminal (PowerShell or Command Prompt) in the download folder and run:
+- **Windows**: `kosbridge-windows.exe`. SmartScreen may warn, since the program has no paid certificate: More info,
+  then Run anyway. If Windows Firewall asks, allow kosbridge on **private networks**.
+- **macOS**: `kosbridge-macos.zip`, with `kosbridge.app` in it (Apple's and Intel's chips). It isn't notarized: allow
+  it in System Settings › Privacy & Security, or run `xattr -dr com.apple.quarantine kosbridge.app`.
+- **Linux**: `kosbridge-linux-amd64.tar.gz` or `-arm64.tar.gz` (Raspberry Pi 4 and 5). Unpack it and start `kosbridge`.
 
-   ```
-   .\kosbridge-windows-amd64.exe install
-   ```
+The window is a page that kosbridge serves to this computer alone (127.0.0.1, a random port, a key made for that one
+time), shown by Edge, Chrome or another browser that can give it a window of its own, or else in a tab. Closing it
+doesn't stop the bridge.
 
-3. Note the **Address** (for example `192.168.1.20:8018`) and the 6-digit **Code** it prints.
-4. If Windows Firewall asks, allow kosbridge on **private networks**.
-5. On the Kindle, open **Claude → Connect** and enter the address and the code.
-
-The program copies itself to `%LOCALAPPDATA%\KindleOS\kosbridge.exe`, so you can delete the download afterwards.
-
-### macOS
-
-```
-chmod +x kosbridge-darwin-arm64        # Intel Macs: kosbridge-darwin-amd64
-xattr -d com.apple.quarantine kosbridge-darwin-arm64 2>/dev/null
-./kosbridge-darwin-arm64 install
-```
-
-### Linux
+Without a screen, or if you prefer a terminal:
 
 ```
-chmod +x kosbridge-linux-amd64         # Raspberry Pi 4/5 and other ARM: kosbridge-linux-arm64
-./kosbridge-linux-amd64 install
+kosbridge install      sets everything up and prints the code (--no-autostart, --no-start)
+kosbridge pair         a new code: valid for 10 minutes, once
+kosbridge status       what is set up and running
+kosbridge uninstall    takes it away again (--purge: the data and the program too)
 ```
 
-On macOS and Linux the program is copied to `~/.kindleos-bridge/bin/kosbridge`.
-
-The pairing code is valid for 10 minutes and works once. For a new one, run `kosbridge pair`.
-Run `kosbridge status` to see what is set up and running.
+The program copies itself to `%LOCALAPPDATA%\KindleOS\kosbridge.exe`, or to `~/.kindleos-bridge/bin/kosbridge` on
+macOS and Linux, so you can delete the download afterwards.
 
 Claude Code sessions that you start after the install report to the bridge. Restart any sessions that were already open.
 
@@ -65,10 +56,11 @@ Claude Code sessions that you start after the install report to the bridge. Rest
   `settings.json.kindleos-backup`. Only the bridge's own hooks are ever added or removed. Your other settings and
   hooks stay as they are. To use another settings file, pass `--settings <file>` or set `KOSBRIDGE_CLAUDE_SETTINGS`.
 - **Start at login**:
-  - Windows: `KindleOS bridge.vbs` in your Startup folder (`shell:startup`). It starts the bridge without a window and needs no admin rights.
+  - Windows: the shortcut `KindleOS bridge` in your Startup folder (`shell:startup`). It starts the bridge without a window and needs no admin rights.
   - macOS: a LaunchAgent, `~/Library/LaunchAgents/com.andrythebeast.kosbridge.plist`.
   - Linux: a systemd user unit, `~/.config/systemd/user/kosbridge.service`.
-  - `install --no-autostart` skips this.
+  - The window's switch, or `install --no-autostart`, leaves this out.
+- **Its place among your programs**: `KindleOS bridge` in Windows' Start menu, `~/.local/share/applications/kosbridge.desktop` on Linux.
 - **`~/.kindleos-bridge/`** (set `KOSBRIDGE_HOME` to use another folder):
   - `config.json`: settings and the secret token.
   - `state.json`: chat history, handed-over work and usage.
@@ -227,6 +219,9 @@ All requests and responses are JSON. Every request needs the header `X-Bridge-To
 | `POST /chat` | `{"text"}` | 202, or 409 while Claude is answering |
 | `POST /chat/new` | | clears the chat, or 409 while busy |
 | `POST /chat/stop` | | `{"stopped":bool}` |
+| `POST /ask` | `{"text","system"}` | 202 `{"id"}`: one question to Claude without tools, sessions or settings (Translate, Ask and drawings on the Kindle); 409 when two are being answered |
+| `GET /ask?id=&from=<n>&wait=<s>` | | `{"text","length","done","error"}`: what has come after `from` |
+| `POST /ask/stop` | `{"id"}` | ends one |
 | `POST /away` | `{"on":bool}` | `{"away":bool}` |
 | `POST /approve` | `{"id","decision":"allow"\|"deny"}` | 200, or 404 if the request was already answered or timed out |
 | `POST /delegate` | `{"project","task"}` | 202 `{"id"}`, 404 for an unknown project, 409 when two tasks are already running |

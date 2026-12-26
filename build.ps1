@@ -1,4 +1,5 @@
 # Builds KindleOS for the Kindle: dist/KindleOS-<version>.zip
+# To try it out by cable. A release is made with kernel/cmd/release, which signs it.
 # Needs Go (winget install GoLang.Go) and Node.js (for the ES5 check).
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
@@ -21,8 +22,9 @@ if ($LASTEXITCODE -ne 0) { throw "The manual's pages on the Kindle (ui/manual) a
 
 Write-Host "Building kosd for the Kindle (linux/arm, ARMv7)..."
 Push-Location kernel
+$reports = go run ./cmd/reportkey
 $env:GOOS = 'linux'; $env:GOARCH = 'arm'; $env:GOARM = '7'; $env:CGO_ENABLED = '0'
-go build -trimpath -ldflags "-s -w -X main.Version=$version" -o kosd-arm .
+go build -trimpath -ldflags "-s -w -X main.Version=$version -X main.reportKey=$reports" -o kosd-arm .
 if ($LASTEXITCODE -ne 0) { throw "kosd build failed" }
 Remove-Item Env:GOOS, Env:GOARCH, Env:GOARM, Env:CGO_ENABLED
 
@@ -34,14 +36,7 @@ Pop-Location
 
 Write-Host "Building kosbridge (the Claude bridge for the computer)..."
 Push-Location bridge
-$env:CGO_ENABLED = '0'
-foreach ($target in 'windows/amd64', 'darwin/arm64', 'darwin/amd64', 'linux/amd64', 'linux/arm64') {
-    $os, $arch = $target -split '/'
-    $env:GOOS = $os; $env:GOARCH = $arch
-    $ext = if ($os -eq 'windows') { '.exe' } else { '' }
-    go build -trimpath -ldflags "-s -w" -o "../dist/kosbridge-$os-$arch$ext" .
-    if ($LASTEXITCODE -ne 0) { throw "kosbridge build failed ($target)" }
-}
-Remove-Item Env:GOOS, Env:GOARCH, Env:CGO_ENABLED
+go run ./cmd/pack -version $version -out ../dist
+if ($LASTEXITCODE -ne 0) { throw "kosbridge build failed" }
 Pop-Location
 Write-Host "Done: dist/KindleOS-$version.zip and dist/kosbridge-*"

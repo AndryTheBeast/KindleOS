@@ -50,7 +50,7 @@ The tiles:
 - **Settings**: Opens Settings.
 - **Kindle UI**: Leaves KindleOS for the Kindle's own home screen.
 
-Below the tiles: **Front light** and, on a Kindle with warm light, **Warmth**, each a slider: a wide bar, black as far as the light goes. Tap anywhere on it, or draw your finger along it; all the way to the left is Off. The same slider sets the light in Settings, in Night light and for an alarm.
+<!--if light-->Below the tiles: **Front light**<!--if warm--> and, on a Kindle with warm light, **Warmth**, each<!--end-->: a slider, a wide bar, black as far as the light goes. Tap anywhere on it, or draw your finger along it; all the way to the left is Off. The same slider sets the light in Settings, in Night light and for an alarm.<!--end-->
 
 In the Kids profile, the sheet shows only Wi-Fi, Wi-Fi saver, Dark, Contrast, Refresh, Lock, Screenshot and **Leave Kids**.
 
@@ -83,10 +83,19 @@ Wherever you read, hold your finger on a word. The word is marked, and a panel o
 - **Copy** keeps the words until you copy something else.
 - **Add note** writes them into a new note, with the meaning and where they come from. In a book, **Highlight** stands in its place and keeps the passage (see Library).
 - **Add card** makes a flashcard: the words in front, the meaning on the back. Without a meaning, it asks you for the back. Then pick a deck.
+- **Sentence** and **Paragraph** make the mark larger, a tap each: the word, its sentence, its paragraph, and back to the word.
+- **Translate** puts the words into your language, right in the panel (see below).
+- **Ask** opens a page for a question about them (see below).
 
 A tap beside the panel closes it.
 
 **In a text field** (a note you are writing, a task, the search) hold a word too: **Copy**, **Cut**, **Paste**, **Mark all**, and the Dictionary and Wikipedia. Hold an empty field to paste.
+
+**Translate** asks once which language you want; **Language** changes it. A word that a dictionary on the Kindle explains in that language is translated there, without Wi-Fi. Everything else is translated by Gemini (your own free key) or by Claude on your computer: whichever you connected, and a button for the other one when you have both. **Copy**, **Add note** and **Add card** keep the translation.
+
+**Ask** has three ready questions (**What does this mean?**, **Explain simply**, **Who is this?**) and a line for your own. The answer comes as it is written; **Stop** ends it. Then **Copy**, **Keep as a note**, or go on with it as a chat in Gemini or Claude.
+
+The marked words stay on the Kindle until you tap **Translate** or ask a question, and both say who gets them: Google, or your computer and from there Anthropic. **Settings → AI assistants** has the language and who is asked first. The Kids profile has neither.
 
 ### E-Ink refresh
 

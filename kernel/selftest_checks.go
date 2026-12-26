@@ -53,11 +53,14 @@ func kernelChecks() []kernelCheck {
 		{"drop-phone", "Receive, seen from a phone", checkDropPhone},
 		{"fixtures-log", "(tool) what the stand-in services were asked", nil},
 		{"device-log", "(tool) what the simulated device was asked", nil},
+		{"play-kindle", "(tool) the simulated device is another Kindle {id: basic-8, basic-11, pw11, pw11-warm, oasis, scribe, colorsoft}", nil},
 		{"wiki-offline", "(tool) the Wikipedia stand-in stops (on) or starts (off) answering; slow: whole articles take 2.5 s; forget: no article kept", nil},
 		{"news-net", "(tool) the made-up site's feed: down (no answer), more (a new article)", nil},
 		{"rates-net", "(tool) the exchange rates: net \"\" (both lists answer), ecb (the second only), down, rubbish; forget: no copy kept; hours: the kept copy that much older; back: the Kindle is online again", nil},
 		{"wiki-pack", "(tool) the stand-in's offline Wikipedia pack is put on (on) or taken off (off) the Kindle", nil},
 		{"dict-pack", "(tool) one of the stand-in's dictionaries {id: en, it, el, big} is put on (on) or taken off (off) the Kindle", nil},
+		{"update", "(tool) the stand-in's releases and the updater {net: none, down, unsigned, slow; prev: a version; last: failed, back}", nil},
+		{"computers", "(tool) computers on the Wi-Fi with kosbridge open: n of them, slow to answer, shut (the first shows no code)", nil},
 		{"dict-net", "(tool) the stand-in's dictionaries and Wiktionary: down (no answer), slow (a download to stop), newer (updates in the list)", nil},
 		{"lock-pixels", "(tool) the lock screen as drawn now, measured: its grays, bands and the clock card", nil},
 		{"peer", "(tool) a second Kindle for shared lists: start, todo, add, tick, share, stop, close", nil},
@@ -77,6 +80,12 @@ func (sb *sandbox) runKernelCheck(main *Kernel, id string, args map[string]any) 
 	switch id {
 	case "fixtures-log":
 		return checkResult{ID: id, State: "pass", Data: sb.fix.Log()}
+	case "play-kindle":
+		id, _ := args["id"].(string)
+		if sd, ok := sb.dev.Device.(*SimDevice); !ok || !sd.Play(id) {
+			return checkResult{ID: id, State: "fail", Detail: "no Kindle called " + id}
+		}
+		return checkResult{ID: id, State: "pass", Data: sb.dev.Status().Can}
 	case "device-log":
 		clear, _ := args["clear"].(bool)
 		return checkResult{ID: id, State: "pass", Data: sb.dev.Calls(clear)}
@@ -133,6 +142,19 @@ func (sb *sandbox) runKernelCheck(main *Kernel, id string, args map[string]any) 
 			}
 		}
 		return checkResult{ID: id, State: "pass", Data: on}
+	case "computers": // {n, slow, shut}: how many have kosbridge open; shut: the first shows no code
+		n, _ := args["n"].(float64)
+		slow, _ := args["slow"].(bool)
+		shut, _ := args["shut"].(bool)
+		sb.fix.pcs.Store(int32(n))
+		sb.fix.pcSlow.Store(slow)
+		sb.fix.pcShut.Store(shut)
+		return checkResult{ID: id, State: "pass"}
+	case "update":
+		if err := sb.updateTool(args); err != nil {
+			return checkResult{ID: id, State: "fail", Detail: err.Error()}
+		}
+		return checkResult{ID: id, State: "pass", Data: sb.k.Update.Status()}
 	case "dict-net":
 		down, _ := args["down"].(bool)
 		slow, _ := args["slow"].(bool)
@@ -492,9 +514,11 @@ func checkStatusEvents(sb *sandbox, _ *Kernel, _ map[string]any) (string, error)
 func checkFeedsRefresh(sb *sandbox, _ *Kernel, _ map[string]any) (string, error) {
 	f := sb.k.Feeds
 	if len(f.list()) == 0 {
-		if _, err := f.Add(sb.fix.url+"/feed.ics", "Self-test Feed"); err != nil {
+		fd, err := f.Add(sb.fix.url+"/feed.ics", "Self-test Feed")
+		if err != nil {
 			return "", err
 		}
+		defer f.Remove(fd.ID) // (its six events were in every calendar looked at after this check)
 	}
 	for _, fd := range f.Refresh(true) {
 		if fd.Error != "" {

@@ -30,6 +30,8 @@ type packFetch struct {
 	size     int64 // as its catalog says, 0 when it doesn't
 	max      int64
 	tooLarge string
+	what     string            // "The pack" in its messages, or what else it is
+	bare     bool              // the question says nothing about this Kindle: no version, no key
 	offline  func(error) error // the words for "no connection"
 	progress func(done, total int64)
 	stall    time.Duration
@@ -59,6 +61,9 @@ func (f *packFetch) to(ctx context.Context, path string) (string, error) {
 	if f.pause <= 0 {
 		f.pause = 2 * time.Second
 	}
+	if f.what == "" {
+		f.what = "The pack"
+	}
 	out, err := os.Create(path)
 	if err != nil {
 		return "", err
@@ -75,7 +80,7 @@ func (f *packFetch) to(ctx context.Context, path string) (string, error) {
 	if strings.HasPrefix(f.url, "file://") {
 		src, err := os.Open(strings.TrimPrefix(f.url, "file://"))
 		if err != nil {
-			return "", errors.New("The pack’s file can’t be opened.")
+			return "", errors.New(f.what + "’s file can’t be opened.")
 		}
 		defer src.Close()
 		if info, err := src.Stat(); err == nil {
@@ -127,10 +132,12 @@ func (f *packFetch) once(parent context.Context, out *os.File, h hash.Hash, done
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, f.url, nil)
 	if err != nil || (req.URL.Scheme != "http" && req.URL.Scheme != "https") {
-		return false, errors.New("The pack’s address isn’t one KindleOS can open.")
+		return false, errors.New(f.what + "’s address isn’t one KindleOS can open.")
 	}
 	req.Header.Set("User-Agent", "KindleOS/"+Version)
-	if f.k != nil {
+	if f.bare {
+		req.Header.Set("User-Agent", "KindleOS")
+	} else if f.k != nil {
 		if tok, _ := f.k.Secrets.Get("github").(string); tok != "" && githubAddress(req.URL.String()) {
 			req.Header.Set("Authorization", "Bearer "+tok)
 		}
@@ -160,7 +167,7 @@ func (f *packFetch) once(parent context.Context, out *os.File, h hash.Hash, done
 			*total = resp.ContentLength
 		}
 	default:
-		return resp.StatusCode >= 500 || resp.StatusCode == 429, fmt.Errorf("The pack couldn’t be downloaded (the server answered %d).", resp.StatusCode)
+		return resp.StatusCode >= 500 || resp.StatusCode == 429, fmt.Errorf("%s couldn’t be downloaded (the server answered %d).", f.what, resp.StatusCode)
 	}
 
 	// a download that stands still is ended

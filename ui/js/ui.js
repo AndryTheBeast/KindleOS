@@ -47,7 +47,7 @@
     if (typeof t !== 'string') return t;
     t = ui.composed(t);
     if (t.indexOf(' \u00B7') > 0) t = t.replace(/ +(?=\u00B7(\s|$))/g, '\u00A0');
-    if (t.indexOf('-') > 0) t = t.replace(/\b(Wi|E|Open|sign)-(?=(Fi|Ink|Meteo|in)\b)/g, '$1\u2011').replace(/([^\n]) To-Do\b/g, '$1 To\u2011Do'); // (the app's name by itself is never broken)
+    if (t.indexOf('-') > 0) t = t.replace(/\b(Wi|E|Open|sign|BY)-(?=(Fi|Ink|Meteo|in|SA)\b)/g, '$1\u2011').replace(/([^\n]) To-Do\b/g, '$1 To\u2011Do'); // (the app's name by itself is never broken)
     // and a number stays with its unit ("Every minute when charging, 15 / min")
     return t.replace(/(\d) (?=(min|h|[KMG]B|km|kg|cm|mm)\b)/g, '$1\u00A0');
   };
@@ -743,6 +743,9 @@
         var from = document.createRange(), at = small.getBoundingClientRect().left - p.left;
         from.selectNodeContents(word);
         var stand = from.getBoundingClientRect().left - p.left;
+        // its top stands where the capitals' do: a 2 above them had x² 3 px too high (the Kindle, 26 Dec 2026)
+        var cap = small.className === 'k-up' && up && inkBox(font, 'H');
+        if (cap) { k.sign = small; k.raise = cap.above - up.above; }
         if (base && up) own = { left: Math.min(stand + base.left, at + up.left), right: Math.max(stand + base.right, at + up.right), above: base.above, below: base.below };
       }
       var tall = text === '.' ? inkBox(font, '0') : text.length > 1 && /[A-Za-z]/.test(text) && text !== '|x|' ? inkBox(font, 'H') : own;
@@ -751,6 +754,7 @@
     });
     U.each(todo, function (k) {
       k.el.removeChild(k.probe);
+      if (k.sign) k.sign.style.top = -Math.round(k.raise) + 'px';
       if (k.x === undefined) return;
       k.el.style.left = Math.round(k.x * 100) / 100 + 'px';
       k.el.style.top = Math.round(k.y * 100) / 100 + 'px';
@@ -1026,13 +1030,14 @@
     }
     // With big text or large tap targets the actions can need more than the
     // title leaves; then the ones that would squeeze the title below its own
-    // width (or below 45% of the bar) move into the ⋯ menu.
+    // width (or below 45% of the bar) move into the ⋯ menu. opts.wide: a title
+    // that is always whole (“Notificati…” in Mono at 140%, 26 Dec 2026).
     function fitTab() {
       if (!api.bar || !api.bar.clientWidth) return;
       var bw = api.bar.clientWidth;
       if (right.childNodes.length < acts.length) showActions(acts.length);
       tab.style.maxWidth = 'none';
-      var want = Math.min(tab.offsetWidth, bw * 0.45);
+      var want = Math.min(tab.offsetWidth, bw * (opts.wide ? 0.8 : 0.45));
       for (var k = acts.length; k > 1 && room() < want; k--) showActions(k - 1);
       fitWidth();
     }
@@ -1888,7 +1893,7 @@
     ensureOverlay();
     awaited(true);
     opts = opts || {};
-    var layer = h('div', { style: 'position:absolute;left:0;top:0;right:0;bottom:0' });
+    var layer = h('div', { style: 'position:absolute;left:0;top:0;right:0;bottom:0;z-index:0' }); // (z-index: what is in it stays under the next one)
     var scrim = h('div', { cls: 'scrim' + (opts.clear ? ' clear' : '') }); // clear: the page stays as it is
     layer.appendChild(scrim);
     layer.appendChild(content);
@@ -2862,11 +2867,13 @@
   /*
    * ui.words(el, opts): el holds text that is read. Hold a word of it: the
    * word is marked, two handles (or the finger, if it stays down) stretch the
-   * mark over more words, and a panel offers what can be done with it: the
-   * Dictionary (its first meaning is there at once when a dictionary on the
-   * Kindle has the word), Wikipedia, Find here, Copy, a note, a card. One
-   * piece for every page; text fields have it by themselves (see below), with
-   * Cut, Paste and Mark all in place of the last ones.
+   * mark over more words, and a tap on the mark (or the button beside the
+   * words) makes it the sentence, then the paragraph, then the word again. A
+   * panel offers what can be done: with one word the Dictionary (its first
+   * meaning is there at once when a dictionary on the Kindle has it) and
+   * Wikipedia; with more, Translate and Ask come first (ask.js); then Find
+   * here, Copy, a note, a card. One piece for every page; text fields have it
+   * by themselves (see below), with Cut, Paste and Mark all.
    *
    * opts: lang ('it', or a function): the text's language, if it is known
    *       from ('Lisbon, Wikipedia', or a function): where it is from, for a note
@@ -2906,16 +2913,19 @@
   // field's own (KOSWords.field).
   function picked(s, o, from, fld) {
     var rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
-    var lang = say(o.lang) || '', text = '', meaning = null, asked = 0, down = true, drag = false, closed = false, moved = false, off = null;
+    var lang = say(o.lang) || '', text = '', meaning = null, asked = 0, down = true, drag = false, closed = false, moved = false, off = null, asking = null;
     var box = h('div', { cls: 'wd' }), marks = h('div'), ha = handle('a'), hb = handle('b'), pop = h('div', { cls: 'sheet wd-pop' });
     box.appendChild(marks); box.appendChild(ha); box.appendChild(hb); box.appendChild(pop);
     pop.style.visibility = 'hidden';
     var shut = ui.overlay(box, { clear: true, onclose: function () {
       closed = true;
       if (off) off();
+      if (asking) asking();
       if (o.onclose) o.onclose();
       KOS.screen.changed(0.3);
     } });
+    ui.tap(marks, grow);
+    if (KOS.ask && !fld) KOS.ask.look(function () { if (!closed && !asking) fill(); });
 
     function handle(end) {
       var el = h('div', { cls: 'wd-h ' + (end === 'a' ? 'wd-a' : 'wd-b2'), 'aria-label': end === 'a' ? 'Start of the marked words' : 'End of the marked words' }, [h('i')]);
@@ -2982,15 +2992,30 @@
       U.toggleClass(pop, 'wd-top', !!l.length && low > all - H && (up > H || up > all - low));
     }
 
+    // word, sentence, paragraph, word again
+    function grow() {
+      moved = true;
+      if (s.grow && s.grow()) { draw(); fill(); }
+    }
+    // the marked words over the panel, and beside them the button for more
+    function heading() {
+      var short = text.split(/\s+/).length <= 4 && text.length <= 48, more = s.wider ? s.wider() : '';
+      var el = h('div', { cls: 'wd-w' + (short ? '' : ' wd-long'), text: short ? text : '\u201C' + text.replace(/\s+/g, ' ') + '\u201D' });
+      if (!more) return el;
+      return h('div', { cls: 'wd-head' }, [h('div', null, el), h('div', { cls: 'wd-more' }, h('button', { cls: 'btn small', text: more.charAt(0).toUpperCase() + more.slice(1), onclick: grow }))]);
+    }
+
     function fill() {
       if (closed || down || drag) return;
+      if (asking) { asking(); asking = null; }
       text = s.text();
-      var words = text ? text.split(/\s+/).length : 0, short = words > 0 && words <= 4 && text.length <= 48, dict = short && KOS.dict && can('dict');
+      var words = text ? text.split(/\s+/).length : 0, short = words > 0 && words <= 4 && text.length <= 48;
+      var one = words === 1 && text.length <= (W.noSpaces.test(text) ? 8 : 48), dict = one && KOS.dict && can('dict');
       var next = h('div'); // put in the panel all at once: it never shows half full
       meaning = null;
       asked++;
-      if (text) next.appendChild(h('div', { cls: 'wd-w' + (short ? '' : ' wd-long'), text: short ? text : '\u201C' + text.replace(/\s+/g, ' ') + '\u201D' }));
-      var g = dict && next.appendChild(h('div', { cls: 'wd-g' }));
+      if (text) next.appendChild(heading());
+      var g = (dict || short && !fld && KOS.dict && can('dict')) && next.appendChild(h('div', { cls: 'wd-g' }));
       var acts = h('div', { cls: 'wd-acts' });
       function act(on, icon, label, run, stay) {
         if (on) acts.appendChild(h('span', null, [h('button', { cls: 'wd-b', html: KOS.icon(icon) + '<b>' + U.esc(label) + '</b>', onclick: function () {
@@ -2999,7 +3024,13 @@
         } })]));
       }
       act(dict, 'dictionary', 'Dictionary', function () { KOS.dict.open(text, lang); });
-      act(words && text.length <= 120 && can('wiki'), 'wiki', 'Wikipedia', function () { KOS.shell.launch('wiki', { q: text.replace(/\s+/g, ' ') }, { stack: true }); });
+      function wiki() { act(words && text.length <= 120 && can('wiki'), 'wiki', 'Wikipedia', function () { KOS.shell.launch('wiki', { q: text.replace(/\s+/g, ' ') }, { stack: true }); }); }
+      if (one || fld) wiki();
+      if (words && !fld && KOS.ask && !KOS.kids.on()) {
+        act(true, 'translate', 'Translate', translate, true);
+        act(KOS.ask.ways().length, 'ask', 'Ask', function () { KOS.ask.open(text, say(o.from)); });
+      }
+      if (!one && !fld) wiki();
       if (fld) {
         act(words, 'copy', 'Copy', copy);
         act(words, 'minus', 'Cut', function () { KOS.clip.put(text); fld.put(''); });
@@ -3013,18 +3044,31 @@
         else act(words && can('notes'), 'notes', 'Add note', function () { makeNote(text, meaning, say(o.from)); });
         act(words && KOS.apps.get('cards') && !KOS.kids.on(), 'cards', 'Add card', function () { makeCard(text, meaning); });
       }
-      next.appendChild(acts);
-      if (g) mean(g, text, next); else seen(next);
+      next.appendChild(KOS.ask ? KOS.ask.rows(acts) : acts);
+      if (g) mean(g, text, next, !dict); else seen(next);
+    }
+    // the answer stands in this panel, under the words (ask.js)
+    function translate() {
+      asked++;
+      asking = KOS.ask.translate({ text: text, lang: lang, head: heading, show: function (el) { if (!closed) seen(el); }, back: fill, shut: shut, copy: copy,
+        note: function (m) { makeNote(text, m, say(o.from)); }, card: function (m) { makeCard(text, m); } });
     }
     function seen(what) {
       if (what.parentNode !== pop) ui.clear(pop).appendChild(what);
+      var tr = pop.querySelector('.wd-tr'), room = Math.floor(0.4 * box.parentNode.offsetHeight);
+      if (tr && !tr.style.height && tr.offsetHeight > room) { // a long translation scrolls, as pages do
+        var line = ui.linePitch(tr.firstChild);
+        U.addClass(tr, 'wd-roll');
+        tr.style.height = Math.round(Math.floor(room / line) * line) + 'px'; // whole lines
+        ui.pager(tr);
+      }
       place();
       pop.style.visibility = '';
       KOS.screen.changed(0.3);
     }
-    function copy() { KOS.clip.put(text); ui.toast('Copied: hold a text field to paste it'); }
-    // its first meaning, when a dictionary on the Kindle has it
-    function mean(g, w, next) {
+    function copy(t) { KOS.clip.put(typeof t === 'string' ? t : text); ui.toast('Copied: hold a text field to paste it'); }
+    // its first meaning, when a dictionary on the Kindle has it (quiet: nothing is said when none has)
+    function mean(g, w, next, quiet) {
       var mine = asked;
       // the dictionary is quick: the panel waits for it, so nothing in it moves
       setTimeout(function () { if (!closed && !drag && mine === asked && next.parentNode !== pop) seen(next); }, 700);
@@ -3035,7 +3079,7 @@
           meaning = m;
           g.appendChild(h('div', { cls: 'wd-p', text: [m.w.toLowerCase() !== w.toLowerCase() ? m.w : '', m.p, m.i].filter(function (x) { return x; }).join('  \u00B7  ') }));
           g.appendChild(h('div', { cls: 'wd-t', text: m.g }));
-        } else g.appendChild(h('div', { cls: 'wd-p', text: (d && d.packs ? 'None of your dictionaries has it.' : 'No dictionary on this Kindle yet.') + ' Dictionary asks Wiktionary.' }));
+        } else if (!quiet) g.appendChild(h('div', { cls: 'wd-p', text: (d && d.packs ? 'None of your dictionaries has it.' : 'No dictionary on this Kindle yet.') + ' Dictionary asks Wiktionary.' }));
         if (!drag) seen(next);
       }, true);
     }
@@ -3065,7 +3109,7 @@
 
   // ---- what is done with them
 
-  ui.words.note = function (text, from) { makeNote(text, null, from); }; // (a highlight's own menu has it too)
+  ui.words.note = function (text, from, m) { makeNote(text, m || null, from); }; // (a highlight's own menu has it too)
   function makeNote(text, m, from) {
     var db = KOS.kv('notes'), id = U.uid(), now = Date.now(), one = text.replace(/\s+/g, ' ');
     var body = '\u201C' + text + '\u201D' + (m ? '\n' + (m.w !== one ? m.w + ': ' : '') + m.g : '') + (from ? '\n\n\u2014 ' + from : '');
@@ -3183,6 +3227,8 @@
       var s = {
         near: msg.near || null,
         text: function () { return r.st.text; },
+        wider: function () { return r.st.wide || ''; },
+        grow: function () { send('grow'); return false; }, // (the state comes back)
         lines: function () {
           var b = frame.getBoundingClientRect();
           return (r.st.lines || []).map(function (l) { return { left: l.left + b.left, right: l.right + b.left, top: l.top + b.top, bottom: l.bottom + b.top }; });

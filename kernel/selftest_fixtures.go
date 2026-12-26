@@ -17,6 +17,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -41,20 +42,26 @@ type fixtures struct {
 	mu  sync.Mutex
 	log []map[string]any
 
+	// computers with kosbridge open (tool "computers")
+	pcs            atomic.Int32
+	pcSlow, pcShut atomic.Bool
+
 	// kosbridge
-	v        int64
-	changed  chan struct{}
-	away     bool
-	busy     bool
-	messages []map[string]any
-	partial  string
-	chatErr  string
-	chatSeq  int
-	calls    []map[string]any
-	answers  map[string]map[string]any
-	approved []map[string]any
-	tasks    []map[string]any
-	pending  []map[string]any // approvals
+	v              int64
+	changed        chan struct{}
+	away           bool
+	busy           bool
+	messages       []map[string]any
+	partial        string
+	chatErr        string
+	chatSeq        int
+	asks, askPolls int // questions for Claude (bridgeAsk)
+	askText        string
+	calls          []map[string]any
+	answers        map[string]map[string]any
+	approved       []map[string]any
+	tasks          []map[string]any
+	pending        []map[string]any // approvals
 
 	// the remote test lab: jobs queued by the "lab-job" tool
 	labJobs []labJob
@@ -66,6 +73,7 @@ type fixtures struct {
 	// the made-up site's feed: it stops answering, it has one article more
 	newsDown, newsMore atomic.Bool
 	dict               *dictStandIn
+	releases           *releaseStandIn
 	// the exchange rates: "" both answer, "ecb" only the second, "down"
 	// neither, "rubbish" neither says anything useful
 	ratesNet atomic.Value
@@ -84,7 +92,7 @@ func startFixtures(k *Kernel) (*fixtures, error) {
 		answers: map[string]map[string]any{}, dav: map[string]int{}}
 	f.resetBridge()
 	f.wiki = &wikiStandIn{note: f.note}
-	f.dict = &dictStandIn{}
+	f.dict, f.releases = &dictStandIn{}, newReleaseStandIn()
 	f.srv = &http.Server{Handler: f.routes(), ReadHeaderTimeout: 10 * time.Second}
 	go func() { _ = f.srv.Serve(ln) }()
 	return f, nil
@@ -127,10 +135,17 @@ func (f *fixtures) routes() http.Handler {
 	mux := http.NewServeMux()
 	// ---- kosbridge
 	mux.HandleFunc("/pair", f.bridgePair)
+	mux.HandleFunc("/{$}", f.computer)
+	mux.HandleFunc("/pc/", f.computer)
 	mux.HandleFunc("/state", f.bridgeAuth(f.bridgeState))
 	mux.HandleFunc("/chat", f.bridgeAuth(f.bridgeChat))
 	mux.HandleFunc("/chat/new", f.bridgeAuth(f.bridgeChatNew))
 	mux.HandleFunc("/chat/stop", f.bridgeAuth(f.bridgeChatStop))
+	mux.HandleFunc("/ask", f.bridgeAuth(f.bridgeAsk))
+	mux.HandleFunc("/ask/stop", f.bridgeAuth(func(w http.ResponseWriter, r *http.Request) {
+		f.note("askStop", nil)
+		fixJSON(w, 200, map[string]bool{"ok": true})
+	}))
 	mux.HandleFunc("/away", f.bridgeAuth(f.bridgeAway))
 	mux.HandleFunc("/approve", f.bridgeAuth(f.bridgeApprove))
 	mux.HandleFunc("/delegate", f.bridgeAuth(f.bridgeDelegate))
@@ -162,6 +177,7 @@ func (f *fixtures) routes() http.Handler {
 	mux.HandleFunc("/dav/", f.webdav)
 	// ---- Wikipedia (articles, search, random) and its daily feed
 	mux.Handle("/wikipedia/", f.wiki)
+	mux.HandleFunc("/commons/", f.commons)
 	mux.Handle("/feed/", f.wiki)
 	// the offline pack the sandbox's Store offers; "wiki-offline" stops it too
 	mux.HandleFunc("/wikipack/", func(w http.ResponseWriter, r *http.Request) {
@@ -180,6 +196,7 @@ func (f *fixtures) routes() http.Handler {
 	mux.HandleFunc("/ratesecb/stats/eurofxref/eurofxref-daily.xml", f.ratesECB)
 	// ---- dictionaries to download, and Wiktionary (dict_fixture.go)
 	mux.Handle("/dict/", f.dict)
+	mux.Handle("/releases/", f.releases)
 	// ---- web content for Receive and Calendar
 	mux.HandleFunc("/feed.ics", f.feed)
 	mux.HandleFunc("/article.html", f.article)
@@ -265,6 +282,41 @@ func (f *fixtures) bridgeAuth(h http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
+// Computers on the Wi-Fi with kosbridge open, as many as a test wants (tool
+// "computers"): the first is the stand-in bridge itself, and the only one that
+// shows a pairing code.
+func (f *fixtures) computers(url string) []string {
+	url = strings.TrimRight(url, "/")
+	out := []string{"http://127.0.0.1:1"} // nobody there
+	for i := 1; i <= int(f.pcs.Load()); i++ {
+		if i == 1 {
+			out = append(out, url)
+		} else {
+			out = append(out, fmt.Sprintf("%s/pc/%d", url, i))
+		}
+	}
+	return out
+}
+
+func (f *fixtures) computer(w http.ResponseWriter, r *http.Request) {
+	if f.pcSlow.Load() {
+		time.Sleep(1500 * time.Millisecond)
+	}
+	out := map[string]any{"name": bridgeName, "version": "0.2.0", "paired": false, "open": !f.pcShut.Load(), "host": "selftest-pc"}
+	if n := strings.Trim(strings.TrimPrefix(r.URL.Path, "/pc/"), "/"); n != "" {
+		out["open"] = false
+		if out["host"] = "computer-" + n; n == "2" {
+			out["host"] = strings.Repeat("the-long-name-of-a-computer-", 9)
+		}
+		if n == "3" { // an older kosbridge says no name
+			delete(out, "host")
+		}
+	} else if f.pcShut.Load() {
+		delete(out, "host")
+	}
+	fixJSON(w, 200, out)
+}
+
 func (f *fixtures) bridgePair(w http.ResponseWriter, r *http.Request) {
 	var in struct{ Code, Device string }
 	_ = json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&in)
@@ -339,6 +391,57 @@ func (f *fixtures) bridgeChat(w http.ResponseWriter, r *http.Request) {
 	f.mu.Unlock()
 	fixJSON(w, 200, map[string]bool{"ok": true})
 	go f.reply(seq, in.Text)
+}
+
+// bridgeAsk is one question for Claude (ask.go): the answer is there at the
+// third time of asking. "says no" in the question: Claude isn't signed in.
+func (f *fixtures) bridgeAsk(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if r.Method == http.MethodPost {
+		var in struct{ Text, System string }
+		_ = json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&in)
+		f.asks++
+		f.askText, f.askPolls = fixAnswer(in.System, in.Text), 0
+		if strings.Contains(in.Text, "says no") {
+			f.askText = ""
+		}
+		go f.note("bridgeAsk", map[string]any{"text": in.Text, "system": in.System})
+		fixJSON(w, 202, map[string]string{"id": strconv.Itoa(f.asks)})
+		return
+	}
+	f.askPolls++
+	from, _ := strconv.Atoi(r.URL.Query().Get("from"))
+	to, done, failed := 0, f.askPolls >= 3, ""
+	switch {
+	case done && f.askText == "":
+		failed = "Invalid API key · Please run /login"
+	case done:
+		to = len(f.askText)
+	case f.askPolls == 2:
+		to = strings.Index(f.askText, " ") + 1
+	}
+	fixJSON(w, 200, map[string]any{"text": f.askText[min(from, to):to], "length": to, "done": done, "error": failed})
+}
+
+// fixAnswer is what both assistants say to Translate and Ask.
+func fixAnswer(system, text string) string {
+	switch {
+	case strings.HasPrefix(system, "You draw") && strings.Contains(text, "nothing to draw"):
+		return "I can only describe that one."
+	case strings.HasPrefix(system, "You draw") && strings.Contains(text, "a broken one"):
+		return "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"nothing\"></svg>"
+	case strings.HasPrefix(system, "You draw"): // with words and a fence around it, as they come
+		return "Here it is:\n```svg\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1000 1350\"><rect width=\"1000\" height=\"1350\" fill=\"#d8d8d8\"/>" +
+			"<circle cx=\"640\" cy=\"380\" r=\"120\" fill=\"#ffffff\"/><path d=\"M0 900 Q300 700 520 880 T1000 820 V1350 H0 Z\" fill=\"#303030\"/></svg>\n```"
+	case strings.HasPrefix(system, "You translate for") && strings.Contains(system, "Portugal"):
+		return "Uma luz sobre a água."
+	case strings.HasPrefix(system, "You translate for"):
+		return "Ein Licht über dem Wasser."
+	case strings.HasPrefix(system, "You help somebody"):
+		return "It is a **lamp** that is carried by hand, with glass around its flame.\n\nPeople hung one where boats came home."
+	}
+	return ""
 }
 
 func (f *fixtures) reply(seq int, text string) {
@@ -599,6 +702,14 @@ func (f *fixtures) geminiChat(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/event-stream")
 	fl, _ := w.(http.Flusher)
 	parts := []string{"Hello from the ", "self-test. ", "This answer streams in **three** parts."}
+	if sys, _ := json.Marshal(in["systemInstruction"]); len(sys) > 0 { // Translate and Ask
+		_, said, _ := strings.Cut(string(sys), `"text":"`)
+		words, _ := json.Marshal(in["contents"])
+		if a := fixAnswer(said, string(words)); a != "" {
+			mid := strings.Index(a, " ")
+			parts = []string{a[:mid], a[mid:]}
+		}
+	}
 	for i, p := range parts {
 		chunk := map[string]any{"candidates": []map[string]any{{"content": map[string]any{"role": "model", "parts": []map[string]any{{"text": p}}}}}}
 		if i == len(parts)-1 {
@@ -637,6 +748,73 @@ func fixGeminiQuota(model, limit, per, wait string) map[string]any {
 	}
 	return map[string]any{"error": map[string]any{"code": 429, "status": "RESOURCE_EXHAUSTED", "message": msg + line("requests", "requests", per) + "\nPlease retry in " + wait + ".",
 		"details": []map[string]any{{"@type": "type.googleapis.com/google.rpc.Help", "links": []map[string]any{{"url": "https://aistudio.google.com/docs/rate-limits"}}}}}}
+}
+
+// commons is Wikimedia Commons: 30 photos of whatever is asked for (the
+// good ones first), none of "zzz", and each one's picture.
+func (f *fixtures) commons(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	if rest, ok := strings.CutPrefix(r.URL.Path, "/commons/pic/"); ok {
+		var n, width int
+		_, _ = fmt.Sscanf(rest, "%d/%d.png", &n, &width)
+		width = clamp(width, 16, 1920) / 4
+		img := image.NewGray(image.Rect(0, 0, width, width*2/3))
+		for y := range width * 2 / 3 {
+			for x := range width {
+				v := 225 - y*90/width
+				if x*30/width < n%30+1 && y > width/2 {
+					v = 40
+				}
+				img.Pix[y*img.Stride+x] = uint8(v)
+			}
+		}
+		w.Header().Set("Content-Type", "image/png")
+		_ = png.Encode(w, img)
+		return
+	}
+	f.note("commons", map[string]any{"q": q.Get("gsrsearch"), "titles": q.Get("titles"), "from": q.Get("gsroffset"), "ua": r.UserAgent()})
+	page := func(n int, what string) map[string]any {
+		return map[string]any{"title": fmt.Sprintf("File:%s %d.jpg", what, n), "index": n, "imageinfo": []map[string]any{{
+			"url": fmt.Sprintf("%s/commons/pic/%d/4000.png", f.url, n), "thumburl": fmt.Sprintf("%s/commons/pic/%d/%s.png", f.url, n, q.Get("iiurlwidth")),
+			"mime": "image/jpeg", "width": 4000, "height": 2667,
+			"extmetadata": map[string]any{"Artist": map[string]any{"value": "<a href=\"//x\">Ana Silva</a>"}, "LicenseShortName": map[string]any{"value": "CC BY-SA 4.0"}}}}}
+	}
+	if t := q.Get("titles"); t != "" {
+		var n int
+		what := strings.TrimSuffix(strings.TrimPrefix(t, "File:"), ".jpg")
+		if i := strings.LastIndex(what, " "); i > 0 {
+			n, _ = strconv.Atoi(what[i+1:])
+			what = what[:i]
+		}
+		if n == 0 {
+			fixJSON(w, 200, map[string]any{"query": map[string]any{"pages": []map[string]any{{"title": t, "missing": true}}}})
+			return
+		}
+		fixJSON(w, 200, map[string]any{"query": map[string]any{"pages": []map[string]any{page(n, what)}}})
+		return
+	}
+	words, _, _ := strings.Cut(q.Get("gsrsearch"), " filetype:")
+	good := strings.Contains(q.Get("gsrsearch"), "P6731")
+	from, _ := strconv.Atoi(q.Get("gsroffset"))
+	if strings.Contains(words, "zzz") || good && words == "ordinary" {
+		fixJSON(w, 200, map[string]any{"batchcomplete": true})
+		return
+	}
+	pages, out := []map[string]any{}, map[string]any{}
+	last := 30
+	if good {
+		last = 12
+	}
+	for n := from + 24; n > from; n-- { // in no order, as Commons gives them
+		if n <= last {
+			pages = append(pages, page(n, strings.ToUpper(words[:1])+words[1:]))
+		}
+	}
+	if last > from+24 {
+		out["continue"] = map[string]any{"gsroffset": from + 24}
+	}
+	out["query"] = map[string]any{"pages": pages}
+	fixJSON(w, 200, out)
 }
 
 // geminiPicture answers an image model's generateContent: a small square

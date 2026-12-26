@@ -146,6 +146,11 @@ func TestWindNotice(t *testing.T) {
 	if w := k.Night.windNotice(d(16, 23, 59)); w != nil {
 		t.Fatalf("bedtime 00:30: it starts at 00:00, got %+v at 23:59", w)
 	}
+	// a Kindle without a light has nothing to dim
+	k.Dev.(*SimDevice).Play("basic-8")
+	if w := k.Night.windNotice(d(17, 0, 10)); w == nil || w.Body != "Bedtime at 00:30" {
+		t.Fatalf("no light: %+v", w)
+	}
 }
 
 // TestNightLightInkSwitchAtNight: "Ink theme at night" turned on when it's

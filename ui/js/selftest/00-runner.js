@@ -591,7 +591,7 @@
       for (var i = ST.toasts.length - 1; i >= 0; i--) {
         var t = ST.toasts[i];
         if (t.at < since) break;
-        if (text instanceof RegExp ? text.test(t.text) : t.text.indexOf(text) >= 0) return true;
+        if (text instanceof RegExp ? text.test(t.text) : t.text.indexOf(text) >= 0 || t.text.replace(/\u00a0/g, ' ').indexOf(text) >= 0) return true;
       }
       return false;
     }, 'toast “' + text + '”', ms || 6000);
@@ -814,6 +814,12 @@
   ST.run = function () {
     if (running) return;
     running = true;
+    var bad = (window.KOS_SELFTEST && KOS_SELFTEST.bad || []).slice();
+    U.each(ST.only || [], function (o) {
+      var su = o.replace(/ \d+\/\d+$/, ''), there = o.charAt(0) === '~';
+      U.each(ST.tests, function (x) { if (x.suite === su) there = true; });
+      if (!there) bad.push('there is no suite “' + su + '”');
+    });
     if (ST.only && !state.filtered) {
       // a partial run (development): only these suites
       // ("Settings 2/3" is the second third of a suite: the parts of a long one
@@ -838,6 +844,8 @@
         KOS.shell.home(true);
       }
     }
+    // a file this browser refuses, a suite that isn't there: not a silent gap
+    if (bad.length) ST.tests.unshift({ suite: 'Self-test', name: 'Every file of the self-test loads', fn: function (t) { t.step('they load', function (done) { done(bad.join('; ')); }); }, opts: {} });
     if (ST.skip && ST.skip.length) {
       // a run going on after the Kindle's browser crashed: these are done
       var left = [];

@@ -15,6 +15,10 @@
  *   .near, .pick(from, to)       in scripts without spaces .word() takes one letter;
  *                                near.text is what's around it and near.at its place
  *                                there, pick() takes a part of near.text
+ *   .wider()                     what .grow() would mark next: 'sentence', 'paragraph', 'word'
+ *                                (the one first held, once there is nothing wider) or ''
+ *   .grow()                      marks it: the sentence the marked words stand in, then
+ *                                its paragraph, then the first word again
  *   .set(node, from, node, to)   and .range, the DOM range itself
  * KOSWords.follow(s, from, moved, done)
  *                                the finger that held the word draws it further
@@ -91,8 +95,55 @@
     return ok;
   }
 
+  // ---- sentences
+
+  var ENDS = '.!?\u2026\u061F\u06D4\u0964\u0965\u1362\u3002\uFF01\uFF1F\uFF0E', WIDE = /[\u3002\uFF01\uFF1F\uFF0E]/;
+  var SHUTS = '"\'\u2019\u201D\u00BB\u203A)]}\u300D\u300F\uFF09\u201C', OPENS = '"\'\u2018\u201C\u201E\u00AB\u2039([{\u00BF\u00A1\u300C\u300E\u2014\u2013-\u2022*_';
+  // what ends with a dot and goes on: always, or before a number
+  var SHORT = /^(mr|mrs|ms|dr|prof|st|sr|sra|jr|dra|srta|vs|cf|approx|dept|capt|lt|sgt|messrs|mme|mlle|bzw|bl|hr|fr|sig|pe)$/i, NUMBER = /^(no|nr|n|fig|figs|vol|vols|ch|chap|p|pp|art|cap|op|pt|sec|bk|c|ca|p\u00E1g|n\u00FAm|v)$/i;
+  function has(set, ch) { return !!ch && set.indexOf(ch) >= 0; }
+  // Does a sentence end with the mark at k? Then where the next one may begin, or 0.
+  function endOf(t, k, stop) {
+    var ch = t.charAt(k), e = k + 1, n, next, w, m;
+    if (!has(ENDS, ch)) return 0;
+    while (e < stop && (has(ENDS, t.charAt(e)) || has(SHUTS, t.charAt(e)))) e++;
+    if (WIDE.test(ch)) return e; // no space needed
+    // a note's number right behind it: [12], or a small 12
+    m = /^((\[[^\]\s]{1,5}\])+|\d{1,3})(?=\s|$)/.exec(t.substr(e, 24));
+    if (m && !/\d/.test(t.charAt(k - 1))) e += m[0].length;
+    if (e >= stop) return stop;
+    if (!/\s/.test(t.charAt(e))) return 0;
+    for (n = e; n < stop && (/\s/.test(t.charAt(n)) || has(OPENS, t.charAt(n))); n++);
+    next = t.charAt(n);
+    if (n >= stop) return e;
+    if (next.toLowerCase() === next && next.toUpperCase() !== next) return 0; // it goes on
+    if (ch === '.' && !has(ENDS, t.charAt(k - 1))) {
+      w = /([^\s([{"'\u2018\u201C\u201E\u00AB\u2014]*)$/.exec(t.slice(Math.max(0, k - 14), k))[1];
+      if (/^[ap]\.m$/i.test(w)) return e;
+      if (SHORT.test(w) || (/^\d/.test(next) && NUMBER.test(w))) return 0;
+      if (/(^|\.)[^\s\d.]$/.test(w) && w.toUpperCase() !== w.toLowerCase() && !(w === 'I')) return 0; // J. R. R. Tolkien, U.S. ships, e.g. Rome
+    }
+    return e;
+  }
+  function trimmed(t, a, b) {
+    var gone = /[\s\u00AD\u200B\uFEFF]/;
+    while (a < b && gone.test(t.charAt(a))) a++;
+    while (b > a && gone.test(t.charAt(b - 1))) b--;
+    return { a: a, b: b };
+  }
+  // the sentence in t[a, b) that holds the letter at i
+  function sentenceAt(t, a, b, i) {
+    var from = a, to = b, k, e;
+    for (k = i; k > a && has(SHUTS, t.charAt(k)); k--); // its closing quote is still the sentence's
+    if (!has(ENDS, t.charAt(k))) k = i;
+    for (; k < b; k++) if ((e = endOf(t, k, b)) && e > i) { to = e; break; }
+    for (k = i - 1; k >= a; k--) if ((e = endOf(t, k, b)) && e <= i) { from = e; break; }
+    return trimmed(t, from, to);
+  }
+  W.sentenceAt = function (t, i) { return sentenceAt(t, 0, t.length, i); };
+
   W.stretch = function (root) {
-    var r = document.createRange(), me = { root: root, range: r };
+    var r = document.createRange(), me = { root: root, range: r }, first = null;
     me.set = function (n, a, m, b) { r.setStart(n, a); r.setEnd(m, b); };
     // the pieces of text it covers
     function pieces() {
@@ -109,9 +160,76 @@
     }
     function block(n) {
       n = n.parentNode;
-      while (n && n !== root && /^inline/.test(css(n).display)) n = n.parentNode;
+      // (data-piece: words set one by one over the picture of a page; their lines are no paragraphs)
+      while (n && n !== root && (/^inline/.test(css(n).display) || n.getAttribute('data-piece') !== null)) n = n.parentNode;
       return n;
     }
+    // The words of the block n stands in, with n's own place among them: {t,
+    // parts: [{n, i}]}. A blank line in t is a paragraph's end where the block
+    // itself isn't one: two line breaks, the plain text of a file, the lines
+    // of a page that is a picture.
+    function around(n) {
+      var b = block(n), w = document.createTreeWalker(b, 5, null, false), parts = [], t = '', mine = false, last = null, m, v, at;
+      while ((m = w.nextNode())) {
+        if (m.nodeType === 1) { if (m.nodeName === 'BR') t += '\n'; continue; }
+        if (!shown(m)) continue;
+        if (block(m) !== b) { // a list in a paragraph, a heading between loose words
+          if (/\S/.test(m.nodeValue)) { if (mine) break; parts = []; t = ''; }
+          continue;
+        }
+        at = m.parentNode.getAttribute('data-b');
+        if (at) {
+          at = at.split(' ');
+          at = { x: +at[0], end: +at[0] + (+at[1]), y: +at[2], h: +at[3] || 1 };
+          if (last && at.y - last.y > 0.4 * at.h) {
+            last.left = last.next;
+            last.next = at.x;
+            // further down than a line, set in, another size: a new paragraph
+            if (at.y - last.y > 2 * at.h || at.x - last.left > at.h && at.x - last.left < 6 * at.h || Math.abs(at.h - last.h) > 0.25 * at.h) t += '\n\n';
+          } else if (last) at.x = last.x;
+          at.left = last ? last.left : at.x;
+          at.next = last && at.y - last.y <= 0.4 * at.h ? last.next : at.x;
+          last = at;
+        }
+        v = m.nodeValue;
+        parts.push({ n: m, i: t.length });
+        t += /^pre/.test(css(m.parentNode).whiteSpace) ? v : v.replace(/\s/g, ' ');
+        if (m === n) mine = true;
+      }
+      return { b: b, t: t, parts: parts };
+    }
+    function placeOf(p, n, o) { for (var i = 0; i < p.parts.length; i++) if (p.parts[i].n === n) return p.parts[i].i + o; return 0; }
+    function nodeAt(p, i) { // the piece of text with the letter at i
+      for (var k = p.parts.length - 1; k > 0 && p.parts[k].i > i; k--);
+      return { n: p.parts[k].n, o: i - p.parts[k].i };
+    }
+    // the paragraph, or its sentence, around the letter at i
+    function reach(p, i, what) {
+      var re = me.lineEnds ? /\n+/g : /\n[ \t\u00A0]*\n\s*/g, a = 0, m;
+      while ((m = re.exec(p.t)) && m.index < i) a = re.lastIndex;
+      var b = m ? m.index : p.t.length;
+      return what === 'sentence' ? sentenceAt(p.t, a, b, i) : trimmed(p.t, a, b);
+    }
+    function wider(set) {
+      if (r.collapsed) return '';
+      var pa = around(r.startContainer), pb = block(r.endContainer) === pa.b ? pa : around(r.endContainer), what = ['sentence', 'paragraph'], i, x, y, p, q;
+      var a = placeOf(pa, r.startContainer, r.startOffset), b = placeOf(pb, r.endContainer, r.endOffset);
+      for (i = 0; i < 2 && pa.parts.length && pb.parts.length; i++) {
+        x = reach(pa, a, what[i]);
+        y = reach(pb, b - 1, what[i]);
+        if (x.a >= a && y.b <= b || x.b <= x.a || y.b <= y.a) continue;
+        if (!set) return what[i];
+        p = nodeAt(pa, Math.min(x.a, a));
+        q = nodeAt(pb, Math.max(y.b, b) - 1);
+        me.set(p.n, p.o, q.n, q.o + 1);
+        return what[i];
+      }
+      if (!first || first[0] === r.startContainer && first[1] === r.startOffset && first[2] === r.endContainer && first[3] === r.endOffset) return '';
+      if (set) me.set(first[0], first[1], first[2], first[3]);
+      return 'word';
+    }
+    me.wider = function () { return wider(false); };
+    me.grow = function () { return wider(true); };
     me.text = function () {
       var out = '', last = null, ps = pieces();
       for (var i = 0; i < ps.length; i++) {
@@ -147,11 +265,16 @@
       }
       if (!r.toString().replace(/\u00AD/g, '')) return false;
       var l = me.lines();
+      first = [r.startContainer, r.startOffset, r.endContainer, r.endOffset];
       for (var i = 0; i < l.length; i++) if (x > l[i].left - pad && x < l[i].right + pad && y > l[i].top - pad && y < l[i].bottom + pad) return c;
       return false;
     };
     // from..to of what .near says
-    me.pick = function (from, to) { if (me.near) me.set(me.near.n, me.near.a + from, me.near.n, me.near.a + to); };
+    me.pick = function (from, to) {
+      if (!me.near) return;
+      first = [me.near.n, me.near.a + from, me.near.n, me.near.a + to];
+      me.set(first[0], first[1], first[2], first[3]);
+    };
     me.move = function (end, x, y) {
       var c = caretAt(root, x, y), t = document.createRange();
       if (!c) return false;
@@ -251,6 +374,7 @@
     };
     f.lay();
     var s = f.s = W.stretch(m), n = m.firstChild, at = s.word(x, y);
+    s.lineEnds = true; // what is written there has a line for each paragraph
     f.empty = !at;
     if (!at && !canPaste) { document.body.removeChild(m); return null; }
     if (!at) { var c = F.caret(el); s.set(n, c.s, n, c.s); }

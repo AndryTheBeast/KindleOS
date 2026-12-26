@@ -500,7 +500,8 @@
         var on = alarms.filter(function (a) { return a.on; }).length;
         p.setTitle('Clock', alarms.length ? on + ' on' : '');
         if (!alarms.length) {
-          content.appendChild(ui.empty('sun', 'No alarms yet', 'The Kindle has no speaker, so an alarm wakes you with light: the front light rises slowly before the time, like a sunrise.',
+          content.appendChild(ui.empty('sun', 'No alarms yet', KOS.can('light') ? 'The Kindle has no speaker, so an alarm wakes you with light: the front light rises slowly before the time, like a sunrise.'
+            : 'This Kindle has no speaker and no light, so an alarm can only show itself: at its time it is on the screen until you stop it.',
             { icon: 'plus', label: 'New alarm', onclick: function () { editAlarm(null); } }));
           return;
         }
@@ -532,8 +533,8 @@
       }
 
       function editAlarm(orig) {
-        var max = (KOS.shell.status && KOS.shell.status.frontlightMax) || 24;
-        var a = orig ? U.clone(orig) : { id: U.uid(), time: '07:00', days: [1, 2, 3, 4, 5], on: true, sunrise: 20, level: Math.min(max, 18), label: '' };
+        var max = KOS.can('light');
+        var a = orig ? U.clone(orig) : { id: U.uid(), time: '07:00', days: [1, 2, 3, 4, 5], on: true, sunrise: max ? 20 : 0, level: Math.min(max || 24, 18), label: '' };
         var hm = String(a.time || '0:00').split(':'), hh = +hm[0], mm = +hm[1];
         var ep = ui.page({ title: orig ? 'Alarm' : 'New alarm' });
         var b = ep.body;
@@ -571,14 +572,16 @@
         b.appendChild(dayRow);
         b.appendChild(daysNote);
 
-        b.appendChild(h('div', { cls: 'caps section-title', text: 'Sunrise' }));
-        b.appendChild(ui.seg([{ value: 0, label: 'Off' }, { value: 10, label: '10 min' }, { value: 20, label: '20 min' }, { value: 30, label: '30 min' }], a.sunrise, function (v) { a.sunrise = v; }));
-        b.appendChild(h('div', { cls: 'small muted', style: 'margin-top:0.4rem', text: 'The light rises from off' + (KOS.shell.status && KOS.shell.status.hasWarmth ? ', warm first,' : '') + ' until the alarm time.' }));
+        if (max) { // a Kindle with a light
+          b.appendChild(h('div', { cls: 'caps section-title', text: 'Sunrise' }));
+          b.appendChild(ui.seg([{ value: 0, label: 'Off' }, { value: 10, label: '10 min' }, { value: 20, label: '20 min' }, { value: 30, label: '30 min' }], a.sunrise, function (v) { a.sunrise = v; }));
+          b.appendChild(h('div', { cls: 'small muted', style: 'margin-top:0.4rem', text: 'The light rises from off' + (KOS.can('warm') ? ', warm first,' : '') + ' until the alarm time.' }));
 
-        b.appendChild(ui.level('Light', a.level, { min: 1, max: max }, function (v) { a.level = v; }));
-        b.appendChild(h('button', { cls: 'btn block', style: 'margin-top:0.8rem', html: KOS.icon('sun') + 'Try the sunrise (1 min)', onclick: function () {
-          KOS.post('/api/alarm/try', { level: a.level }, function (err) { ui.toast(err ? err.message : 'The light rises for a minute, then goes back'); });
-        } }));
+          b.appendChild(ui.level('Light', a.level, { min: 1, max: max }, function (v) { a.level = v; }));
+          b.appendChild(h('button', { cls: 'btn block', style: 'margin-top:0.8rem', html: KOS.icon('sun') + 'Try the sunrise (1 min)', onclick: function () {
+            KOS.post('/api/alarm/try', { level: a.level }, function (err) { ui.toast(err ? err.message : 'The light rises for a minute, then goes back'); });
+          } }));
+        }
 
         b.appendChild(h('div', { cls: 'caps section-title', text: 'Label' }));
         var label = ui.input(a.label || '', 'e.g. Work');

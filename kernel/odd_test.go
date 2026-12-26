@@ -382,6 +382,48 @@ func TestOddStartTwice(t *testing.T) {
 	}
 }
 
+// An update the power cut short (kernel/swap.go): the next start lets it go on
+// first and then starts what lies there; while one is at work, start.sh waits.
+func TestStartGoesOnWithAnUpdate(t *testing.T) {
+	for state, c := range map[string]struct{ rescue, want string }{
+		"moving":   {"exit 0", "resume,new --reinstall"}, // from there on the new version's start.sh
+		"trying 1": {"exit 0", "resume,new --reinstall"},
+		"copying":  {"exit 1", "resume,kosd"}, // nothing was changed: as always
+		"ok":       {"exit 0", "kosd"},
+		"back x":   {"exit 0", "kosd"},
+		"":         {"exit 0", "kosd"},
+	} {
+		t.Run("state "+state, func(t *testing.T) {
+			_, root, run := scriptEnv(t, map[string]string{
+				"pidof": `[ "$1" = kosd ] && [ -f "$KOS_ROOT/kosd-runs" ]`, "sleep": "exit 0", "usleep": "exit 0",
+				"lipc-get-prop": "echo com.lab126.booklet.home", "lipc-set-prop": "exit 0", "sqlite3": "cat >/dev/null", "wget": "exit 0", "killall": "exit 0",
+			})
+			oddWrite(t, filepath.Join(root, "bin", "kosd"), "#!/bin/sh\ntouch \"$KOS_ROOT/kosd-runs\"\necho kosd >> \"$KOS_ROOT/seen\"\n")
+			oddWrite(t, filepath.Join(root, "config", "token"), strings.Repeat("a", 36))
+			oddWrite(t, filepath.Join(root, "ui", "VERSION"), "1")
+			oddWrite(t, filepath.Join(root, "ui", "index.html"), "x")
+			swap := filepath.Join(root, "cache", "swap")
+			// the rescue puts another start.sh in place, as moving on does
+			oddWrite(t, filepath.Join(swap, "run.sh"), "#!/bin/sh\n[ \"$2\" = --resume ] || exit 9\necho resume >> \"$1/seen\"\n"+
+				"if [ \"$(cat \"$1/cache/swap/state\")\" != copying ]; then printf '#!/bin/sh\\necho \"new $1 $KOS_SWAP\" >> \"$KOS_ROOT/seen\"\\n' > \"$1/bin/start.sh.new\"; mv \"$1/bin/start.sh.new\" \"$1/bin/start.sh\"; fi\n"+c.rescue+"\n")
+			if state != "" {
+				oddWrite(t, filepath.Join(swap, "state"), state+"\n")
+			}
+			env := []string{"KOS_WAF=" + filepath.ToSlash(filepath.Join(root, "waf")), "KOS_SWAPLOCK=" + filepath.ToSlash(filepath.Join(root, "swaplock"))}
+			if out, err := run("start.sh", env); err != nil {
+				t.Fatalf("%v %s", err, out)
+			}
+			for i := 0; i < 100 && strings.Contains(c.want, "kosd") && !strings.Contains(oddRead(filepath.Join(root, "seen")), "kosd"); i++ {
+				time.Sleep(20 * time.Millisecond)
+			}
+			got := strings.Join(strings.Fields(strings.ReplaceAll(strings.TrimSpace(oddRead(filepath.Join(root, "seen"))), "\n", ",")), " ")
+			if want := strings.Replace(c.want, "--reinstall", "--reinstall 1", 1); got != want {
+				t.Fatalf("%q, not %q", got, want)
+			}
+		})
+	}
+}
+
 // 71: a wrong PIN again and again, for the Kids profile, a locked app and
 // Settings: the wait grows each time, is said, the right PIN waits too, and a
 // restart of KindleOS or another clock is no way round it.

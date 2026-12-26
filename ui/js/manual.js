@@ -10,16 +10,30 @@
   'use strict';
   var ui = KOS.ui, h = ui.h, U = KOS.util;
 
+  // What is only true on some Kindles is marked with comments nobody sees on
+  // GitHub, in the words of KOS.can: <!--if warm-->…<!--end--> (they may lie in
+  // one another), and a whole line, a table's row too, that ends with
+  // <!--only warm-->.
+  function forThis(text) {
+    var out = text.replace(/^(.*?) *<!--only (\w+)-->\n?/gm, function (all, line, what) { return KOS.can(what) ? line + '\n' : ''; }), was;
+    do { // the inner ones first
+      was = out;
+      out = out.replace(/<!--if (\w+)-->((?:(?!<!--)[\s\S])*)<!--end-->/g, function (all, what, t) { return KOS.can(what) ? t : ''; });
+    } while (out !== was);
+    return out;
+  }
+
   function fill(p, box, page) {
     KOS.get('/api/manual?page=' + encodeURIComponent(page), function (err, d) {
       ui.clear(box);
       if (err || !d) box.appendChild(ui.empty('info', 'This page isn\u2019t here', err ? ui.whole(err.message) : ''));
-      else box.innerHTML = ui.markdown(d.text); // escaped by ui.markdown
+      else box.innerHTML = ui.markdown(forThis(d.text)); // escaped by ui.markdown
       p.refreshPager();
     });
   }
 
   KOS.manual = {
+    forThis: forThis,
     // A chapter by its name in ui/manual/
     chapter: function (ctx, page, title) {
       var p = ui.page({ title: 'Manual' });

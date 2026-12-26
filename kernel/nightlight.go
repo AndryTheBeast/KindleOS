@@ -240,7 +240,7 @@ func (n *NightLight) step() time.Duration {
 	wm := int(math.Round(float64(sv.FromW) + float64(sv.TargW-sv.FromW)*frac))
 	// only while ramping, so a change made by hand afterwards stays
 	if frac < 1 || now.UnixMilli()-sv.Since < (dur+rampStep*2).Milliseconds() {
-		if st.Frontlight != lv {
+		if st.FrontMax > 0 && st.Frontlight != lv {
 			_ = k.Dev.SetFrontlight(lv)
 		}
 		if st.HasWarmth && st.Warmth != wm {
@@ -305,8 +305,12 @@ func (n *NightLight) windNotice(now time.Time) *notice {
 	if bedS == "" {
 		bedS = "23:00"
 	}
+	body := "Bedtime at " + bedS
+	if n.k.Dev.Status().FrontMax > 0 {
+		body += ": the light is dimming"
+	}
 	return &notice{ID: "wind:" + day.Format("2006-01-02"), Kind: "winddown", Title: "Time to wind down",
-		Body: "Bedtime at " + bedS + ": the light is dimming", At: at.UnixMilli(), App: "settings",
+		Body: body, At: at.UnixMilli(), App: "settings",
 		Params: map[string]any{"section": "night", "only": true}}
 }
 

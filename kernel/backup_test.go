@@ -108,7 +108,7 @@ func TestAutoBackupsArePruned(t *testing.T) {
 	if _, err := k.writeBackup("manual"); err != nil {
 		t.Fatal(err)
 	}
-	k.pruneAutoBackups()
+	k.pruneBackups("auto", autoBackupKeep)
 	n := 0
 	for _, b := range k.listBackups() {
 		if b.Kind == "auto" {

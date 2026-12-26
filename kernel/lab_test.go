@@ -367,13 +367,21 @@ func TestLabInstallFetchesWhatChanged(t *testing.T) {
 func TestLabReportsAnInstallAfterTheRestart(t *testing.T) {
 	k, b := labKernel(t)
 	_ = os.WriteFile(filepath.Join(k.Root, "BUILD"), []byte("abc\n"), 0o644)
-	rec, _ := json.Marshal(labInstall{ID: "j9", Build: "abc", Files: []string{"bin/kosd"}, At: time.Now().UnixMilli()})
-	_ = os.WriteFile(k.Lab.installPath(), rec, 0o644)
-	k.Lab.reportInstall()
-	if b.last() != nil {
-		t.Fatal("reported before the script's verdict")
+	put := func(job swapJob, state string) {
+		_ = os.MkdirAll(k.swapDir(), 0o755)
+		rec, _ := json.Marshal(job)
+		_ = os.WriteFile(filepath.Join(k.swapDir(), "job.json"), rec, 0o644)
+		_ = os.WriteFile(filepath.Join(k.swapDir(), "state"), []byte(state+"\n"), 0o644)
 	}
-	_ = os.WriteFile(k.Lab.statePath(), []byte("ok\n"), 0o644)
+	j9 := swapJob{ID: "j9", Kind: "lab", Build: "abc", Files: 1, At: time.Now().UnixMilli()}
+	for _, going := range []string{"copying", "moving", "trying 1"} {
+		put(j9, going)
+		k.Lab.reportInstall()
+		if b.last() != nil {
+			t.Fatal("reported before the script's verdict")
+		}
+	}
+	put(j9, "ok")
 	k.Lab.reportInstall()
 	r := b.last()
 	if r == nil || r["id"] != "j9.done" || r["ok"] != true || r["data"].(map[string]any)["build"] != "abc" {
@@ -384,12 +392,42 @@ func TestLabReportsAnInstallAfterTheRestart(t *testing.T) {
 		t.Fatal("reported twice")
 	}
 	// a rollback is reported as a failure
-	rec, _ = json.Marshal(labInstall{ID: "j10", Build: "def"})
-	_ = os.WriteFile(k.Lab.installPath(), rec, 0o644)
-	_ = os.WriteFile(k.Lab.statePath(), []byte("rolled back: the new kosd didn't answer within 60 s\n"), 0o644)
+	put(swapJob{ID: "j10", Kind: "lab", Build: "def"}, "back the new version didn’t start")
 	k.Lab.reportInstall()
-	if r := b.last(); r["id"] != "j10.done" || r["ok"] != false || !strings.Contains(r["error"].(string), "rolled back") {
+	if r := b.last(); r["id"] != "j10.done" || r["ok"] != false || !strings.Contains(r["error"].(string), "rolled back: the new version") {
 		t.Fatalf("rollback %v", r)
+	}
+	// an update isn't the lab's to report
+	put(swapJob{ID: "u1", Kind: "update", Build: "ghi"}, "ok")
+	k.Lab.reportInstall()
+	if len(b.results) != 2 {
+		t.Fatal("the lab told of an update")
+	}
+}
+
+// What a kosd from before swap.go left behind is told once and cleared away.
+func TestLabReportsAnInstallOfTheOldKind(t *testing.T) {
+	k, b := labKernel(t)
+	c := func(n string) string { return filepath.Join(k.Root, "cache", n) }
+	_ = os.MkdirAll(c("lab-prev"), 0o755)
+	_ = os.WriteFile(c("lab-install.json"), []byte(`{"id":"j1","build":"abc","files":["bin/kosd"],"at":1}`), 0o644)
+	k.Lab.labLegacy()
+	if b.last() != nil {
+		t.Fatal("reported before the script's verdict")
+	}
+	_ = os.WriteFile(c("lab-install.state"), []byte("ok\n"), 0o644)
+	k.Lab.labLegacy()
+	if r := b.last(); r == nil || r["id"] != "j1.done" || r["ok"] != true {
+		t.Fatalf("report %v", r)
+	}
+	for _, n := range []string{"lab-install.json", "lab-install.state", "lab-prev"} {
+		if _, err := os.Stat(c(n)); err == nil {
+			t.Errorf("%s stayed", n)
+		}
+	}
+	k.Lab.labLegacy()
+	if len(b.results) != 1 {
+		t.Fatal("reported twice")
 	}
 }
 

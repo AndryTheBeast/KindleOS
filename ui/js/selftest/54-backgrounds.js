@@ -1,5 +1,7 @@
 /* Backgrounds (ui/js/apps/backgrounds.js, kernel/backgrounds.go): the lock
- * screen's Picture style in Settings, the Backgrounds page, Gemini making a
+ * screen's Picture style in Settings, the Backgrounds page and its three ways
+ * to a new one: a scene KindleOS draws, words (drawn by Gemini or Claude's
+ * stand-in), a photo from Wikimedia Commons' stand-in; Gemini making a
  * picture (the stand-in's image model, kernel/selftest_fixtures.go: a sky, a
  * hill and a sun; "nothing to draw" in the words gets words back and no
  * picture), the preview with its three answers, and the picture on the lock
@@ -16,6 +18,8 @@
   // the tiles of Backgrounds (the pictures are named after the ideas that
   // made them), then the six ideas on the make page: one control each
   ST.alike('settings', /^(Ferns, close up|Ferns|The Moon over the sea)(, on your lock screen)?$/, 'a background');
+  ST.alike('settings', /^(Mountains in mist|A night sky|A forest in fog|Dunes|A city in the rain|Waves|A map of heights)$/, 'a scene');
+  ST.alike('settings', /^(Galaxy|The Moon|Mountains|Lighthouse|Forest|Birds|Old map|Woodcut)( \d+)?$/, 'a photo to look for');
   ST.alike('settings', /^(A quiet lake at dawn|Mountains in mist|A lighthouse in a storm|A city street in the rain)$/, 'an idea for a background');
   ST.alike('gemini', /^(A quiet lake at dawn|Mountains in mist|A lighthouse in a storm|Ferns, close up|A city street in the rain|The Moon over the sea)$/, 'an idea for a background');
 
@@ -48,7 +52,7 @@
   function makeOne(t, idea) {
     return t.tap(idea)
       .ok(function () { return ST.layer().querySelector('textarea').value === idea; }, 'the idea is in the box')
-      .tap('Make it')
+      .tap('Make a picture with Gemini')
       .until(function () { return !!review() && loaded(review().querySelector('img')); }, 'the preview shows the picture', 20000)
       .ok(function () { return ST.norm(review().querySelector('.bg-rname').textContent) === idea; }, 'named after the words')
       .ok(function () { return ST.norm(review().querySelector('p').textContent) === 'Gemini made this for your lock screen.'; }, 'it says who made it');
@@ -68,8 +72,8 @@
     t.tap('Backgrounds')
       .until(function () { return title() === 'Backgrounds'; }, 'Backgrounds opens')
       .see('No backgrounds yet')
-      .tap('Make one with Gemini')
-      .until(function () { return title() === 'Make a background' && sub() === 'Gemini'; }, 'Make a background opens')
+      .tap('Make one from words')
+      .until(function () { return title() === 'Make a background'; }, 'Make a background opens')
       .back()
       .until(function () { return title() === 'Backgrounds'; }, 'back on Backgrounds')
       .back()
@@ -89,7 +93,7 @@
       .see('A picture for your lock screen')
       .tap('Make a background')
       .until(function () { return title() === 'Make a background'; }, 'Make a background opens')
-      .tap('Make it')
+      .tap('Make a picture with Gemini')
       .toast('Say what the picture should show')
       .ok(function () { return document.activeElement && document.activeElement.getAttribute('aria-label') === 'What the picture shows' || 'the keyboard doesn’t write into the empty box'; }, 'the box waits for the words');
     makeOne(t, 'Mountains in mist');
@@ -99,7 +103,7 @@
     list(t, function (l) { return l.length === 0 || 'the draft was left behind'; }, true);
     // words come back instead of a picture
     t.type('What the picture shows', 'nothing to draw')
-      .tap('Make it')
+      .tap('Make a picture with Gemini')
       .see('No picture')
       .see('Gemini sent no picture. It said: I can only describe that one.')
       .tap('OK')
@@ -204,7 +208,7 @@
       .tap('Backgrounds')
       .until(function () { return title() === 'Backgrounds' && tiles().length === 1; }, 'Backgrounds opens')
       .ok(function () { return inside(ST.layer().querySelectorAll('.bg-tile, .bg-tile .bg-name, .btn.block'), ST.layer().querySelector('.body').getBoundingClientRect(), 'piece'); }, 'the tiles and the button are inside the page')
-      .tap('Make one with Gemini')
+      .tap('Make one from words')
       .until(function () { return title() === 'Make a background'; }, 'Make a background opens')
       .ok(function () { return inside(ST.layer().querySelectorAll('.bg-ideas .btn, textarea, .btn.block'), ST.layer().querySelector('.body').getBoundingClientRect(), 'control'); }, 'the ideas and the box are inside the page')
       .type('What the picture shows', 'A pond');
@@ -247,9 +251,9 @@
     fresh(t);
     U.each([{}, { textScale: 1.4, bigTargets: true }], function (look) {
       t.step(look.textScale ? '140% text and large targets' : 'as it comes', function (done) { KOS.settings.set(look, function (e) { done(e ? e.message : null); }); });
-      lockPage(t).tap('Picture').tap('Backgrounds').tap('Make one with Gemini')
+      lockPage(t).tap('Picture').tap('Backgrounds').tap('Make one from words')
         .type('What the picture shows', 'A hill on the free plan')
-        .tap('Make it')
+        .tap('Make a picture with Gemini')
         .see('No picture', 15000)
         .ok(function () {
           var b = document.querySelector('#overlay .dialog'), s = ST.norm(b.querySelector('p').textContent), ok = b.querySelector('.btn').getBoundingClientRect();
@@ -259,10 +263,117 @@
         .tap('OK').noOverlay()
         .ok(function () { var a = ST.layer().querySelector('textarea'), g = ST.layer().querySelector('.btn.primary.block'); return title() === 'Make a background' && !a.disabled && !g.disabled && a.value === 'A hill on the free plan'; }, 'the words are still there, and it can be tried again');
     });
-    t.tap('A quiet lake at dawn').tap('Make it')
+    t.tap('A quiet lake at dawn').tap('Make a picture with Gemini')
       .until(function () { return !!review() && loaded(review().querySelector('img')); }, 'and with billing on, it works', 20000)
       .tap('Don’t').noOverlay()
       .step('the text and targets as they were', function (done) { KOS.settings.set({ textScale: 1, bigTargets: false }, function (e) { done(e ? e.message : null); }); });
+  });
+
+  // the kernel says no, and in these words
+  function no(words) { return function (d, status, err) { return !!err && words.test(err.message) || "it said " + (err ? err.message : JSON.stringify(d).slice(0, 200)); }; }
+  function layout(look) { return function (done) { KOS.settings.set(look, function (e) { done(e ? e.message : null); }); }; }
+  // the tiles three to a row, inside the page, each picture there
+  function rowsOf3(n) {
+    var ts = tiles(), g = ST.layer().querySelector('.bg-grid').getBoundingClientRect(), i, r, first;
+    if (ts.length !== n) return ts.length + ' tiles';
+    for (i = 0; i < n; i++) {
+      if (!loaded(ts[i].firstChild)) return 'no picture in tile ' + (i + 1);
+      r = ts[i].getBoundingClientRect();
+      if (i % 3 === 0) first = r.top;
+      if (Math.abs(r.top - first) > 1 || r.right > g.right + 1) return 'tile ' + (i + 1) + ' isn’t in its row';
+    }
+    return true;
+  }
+
+  T('Draw a scene: every one of the eight, another of its kind, Keep, Use, the same picture again for the same number', function (t) {
+    fresh(t);
+    U.each([{}, { textScale: 1.4, bigTargets: true }], function (look, n) {
+      t.step(n ? '140% text and large targets' : 'as it comes', layout(look));
+      lockPage(t).tap('Picture').tap('Backgrounds').until(function () { return title() === 'Backgrounds'; }, 'Backgrounds opens');
+      if (!n) t.see('No backgrounds yet');
+      t.tap('Draw a scene').until(function () { return title() === 'Draw a scene' && rowsOf3(8); }, 'eight scenes, three to a row', 30000);
+      U.each(n ? ['Dunes'] : ['Mountains in mist', 'The Moon over the sea', 'A night sky', 'A forest in fog', 'Dunes', 'A city in the rain', 'Waves', 'A map of heights'], function (name) {
+        var was = '';
+        t.tap(name).until(function () { return title() === name && loaded(ST.layer().querySelector('.bg-big')); }, name + ', large', 20000)
+          .ok(function () { was = ST.layer().querySelector('.bg-big').src; return /seed=1&/.test(was) || was; }, 'as its tile showed it')
+          .tap('Another one').until(function () { var i = ST.layer().querySelector('.bg-big'); return i.src !== was && loaded(i); }, 'another one', 20000);
+        if (name === 'A night sky') t.see('The Moon is as it is tonight.').tap('Keep').toast('Kept in Backgrounds');
+        if (name === 'Dunes') t.tap('Use on the lock screen').toast('On your lock screen').setting('lockscreen.style', function (v) { return v === 'picture'; });
+        t.back();
+      });
+      t.back().until(function () { return title() === 'Backgrounds' && rowsOf3(n ? 3 : 2); }, 'they are in Backgrounds', 15000);
+    });
+    list(t, function (l) { return l.length === 3 && l[0].maker === 'kindleos' && l[0].kind === 'drawing' && l[0].name === 'Dunes' || JSON.stringify(l); });
+    pixels(t, function (p) { return p.picture && p.only16 && p.grays > 8 || JSON.stringify(p); });
+    t.step('the text and targets as they were', layout({ textScale: 1, bigTargets: false }))
+      .step('the same number, the same picture; no scene, no picture', function (done) {
+        var got = [], n = 0;
+        function one(q) {
+          var x = new XMLHttpRequest();
+          x.open('GET', KOS.url('/api/backgrounds/scene.png?w=120&' + q), true);
+          x.onreadystatechange = function () {
+            if (x.readyState !== 4) return;
+            got[n] = x.status + ':' + x.responseText.length;
+            if (++n < 4) return one(['scene=waves&seed=7', 'scene=waves&seed=7', 'scene=waves&seed=8', 'scene=nothing&seed=1'][n]);
+            done(got[0] === got[1] && got[1] !== got[2] && got[3].indexOf('404') === 0 ? null : got.join(' '));
+          };
+          x.send();
+        }
+        one('scene=waves&seed=7');
+      })
+      .api('POST', '/api/backgrounds/scene', { scene: 'nothing', seed: 1 }, no(/There is no such scene/));
+  });
+
+  T('Find a photo: nothing without words, an idea, Show more, who took it and its licence, Use it, nothing found, words that are orders to the search', function (t) {
+    fresh(t);
+    lockPage(t).tap('Picture').tap('Backgrounds').tap('Find a photo').until(function () { return title() === 'Find a photo'; }, 'Find a photo opens')
+      .step('Enter in the empty box', function (done) { var q = ST.layer().querySelector('input'), e = document.createEvent('Event'); e.initEvent('keydown', true, true); e.keyCode = 13; q.dispatchEvent(e); done(); })
+      .toast('Say what the photo should show')
+      .tap('Lighthouse')
+      .until(function () { return rowsOf3(12); }, 'the good ones first, each with its picture', 20000)
+      .ok(function () { var x = tiles()[0]; return ST.norm(x.children[1].textContent) === 'Lighthouse 1' && ST.norm(x.children[2].textContent) === 'Ana Silva' || ST.norm(x.textContent); }, 'its name and who took it')
+      .tap('Show more')
+      .until(function () { return tiles().length > 12 && rowsOf3(tiles().length); }, 'then all the others', 20000)
+      .ok(function () { var seen = {}, d = ''; U.each(tiles(), function (x) { var n = x.children[1].textContent; if (seen[n]) d = n; seen[n] = 1; }); return !d || d + ' is there twice'; }, 'none twice')
+      .tap('Lighthouse 5')
+      .until(function () { return !!review() && loaded(review().querySelector('img')); }, 'the photo, first to look at', 20000)
+      .ok(function () { var s = ST.norm(review().querySelector('p').textContent); return s === 'Ana Silva · CC BY-SA 4.0 · Wikimedia Commons' || s; }, 'whose it is and its licence')
+      .tap('Use it').toast('On your lock screen').noOverlay();
+    list(t, function (l, d) { var x = l[0] || {}; return l.length === 1 && d.current === x.id && x.maker === 'commons' && x.credit === 'Ana Silva · CC BY-SA 4.0 · Wikimedia Commons' && x.name === 'Lighthouse 5' && x.kind === 'picture' || JSON.stringify(d); });
+    t.type('What the photo shows', 'zzz').step('Enter', function (done) { var q = ST.layer().querySelector('input'), e = document.createEvent('Event'); e.initEvent('keydown', true, true); e.keyCode = 13; q.dispatchEvent(e); done(); })
+      .see('Nothing found', 15000)
+      .back().until(function () { return title() === 'Backgrounds' && tiles().length === 1; }, 'Backgrounds').tap('Lighthouse 5, on your lock screen').see('CC BY-SA 4.0').back()
+      .api('GET', '/api/backgrounds/photos?q=' + encodeURIComponent('insource:"x" ordinary'), null, function (d) { return d.photos.length > 5 && d.photos[0].name.indexOf(':') < 0 || JSON.stringify(d).slice(0, 200); })
+      .api('GET', '/api/backgrounds/photos?q=+', null, no(/should show/))
+      .api('GET', '/api/backgrounds/photos?q=' + new Array(202).join('a'), null, no(/too long/))
+      .api('POST', '/api/backgrounds/photo', { id: 'https://example.com/x.jpg' }, no(/There is no such photo/))
+      .api('POST', '/api/backgrounds/photo', { id: 'File:Gone.jpg' }, no(/no longer on Wikimedia Commons/));
+  });
+
+  T('From words: Gemini and Claude draw it, words but no drawing, one that can’t be drawn, nobody set up', function (t) {
+    fresh(t);
+    t.api('POST', '/api/claude/pair', { address: ST.fixtures, code: '246810' }, function (d) { return d && d.ok === true || JSON.stringify(d); });
+    lockPage(t).tap('Picture').tap('Backgrounds').tap('Make one from words')
+      .until(function () { return title() === 'Make a background' && !!ST['find']('Draw it with Claude'); }, 'both can be asked')
+      .ok(function () { return /Your words go to Google with Gemini; to your computer, and from there to Anthropic with Claude, only when you tap\./.test(ST.textIn()) || ST.textIn(); }, 'it says where the words go')
+      .tap('Draw it with Gemini').toast('Say what the picture should show');
+    U.each(['Gemini', 'Claude'], function (who) {
+      t.type('What the picture shows', 'A hill under the Moon').tap('Draw it with ' + who)
+        .until(function () { return !!review() && loaded(review().querySelector('img')); }, 'the drawing, first to look at', 30000)
+        .ok(function () { var s = ST.norm(review().querySelector('p').textContent); return s === who + ' drew this for your lock screen.' || s; }, 'who drew it')
+        .tap('Keep').toast('Kept in Backgrounds').noOverlay()
+        .type('What the picture shows', 'nothing to draw').tap('Draw it with ' + who).see(who + ' sent no drawing. It said: I can only describe that one.', 30000).tap('OK').noOverlay()
+        .type('What the picture shows', 'a broken one').tap('Draw it with ' + who).see(who + '’s drawing came out empty', 30000).tap('OK').noOverlay();
+    });
+    list(t, function (l) { return l.length === 2 && l[0].maker === 'claude' && l[1].maker === 'gemini' && l[0].kind === 'drawing' && l[1].prompt === 'A hill under the Moon' || JSON.stringify(l); });
+    t.api('POST', '/api/backgrounds/draw', { way: 'nobody', prompt: 'x' }, no(/Gemini or Claude/))
+      .api('POST', '/api/backgrounds/draw', { way: 'gemini', prompt: ' ' }, no(/should show/))
+      .api('DELETE', '/api/secrets/gemini', null, null)
+      .api('POST', '/api/claude/unpair', {}, function () { return true; })
+      .back().tap('Make one from words').see('Neither is set up yet')
+      .tap('Draw a scene instead').until(function () { return title() === 'Draw a scene'; }, 'a scene instead').back()
+      .tap('Set up Gemini').until(function () { return title() !== 'Make a background' && title() !== 'Backgrounds'; }, 'the Gemini app');
+    t.api('PUT', '/api/secrets/gemini', { value: KEY }, function (d) { return d && d.set === true; });
   });
 
   T('Kernel: a picture sent in, a drawing, what is refused, and the list is put away', function (t) {

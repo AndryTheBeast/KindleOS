@@ -46,6 +46,13 @@
     return out;
   };
   // Hold text in root() (an element, or a function that gives it); to: {text, nth}: the finger goes there before it lifts
+  // what a hold met, for the message of one that opened nothing
+  W.under = '';
+  function under(x, y, text, on) {
+    var e = document.elementFromPoint(x, y), r = document.caretRangeFromPoint ? document.caretRangeFromPoint(x, y) : null;
+    return (document.querySelector('#overlay .wd') ? 'a panel' : 'no panel') + ' at the end of the hold; under the finger ' + (e ? e.tagName + '.' + String(e.className).slice(0, 40) : 'nothing') +
+      ', the text “' + (r && r.startContainer.nodeValue ? r.startContainer.nodeValue.slice(Math.max(0, r.startOffset - 10), r.startOffset + 10) : '') + '”' + (document.body.contains(on) ? '' : ', the held text is gone from the page');
+  }
   W.hold = function (t, root, text, o) {
     o = o || {};
     return t.step('hold “' + text + '”' + (o.to ? ' and draw to “' + o.to + '”' : ''), function (done) {
@@ -59,9 +66,10 @@
         if (q) { mouse(on, 'mousemove', (p.x + q.x) / 2, (p.y + q.y) / 2); }
         setTimeout(function () {
           if (q) mouse(on, 'mousemove', q.x, q.y);
+          W.under = under(p.x, p.y, text, on);
           mouse(on, 'mouseup', q ? q.x : p.x, q ? q.y : p.y);
           mouse(on, 'click', p.x, p.y);
-          setTimeout(done, 250);
+          setTimeout(function () { if (!document.querySelector('#overlay .wd')) W.under += ', and gone after the lift'; done(); }, 250);
         }, q ? 120 : 0);
       }, 650);
     });
@@ -77,11 +85,16 @@
       setTimeout(function () { mouse(hd, 'mouseup', q.x + x - at.x, q.y + y - at.y); setTimeout(done, 300); }, 100);
     });
   };
-  W.shows = function (t, word) { return t.until(function () { return W.head() === word || 'the panel says “' + W.head() + '”'; }, 'the panel for “' + word + '”', 8000); };
+  W.shows = function (t, word) { return t.until(function () { return W.head() === word || 'the panel says “' + W.head() + '”' + (W.head() ? '' : '; ' + W.under); }, 'the panel for “' + word + '”', 8000); };
   W.closed = function (t) { return t.until(function () { return !document.querySelector('#overlay .wd'); }, 'the panel and the marks are gone'); };
 
   function pack(t, id, on) { return t.kernel('dict-pack', { id: id, on: on }, function (r) { return r.state === 'pass' || r.detail; }); }
-  function none(t) { U.each(['en', 'it', 'el', 'big'], function (id) { pack(t, id, false); }); return t; }
+  // no dictionaries, and nobody to ask (Translate and Ask: 50-ask.js)
+  function none(t) {
+    U.each(['en', 'it', 'el', 'big'], function (id) { pack(t, id, false); });
+    return t.api('DELETE', '/api/secrets/gemini', null, function () { return true; }).api('POST', '/api/claude/unpair', {}, function () { return true; })
+      ['do']('nobody to ask', function () { KOS.ask.look(); }).until(function () { return !KOS.ask.ways().length; }, 'the shell knows it');
+  }
   function clip(t, s) { return t['do'](s ? 'copied before: ' + s : 'nothing copied', function () { KOS.clip.text = s; }); }
   function L() { return ST.layer(); }
   function pageEl() { var p = document.querySelectorAll('#view .page'); return p[p.length - 1]; }
@@ -108,7 +121,7 @@
     W.hold(t, view, 'light');
     W.shows(t, 'light')
       .until(function () { return /^Noun/i.test(W.meaning()) && W.meaning().length > 20 || W.meaning(); }, 'its kind and first meaning')
-      .ok(function () { return W.actions() === 'Dictionary|Wikipedia|Find here|Copy|Add note|Add card' || W.actions(); }, 'what can be done')
+      .ok(function () { return W.actions() === 'Dictionary|Wikipedia|Translate|Find here|Copy|Add note|Add card' || W.actions(); }, 'what can be done')
       .ok(function () {
         var m = W.markBox(), p = W.where(view(), 'light').b;
         return m.length === 1 && Math.abs(m[0].left - p.left) <= 2 && Math.abs(m[0].right - p.right) <= 2 && Math.abs(m[0].top - p.top) <= 1 || JSON.stringify([m, p]);
@@ -226,8 +239,10 @@
     function holdIn(get, i, label) {
       return t.step('hold ' + label, function (done) {
         var el = get(), F = window.KOSWords, r = el.getBoundingClientRect(), f = F.field(el, r.left + 20, r.top + 20, true), n = f.s.root.firstChild, q = document.createRange();
-        q.setStart(n, i); q.setEnd(n, Math.min(i + 1, n.nodeValue.length));
-        var b = q.getBoundingClientRect(), x = b.width ? (b.left + b.right) / 2 : r.left + 30, y = b.height ? (b.top + b.bottom) / 2 : r.top + 20;
+        // (an empty range has no place at all, null, on the Kindle; the copy, left
+        // over the page by an error here, broke every test after this one)
+        if (n && n.nodeType === 3) { q.setStart(n, i); q.setEnd(n, Math.min(i + 1, n.nodeValue.length)); }
+        var b = n && n.nodeType === 3 && q.getBoundingClientRect() || { width: 0, height: 0 }, x = b.width ? (b.left + b.right) / 2 : r.left + 30, y = b.height ? (b.top + b.bottom) / 2 : r.top + 20;
         f.done();
         mouse(el, 'mousedown', x, y);
         setTimeout(function () { mouse(el, 'mouseup', x, y); mouse(el, 'click', x, y); setTimeout(done, 250); }, 650);
@@ -390,6 +405,10 @@
         mouse(hd, 'mousemove', to.x, to.y);
         setTimeout(function () { mouse(hd, 'mouseup', to.x, to.y); setTimeout(done, 300); }, 150);
       });
+    W.shows(t, 'light in the lantern').tap('Sentence');
+    W.shows(t, '“The light in the lantern.”').tap('Word');
+    W.shows(t, 'light').tap('Sentence').tap('Copy').ok(function () { return KOS.clip.text === 'The light in the lantern.' || KOS.clip.text; }, 'its sentence, marked by the app’s own page');
+    W.hold(t, said, 'light', { to: 'lantern' });
     W.shows(t, 'light in the lantern').tap('Copy').ok(function () { return KOS.clip.text === 'light in the lantern'; }, 'copied');
     W.hold(t, said, 'The', { to: 'the' });
     W.shows(t, 'The light in the').back();

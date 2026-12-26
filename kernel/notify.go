@@ -9,6 +9,7 @@ package main
 //	timer   the Clock's timer ran out while nobody was looking (kv clock/timer)
 //	backup  the last copy of a backup off the Kindle failed (cache/backup-push.json)
 //	claude  a task Claude ran on the computer finished (kv notify/log)
+//	update  a newer KindleOS is out (update.go)
 //	share   another Kindle stopped sharing a list (kv notify/shared, share.go)
 //
 // What was read and what was dismissed is kept by id in kv notify/read and
@@ -323,6 +324,18 @@ func (n *Notify) raw(now time.Time) ([]notice, time.Time, time.Time) {
 					Body: body, At: end.UnixMilli(), When: end.UnixMilli(), App: "clock", Params: map[string]any{"tab": "timer"},
 					Alert: now.Before(end.Add(notifyTimerTail))})
 			}
+		}
+	}
+
+	if !kids && k.Update != nil {
+		if u := k.Update.notice(); u != nil {
+			out = append(out, *u)
+		}
+	}
+
+	if !kids && k.Reports != nil {
+		if r := k.Reports.notice(now); r != nil {
+			out = append(out, *r)
 		}
 	}
 

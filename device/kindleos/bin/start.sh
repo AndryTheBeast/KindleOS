@@ -16,6 +16,14 @@ LOG=$ROOT/logs/start.log
 mkdir -p "$ROOT/logs"
 echo "--- $(date) start" >> "$LOG"
 
+# KindleOS is being updated (kernel/swap.go): wait until its files lie in place.
+SWAP="$ROOT/cache/swap"; SWAPLOCK="${KOS_SWAPLOCK:-/tmp/kindleos-swap}"
+alive() { A=$(cat "$1" 2>/dev/null); [ -n "$A" ] && kill -0 "$A" 2>/dev/null; }
+if [ -z "$KOS_SWAP" ]; then
+    i=0
+    while alive "$SWAPLOCK/pid" && [ $i -lt 300 ]; do sleep 1; i=$((i + 1)); done
+fi
+
 # One start at a time: tapped twice, two of them started kosd twice and copied
 # the shell into itself. The second waits for the first, then finds all done.
 # (In /tmp, so a power cut leaves nothing; one whose start is gone is taken.)
@@ -34,6 +42,20 @@ done
 echo $$ > "$LOCK/pid"
 trap 'rm -rf "$LOCK"' EXIT
 trap 'exit 1' INT TERM HUP
+
+# 0. An update the power cut short: it goes on, or back, before anything of it
+# is started. What starts then may be another start.sh than this one.
+if [ -z "$KOS_SWAP" ] && [ -f "$SWAP/run.sh" ] && ! alive "$SWAPLOCK.watch"; then
+    case "$(cat "$SWAP/state" 2>/dev/null)" in
+        copying*|moving*|trying*|backing*)
+            echo "an update was cut short" >> "$LOG"
+            if sh "$SWAP/run.sh" "$ROOT" --resume >> "$ROOT/logs/update.log" 2>&1; then
+                rm -rf "$LOCK"
+                KOS_SWAP=1; export KOS_SWAP
+                exec sh "$ROOT/bin/start.sh" --reinstall
+            fi ;;
+    esac
+fi
 
 # 1. Kernel ---------------------------------------------------------------
 if ! pidof kosd >/dev/null 2>&1; then

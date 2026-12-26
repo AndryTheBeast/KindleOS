@@ -12,7 +12,7 @@
   var U = KOS.util, ui = KOS.ui, h = ui.h;
 
   var TEXT_EXT = { txt: 1, md: 1, json: 1, log: 1, sh: 1, csv: 1, ini: 1, conf: 1, cfg: 1, xml: 1, html: 1, css: 1, js: 1, yml: 1, yaml: 1 };
-  var BOOK_EXT = { epub: 1, azw: 1, azw3: 1, mobi: 1, kfx: 1, pdf: 1, prc: 1, txt: 1 };
+  var BOOK_EXT = { epub: 1, azw: 1, azw3: 1, mobi: 1, kfx: 1, pdf: 1, prc: 1, cbz: 1, fb2: 1, fbz: 1, docx: 1, rtf: 1, txt: 1 };
   var IMAGE_EXT = { png: 1, jpg: 1, jpeg: 1, gif: 1, bmp: 1, svg: 1 };
   var CODE_EXT = { sh: 1, js: 1, json: 1, py: 1, lua: 1, html: 1, css: 1, xml: 1 };
   var MAX_VIEW = 400000;
@@ -62,7 +62,7 @@
   function kindOf(e) {
     if (e.dir) return 'Folder';
     var x = extOf(e.name);
-    if (BOOK_EXT[x] && x !== 'txt') return 'Book (' + x.toUpperCase() + ')';
+    if (BOOK_EXT[x] && x !== 'txt') return 'Book (' + x.toUpperCase() + ')' + (e.locked ? ', locked' : '');
     if (IMAGE_EXT[x]) return 'Image';
     if (TEXT_EXT[x]) return 'Text (' + x.toUpperCase() + ')';
     return x ? x.toUpperCase() + ' file' : 'File';
@@ -170,13 +170,13 @@
 
         // ---- a tap opens it; what KindleOS can't open shows what can be done
 
-        function own(e) { return KOS.reader.can(e.path); }
+        function own(e) { return KOS.reader.can(e); }
         function book(e) { var x = extOf(e.name); return BOOK_EXT[x] && x !== 'txt'; }
         function open(e) {
           var x = extOf(e.name);
           if (e.dir) return ctx.show(folderPage(e.path));
           if (IMAGE_EXT[x]) return imageViewer(e, entries);
-          if (own(e)) return KOS.reader.open(ctx, e.path, e.name.replace(/\.[^.]+$/, ''), { file: true });
+          if (own(e)) return KOS.reader.open(ctx, e.path, e.name.replace(/\.[^.]+$/, ''), { file: true, elsewhere: function () { openBook(e); } });
           if (book(e)) return openBook(e);
           if (TEXT_EXT[x]) return textViewer(e);
           actions(e);
@@ -194,9 +194,12 @@
             if (e.dir) item('folder', 'Open folder', function () { open(e); });
             else if (IMAGE_EXT[x]) item('image', 'View picture', function () { open(e); });
             else if (book(e)) item('book', own(e) ? 'Read' : 'Read in the Kindle\u2019s reader', function () { open(e); });
-            else if (TEXT_EXT[x]) item('text', 'View text', function () { open(e); });
+            else {
+              if (own(e)) item('book', 'Read', function () { open(e); });
+              if (TEXT_EXT[x]) item('text', 'View text', function () { textViewer(e); });
+            }
             // (the Library sets a text like a book, and keeps the place)
-            if (x === 'txt') item('book', 'Read in the Library', function () { KOS.shell.launch('library', { open: { path: e.path, title: e.name.replace(/\.[^.]+$/, '') } }, { stack: true }); });
+            if (x === 'txt' && !own(e)) item('book', 'Read in the Library', function () { KOS.shell.launch('library', { open: { path: e.path, title: e.name.replace(/\.[^.]+$/, '') } }, { stack: true }); });
             if (!e.dir && BOOK_EXT[x] && /^documents\//.test(e.path) && KOS.beam.can()) item('send', 'Beam to another Kindle', function () { KOS.beam(ctx, 'book', e.path, e.name); });
             if (!e.kept) {
               item('edit', 'Rename', function () { rename(e); });

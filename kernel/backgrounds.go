@@ -54,10 +54,11 @@ const (
 type Background struct {
 	ID      string `json:"id"`
 	Name    string `json:"name"`
-	Maker   string `json:"maker"` // you | gemini | claude
+	Maker   string `json:"maker"` // you | gemini | claude | kindleos | commons
 	Prompt  string `json:"prompt,omitempty"`
 	Model   string `json:"model,omitempty"`
-	Kind    string `json:"kind"` // drawing (an SVG) | picture
+	Credit  string `json:"credit,omitempty"` // who made a photo, and its licence
+	Kind    string `json:"kind"`             // drawing (an SVG) | picture
 	Created int64  `json:"created"`
 	W       int    `json:"w"`
 	H       int    `json:"h"`
@@ -72,6 +73,9 @@ type Backgrounds struct {
 	cmu      sync.Mutex // the picture the lock screen drew last, ready to draw again
 	cacheKey string
 	cache    *image.Gray
+
+	pmu   sync.Mutex // where the photos found last can be looked at (commons.go)
+	looks map[string]string
 }
 
 func NewBackgrounds(k *Kernel) *Backgrounds {
@@ -185,12 +189,12 @@ func (b *Backgrounds) Add(src []byte, meta Background, draft bool) (Background, 
 	meta.Name = cut(strings.TrimSpace(strings.Join(strings.Fields(meta.Name), " ")), 60)
 	meta.Prompt = cut(strings.TrimSpace(meta.Prompt), 1000)
 	switch meta.Maker {
-	case "gemini", "claude":
+	case "gemini", "claude", "kindleos", "commons":
 	default:
 		meta.Maker = "you"
 	}
 	if meta.Name == "" {
-		meta.Name = map[string]string{"you": "My picture", "gemini": "Gemini’s picture", "claude": "Claude’s drawing"}[meta.Maker]
+		meta.Name = map[string]string{"you": "My picture", "gemini": "Gemini’s picture", "claude": "Claude’s drawing", "kindleos": "A drawing", "commons": "A photo"}[meta.Maker]
 	}
 	rnd := make([]byte, 3)
 	_, _ = rand.Read(rnd)
@@ -731,6 +735,9 @@ func (b *Backgrounds) Routes(mux *routeMux) {
 	// and POST use | keep | rename | generate, GET models
 	mux.HandleFunc("/api/backgrounds/", func(w http.ResponseWriter, r *http.Request) {
 		rest := strings.TrimPrefix(r.URL.Path, "/api/backgrounds/")
+		if b.sceneRoute(w, r, rest) {
+			return
+		}
 		var in struct {
 			ID     string `json:"id"`
 			Name   string `json:"name"`

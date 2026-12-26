@@ -2,7 +2,7 @@
 
 Every screen of KindleOS that the machine could reach, looked at and measured on its drawn ink (item 64). Made by `node tools/sweep-table.js write` from the runs of `tools/page-sweep.js`; a screen without a line here was **not** checked.
 
-1833 screens, 18596 pictures, 318630 controls measured, 0 faults open.
+1813 screens, 17968 pictures, 308285 controls measured, 0 faults open.
 
 **Looks:** A = 100%; B = 100%, ink; C = 100%, mono; D = 100%, serif; E = 100%, no data; F = 100%, offline; G = 100%, contrast; H = 100%, one hand; I = 100%, long names; J = 100%, page by page; K = 140% large targets; L = 100%, lots of data; M = 140% large targets, ink; N = 140% large targets, mono; O = 140% large targets, serif; P = 140% large targets, serif, offline; Q = 140% large targets, serif, no data; R = 140% large targets, serif, long names; S = 140% large targets, serif, page by page; T = 140% large targets, serif, lots of data; U = 140% large targets, contrast, lots of data.
 
@@ -22,14 +22,14 @@ Last swept 2026-12-25 04:25 (UTC). 61 more taps were left out (the limit of taps
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
 | calculator | ABCDGHJKNOPS | 12 | 413 | Raised signs in another font; unit names cut at the largest text. | Drawn from the keys' own letters; shorter names where they don't fit. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| calculator › Currency | ABCDGHJKNOPS | 13 | 287 | measured off, but right: a title with k or brackets: centred by its capitals; measured off, but right: F |  |  |
-| calculator › Currency › British pound | ACGKNOS | 7 | 167 | measured off, but right: a title with k or brackets: centred by its capitals; measured off, but right: F |  |  |
+| calculator › Currency | ABCDGHJKNOPS | 13 | 287 | measured off, but right: a title with k or brackets: centred by its capitals; measured off, but right: the converter's figures stand on the middle of their unit's box (472.0 of 472.5, 627.5 of 627); the cell measured here is a little taller below |  |  |
+| calculator › Currency › British pound | ACGKNOS | 7 | 167 | measured off, but right: a title with k or brackets: centred by its capitals; measured off, but right: the converter's figures stand on the middle of their unit's box (472.0 of 472.5, 627.5 of 627); the cell measured here is a little taller below |  |  |
 | calculator › Currency › Canadian dollar | AC | 2 | 54 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
 | calculator › Currency › Chinese yuan | ABC | 3 | 79 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
 | calculator › Currency › Euro, the unit to convert | ABCNO | 30 | 485 |  |  |  |
 | calculator › Currency › Japanese yen | ACG | 3 | 79 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
-| calculator › Currency › New rates | ABCKNO | 6 | 94 | measured off, but right: a title with k or brackets: centred by its capitals; measured off, but right: F |  |  |
-| calculator › Currency › Swiss franc | ACNOS | 5 | 121 | measured off, but right: a title with k or brackets: centred by its capitals; measured off, but right: F |  |  |
+| calculator › Currency › New rates | ABCKNO | 6 | 94 | measured off, but right: a title with k or brackets: centred by its capitals; measured off, but right: the converter's figures stand on the middle of their unit's box (472.0 of 472.5, 627.5 of 627); the cell measured here is a little taller below |  |  |
+| calculator › Currency › Swiss franc | ACNOS | 5 | 121 | measured off, but right: a title with k or brackets: centred by its capitals; measured off, but right: the converter's figures stand on the middle of their unit's box (472.0 of 472.5, 627.5 of 627); the cell measured here is a little taller below |  |  |
 | calculator › Everyday sums | ABCDGHJ | 14 | 266 |  |  |  |
 | calculator › Everyday sums › Average of a listAnd its middle, sum and spread | ACD | 3 | 24 |  |  |  |
 | calculator › Everyday sums › Convert unitsSuch as 10 km in miles | ABCDG | 5 | 40 |  |  |  |
@@ -66,14 +66,14 @@ Last swept 2026-12-25 04:25 (UTC). 61 more taps were left out (the limit of taps
 | calculator › Solve | ABCDGHJKNOPS | 12 | 627 |  |  |  |
 | calculator › Solve › Examples | P | 6 | 43 |  |  |  |
 | calculator › Units | ABCDGHJKNOPS | 12 | 337 |  |  |  |
-| calculator › Units › Area | ABCNOP | 6 | 176 | measured off, but right: F |  |  |
+| calculator › Units › Area | ABCNOP | 6 | 176 | measured off, but right: the converter's figures stand on the middle of their unit's box (472.0 of 472.5, 627.5 of 627); the cell measured here is a little taller below |  |  |
 | calculator › Units › Data | ACNOS | 5 | 152 |  |  |  |
 | calculator › Units › Energy | ACGNOS | 6 | 176 |  |  |  |
 | calculator › Units › Fuel | ABCNOP | 6 | 176 |  |  |  |
 | calculator › Units › Power | ACGKNOP | 7 | 208 |  |  |  |
 | calculator › Units › Pressure | ABCNO | 5 | 144 |  |  |  |
 | calculator › Units › Speed | ACNO | 4 | 120 |  |  |  |
-| calculator › Units › Temperature | ACDGNOP | 7 | 202 | measured off, but right: F |  |  |
+| calculator › Units › Temperature | ACDGNOP | 7 | 202 | measured off, but right: the converter's figures stand on the middle of their unit's box (472.0 of 472.5, 627.5 of 627); the cell measured here is a little taller below |  |  |
 | calculator › Units › Time | ACNOS | 5 | 152 |  |  |  |
 | calculator › Units › Volume | ABCKNO | 6 | 176 |  |  |  |
 | calculator › Units › Weight | ACDGNOS | 7 | 202 |  |  |  |
@@ -249,84 +249,88 @@ Last swept 2026-12-25 04:13 (UTC). 39 more taps were left out (the limit of taps
 
 ## claude
 
-Last swept 2026-12-25 04:34 (UTC).
+Last swept 2026-12-26 06:52 (UTC).
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| claude | ABCDFGHJKNOPS | 32 | 308 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| claude › 123456 | S | 2 | 94 |  |  |  |
-| claude › 192.168.1.20:8018 | ABDFGHJKNOPS | 30 | 1498 |  |  |  |
-| claude › 192.168.1.20:8018 › 123456 | KNOP | 8 | 368 |  |  |  |
+| claude | ABCDFGHJKNOPS | 32 | 335 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| claude › 123456 | ABNOS | 10 | 475 |  |  |  |
+| claude › 192.168.1.20:8018 | DFGHJKPS | 21 | 1052 |  |  |  |
+| claude › 192.168.1.20:8018 › 123456 | KP | 4 | 184 |  |  |  |
 | claude › 192.168.1.20:8018 › 3It prints an address and a 6‑digit code. Enter bo | S | 2 | 18 |  |  |  |
-| claude › Connect | ABCDFGHJKNOPS | 15 | 155 |  |  |  |
-| claude › Connect › 123456 | S | 2 | 94 |  |  |  |
-| claude › Connect › 192.168.1.20:8018 | ABCDFGHJKNOPS | 29 | 1446 |  |  |  |
+| claude › 2It shows a 6‑digit code: type it here. Both on th | B | 2 | 36 |  |  |  |
+| claude › Connect | ABCDFGHJKNOPS | 15 | 175 |  |  |  |
+| claude › Connect › 123456 | AS | 4 | 193 |  |  |  |
+| claude › Connect › 192.168.1.20:8018 | CDFGHJKPS | 21 | 1051 |  |  |  |
+| claude › Connect › A computer127.0.0.1:8018, no code yet | A | 1 | 19 |  |  |  |
 | claude › Connect › Next page | JS | 2 | 28 |  |  |  |
+| claude › Connect › Type the address | A | 1 | 16 |  |  |  |
 | claude › Next page | JS | 4 | 45 |  |  |  |
 | claude › Next page › 192.168.1.20:8018 | J | 2 | 105 |  |  |  |
+| claude › Type the address | ABNO | 8 | 92 |  |  |  |
+| claude › Type the address › 192.168.1.20:8018 | A | 2 | 102 |  |  |  |
+| claude › Type the address › Connect | A | 1 | 16 |  |  |  |
 
 ## clock
 
-Last swept 2026-12-25 04:46 (UTC). 35 more taps were left out (the limit of taps for one app).
+Last swept 2026-12-26 06:29 (UTC). 27 more taps were left out (the limit of taps for one app).
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
 | clock | ABCDEFGHIJKLNOQRST | 25 | 347 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | clock › Alarm | ABCDEFGHIJKLNOQRST | 34 | 550 |  |  |  |
 | clock › Alarm › 07:00Work that goes on for much longer than anybod | IR | 5 | 103 |  |  |  |
-| clock › Alarm › 07:00Work · Weekdays · Sunrise 20 min | BCDFGHJKNOST | 30 | 649 |  |  |  |
-| clock › Alarm › 09:30Once · No sunrise | BCDFGHIJKRST | 29 | 656 |  |  |  |
-| clock › Alarm › New alarm | BCDEFGHIJKLNOQRST | 41 | 857 |  |  |  |
+| clock › Alarm › 07:00Work · Weekdays · Sunrise 20 min | ABCDFGHJKNOST | 32 | 708 |  |  |  |
+| clock › Alarm › 09:30Once · No sunrise | ABCDFGHIJKRST | 31 | 715 |  |  |  |
+| clock › Alarm › New alarm | ABCDEFGHIJKLNOQRST | 43 | 913 |  |  |  |
 | clock › Alarm › Next page | S | 1 | 13 |  |  |  |
 | clock › Next page | S | 1 | 12 |  |  |  |
 | clock › Stopwatch | ABCDEFGHIJKLNOQRST | 25 | 351 |  |  |  |
 | clock › Stopwatch › Next page | S | 1 | 13 |  |  |  |
-| clock › Stopwatch › Start | BCDEFGKLQRST | 17 | 280 | measured off, but right: the stopwatch was running: the picture is a second younger than the measuring |  |  |
+| clock › Stopwatch › Start | ABCDEFGKLQRST | 18 | 301 | measured off, but right: the stopwatch was running: the picture is a second younger than the measuring |  |  |
 | clock › Stopwatch › Timer | K | 1 | 20 |  |  |  |
 | clock › Timer | ABCDEFGHIJKLNOQRST | 25 | 546 |  |  |  |
-| clock › Timer › 1 h | CDFLQRST | 12 | 212 |  |  |  |
-| clock › Timer › 1 min | BCDFGIJKLQRST | 17 | 328 |  |  |  |
-| clock › Timer › 3 min | BCDFGIJKLQRST | 17 | 328 |  |  |  |
-| clock › Timer › 5 min | BCDFGKLQRST | 15 | 280 |  |  |  |
-| clock › Timer › Less | CDF | 3 | 81 |  |  |  |
-| clock › Timer › More | CDF | 3 | 81 |  |  |  |
+| clock › Timer › 1 h | ACDFLQRST | 13 | 236 |  |  |  |
+| clock › Timer › 1 min | ABCDFGIJKLQRST | 18 | 352 |  |  |  |
+| clock › Timer › 3 min | ABCDFGIJKLQRST | 18 | 352 |  |  |  |
+| clock › Timer › 5 min | ABCDFGKLQRST | 16 | 304 |  |  |  |
+| clock › Timer › Less | ACDF | 4 | 108 |  |  |  |
+| clock › Timer › More | ACDF | 4 | 108 |  |  |  |
 | clock › Timer › Next page | S | 1 | 19 |  |  |  |
-| clock › Timer › Start timer | CDF | 3 | 72 |  |  |  |
+| clock › Timer › Start timer | ACDF | 4 | 96 |  |  |  |
 | clock › World | ABCDEFGHIJKLNOQRST | 33 | 365 |  |  |  |
-| clock › World › Add city | BCDEFGHIJKQRST | 14 | 82 |  |  |  |
+| clock › World › Add city | ABCDEFGHIJKQRST | 15 | 89 |  |  |  |
 | clock › World › New York that goes on for much longer than anybody | IR | 2 | 12 |  |  |  |
+| clock › World › New YorkToday · −5 h · UTC−501:28 | A | 1 | 7 |  |  |  |
 | clock › World › Next page | S | 1 | 9 |  |  |  |
 | clock › World › Tokyo that goes on for much longer than anybody wo | IR | 2 | 6 |  |  |  |
+| clock › World › TokyoToday · +9 h · UTC+915:28 | A | 1 | 4 |  |  |  |
 
 ## cook
 
-Last swept 2026-12-25 04:13 (UTC). 13 more taps were left out (the limit of taps for one app).
+Last swept 2026-12-26 07:09 (UTC). 13 more taps were left out (the limit of taps for one app).
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| cook | ABCDFGHJKNOS | 12 | 125 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| cook › Add a recipe | ABCDFGHJKNOS | 12 | 77 |  |  |  |
-| cook › Add a recipe › From a link | ABCDFGHJKNOS | 12 | 574 |  |  |  |
-| cook › Add a recipe › Type or paste it | ABCDFGHJKNOS | 29 | 242 |  |  |  |
-| cook › Lemon PancakesServes 2 · 20 min · 3 steps | ABCDFGHJKNOS | 29 | 485 |  |  |  |
-| cook › Lemon PancakesServes 2 · 20 min · 3 steps › 1. Whisk the flour, egg and milk. | S | 2 | 22 |  |  |  |
-| cook › Lemon PancakesServes 2 · 20 min · 3 steps › 2. Fry for 2 minutes a side. | S | 1 | 10 |  |  |  |
-| cook › Lemon PancakesServes 2 · 20 min · 3 steps › Beam to another Kindle | ABCDFGJKNOS | 29 | 1434 | measured off, but right: F |  |  |
-| cook › Lemon PancakesServes 2 · 20 min · 3 steps › Edit | ABCDFGJKNOS | 26 | 244 |  |  |  |
-| cook › Lemon PancakesServes 2 · 20 min · 3 steps › Less | ABCDFGJKNOS | 27 | 450 |  |  |  |
-| cook › Lemon PancakesServes 2 · 20 min · 3 steps › More | ABCDFGJKNOS | 27 | 450 |  |  |  |
-| cook › Lemon PancakesServes 2 · 20 min · 3 steps › Next page | S | 3 | 34 |  |  |  |
-| cook › Lemon PancakesServes 2 · 20 min · 3 steps › Start cooking | ABCDFGJKNOS | 11 | 141 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
-| cook › Lemon PancakesServes 2 · 20 min · 3 steps › To the shopping list | ABCDFGKNOS | 19 | 305 |  |  |  |
-| cook › Tomato & Basil SoupServes 4 · 35 min · 3 steps · e | ABCDFGHJKNOS | 33 | 503 | measured off, but right: F |  |  |
-| cook › Tomato & Basil SoupServes 4 · 35 min · 3 steps · e › 1. Chop the onion and soften it in the oil for 5 m | S | 2 | 18 | measured off, but right: F |  |  |
-| cook › Tomato & Basil SoupServes 4 · 35 min · 3 steps · e › Beam to another Kindle | ABCDFGHJKNOS | 31 | 1533 | measured off, but right: F |  |  |
-| cook › Tomato & Basil SoupServes 4 · 35 min · 3 steps · e › Edit | ABCDFGHJKNOS | 28 | 264 |  |  |  |
-| cook › Tomato & Basil SoupServes 4 · 35 min · 3 steps · e › Less | ABCDFGHJKNOS | 33 | 503 | measured off, but right: F |  |  |
-| cook › Tomato & Basil SoupServes 4 · 35 min · 3 steps · e › More | ABCDFGHJKNOS | 33 | 503 | measured off, but right: F |  |  |
-| cook › Tomato & Basil SoupServes 4 · 35 min · 3 steps · e › Next page | JS | 5 | 62 | measured off, but right: F |  |  |
-| cook › Tomato & Basil SoupServes 4 · 35 min · 3 steps · e › Start cooking | ABCDFGHJKNOS | 13 | 201 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
-| cook › Tomato & Basil SoupServes 4 · 35 min · 3 steps · e › To the shopping list | ABCDFGHJKNOS | 17 | 213 | measured off, but right: F |  |  |
+| cook | ABCDFGHJKNOS | 12 | 127 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| cook › Add a recipe | ABCDFGHJKNOS | 12 | 78 |  |  |  |
+| cook › Add a recipe › From a link | ABCDFGHJKNO | 11 | 527 |  |  |  |
+| cook › Add a recipe › Type or paste it | ABCDFGHJKNO | 25 | 212 |  |  |  |
+| cook › Lemon PancakesServes 2 · 20 min · 3 steps | ABCDFGHJKNOS | 29 | 490 |  |  |  |
+| cook › Lemon PancakesServes 2 · 20 min · 3 steps › Beam to another Kindle | ABCDFGJKNO | 24 | 1182 |  |  |  |
+| cook › Lemon PancakesServes 2 · 20 min · 3 steps › Edit | ABCDFGJKNO | 23 | 217 |  |  |  |
+| cook › Lemon PancakesServes 2 · 20 min · 3 steps › Less | ABCDFGJKNO | 23 | 402 |  |  |  |
+| cook › Lemon PancakesServes 2 · 20 min · 3 steps › More | ABCDFGJKNO | 23 | 402 |  |  |  |
+| cook › Lemon PancakesServes 2 · 20 min · 3 steps › Start cooking | ABCDFGJKNO | 10 | 132 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
+| cook › Lemon PancakesServes 2 · 20 min · 3 steps › To the shopping list | ABCDFGKNO | 17 | 283 |  |  |  |
+| cook › Tomato & Basil SoupServes 4 · 35 min · 3 steps · e | ABCDFGHJKNOS | 33 | 510 |  |  |  |
+| cook › Tomato & Basil SoupServes 4 · 35 min · 3 steps · e › Beam to another Kindle | ABCDFGHJKNO | 26 | 1281 |  |  |  |
+| cook › Tomato & Basil SoupServes 4 · 35 min · 3 steps · e › Edit | ABCDFGHJKNO | 25 | 237 |  |  |  |
+| cook › Tomato & Basil SoupServes 4 · 35 min · 3 steps · e › Less | ABCDFGHJKNO | 28 | 446 |  |  |  |
+| cook › Tomato & Basil SoupServes 4 · 35 min · 3 steps · e › More | ABCDFGHJKNO | 28 | 446 |  |  |  |
+| cook › Tomato & Basil SoupServes 4 · 35 min · 3 steps · e › Next page | J | 1 | 19 |  |  |  |
+| cook › Tomato & Basil SoupServes 4 · 35 min · 3 steps · e › Start cooking | ABCDFGHJKNO | 12 | 189 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
+| cook › Tomato & Basil SoupServes 4 · 35 min · 3 steps · e › To the shopping list | ABCDFGHJKNO | 14 | 185 |  |  |  |
 
 ## dict
 
@@ -371,7 +375,7 @@ Last swept 2026-12-25 04:25 (UTC).
 
 ## files
 
-Last swept 2026-12-25 23:24 (UTC). 10 more taps were left out (the limit of taps for one app). Folder names cut by the ⋯ at 140%.
+Last swept 2026-12-26 06:33 (UTC). 10 more taps were left out (the limit of taps for one app). Folder names cut by the ⋯ at 140%.
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
@@ -397,6 +401,17 @@ Last swept 2026-12-25 23:24 (UTC). 10 more taps were left out (the limit of taps
 | files › documentsFolder · Today 04:32 | N | 3 | 36 |  |  |  |
 | files › documentsFolder · Today 04:32 › More | N | 1 | 13 |  |  |  |
 | files › documentsFolder · Today 04:32 › New | N | 1 | 7 |  |  |  |
+| files › documentsFolder · Today 06:31 | A | 1 | 24 |  |  |  |
+| files › documentsFolder · Today 06:31 › A Winter Story - Ada Finch.txtText (TXT) · 8.4 KB | A | 6 | 48 |  |  |  |
+| files › documentsFolder · Today 06:31 › More | A | 1 | 13 |  |  |  |
+| files › documentsFolder · Today 06:31 › New | A | 1 | 7 |  |  |  |
+| files › documentsFolder · Today 06:31 › NotesFolder · Today 06:31 | A | 1 | 14 |  |  |  |
+| files › documentsFolder · Today 06:31 › Options | A | 1 | 13 |  |  |  |
+| files › documentsFolder · Today 06:31 › The Left Hand of Darkness - Ursula K. Le Guin.epub | A | 1 | 0 |  |  |  |
+| files › documentsFolder · Today 06:31 › Tides of the harbour.pdfBook (PDF) · 8 B · Today 0 | A | 1 | 4 |  |  |  |
+| files › documentsFolder · Today 06:31 › Walden - Henry David Thoreau.mobiBook (MOBI) · 8 B | A | 1 | 4 |  |  |  |
+| files › documentsFolder · Today 06:31 › photo.pngImage · 70 B · Today 06:31 | A | 1 | 10 |  |  |  |
+| files › documentsFolder · Today 06:31 › readme.logText (LOG) · 27 B · Today 06:31 | A | 1 | 8 |  |  |  |
 | files › documentsFolder · Today 12:18 | B | 1 | 24 |  |  |  |
 | files › documentsFolder · Today 12:18 › A Winter Story - Ada Finch.txtText (TXT) · 8.4 KB | B | 6 | 48 |  |  |  |
 | files › documentsFolder · Today 12:18 › More | B | 1 | 12 |  |  |  |
@@ -521,17 +536,17 @@ Last swept 2026-12-25 23:24 (UTC). 10 more taps were left out (the limit of taps
 | files › documentsFolder · Today 20:01 › Walden - Henry David Thoreau.mobiBook (MOBI) · 8 B | K | 2 | 21 |  |  |  |
 | files › documentsFolder · Today 20:01 › photo.pngImage · 70 B · Today 20:01 | K | 1 | 6 |  |  |  |
 | files › documentsFolder · Today 20:01 › readme.logText (LOG) · 27 B · Today 20:01 | K | 1 | 4 |  |  |  |
-| files › documentsFolder · Today 23:23 | AO | 4 | 60 |  |  |  |
-| files › documentsFolder · Today 23:23 › A Winter Story - Ada Finch.txtText (TXT) · 8.4 KB | AO | 12 | 72 |  |  |  |
-| files › documentsFolder · Today 23:23 › More | AO | 2 | 26 |  |  |  |
-| files › documentsFolder · Today 23:23 › New | AO | 2 | 14 |  |  |  |
-| files › documentsFolder · Today 23:23 › NotesFolder · Today 23:23 | AO | 2 | 24 |  |  |  |
-| files › documentsFolder · Today 23:23 › Options | AO | 2 | 26 |  |  |  |
-| files › documentsFolder · Today 23:23 › The Left Hand of Darkness - Ursula K. Le Guin.epub | AO | 2 | 0 |  |  |  |
-| files › documentsFolder · Today 23:23 › Tides of the harbour.pdfBook (PDF) · 8 B · Today 2 | AO | 3 | 43 |  |  |  |
-| files › documentsFolder · Today 23:23 › Walden - Henry David Thoreau.mobiBook (MOBI) · 8 B | AO | 3 | 43 |  |  |  |
-| files › documentsFolder · Today 23:23 › photo.pngImage · 70 B · Today 23:23 | AO | 2 | 16 |  |  |  |
-| files › documentsFolder · Today 23:23 › readme.logText (LOG) · 27 B · Today 23:23 | AO | 2 | 12 |  |  |  |
+| files › documentsFolder · Today 23:23 | O | 3 | 36 |  |  |  |
+| files › documentsFolder · Today 23:23 › A Winter Story - Ada Finch.txtText (TXT) · 8.4 KB | O | 6 | 24 |  |  |  |
+| files › documentsFolder · Today 23:23 › More | O | 1 | 13 |  |  |  |
+| files › documentsFolder · Today 23:23 › New | O | 1 | 7 |  |  |  |
+| files › documentsFolder · Today 23:23 › NotesFolder · Today 23:23 | O | 1 | 10 |  |  |  |
+| files › documentsFolder · Today 23:23 › Options | O | 1 | 13 |  |  |  |
+| files › documentsFolder · Today 23:23 › The Left Hand of Darkness - Ursula K. Le Guin.epub | O | 1 | 0 |  |  |  |
+| files › documentsFolder · Today 23:23 › Tides of the harbour.pdfBook (PDF) · 8 B · Today 2 | O | 2 | 21 |  |  |  |
+| files › documentsFolder · Today 23:23 › Walden - Henry David Thoreau.mobiBook (MOBI) · 8 B | O | 2 | 21 |  |  |  |
+| files › documentsFolder · Today 23:23 › photo.pngImage · 70 B · Today 23:23 | O | 1 | 6 |  |  |  |
+| files › documentsFolder · Today 23:23 › readme.logText (LOG) · 27 B · Today 23:23 | O | 1 | 4 |  |  |  |
 | files › documentsFolder · Today 23:24 | D | 1 | 24 |  |  |  |
 | files › documentsFolder · Today 23:24 › A Winter Story - Ada Finch.txtText (TXT) · 8.4 KB | D | 6 | 48 |  |  |  |
 | files › documentsFolder · Today 23:24 › More | D | 1 | 13 |  |  |  |
@@ -750,25 +765,25 @@ Last swept 2026-12-25 04:20 (UTC).
 
 ## home
 
-Last swept 2026-12-25 03:56 (UTC). 440 more taps were left out (the limit of taps for one app). The greeting pushed the date; widgets' small lines cut at the largest text; the last row of apps under the page buttons.
+Last swept 2026-12-26 07:21 (UTC). 440 more taps were left out (the limit of taps for one app). The greeting pushed the date; widgets' small lines cut at the largest text; the last row of apps under the page buttons.
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| home | ABCDEGHIJKLMNOPQRSTU | 90 | 915 | The greeting pushed the date; widgets' small lines cut at the largest text; the last row of apps under the page buttons.; measured off, but right: t | All three, each with a test. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| home › All | ABCDEGHIJKLNOPQRS | 24 | 438 |  |  |  |
-| home › All › AI | ABCDGKNOPQRS | 12 | 80 |  |  |  |
-| home › All › All | ABCDGKNOPRS | 51 | 501 |  |  |  |
-| home › All › Edit categories | ABCDGKNOPQRS | 32 | 474 |  |  |  |
-| home › All › Essentials | ABCDGKNOPQRS | 25 | 187 |  |  |  |
+| home | ABCDEGHIJKLMNOPQRSTU | 90 | 915 | The greeting pushed the date; widgets' small lines cut at the largest text; the last row of apps under the page buttons. | All three, each with a test. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| home › All | ABCDEGHIJKLNOPQRSTU | 28 | 498 |  |  |  |
+| home › All › AI | ABCDGKPQRS | 10 | 70 |  |  |  |
+| home › All › All | ABCDGKPRS | 39 | 441 |  |  |  |
+| home › All › Edit categories | ABCDGKPQRS | 26 | 410 |  |  |  |
+| home › All › Essentials | ABCDGKPQRS | 19 | 153 |  |  |  |
 | home › All › Next page | S | 1 | 14 |  |  |  |
 | home › All › Previous page | S | 2 | 27 |  |  |  |
-| home › All › Productivity | ABCDGKNOPQRS | 32 | 242 |  |  |  |
-| home › All › Reading | ABCDGKNOPQRS | 25 | 169 |  |  |  |
-| home › All › System | ABCDGKNOPQRS | 12 | 92 |  |  |  |
-| home › All › Tools | ABCDGKNOPQRS | 12 | 92 |  |  |  |
-| home › Athens10° Overcast13° / 8° · 28% rain | DN | 6 | 224 |  |  |  |
-| home › Athens10° Overcast13° / 8° · 28% rain › More | DN | 2 | 20 |  |  |  |
-| home › Athens10° Overcast13° / 8° · 28% rain › Places | DN | 2 | 26 |  |  |  |
+| home › All › Productivity | ABCDGKPQRS | 24 | 198 |  |  |  |
+| home › All › Reading | ABCDGKPQRS | 19 | 139 |  |  |  |
+| home › All › System | ABCDGKPQRS | 10 | 80 |  |  |  |
+| home › All › Tools | ABCDGKPQRS | 10 | 80 |  |  |  |
+| home › Athens10° Overcast13° / 8° · 28% rain | D | 2 | 115 |  |  |  |
+| home › Athens10° Overcast13° / 8° · 28% rain › More | D | 1 | 10 |  |  |  |
+| home › Athens10° Overcast13° / 8° · 28% rain › Places | D | 1 | 15 |  |  |  |
 | home › Athens10° Overcast28% rain | C | 2 | 91 |  |  |  |
 | home › Athens10° Overcast28% rain › More | C | 1 | 10 | measured off, but right: Mono's ° is lower on the page than in the measuring: °C, km/h beside it, on the same line, is even |  |  |
 | home › Athens10° Overcast28% rain › Places | C | 1 | 15 |  |  |  |
@@ -780,17 +795,16 @@ Last swept 2026-12-25 03:56 (UTC). 440 more taps were left out (the limit of tap
 | home › Athens13° Rain13° / 11° · 98% rain › More | BGQS | 4 | 32 |  |  |  |
 | home › Athens13° Rain13° / 11° · 98% rain › Next page | S | 3 | 58 |  |  |  |
 | home › Athens13° Rain13° / 11° · 98% rain › Places | BGQS | 5 | 59 |  |  |  |
-| home › Athens9° Partly cloudy13° / 8° | O | 4 | 107 |  |  |  |
+| home › Athens9° Overcast13° / 8° | N | 4 | 117 |  |  |  |
+| home › Athens9° Overcast13° / 8° · 85% rain | OTU | 12 | 351 |  |  |  |
 | home › Athens9° Partly cloudy13° / 8° · 20% rain | A | 2 | 114 |  |  |  |
 | home › Athens9° Partly cloudy13° / 8° · 20% rain › More | A | 1 | 10 |  |  |  |
 | home › Athens9° Partly cloudy13° / 8° · 20% rain › Places | A | 1 | 15 |  |  |  |
-| home › Athens9° Partly cloudy13° / 8° › More | O | 1 | 10 |  |  |  |
-| home › Athens9° Partly cloudy13° / 8° › Places | O | 1 | 11 |  |  |  |
 | home › AthensNo forecastIt comes with Wi‑Fi | P | 2 | 26 |  |  |  |
 | home › AthensNo forecastIt comes with Wi‑Fi › More | P | 1 | 9 |  |  |  |
 | home › AthensNo forecastIt comes with Wi‑Fi › Places | P | 1 | 10 |  |  |  |
-| home › Browser | ABCDEGIJKLNORS | 21 | 268 |  |  |  |
-| home › Calculator | ABCDEGHIJKLNOPQRS | 17 | 586 |  |  |  |
+| home › Browser | ABCDEGIJKLNORSTU | 25 | 310 |  |  |  |
+| home › Calculator | ABCDEGHIJKLNOPQRSTU | 19 | 648 |  |  |  |
 | home › Calendar | H | 2 | 33 |  |  |  |
 | home › CalendarFree dayNo upcoming events | EQ | 4 | 72 |  |  |  |
 | home › CalendarFree dayNo upcoming events › Agenda | Q | 2 | 24 |  |  |  |
@@ -798,23 +812,23 @@ Last swept 2026-12-25 03:56 (UTC). 440 more taps were left out (the limit of tap
 | home › CalendarFree dayNo upcoming events › More | Q | 1 | 6 |  |  |  |
 | home › CalendarFree dayNo upcoming events › New event | Q | 5 | 245 |  |  |  |
 | home › CalendarFree dayNo upcoming events › Subscribed calendars | Q | 2 | 19 |  |  |  |
-| home › Claude | ABCDEGHIJKLNOPQR | 38 | 357 |  |  |  |
-| home › Clock | ABCDEGHIJKLNOPQRS | 24 | 329 |  |  |  |
-| home › Cooking | ABCDEGIJKLNOPQRS | 22 | 262 |  |  |  |
-| home › Dictionary | ABCDEGIJKLNOPQRS | 34 | 358 |  |  |  |
-| home › Files | ABCDEGHIJKLNOPQR | 16 | 167 |  |  |  |
-| home › Flashcards | ABCDEGIJKLNORS | 32 | 455 |  |  |  |
-| home › Focus | ABCDEGIKLNORS | 26 | 647 |  |  |  |
-| home › Gemini | ABCDEGHIJKLNOPQRS | 31 | 523 |  |  |  |
-| home › Habits | ABCDEGHIJKLNOPQRS | 29 | 331 |  |  |  |
-| home › Highlights | ABCDGKNORS | 26 | 287 |  |  |  |
-| home › Journal | ABCDEGHIJKLNOPQRS | 40 | 394 |  |  |  |
-| home › Library | ABCDEGHIJKLNOPQRS | 39 | 714 |  |  |  |
-| home › News | ABCDEGIJKLNORS | 34 | 362 |  |  |  |
+| home › Claude | ABCDEGHIJKLNOPQRTU | 44 | 418 |  |  |  |
+| home › Clock | ABCDEGHIJKLNOPQRSTU | 28 | 371 |  |  |  |
+| home › Cooking | ABCDEGIJKLNOPQRSTU | 34 | 394 |  |  |  |
+| home › Dictionary | ABCDEGIJKLNOPQRSTU | 46 | 504 |  |  |  |
+| home › Files | ABCDEGHIJKLNOPQRTU | 18 | 183 |  |  |  |
+| home › Flashcards | ABCDEGIJKLNORSTU | 44 | 597 |  |  |  |
+| home › Focus | ABCDEGIKLNORSTU | 30 | 727 |  |  |  |
+| home › Gemini | ABCDEGHIJKLNOPQRSTU | 43 | 673 |  |  |  |
+| home › Habits | ABCDEGHIJKLNOPQRSTU | 41 | 461 |  |  |  |
+| home › Highlights | ABCDGKNORSTU | 32 | 345 |  |  |  |
+| home › Journal | ABCDEGHIJKLNOPQRSTU | 45 | 429 |  |  |  |
+| home › Library | ABCDEGHIJKLNOPQRSTU | 51 | 874 | measured off, but right: a fact of its own, whole on its line; the dot stays with the one before it (ui.line) |  |  |
+| home › News | ABCDEGIJKLNORSTU | 46 | 452 |  |  |  |
 | home › Next page | JS | 8 | 112 |  |  |  |
-| home › Notes | ABCDEGHIJKLNOPQRS | 30 | 390 |  |  |  |
+| home › Notes | ABCDEGHIJKLNOPQRSTU | 42 | 528 |  |  |  |
 | home › Previous page | J | 3 | 69 |  |  |  |
-| home › Receive | ABCDGKNORS | 17 | 157 |  |  |  |
+| home › Receive | ABCDGKNORSTU | 21 | 191 |  |  |  |
 | home › Sat 26 DecDentist10:00 | D | 2 | 41 |  |  |  |
 | home › Sat 26 DecDentist10:00 › Agenda | D | 2 | 38 |  |  |  |
 | home › Sat 26 DecDentist10:00 › Dinner with Maria20:00 – 22:00 · The old harbour | D | 1 | 12 |  |  |  |
@@ -826,9 +840,9 @@ Last swept 2026-12-25 03:56 (UTC). 440 more taps were left out (the limit of tap
 | home › Sat 26 DecDentist10:00 › Team standup09:30 – 10:00 · Every week | D | 1 | 12 |  |  |  |
 | home › Self-test | ABCDG | 26 | 394 |  |  |  |
 | home › Settings | ABCDG | 20 | 408 |  |  |  |
-| home › Sketch | ABCDEGHIJKLNOPQRS | 28 | 315 |  |  |  |
+| home › Sketch | ABCDEGHIJKLNOPQRSTU | 40 | 413 |  |  |  |
 | home › Store | ABCDGS | 17 | 342 |  |  |  |
-| home › Tasks5 open2 due · Finish the lock screen | ABCDGHJKNOPS | 17 | 302 | measured off, but right: F; measured off, but right: t |  |  |
+| home › Tasks5 open2 due · Finish the lock screen | ABCDGHJKNOPS | 17 | 302 | measured off, but right: a fact of its own, whole on its line; the dot stays with the one before it (ui.line) |  |  |
 | home › Tasks5 open2 due · Finish the lock screen that goe | IR | 3 | 47 |  |  |  |
 | home › Tasks5 open2 due · Finish the lock screen that goe › !! Finish the lock screen that goes on for much lo | R | 3 | 29 |  |  |  |
 | home › Tasks5 open2 due · Finish the lock screen that goe › Add a task… | R | 3 | 157 |  |  |  |
@@ -839,15 +853,15 @@ Last swept 2026-12-25 03:56 (UTC). 440 more taps were left out (the limit of tap
 | home › Tasks5 open2 due · Finish the lock screen that goe › Read 30 pages that goes on for much longer than an | R | 3 | 26 |  |  |  |
 | home › Tasks5 open2 due · Finish the lock screen that goe › Recently deleted | R | 1 | 7 |  |  |  |
 | home › Tasks5 open2 due · Finish the lock screen › !! Finish the lock screenOverdue since 21 Dec · Wo | K | 3 | 29 |  |  |  |
-| home › Tasks5 open2 due · Finish the lock screen › !! Finish the lock screenOverdue since 22 Dec · Wo | ACO | 7 | 119 |  |  |  |
-| home › Tasks5 open2 due · Finish the lock screen › Add a task… | ACKNO | 14 | 778 | measured off, but right: F; measured off, but right: t |  |  |
-| home › Tasks5 open2 due · Finish the lock screen › Clean the bicyclePersonal | ACKO | 10 | 148 |  |  |  |
-| home › Tasks5 open2 due · Finish the lock screen › Clear completed | ACKO | 4 | 12 |  |  |  |
-| home › Tasks5 open2 due · Finish the lock screen › Filter | ACKNO | 8 | 132 |  |  |  |
-| home › Tasks5 open2 due · Finish the lock screen › New task | ACKNO | 13 | 166 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
-| home › Tasks5 open2 due · Finish the lock screen › Read 30 pagesToday · Every day · Personal | ACKO | 10 | 137 |  |  |  |
-| home › Tasks5 open2 due · Finish the lock screen › Recently deleted | KO | 2 | 14 |  |  |  |
-| home › Tasks50 open20 due · Finish the lock screen 1 | L | 6 | 151 |  |  |  |
+| home › Tasks5 open2 due · Finish the lock screen › !! Finish the lock screenOverdue since 22 Dec · Wo | AC | 4 | 88 |  |  |  |
+| home › Tasks5 open2 due · Finish the lock screen › Add a task… | ACK | 7 | 407 |  |  |  |
+| home › Tasks5 open2 due · Finish the lock screen › Clean the bicyclePersonal | ACK | 7 | 117 |  |  |  |
+| home › Tasks5 open2 due · Finish the lock screen › Clear completed | ACK | 3 | 9 |  |  |  |
+| home › Tasks5 open2 due · Finish the lock screen › Filter | ACK | 4 | 72 |  |  |  |
+| home › Tasks5 open2 due · Finish the lock screen › New task | ACK | 7 | 110 |  |  |  |
+| home › Tasks5 open2 due · Finish the lock screen › Read 30 pagesToday · Every day · Personal | ACK | 7 | 110 |  |  |  |
+| home › Tasks5 open2 due · Finish the lock screen › Recently deleted | K | 1 | 7 |  |  |  |
+| home › Tasks50 open20 due · Finish the lock screen 1 | LTU | 18 | 359 |  |  |  |
 | home › TasksAll doneNothing to do | EQ | 3 | 33 |  |  |  |
 | home › TasksAll doneNothing to do › Add a task… | Q | 2 | 102 |  |  |  |
 | home › TasksAll doneNothing to do › Filter | Q | 2 | 28 |  |  |  |
@@ -868,22 +882,16 @@ Last swept 2026-12-25 03:56 (UTC). 440 more taps were left out (the limit of tap
 | home › TodayDinner with Maria20:00 › Previous month | BG | 4 | 88 |  |  |  |
 | home › TodayDinner with Maria20:00 › Subscribed calendars | BGKPS | 8 | 91 |  |  |  |
 | home › TodayDinner with Maria20:00 › Team standup09:30 – 10:00 · Every week | BGP | 3 | 32 |  |  |  |
-| home › TodayTeam standup09:30 | ACNO | 10 | 162 |  |  |  |
-| home › TodayTeam standup09:30 › Agenda | N | 4 | 44 |  |  |  |
-| home › TodayTeam standup09:30 › Dinner with Maria20:00 – 22:00 · The old harbour | N | 1 | 8 |  |  |  |
-| home › TodayTeam standup09:30 › Go to a date | N | 1 | 55 |  |  |  |
-| home › TodayTeam standup09:30 › More | N | 1 | 7 |  |  |  |
-| home › TodayTeam standup09:30 › New event | N | 5 | 246 |  |  |  |
-| home › TodayTeam standup09:30 › Subscribed calendars | NO | 4 | 35 |  |  |  |
-| home › TodayTeam standup09:30 › Team standup09:30 – 10:00 · Every week | N | 1 | 8 |  |  |  |
-| home › Wall | ABCDEGIKLNORS | 30 | 80 | measured off, but right: t |  |  |
-| home › Wallet | ABCDEGIJKLNOPQRS | 30 | 365 |  |  |  |
+| home › TodayTeam standup 109:30 | TU | 12 | 176 | measured off, but right: a heading at the left margin that can be tapped, not a box: its room is the same above and below |  |  |
+| home › TodayTeam standup09:30 | ACNO | 10 | 162 | measured off, but right: a heading at the left margin that can be tapped, not a box: its room is the same above and below |  |  |
+| home › Wall | ABCDEGIKLNORSTU | 36 | 86 |  |  |  |
+| home › Wallet | ABCDEGIJKLNOPQRSTU | 42 | 495 |  |  |  |
 | home › Weather | BGJKQS | 21 | 466 |  |  |  |
-| home › Wikipedia | ABCDEGIJKLNOPQRS | 42 | 514 |  |  |  |
-| home › hold Athens10° Overcast13° / 8° · 28% rain | DN | 2 | 20 |  |  |  |
-| home › hold Athens10° Overcast13° / 8° · 28% rain › Change to another widget | DN | 8 | 75 |  |  |  |
-| home › hold Athens10° Overcast13° / 8° · 28% rain › Move right | DN | 9 | 87 |  |  |  |
-| home › hold Athens10° Overcast13° / 8° · 28% rain › Remove from Home | DN | 9 | 90 |  |  |  |
+| home › Wikipedia | ABCDEGIJKLNOPQRSTU | 57 | 688 |  |  |  |
+| home › hold Athens10° Overcast13° / 8° · 28% rain | D | 1 | 10 |  |  |  |
+| home › hold Athens10° Overcast13° / 8° · 28% rain › Change to another widget | D | 3 | 39 |  |  |  |
+| home › hold Athens10° Overcast13° / 8° · 28% rain › Move right | D | 3 | 57 |  |  |  |
+| home › hold Athens10° Overcast13° / 8° · 28% rain › Remove from Home | D | 3 | 60 |  |  |  |
 | home › hold Athens10° Overcast28% rain | C | 1 | 10 |  |  |  |
 | home › hold Athens10° Overcast28% rain › Change to another widget | C | 3 | 37 |  |  |  |
 | home › hold Athens10° Overcast28% rain › Move right | C | 3 | 57 |  |  |  |
@@ -897,25 +905,23 @@ Last swept 2026-12-25 03:56 (UTC). 440 more taps were left out (the limit of tap
 | home › hold Athens13° Rain13° / 11° · 98% rain › Change to another widget | BGQS | 16 | 122 |  |  |  |
 | home › hold Athens13° Rain13° / 11° · 98% rain › Move right | BGQS | 18 | 210 |  |  |  |
 | home › hold Athens13° Rain13° / 11° · 98% rain › Remove from Home | BGQS | 18 | 216 |  |  |  |
-| home › hold Athens9° Partly cloudy13° / 8° | O | 1 | 10 |  |  |  |
+| home › hold Athens9° Overcast13° / 8° | N | 1 | 10 |  |  |  |
+| home › hold Athens9° Overcast13° / 8° · 85% rain | OTU | 3 | 30 |  |  |  |
 | home › hold Athens9° Partly cloudy13° / 8° · 20% rain | A | 1 | 10 |  |  |  |
 | home › hold Athens9° Partly cloudy13° / 8° · 20% rain › Change to another widget | A | 3 | 38 | measured off, but right: its row is 161 px high and the W stands on its middle (1376.5 of 1376), as in the six rows above it |  |  |
 | home › hold Athens9° Partly cloudy13° / 8° · 20% rain › Move right | A | 3 | 57 |  |  |  |
 | home › hold Athens9° Partly cloudy13° / 8° · 20% rain › Remove from Home | A | 3 | 60 |  |  |  |
-| home › hold Athens9° Partly cloudy13° / 8° › Change to another widget | O | 5 | 37 | measured off, but right: F |  |  |
-| home › hold Athens9° Partly cloudy13° / 8° › Move right | O | 6 | 30 |  |  |  |
-| home › hold Athens9° Partly cloudy13° / 8° › Remove from Home | O | 6 | 30 |  |  |  |
 | home › hold AthensNo forecastIt comes with Wi‑Fi | P | 1 | 9 |  |  |  |
 | home › hold AthensNo forecastIt comes with Wi‑Fi › Change to another widget | P | 5 | 30 |  |  |  |
 | home › hold AthensNo forecastIt comes with Wi‑Fi › Move right | P | 6 | 30 |  |  |  |
 | home › hold AthensNo forecastIt comes with Wi‑Fi › Remove from Home | P | 6 | 30 |  |  |  |
-| home › hold Clock | ABCDEGHIJKLNOPQRS | 17 | 82 |  |  |  |
+| home › hold Clock | ABCDEGHIJKLNOPQRSTU | 19 | 94 |  |  |  |
 | home › hold Clock › CategoryEssentials | P | 3 | 41 |  |  |  |
 | home › hold Clock › Put on the bottom bar | P | 6 | 26 |  |  |  |
-| home › hold Dictionary | ABCDGKNOPQRS | 12 | 61 |  |  |  |
-| home › hold Files | KNOPQRS | 7 | 33 |  |  |  |
-| home › hold Journal | ABCDEGIJKLNOPQRS | 16 | 77 |  |  |  |
-| home › hold Sketch | KNOPQRS | 7 | 33 |  |  |  |
+| home › hold Dictionary | ABCDGKNOPQRSTU | 14 | 73 |  |  |  |
+| home › hold Files | KNOPQRSTU | 9 | 45 |  |  |  |
+| home › hold Journal | ABCDEGIJKLNOPQRSTU | 18 | 89 |  |  |  |
+| home › hold Sketch | KNOPQRSTU | 9 | 45 |  |  |  |
 | home › hold Wall | S | 1 | 1 |  |  |  |
 
 ## journal
@@ -961,12 +967,12 @@ Last swept 2026-12-25 04:13 (UTC). 10 more taps were left out (the limit of taps
 
 ## library
 
-Last swept 2026-12-25 04:20 (UTC). 105 more taps were left out (the limit of taps for one app). A long title cut on the black card; “Best streak” against its frame.
+Last swept 2026-12-26 07:09 (UTC). 105 more taps were left out (the limit of taps for one app). A long title cut on the black card; “Best streak” against its frame.
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| library | ABCDEFGHIJKLNOPQRST | 47 | 836 | A long title cut on the black card; “Best streak” against its frame. | Two lines; smaller letters at the largest text. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| library › A Winter StoryAda Finch · TXT | ACFNOP | 36 | 252 |  |  |  |
+| library | ABCDEFGHIJKLNOPQRST | 46 | 824 | A long title cut on the black card; “Best streak” against its frame. | Two lines; smaller letters at the largest text. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| library › A Winter StoryAda Finch · TXT | ACFNOPS | 42 | 294 |  |  |  |
 | library › All 4 | BGP | 5 | 106 |  |  |  |
 | library › All 4 › A Winter StoryAda Finch · TXT | BG | 12 | 108 |  |  |  |
 | library › All 4 › EPUB 1 | BP | 2 | 36 |  |  |  |
@@ -1003,61 +1009,48 @@ Last swept 2026-12-25 04:20 (UTC). 105 more taps were left out (the limit of tap
 | library › MOBI 21 | T | 6 | 79 |  |  |  |
 | library › My ClippingsTXT | EQ | 2 | 16 |  |  |  |
 | library › My ClippingsTXT › Text size | Q | 1 | 3 |  |  |  |
-| library › Next page | S | 3 | 48 |  |  |  |
-| library › Next page › EPUB 1 | S | 1 | 19 |  |  |  |
-| library › Next page › MOBI 1 | S | 1 | 19 |  |  |  |
-| library › Next page › Options | S | 1 | 8 |  |  |  |
-| library › Next page › Previous page | S | 2 | 30 |  |  |  |
-| library › Next page › Receive from your phone | S | 3 | 29 |  |  |  |
-| library › Next page › Search titles and authors | S | 3 | 169 | measured off, but right: F |  |  |
-| library › Next page › Sort | S | 1 | 2 |  |  |  |
-| library › Next page › TXT 1 | S | 1 | 19 |  |  |  |
-| library › Options | ABCEFGHIJKNOPQRST | 17 | 200 |  |  |  |
+| library › Next page | S | 2 | 35 |  |  |  |
+| library › Options | ABCEFGHIJKNOPQRST | 17 | 201 |  |  |  |
 | library › Options › About this book | Q | 1 | 0 |  |  |  |
 | library › Options › Beam to another Kindle | Q | 3 | 145 |  |  |  |
 | library › Options › Delete | Q | 1 | 3 |  |  |  |
 | library › PDF 1 | ABCDFGHIJKNOPRS | 15 | 283 |  |  |  |
 | library › PDF 21 | T | 6 | 79 |  |  |  |
-| library › Reading6-day streak · 3 in progress | ABCDEFGHIJKLNOPQRST | 49 | 1179 | measured off, but right: F |  |  |
-| library › Reading6-day streak · 3 in progress › A Brief History of TimeStephen Hawking · 3% | ABCEFGKLNOPQS | 13 | 52 |  |  |  |
-| library › Reading6-day streak · 3 in progress › MeditationsMarcus Aurelius · 33% · about 87 days l | ACNO | 4 | 8 |  |  |  |
-| library › Reading6-day streak · 3 in progress › MeditationsMarcus Aurelius · 33% · about 93 days l | BEFGKLPQRS | 10 | 20 |  |  |  |
-| library › Reading6-day streak · 3 in progress › Next page | S | 4 | 55 | measured off, but right: F |  |  |
-| library › Reading6-day streak · 3 in progress › Previous page | S | 4 | 76 |  |  |  |
-| library › Reading6-day streak · 3 in progress › Refresh | CNOS | 13 | 265 |  |  |  |
-| library › Reading6-day streak · 3 in progress › The HobbitJ. R. R. Tolkien · Finished | ABCEFGKLNOPQS | 13 | 52 |  |  |  |
+| library › Reading6-day streak · 3 in progress | ABCDEFGHIJKLNOPQRST | 48 | 1178 |  |  |  |
+| library › Reading6-day streak · 3 in progress › A Brief History of TimeStephen Hawking · 3% | ABCEFGKLNOPQ | 12 | 48 |  |  |  |
+| library › Reading6-day streak · 3 in progress › MeditationsMarcus Aurelius · 33% · about 87 days l | ACNO | 4 | 10 |  |  |  |
+| library › Reading6-day streak · 3 in progress › MeditationsMarcus Aurelius · 33% · about 93 days l | BEFGKLPQR | 9 | 18 |  |  |  |
+| library › Reading6-day streak · 3 in progress › Refresh | ACNO | 11 | 261 |  |  |  |
+| library › Reading6-day streak · 3 in progress › The HobbitJ. R. R. Tolkien · Finished | ABCEFGKLNOPQ | 12 | 48 |  |  |  |
 | library › Reading6-day streak · 3 in progress › The Left Hand of DarknessUrsula K. Le Guin · 55% · | CN | 2 | 0 |  |  |  |
-| library › Receive from your phone | ABCDEFGHIJKLNOPQRST | 29 | 265 |  |  |  |
-| library › Receive from your phone › Next page | S | 2 | 18 |  |  |  |
-| library › Receive from your phone › Nothing yetBooks go to the Library, notes to Notes | ABCEFGHIJKLNOPQRST | 20 | 173 |  |  |  |
-| library › Receive from your phone › Previous page | S | 3 | 29 |  |  |  |
-| library › Refresh | ABCDEFGHIJKLNOPQRST | 52 | 954 |  |  |  |
+| library › Receive from your phone | ABCDEFGHIJKLNOPQRST | 29 | 267 |  |  |  |
+| library › Receive from your phone › Nothing yetBooks go to the Library, notes to Notes | ABCEFGHIJKLNOPQRT | 18 | 155 |  |  |  |
+| library › Refresh | ABCDEFGHIJKLNOPQRST | 51 | 941 |  |  |  |
 | library › Refresh › A Winter StoryAda Finch · TXT | LT | 12 | 84 |  |  |  |
-| library › Refresh › All 4 | BCFGIJOS | 18 | 385 |  |  |  |
+| library › Refresh › All 4 | ABCFGIJO | 16 | 373 |  |  |  |
 | library › Refresh › All 84 | LT | 12 | 233 |  |  |  |
 | library › Refresh › Book number 10Some Author · PDF · in the Kindle’s | T | 6 | 77 |  |  |  |
 | library › Refresh › Book number 18Some Author · PDF · in the Kindle’s | T | 6 | 77 |  |  |  |
 | library › Refresh › Continue readingThe Left Hand of Darkness55% · abo | AOQR | 4 | 8 |  |  |  |
-| library › Refresh › EPUB 1 | ABCFGIJKNOPRS | 13 | 230 |  |  |  |
+| library › Refresh › EPUB 1 | ABCFGIJKNOPR | 12 | 213 |  |  |  |
 | library › Refresh › EPUB 21 | LT | 10 | 180 |  |  |  |
-| library › Refresh › MOBI 1 | ABCFGIJKNPRS | 14 | 245 |  |  |  |
+| library › Refresh › MOBI 1 | ABCFGIJKNPR | 13 | 228 |  |  |  |
 | library › Refresh › MOBI 21 | LT | 10 | 176 |  |  |  |
 | library › Refresh › My ClippingsTXT | EQ | 2 | 16 |  |  |  |
-| library › Refresh › Next page | S | 1 | 17 |  |  |  |
-| library › Refresh › Options | ABCEFGKLPRST | 12 | 142 |  |  |  |
-| library › Refresh › PDF 1 | ABCFGIKNPRS | 11 | 195 |  |  |  |
+| library › Refresh › Options | ABCEFGKLPRT | 11 | 134 |  |  |  |
+| library › Refresh › PDF 1 | ABCFGIKNPR | 10 | 178 |  |  |  |
 | library › Refresh › PDF 21 | LT | 10 | 176 |  |  |  |
-| library › Refresh › Previous page | S | 2 | 29 |  |  |  |
-| library › Refresh › Reading6-day streak · 3 in progress | ABCEFGIJKLNOPQ | 34 | 805 |  |  |  |
-| library › Refresh › Receive from your phone | ABCEFGIJKLNOPQRST | 27 | 228 |  |  |  |
-| library › Refresh › Search titles and authors | BEFGIJLQS | 25 | 1393 | measured off, but right: F |  |  |
+| library › Refresh › Reading6-day streak · 3 in progress | ABCEFGIJKLNOPQ | 34 | 806 |  |  |  |
+| library › Refresh › Receive from your phone | ABCEFGIJKLNOPQRT | 24 | 202 |  |  |  |
+| library › Refresh › Search titles and authors | BEFGIJLQ | 21 | 1172 |  |  |  |
 | library › Refresh › Search titles, authors | AC | 5 | 289 |  |  |  |
-| library › Refresh › Sort | ABCEFGIJKLNOPQRST | 17 | 102 |  |  |  |
-| library › Refresh › TXT 1 | ABCFGKNOPRS | 11 | 190 |  |  |  |
+| library › Refresh › Sort | BCEFGIJKLNOPQRT | 15 | 93 |  |  |  |
+| library › Refresh › TXT 1 | ABCFGKNOPR | 10 | 173 |  |  |  |
 | library › Refresh › TXT 21 | LT | 10 | 180 |  |  |  |
-| library › Refresh › The Keeper of the LightAda Finch · EPUB · 55% | CFO | 3 | 0 |  |  |  |
+| library › Refresh › The Keeper of the LightAda Finch · EPUB · 55% | ACFO | 4 | 0 |  |  |  |
+| library › Refresh › Tides of the harbourPDF | A | 1 | 4 |  |  |  |
 | library › Refresh › WaldenHenry David Thoreau · MOBI · in the Kindle’s | N | 1 | 11 |  |  |  |
-| library › Search titles and authors | BDEFGHIJKLPQRST | 49 | 2755 |  |  |  |
+| library › Search titles and authors | BDEFGHIJKLPQRT | 43 | 2423 |  |  |  |
 | library › Search titles and authors › A Winter StoryAda Finch · TXT | F | 6 | 54 |  |  |  |
 | library › Search titles and authors › All 4 | BK | 4 | 79 |  |  |  |
 | library › Search titles and authors › PDF 1 | K | 1 | 15 |  |  |  |
@@ -1068,21 +1061,23 @@ Last swept 2026-12-25 04:20 (UTC). 105 more taps were left out (the limit of tap
 | library › Search titles and authors › TXT 1 | K | 1 | 15 |  |  |  |
 | library › Search titles and authors › The Keeper of the LightAda Finch · EPUB · 55% | F | 1 | 0 |  |  |  |
 | library › Search titles and authors › WaldenHenry David Thoreau · MOBI · in the Kindle’s | FK | 2 | 37 |  |  |  |
-| library › Search titles, authors | ACNO | 13 | 725 |  |  |  |
+| library › Search titles, authors | ACNOS | 19 | 1058 |  |  |  |
 | library › Search titles, authors › A Winter StoryAda Finch · TXT | AO | 12 | 84 |  |  |  |
 | library › Search titles, authors › Receive from your phone | ANO | 6 | 50 |  |  |  |
 | library › Search titles, authors › Sort | N | 1 | 7 |  |  |  |
 | library › Search titles, authors › The Keeper of the LightAda Finch · EPUB · 55% | O | 1 | 0 |  |  |  |
-| library › Search titles, authors › Tides of the harbourPDF · in the Kindle’s reader | AO | 2 | 36 |  |  |  |
+| library › Search titles, authors › Tides of the harbourPDF · in the Kindle’s reader | O | 1 | 11 |  |  |  |
 | library › Search titles, authors › WaldenHenry David Thoreau · MOBI · in the Kindle’s | O | 1 | 11 |  |  |  |
-| library › Sort | ABCDEFGHIJKLNOPQRST | 19 | 111 |  |  |  |
-| library › Sort › Recently added | HIPRST | 14 | 198 |  |  |  |
-| library › Sort › Title (A–Z) | ABCEFGHIJKLPS | 24 | 504 |  |  |  |
+| library › Sort | ABCDEFGHIJKLNOPQRST | 19 | 112 |  |  |  |
+| library › Sort › Recently added | HIPRT | 12 | 168 |  |  |  |
+| library › Sort › Title (A–Z) | ABCEFGHIJKLP | 22 | 474 |  |  |  |
 | library › TXT 1 | ABCDFGHIJKNOPRS | 15 | 283 |  |  |  |
 | library › TXT 21 | T | 6 | 83 |  |  |  |
 | library › The Keeper of the LightAda Finch · EPUB · 55% | ABCFNOS | 7 | 0 |  |  |  |
-| library › Tides of the harbourPDF · in the Kindle’s reader | ACFHNO | 11 | 223 |  |  |  |
-| library › WaldenHenry David Thoreau · MOBI · in the Kindle’s | ACFJNOP | 7 | 137 |  |  |  |
+| library › Tides of the harbourPDF | AS | 2 | 8 |  |  |  |
+| library › Tides of the harbourPDF · in the Kindle’s reader | CFHNO | 9 | 172 |  |  |  |
+| library › WaldenHenry David Thoreau · MOBI | AS | 2 | 8 |  |  |  |
+| library › WaldenHenry David Thoreau · MOBI · in the Kindle’s | CFJNOP | 6 | 112 |  |  |  |
 
 ## news
 
@@ -1215,15 +1210,15 @@ Last swept 2026-12-25 04:20 (UTC). 159 more taps were left out (the limit of tap
 
 ## notes
 
-Last swept 2026-12-25 03:56 (UTC). 77 more taps were left out (the limit of taps for one app). A line cut by the title bar while writing; list numbers off the page.
+Last swept 2026-12-26 07:15 (UTC). 77 more taps were left out (the limit of taps for one app). A line cut by the title bar while writing; list numbers off the page.
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| notes | ABCDEGHIJKLNOPQRST | 36 | 440 | A line cut by the title bar while writing; list numbers off the page. | Both, in every font. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| notes | ABCDEGHIJKLNOPQRST | 36 | 446 | A line cut by the title bar while writing; list numbers off the page. | Both, in every font. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | notes › A note without a title, about the Left Hand of Dar | ABCDGHIJKNOPRS | 14 | 129 |  |  |  |
-| notes › A note without a title, about the Left Hand of Dar › More | ABCDGKNOPRS | 17 | 307 |  |  |  |
-| notes › A note without a title, about the Left Hand of Dar › Pin | ABCDGKNOPRS | 11 | 97 |  |  |  |
-| notes › A note without a title, about the Left Hand of Dar › Write | ABCDGKNOPRS | 11 | 178 |  |  |  |
+| notes › A note without a title, about the Left Hand of Dar › More | ABCDGKNOPR | 15 | 273 |  |  |  |
+| notes › A note without a title, about the Left Hand of Dar › Pin | ABCDGKNOPR | 10 | 90 |  |  |  |
+| notes › A note without a title, about the Left Hand of Dar › Write | ABCDGKNOPR | 10 | 165 |  |  |  |
 | notes › Ideas for the garden 11#home #ideas · Tomatoes alo | L | 1 | 13 |  |  |  |
 | notes › Ideas for the garden 15#home #ideas · Tomatoes alo | L | 1 | 13 |  |  |  |
 | notes › Ideas for the garden 19#home #ideas · Tomatoes alo | L | 1 | 13 |  |  |  |
@@ -1234,17 +1229,17 @@ Last swept 2026-12-25 03:56 (UTC). 77 more taps were left out (the limit of taps
 | notes › Ideas for the garden that goes on for much longer › Pin | R | 2 | 16 | measured off, but right: a tag too long for its chip ends in "…": the room after it is what no further letter filled |  |  |
 | notes › Ideas for the garden that goes on for much longer › Write | IR | 2 | 33 |  |  |  |
 | notes › Ideas for the garden#home #ideas · Tomatoes along | ABCDGHJKNOPS | 12 | 135 |  |  |  |
-| notes › Ideas for the garden#home #ideas · Tomatoes along › More | ABCDGKNOPS | 15 | 279 |  |  |  |
-| notes › Ideas for the garden#home #ideas · Tomatoes along › Pin | ABCDGKNOPS | 10 | 110 |  |  |  |
-| notes › Ideas for the garden#home #ideas · Tomatoes along › Write | ABCDGKNOPS | 10 | 165 |  |  |  |
+| notes › Ideas for the garden#home #ideas · Tomatoes along › More | ABCDGKNOP | 13 | 245 |  |  |  |
+| notes › Ideas for the garden#home #ideas · Tomatoes along › Pin | ABCDGKNOP | 9 | 101 |  |  |  |
+| notes › Ideas for the garden#home #ideas · Tomatoes along › Write | ABCDGKNOP | 9 | 152 |  |  |  |
 | notes › New note | ABCDEGHIJKLNOPQRST | 18 | 990 |  |  |  |
 | notes › New note › Checklist | ABCDEGHIJL | 10 | 199 |  |  |  |
-| notes › New note › Done | ABCDEGHIJKLNOPQRST | 18 | 255 |  |  |  |
+| notes › New note › Done | ABCDEGHIJKLNOPQRT | 17 | 243 |  |  |  |
 | notes › New note › Link | ABCDEGHIJL | 19 | 922 |  |  |  |
-| notes › New note › More | ABCDEGHIJKLNOPQRST | 22 | 417 |  |  |  |
-| notes › New note › Pin | ABCDEGHIJKLNOPQRST | 18 | 303 |  |  |  |
+| notes › New note › More | ABCDEGHIJKLNOPQRT | 21 | 404 |  |  |  |
+| notes › New note › Pin | ABCDEGHIJKLNOPQRT | 17 | 290 |  |  |  |
 | notes › New note › Sketch | ABCDEGHIJL | 10 | 209 |  |  |  |
-| notes › Next page | S | 2 | 22 |  |  |  |
+| notes › Next page | S | 2 | 27 |  |  |  |
 | notes › Packing list 10#travel · Passport, charger, the Ki | LT | 2 | 20 |  |  |  |
 | notes › Packing list 10#travel · Passport, charger, the Ki › More | T | 2 | 34 |  |  |  |
 | notes › Packing list 10#travel · Passport, charger, the Ki › Pin | T | 1 | 8 |  |  |  |
@@ -1262,17 +1257,16 @@ Last swept 2026-12-25 03:56 (UTC). 77 more taps were left out (the limit of taps
 | notes › Packing list that goes on for much longer than any › More | IR | 3 | 48 |  |  |  |
 | notes › Packing list that goes on for much longer than any › Pin | IR | 3 | 27 | measured off, but right: the same |  |  |
 | notes › Packing list that goes on for much longer than any › Write | IR | 2 | 33 |  |  |  |
-| notes › Packing list#travel · Passport, charger, the Kindl | ABCDGHJKNOPS | 12 | 140 |  |  |  |
+| notes › Packing list#travel · Passport, charger, the Kindl | ABCDGHJKNOPS | 12 | 141 |  |  |  |
 | notes › Packing list#travel · Passport, charger, the Kindl › #travel | K | 1 | 9 |  |  |  |
-| notes › Packing list#travel · Passport, charger, the Kindl › More | ABCDGJKNOPS | 16 | 300 |  |  |  |
-| notes › Packing list#travel · Passport, charger, the Kindl › Pin | ABCDGJKNOPS | 11 | 121 |  |  |  |
+| notes › Packing list#travel · Passport, charger, the Kindl › More | ABCDGJKNOP | 14 | 266 |  |  |  |
+| notes › Packing list#travel · Passport, charger, the Kindl › Pin | ABCDGJKNOP | 10 | 113 |  |  |  |
 | notes › Packing list#travel · Passport, charger, the Kindl › Trip to LisbonSee Packing list. | K | 2 | 20 |  |  |  |
-| notes › Packing list#travel · Passport, charger, the Kindl › Write | ABCDGJKNOPS | 11 | 185 |  |  |  |
-| notes › Previous page | S | 3 | 32 |  |  |  |
+| notes › Packing list#travel · Passport, charger, the Kindl › Write | ABCDGJKNOP | 10 | 172 |  |  |  |
 | notes › Recently deleted | ABCDGHIJKNOPRS | 14 | 129 |  |  |  |
-| notes › Recently deleted › Empty | ABCDGKNOPRS | 11 | 33 |  |  |  |
-| notes › Recently deleted › Old shopping listDeleted 2 days ago · 28 days left | ABCDGKNOPRS | 11 | 71 |  |  |  |
-| notes › Search notes | ABCDEGHIJKLNOPQRST | 58 | 2955 | measured off, but right: F |  |  |
+| notes › Recently deleted › Empty | ABCDGKNOPR | 10 | 30 |  |  |  |
+| notes › Recently deleted › Old shopping listDeleted 2 days ago · 28 days left | ABCDGKNOPR | 10 | 65 |  |  |  |
+| notes › Search notes | ABCDEGHIJKLNOPQRST | 58 | 2958 |  |  |  |
 | notes › Search notes › A note without a title, about the Left Hand of Dar | BK | 2 | 18 |  |  |  |
 | notes › Search notes › Ideas for the garden that goes on for much longer | I | 1 | 13 |  |  |  |
 | notes › Search notes › Ideas for the garden#home #ideas · Tomatoes along | GJK | 3 | 35 |  |  |  |
@@ -1309,27 +1303,26 @@ Last swept 2026-12-25 03:56 (UTC). 77 more taps were left out (the limit of taps
 | notes › Trip to Lisbon that goes on for much longer than a › More | IR | 3 | 48 |  |  |  |
 | notes › Trip to Lisbon that goes on for much longer than a › Pin | IR | 5 | 57 | measured off, but right: the same |  |  |
 | notes › Trip to Lisbon that goes on for much longer than a › Write | IR | 5 | 79 |  |  |  |
-| notes › Trip to Lisbon#travel · Flights on the 12th, back | ABCDGHJKNOPS | 17 | 226 |  |  |  |
+| notes › Trip to Lisbon#travel · Flights on the 12th, back | ABCDGHJKNOPS | 17 | 230 |  |  |  |
 | notes › Trip to Lisbon#travel · Flights on the 12th, back › #travel | H | 1 | 14 |  |  |  |
-| notes › Trip to Lisbon#travel · Flights on the 12th, back › More | ABCDGHJKNOPS | 17 | 322 |  |  |  |
-| notes › Trip to Lisbon#travel · Flights on the 12th, back › Next page | S | 1 | 12 |  |  |  |
-| notes › Trip to Lisbon#travel · Flights on the 12th, back › Pin | ABCDGHJKNOPS | 17 | 218 |  |  |  |
-| notes › Trip to Lisbon#travel · Flights on the 12th, back › Write | ABCDGHJKNOPS | 27 | 447 |  |  |  |
+| notes › Trip to Lisbon#travel · Flights on the 12th, back › More | ABCDGHJKNOP | 15 | 290 |  |  |  |
+| notes › Trip to Lisbon#travel · Flights on the 12th, back › Pin | ABCDGHJKNOP | 15 | 195 |  |  |  |
+| notes › Trip to Lisbon#travel · Flights on the 12th, back › Write | ABCDGHJKNOP | 24 | 400 |  |  |  |
 
 ## quick
 
-Last swept 2026-12-25 03:56 (UTC).
+Last swept 2026-12-26 07:19 (UTC).
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| quick | ABCDEGHIJKLNOQRST | 24 | 298 |  |  |  |
-| quick › 2 notifications, 2 new | ABCDGHIJORS | 11 | 141 |  |  |  |
-| quick › 2 notifications, 2 new › Clear all | ACDGHIJORS | 10 | 30 |  |  |  |
+| quick | ABCDEGHIJKLNOQRST | 24 | 301 |  |  |  |
+| quick › 2 notifications, 2 new | ABCDGHIJNORS | 12 | 150 |  |  |  |
+| quick › 2 notifications, 2 new › Clear all | ACDGHIJRS | 9 | 27 |  |  |  |
 | quick › 2 notifications, 2 new › Finish the lock screen that goes on for much longe | R | 3 | 29 |  |  |  |
-| quick › 2 notifications, 2 new › Finish the lock screenOverdue · 3 days | ABCDHO | 13 | 241 |  |  |  |
-| quick › 2 notifications, 2 new › Notification settings | ABDGIJOS | 23 | 298 |  |  |  |
-| quick › 2 notifications, 2 new › Options | ACDGHIJORS | 10 | 64 |  |  |  |
-| quick › 2 notifications, 2 new › Read 30 pagesDue today | ABCDO | 11 | 193 |  |  |  |
+| quick › 2 notifications, 2 new › Finish the lock screenOverdue · 3 days | ACDH | 8 | 170 |  |  |  |
+| quick › 2 notifications, 2 new › Notification settings | ADGIJS | 17 | 235 |  |  |  |
+| quick › 2 notifications, 2 new › Options | ACDGHIJRS | 9 | 57 |  |  |  |
+| quick › 2 notifications, 2 new › Read 30 pagesDue today | ACD | 6 | 126 |  |  |  |
 | quick › 20 notifications, 20 new | T | 6 | 74 |  |  |  |
 | quick › 20 notifications, 20 new › Clear all | T | 1 | 3 |  |  |  |
 | quick › 20 notifications, 20 new › Notification settings | T | 4 | 31 |  |  |  |
@@ -1385,64 +1378,62 @@ Last swept 2026-12-25 04:28 (UTC). 120 more taps were left out (the limit of tap
 
 ## settings
 
-Last swept 2026-12-25 04:01 (UTC). 320 more taps were left out (the limit of taps for one app). Explanations cut in serif and Mono; “Serif” 3 px off right after it was chosen.
+Last swept 2026-12-26 07:15 (UTC). 320 more taps were left out (the limit of taps for one app). Explanations cut in serif and Mono; “Serif” 3 px off right after it was chosen.
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| settings | ABCDFGHJKNOPS | 62 | 865 | Explanations cut in serif and Mono; “Serif” 3 px off right after it was chosen. | They wrap; the words are centred again when the font changes. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| settings › AI assistants | ABCDFGHJKNOPS | 14 | 127 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| settings › About | ABCDFGJ | 14 | 212 | measured off, but right: F |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| settings | ABCDFGHJKNOPS | 62 | 931 | Explanations cut in serif and Mono; “Serif” 3 px off right after it was chosen. | They wrap; the words are centred again when the font changes. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| settings › AI assistants | ABCDFGHJKNOPS | 16 | 160 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| settings › About | ABCDFGJ | 14 | 229 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | settings › Accessibility100% | ABCDFGJ | 7 | 112 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | settings › Accessibility100% · Left hand | H | 1 | 15 |  |  |  |
-| settings › Accessibility100% › Left hand | ABCDFG | 6 | 90 |  |  |  |
-| settings › Accessibility100% › Less | ABCDFG | 6 | 96 |  |  |  |
-| settings › Accessibility100% › More | ABCDFG | 8 | 122 |  |  |  |
-| settings › Accessibility100% › Right hand | ABCDFG | 6 | 90 |  |  |  |
+| settings › Accessibility100% › Left hand | ACFG | 4 | 60 |  |  |  |
+| settings › Accessibility100% › Less | ACFG | 4 | 64 |  |  |  |
+| settings › Accessibility100% › More | ACFG | 6 | 90 |  |  |  |
+| settings › Accessibility100% › Right hand | ACFG | 4 | 60 |  |  |  |
 | settings › Accessibility140% | KNOPS | 11 | 94 | measured off, but right: by its ink it is centred to one pixel (66 above, 64 below) |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| settings › Accessibility140% › Left hand | KNOPS | 6 | 70 |  |  |  |
-| settings › Accessibility140% › Less | KNOPS | 10 | 91 |  |  |  |
-| settings › Accessibility140% › Off | S | 2 | 20 |  |  |  |
-| settings › Accessibility140% › Right hand | KNOPS | 6 | 70 |  |  |  |
-| settings › Advanced | ABCDFGJ | 14 | 212 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| settings › App lockOff | ABCDFGHJKNOPS | 14 | 107 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| settings › Accessibility140% › Left hand | KP | 2 | 22 |  |  |  |
+| settings › Accessibility140% › Less | KP | 4 | 35 |  |  |  |
+| settings › Accessibility140% › Right hand | KP | 2 | 22 |  |  |  |
+| settings › Advanced | ABCDFGJ | 14 | 214 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| settings › App lockOff | ABCDFGHJKNOPS | 14 | 109 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | settings › AppearanceHigh contrast | G | 1 | 16 |  |  |  |
 | settings › AppearanceInk (dark) | B | 1 | 16 |  |  |  |
 | settings › AppearancePaper | ACDFHJKNOPS | 16 | 208 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| settings › AppearancePaper › Filled | S | 1 | 13 |  |  |  |
-| settings › AppearancePaper › Sans | OPS | 6 | 69 |  |  |  |
-| settings › AppearancePaper › Serif | KN | 4 | 44 |  |  |  |
-| settings › Backup & restoreDaily | ABCDFGJKNOP | 23 | 276 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| settings › AppearancePaper › Sans | P | 2 | 22 |  |  |  |
+| settings › AppearancePaper › Serif | K | 2 | 22 |  |  |  |
+| settings › Backup & restoreDaily | ABCDFGJKNOP | 25 | 288 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | settings › Battery87% | ABCDFGHJKNOP | 28 | 302 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | settings › Date & time24-hour | ABCDFGHJKNOPS | 18 | 183 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| settings › Display & refreshClean every 12 | ABCDFGHJKNOPS | 32 | 455 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| settings › Display & refreshClean every 12 | ABCDFGHJKNOPS | 32 | 457 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | settings › Display & refreshClean every 12 › Follow finger | GP | 5 | 62 |  |  |  |
 | settings › Display & refreshClean every 12 › Less | GP | 4 | 59 |  |  |  |
 | settings › Display & refreshClean every 12 › More | GP | 4 | 59 |  |  |  |
 | settings › Display & refreshClean every 12 › Page by page | GP | 6 | 77 |  |  |  |
 | settings › Home screen | ABCDFGHJKNOPS | 53 | 1262 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| settings › Home screen › Less | ABCDFKNO | 32 | 761 |  |  |  |
-| settings › Home screen › More | ABCDFKNO | 32 | 761 |  |  |  |
-| settings › KeyboardQWERTY | ABCDFGHJKNOPS | 32 | 339 | measured off, but right: a serif Q hangs below the line: centred by the other letters, as in print; measured off, but right: F |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| settings › KeyboardQWERTY › Type here to try the keyboard | ABCDFGKNOP | 20 | 963 |  |  |  |
-| settings › Kids profileNot set up | ABCDFGHJKNOPS | 62 | 1057 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| settings › Home screen › Less | ACFK | 15 | 400 |  |  |  |
+| settings › Home screen › More | ACFK | 15 | 400 |  |  |  |
+| settings › KeyboardQWERTY | ABCDFGHJKNOPS | 32 | 339 | measured off, but right: a serif Q hangs below the line: centred by the other letters, as in print; measured off, but right: it stands on one line with Normal and Tall beside it: 63 px above their capitals, 61 below |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| settings › KeyboardQWERTY › Try the keyboard here | A | 2 | 98 |  |  |  |
+| settings › KeyboardQWERTY › Type here to try the keyboard | CFGKP | 10 | 481 |  |  |  |
+| settings › Kids profileNot set up | ABCDFGHJKNOPS | 62 | 1098 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | settings › Known Kindles | ABCDFGHJKNOPS | 18 | 161 | measured off, but right: the widest line ends in a thin letter; the text block itself is centred |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | settings › Lock screenTab | ABCDFGHJKNOPS | 62 | 848 | measured off, but right: a serif Q hangs below the line: centred by the other letters, as in print |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| settings › Manage apps | ABCDFGHJKNOPS | 62 | 871 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| settings › Manual | ABCDFGJKOP | 60 | 1154 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| settings › Manage apps | ABCDFGHJKNOPS | 62 | 918 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| settings › Manual | ABCDFGJKOP | 60 | 1252 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | settings › Markdown folderOff | ABCDFGJKNOP | 26 | 288 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| settings › Name & device | ABCDFGHJKNOPS | 13 | 96 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| settings › Name & device › Save | ABCDFGKNOPS | 54 | 723 |  |  |  |
-| settings › Name & device › Your name | ABCDFGKNOPS | 17 | 818 |  |  |  |
-| settings › Next page | JS | 9 | 112 |  |  |  |
-| settings › Next page › Battery87% | S | 3 | 29 |  |  |  |
-| settings › Next page › Night lightOff | S | 3 | 28 |  |  |  |
-| settings › Next page › NotificationsAll on | S | 6 | 57 |  |  |  |
-| settings › Night lightOff | ABCDFGHJKNOPS | 28 | 344 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| settings › NotificationsAll on | ABCDFGHJKNOP | 33 | 394 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| settings › Name & device | BDNOS | 5 | 33 |  |  |  |
+| settings › Name & device | ACFGHJKP | 8 | 63 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| settings › Name & device › Save | ACFGKP | 28 | 393 |  |  |  |
+| settings › Name & device › Your name | ACFGKP | 8 | 382 |  |  |  |
+| settings › Next page | JS | 9 | 137 |  |  |  |
+| settings › Night lightOff | ABCDFGHJKNOPS | 24 | 293 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| settings › NotificationsAll on | ABCDFGHJKNOP | 33 | 395 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | settings › Recently deleted2 items | ABCDFGJKNOP | 12 | 135 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | settings › Store | ABCDFGHJKNOPS | 13 | 109 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| settings › Support | ABD | 3 | 45 |  |  |  |
 | settings › Weather & locationAthens | ABCDFGHJKNOPS | 13 | 135 | measured off, but right: Mono's ° is lower on the page than in the measuring: °C, km/h beside it, on the same line, is even |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| settings › Wi‑FiSimulator | ABCDFGHJKNOPS | 16 | 159 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| settings › Wi‑FiSimulator | ABCDFGHJKNOPS | 17 | 173 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 
 ## sketch
 
@@ -1529,56 +1520,55 @@ Last swept 2026-12-25 04:01 (UTC). 103 more taps were left out (the limit of tap
 
 ## today
 
-Last swept 2026-12-25 03:56 (UTC). 142 more taps were left out (the limit of taps for one app).
+Last swept 2026-12-26 07:19 (UTC). 142 more taps were left out (the limit of taps for one app).
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| today | ABCDEFGHIJKLNOPQRST | 78 | 1052 | measured off, but right: F; measured off, but right: t |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| today | ABCDEFGHIJKLNOPQRST | 78 | 1064 | measured off, but right: a fact of its own, whole on its line; the dot stays with the one before it (ui.line) |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | today › !! Finish the lock screen 7Overdue since 21 Dec · | L | 2 | 40 |  |  |  |
 | today › !! Finish the lock screen that goes on for much lo | IR | 5 | 69 |  |  |  |
-| today › !! Finish the lock screenOverdue since 21 Dec · Wo | BDFGHJKPS | 22 | 355 |  |  |  |
+| today › !! Finish the lock screenOverdue since 21 Dec · Wo | BDFGHJKP | 18 | 306 |  |  |  |
 | today › !! Finish the lock screenOverdue since 21 Dec · Wo › Delete | BDFGP | 5 | 15 |  |  |  |
 | today › !! Finish the lock screenOverdue since 21 Dec · Wo › Due: Mon 21 Dec | P | 1 | 55 |  |  |  |
 | today › !! Finish the lock screenOverdue since 21 Dec · Wo › Next week | P | 3 | 29 |  |  |  |
 | today › !! Finish the lock screenOverdue since 21 Dec · Wo › Today | P | 3 | 29 |  |  |  |
 | today › !! Finish the lock screenOverdue since 21 Dec · Wo › Tomorrow | P | 3 | 29 |  |  |  |
 | today › !! Finish the lock screenOverdue since 21 Dec · Wo › What needs doing? | BDFGP | 18 | 963 |  |  |  |
-| today › !! Finish the lock screenOverdue since 22 Dec · Wo | ACNO | 10 | 150 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
-| today › !! Finish the lock screenOverdue since 22 Dec · Wo › Delete | ACNO | 4 | 12 |  |  |  |
-| today › !! Finish the lock screenOverdue since 22 Dec · Wo › Doesn’t repeat | NO | 4 | 60 |  |  |  |
-| today › !! Finish the lock screenOverdue since 22 Dec · Wo › Due: Tue 22 Dec | NO | 2 | 112 |  |  |  |
-| today › !! Finish the lock screenOverdue since 22 Dec · Wo › Next week | NO | 6 | 62 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
-| today › !! Finish the lock screenOverdue since 22 Dec · Wo › Today | NO | 6 | 62 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
-| today › !! Finish the lock screenOverdue since 22 Dec · Wo › Tomorrow | NO | 6 | 62 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
-| today › !! Finish the lock screenOverdue since 22 Dec · Wo › What needs doing? | ACNO | 18 | 948 |  |  |  |
-| today › 10° OvercastAthens · 13° / 8° · 28% rain | CDN | 8 | 315 |  |  |  |
-| today › 10° OvercastAthens · 13° / 8° · 28% rain › More | CDN | 3 | 30 | measured off, but right: Mono's ° is lower on the page than in the measuring: °C, km/h beside it, on the same line, is even |  |  |
-| today › 10° OvercastAthens · 13° / 8° · 28% rain › Places | CDN | 3 | 41 |  |  |  |
+| today › !! Finish the lock screenOverdue since 22 Dec · Wo | ACO | 7 | 119 |  |  |  |
+| today › !! Finish the lock screenOverdue since 22 Dec · Wo › Delete | ACO | 3 | 9 |  |  |  |
+| today › !! Finish the lock screenOverdue since 22 Dec · Wo › Doesn’t repeat | O | 2 | 30 |  |  |  |
+| today › !! Finish the lock screenOverdue since 22 Dec · Wo › Due: Tue 22 Dec | O | 1 | 56 |  |  |  |
+| today › !! Finish the lock screenOverdue since 22 Dec · Wo › Next week | O | 3 | 31 |  |  |  |
+| today › !! Finish the lock screenOverdue since 22 Dec · Wo › Today | O | 3 | 31 |  |  |  |
+| today › !! Finish the lock screenOverdue since 22 Dec · Wo › Tomorrow | O | 3 | 31 |  |  |  |
+| today › !! Finish the lock screenOverdue since 22 Dec · Wo › What needs doing? | ACO | 12 | 641 |  |  |  |
+| today › !! Finish the lock screenOverdue since 23 Dec · Wo | NS | 7 | 82 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
+| today › 10° OvercastAthens · 13° / 8° · 28% rain | CD | 4 | 206 |  |  |  |
+| today › 10° OvercastAthens · 13° / 8° · 28% rain › More | CD | 2 | 20 | measured off, but right: Mono's ° is lower on the page than in the measuring: °C, km/h beside it, on the same line, is even |  |  |
+| today › 10° OvercastAthens · 13° / 8° · 28% rain › Places | CD | 2 | 30 |  |  |  |
 | today › 11° RainAthens · 13° / 11° · 100% rain | BGK | 8 | 229 |  |  |  |
 | today › 11° RainAthens · 13° / 11° · 100% rain › More | BGK | 3 | 27 |  |  |  |
 | today › 11° RainAthens · 13° / 11° · 100% rain › Places | BGK | 3 | 38 |  |  |  |
 | today › 13° RainAthens · 13° / 11° · 100% rain | HJL | 7 | 264 |  |  |  |
-| today › 13° RainAthens · 13° / 11° · 98% rain | EIQRST | 20 | 436 |  |  |  |
-| today › 13° RainAthens · 13° / 11° · 98% rain › More | EQRST | 5 | 41 |  |  |  |
-| today › 13° RainAthens · 13° / 11° · 98% rain › Next page | S | 3 | 58 |  |  |  |
-| today › 13° RainAthens · 13° / 11° · 98% rain › Places | EQRST | 11 | 125 |  |  |  |
+| today › 13° RainAthens · 13° / 11° · 98% rain | EIQRT | 16 | 363 |  |  |  |
+| today › 13° RainAthens · 13° / 11° · 98% rain › More | EQRT | 4 | 36 |  |  |  |
+| today › 13° RainAthens · 13° / 11° · 98% rain › Places | EQRT | 10 | 115 |  |  |  |
 | today › 13° RainAthens · 13° / 11° · 98% rain › Refresh | T | 4 | 67 |  |  |  |
 | today › 24 moreOpen To-Do to see them all | L | 6 | 151 |  |  |  |
-| today › 50 min2 sessions todayStart | ABCDFGHIJKNOPRS | 31 | 810 |  |  |  |
+| today › 50 min2 sessions todayStart | ABCDFGHIJKNOPRS | 31 | 808 |  |  |  |
+| today › 9° OvercastAthens · 13° / 8° · 85% rain | NS | 8 | 235 |  |  |  |
 | today › 9° Partly cloudyAthens · 13° / 8° · 20% rain | AO | 6 | 221 |  |  |  |
 | today › 9° Partly cloudyAthens · 13° / 8° · 20% rain › More | AO | 2 | 20 |  |  |  |
 | today › 9° Partly cloudyAthens · 13° / 8° · 20% rain › Places | AO | 2 | 26 |  |  |  |
-| today › Add | HJKRS | 23 | 281 |  |  |  |
-| today › Add › Dentist friday 10:00 | S | 6 | 314 |  |  |  |
+| today › Add | HJKR | 17 | 213 |  |  |  |
 | today › Add: buy milk, or dentist friday 10:00 | ABDEFGHIJL | 51 | 2700 |  |  |  |
 | today › Add: buy milk, or dentist friday 10:00 › Add | B | 3 | 51 |  |  |  |
 | today › Add: buy milk, or dentist friday 10:00 › The Left Hand of Darkness55% · about 22 days left | A | 1 | 0 |  |  |  |
 | today › Add: buy milk, or dentist friday 10:00 › The Left Hand of Darkness55% · about 24 days left | BDFG | 4 | 0 |  |  |  |
 | today › Clean the bicycle that goes on for much longer tha | IR | 5 | 69 |  |  |  |
-| today › Clean the bicyclePersonal | ABCDFGHJKNOPS | 32 | 505 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
-| today › Dentist friday 10:00 | CKNOPQRST | 53 | 2672 | measured off, but right: F; measured off, but right: t |  |  |
+| today › Clean the bicyclePersonal | ABCDFGHJKNOPS | 32 | 507 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
+| today › Dentist friday 10:00 | CKNOPQRST | 53 | 2677 | measured off, but right: a fact of its own, whole on its line; the dot stays with the one before it (ui.line) |  |  |
 | today › Dentist friday 10:00 › Add | KT | 11 | 96 |  |  |  |
-| today › Dentist friday 10:00 › Previous page | S | 6 | 68 |  |  |  |
 | today › Dentist friday 10:00 › Team standup 1709:30 – 10:00 | T | 1 | 8 |  |  |  |
 | today › Dentist friday 10:00 › The Left Hand of Darkness55% · about 22 days left | C | 1 | 0 |  |  |  |
 | today › Dinner with Maria 1020:00 – 22:00 · The old harbou | LT | 2 | 20 |  |  |  |
@@ -1595,8 +1585,8 @@ Last swept 2026-12-25 03:56 (UTC). 142 more taps were left out (the limit of tap
 | today › Dinner with Maria 620:00 – 22:00 · The old harbour | L | 1 | 12 |  |  |  |
 | today › Dinner with Maria that goes on for much longer tha | IR | 3 | 26 |  |  |  |
 | today › Dinner with Maria20:00 – 22:00 · The old harbour | ABCDFGHJKNOPS | 13 | 135 |  |  |  |
-| today › Dinner with Maria20:00 – 22:00 · The old harbour › Delete | ABCDFGNOP | 9 | 27 |  |  |  |
-| today › Next page | JS | 9 | 129 |  |  |  |
+| today › Dinner with Maria20:00 – 22:00 · The old harbour › Delete | ABCDFGOP | 8 | 24 |  |  |  |
+| today › Next page | JS | 9 | 141 |  |  |  |
 | today › No focus yetA session is 25 minutesStart | EQ | 3 | 73 |  |  |  |
 | today › No focus yetA session is 25 minutesStart › Do not disturb | Q | 1 | 3 |  |  |  |
 | today › No focus yetA session is 25 minutesStart › Skip | Q | 2 | 34 |  |  |  |
@@ -1621,9 +1611,9 @@ Last swept 2026-12-25 03:56 (UTC). 142 more taps were left out (the limit of tap
 | today › Nothing scheduled today › Subscribed calendars | EQ | 3 | 34 |  |  |  |
 | today › Read 20 minutes 16-day streak | L | 6 | 84 |  |  |  |
 | today › Read 20 minutes that goes on for much longer than | IR | 3 | 28 |  |  |  |
-| today › Read 20 minutes6-day streak | ABCDFGHJKNOPS | 18 | 195 |  |  |  |
+| today › Read 20 minutes6-day streak | ABCDFGHJKNOPS | 18 | 200 |  |  |  |
 | today › Read 30 pages that goes on for much longer than an | IR | 5 | 66 |  |  |  |
-| today › Read 30 pagesToday · Every day · Personal | ABCDFGHJKNOPS | 32 | 483 |  |  |  |
+| today › Read 30 pagesToday · Every day · Personal | ABCDFGHJKNOPS | 32 | 484 |  |  |  |
 | today › Review 5 highlights5 new · about 2 minutes | ABCDFGHIJKNOPRS | 15 | 155 |  |  |  |
 | today › Team standup 109:30 – 10:00 | LT | 2 | 20 |  |  |  |
 | today › Team standup 109:30 – 10:00 › Delete | LT | 2 | 6 |  |  |  |
@@ -1636,10 +1626,10 @@ Last swept 2026-12-25 03:56 (UTC). 142 more taps were left out (the limit of tap
 | today › Team standup 1709:30 – 10:00 › Delete | T | 1 | 3 |  |  |  |
 | today › Team standup that goes on for much longer than any | IR | 3 | 28 |  |  |  |
 | today › Team standup09:30 – 10:00 | ABCDFGHJKNOPS | 13 | 135 |  |  |  |
-| today › Team standup09:30 – 10:00 › Delete | ABCDFGNOP | 9 | 27 |  |  |  |
-| today › Team standup09:30 – 10:00 › Edit | ABCDFGNOP | 21 | 305 |  |  |  |
-| today › The Left Hand of Darkness55% · about 22 days left | ACNO | 4 | 0 |  |  |  |
-| today › The Left Hand of Darkness55% · about 24 days left | BDEFGHIJKPQRS | 13 | 16 |  |  |  |
+| today › Team standup09:30 – 10:00 › Delete | ABCDFGOP | 8 | 24 |  |  |  |
+| today › Team standup09:30 – 10:00 › Edit | ABCDFGOP | 18 | 282 |  |  |  |
+| today › The Left Hand of Darkness55% · about 22 days left | ACNOS | 5 | 0 |  |  |  |
+| today › The Left Hand of Darkness55% · about 24 days left | BDEFGHIJKPQR | 12 | 16 |  |  |  |
 | today › The Left Hand of Darkness55% · about 24 days left › Go back | Q | 4 | 32 |  |  |  |
 | today › The forecast comes with Wi‑Fi | P | 2 | 26 |  |  |  |
 | today › The forecast comes with Wi‑Fi › More | P | 1 | 9 |  |  |  |
@@ -1648,23 +1638,21 @@ Last swept 2026-12-25 03:56 (UTC). 142 more taps were left out (the limit of tap
 | today › The forecast needs Wi‑Fi › More | F | 1 | 9 |  |  |  |
 | today › The forecast needs Wi‑Fi › Places | F | 1 | 14 |  |  |  |
 | today › Walk that goes on for much longer than anybody wou | I | 1 | 12 |  |  |  |
-| today › Week in review | ABCDEFGHIJKLNOPQRST | 69 | 1084 | measured off, but right: F |  |  |
-| today › Week in review › 2 h 5 min of focus5 sessions | S | 3 | 44 | measured off, but right: F |  |  |
-| today › Week in review › Last week | ABCDEFGHIJKLNOPQRST | 69 | 1088 | measured off, but right: F |  |  |
-| today › Week in review › Maria’s birthdayMon 28 | S | 2 | 22 | measured off, but right: F |  |  |
-| today › Week in review › Next page | JS | 6 | 108 | measured off, but right: F |  |  |
-| today › Week in review › Nothing ticked off | ABCDFGIJKNOPRST | 26 | 433 | measured off, but right: F; measured off, but right: t |  |  |
-| today › Week in review › Save as a note | ABCDEFGIKNOPQRS | 22 | 274 | measured off, but right: F |  |  |
+| today › Week in review | ABCDEFGHIJKLNOPQRST | 69 | 1088 |  |  |  |
+| today › Week in review › Last week | ABCDEFGHIJKLOPQRT | 60 | 971 |  |  |  |
+| today › Week in review › Next page | J | 2 | 49 |  |  |  |
+| today › Week in review › Nothing ticked off | ABCDFGIJKOPRT | 22 | 372 |  |  |  |
+| today › Week in review › Save as a note | ABCDEFGIKOPQR | 20 | 258 |  |  |  |
 | today › Week in review › This week | IT | 9 | 106 |  |  |  |
 | today › Written · GoodUp early. Wrote for an hour before t | ABCDFGHIJKNOPRS | 34 | 329 |  |  |  |
 
 ## todo
 
-Last swept 2026-12-25 04:07 (UTC). 80 more taps were left out (the limit of taps for one app).
+Last swept 2026-12-26 07:18 (UTC). 80 more taps were left out (the limit of taps for one app).
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| todo | ABCDEGHIJKLNOQRST | 33 | 590 | measured off, but right: F; measured off, but right: t |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| todo | ABCDEGHIJKLNOQRST | 33 | 594 | measured off, but right: a fact of its own, whole on its line; the dot stays with the one before it (ui.line) |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | todo › !! Finish the lock screen 1Overdue since 21 Dec · | LT | 5 | 69 |  |  |  |
 | todo › !! Finish the lock screen 1Overdue since 21 Dec · › + New list | T | 1 | 48 |  |  |  |
 | todo › !! Finish the lock screen 1Overdue since 21 Dec · › Delete | T | 1 | 3 |  |  |  |
@@ -1683,106 +1671,103 @@ Last swept 2026-12-25 04:07 (UTC). 80 more taps were left out (the limit of taps
 | todo › !! Finish the lock screen that goes on for much lo › Today | R | 3 | 29 |  |  |  |
 | todo › !! Finish the lock screen that goes on for much lo › Tomorrow | R | 3 | 29 |  |  |  |
 | todo › !! Finish the lock screen that goes on for much lo › What needs doing? | R | 6 | 307 |  |  |  |
-| todo › !! Finish the lock screenOverdue since 21 Dec · Wo | BDGHJKS | 17 | 286 |  |  |  |
+| todo › !! Finish the lock screenOverdue since 21 Dec · Wo | BDGHJK | 13 | 237 |  |  |  |
 | todo › !! Finish the lock screenOverdue since 21 Dec · Wo › + New list | BDGK | 4 | 192 |  |  |  |
-| todo › !! Finish the lock screenOverdue since 21 Dec · Wo › Delete | BDGKS | 5 | 15 |  |  |  |
-| todo › !! Finish the lock screenOverdue since 21 Dec · Wo › Doesn’t repeat | BDGKS | 7 | 128 |  |  |  |
-| todo › !! Finish the lock screenOverdue since 21 Dec · Wo › Due: Mon 21 Dec | BDGKS | 5 | 271 |  |  |  |
-| todo › !! Finish the lock screenOverdue since 21 Dec · Wo › Next page | S | 3 | 42 |  |  |  |
-| todo › !! Finish the lock screenOverdue since 21 Dec · Wo › Next week | BDGKS | 12 | 195 |  |  |  |
-| todo › !! Finish the lock screenOverdue since 21 Dec · Wo › Today | BDGKS | 13 | 202 |  |  |  |
-| todo › !! Finish the lock screenOverdue since 21 Dec · Wo › Tomorrow | BDGKS | 13 | 202 |  |  |  |
-| todo › !! Finish the lock screenOverdue since 21 Dec · Wo › What needs doing? | BDGKS | 21 | 1115 |  |  |  |
-| todo › !! Finish the lock screenOverdue since 22 Dec · Wo | ACNO | 10 | 150 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
+| todo › !! Finish the lock screenOverdue since 21 Dec · Wo › Delete | BDGK | 4 | 12 |  |  |  |
+| todo › !! Finish the lock screenOverdue since 21 Dec · Wo › Doesn’t repeat | BDGK | 5 | 101 |  |  |  |
+| todo › !! Finish the lock screenOverdue since 21 Dec · Wo › Due: Mon 21 Dec | BDGK | 4 | 221 |  |  |  |
+| todo › !! Finish the lock screenOverdue since 21 Dec · Wo › Next week | BDGK | 9 | 153 |  |  |  |
+| todo › !! Finish the lock screenOverdue since 21 Dec · Wo › Today | BDGK | 9 | 153 |  |  |  |
+| todo › !! Finish the lock screenOverdue since 21 Dec · Wo › Tomorrow | BDGK | 9 | 153 |  |  |  |
+| todo › !! Finish the lock screenOverdue since 21 Dec · Wo › What needs doing? | BDGK | 15 | 800 |  |  |  |
+| todo › !! Finish the lock screenOverdue since 22 Dec · Wo | ACO | 7 | 119 |  |  |  |
 | todo › !! Finish the lock screenOverdue since 22 Dec · Wo › + New list | AO | 2 | 96 |  |  |  |
-| todo › !! Finish the lock screenOverdue since 22 Dec · Wo › Delete | ACNO | 4 | 12 |  |  |  |
+| todo › !! Finish the lock screenOverdue since 22 Dec · Wo › Delete | ACO | 3 | 9 |  |  |  |
 | todo › !! Finish the lock screenOverdue since 22 Dec · Wo › Doesn’t repeat | AO | 3 | 55 |  |  |  |
 | todo › !! Finish the lock screenOverdue since 22 Dec · Wo › Due: Tue 22 Dec | AO | 2 | 112 |  |  |  |
 | todo › !! Finish the lock screenOverdue since 22 Dec · Wo › Next week | AO | 5 | 75 |  |  |  |
 | todo › !! Finish the lock screenOverdue since 22 Dec · Wo › Today | AO | 5 | 75 |  |  |  |
 | todo › !! Finish the lock screenOverdue since 22 Dec · Wo › Tomorrow | AO | 5 | 75 |  |  |  |
-| todo › !! Finish the lock screenOverdue since 22 Dec · Wo › What needs doing? | ACNO | 18 | 948 |  |  |  |
-| todo › Add a task… | ABCDEGHIJKLNOQRST | 49 | 2741 | measured off, but right: F; measured off, but right: t |  |  |
-| todo › Add a task… › Clear completed | S | 1 | 3 |  |  |  |
+| todo › !! Finish the lock screenOverdue since 22 Dec · Wo › What needs doing? | ACO | 12 | 641 |  |  |  |
+| todo › !! Finish the lock screenOverdue since 23 Dec · Wo | NS | 7 | 82 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
+| todo › Add a task… | ABCDEGHIJKLNOQRST | 49 | 2744 | measured off, but right: a fact of its own, whole on its line; the dot stays with the one before it (ui.line) |  |  |
 | todo › Clean the bicycle 5Personal | LT | 5 | 69 |  |  |  |
 | todo › Clean the bicycle that goes on for much longer tha | IR | 5 | 69 |  |  |  |
-| todo › Clean the bicyclePersonal | ABCDGHJKNOS | 27 | 436 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
+| todo › Clean the bicyclePersonal | ABCDGHJKNOS | 27 | 438 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
 | todo › Clean the bicyclePersonal › Delete | G | 1 | 3 |  |  |  |
 | todo › Clean the bicyclePersonal › What needs doing? | G | 3 | 163 |  |  |  |
 | todo › Clear completed | ABCDGHIJKLNORS | 14 | 42 |  |  |  |
-| todo › Filter | ABCDEGHIJKLNOQRST | 24 | 408 |  |  |  |
-| todo › Filter › All tasks | ABCDEGHIJKLNOQRST | 35 | 660 | measured off, but right: F; measured off, but right: t |  |  |
-| todo › Filter › Completed | ABCDEGHIJKLNOQRST | 20 | 294 |  |  |  |
-| todo › Filter › Errands | ABCDGHIJKLNORST | 27 | 473 |  |  |  |
-| todo › Filter › Next page | S | 1 | 13 |  |  |  |
-| todo › Filter › Personal | ABCDEGHIJKLNOQRST | 31 | 556 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
-| todo › Filter › Upcoming | ABCDEGHIJKLNOQRST | 25 | 387 |  |  |  |
-| todo › Filter › Work | ABCDEGHIJKLNOQRST | 21 | 310 |  |  |  |
-| todo › New task | ABCDEGHIJKLNOQRST | 42 | 599 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
-| todo › New task › + New list | ABCDEGKNOQRST | 13 | 623 |  |  |  |
-| todo › New task › Add task | ABCDEGKNOQRST | 34 | 431 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
-| todo › New task › Doesn’t repeat | ABCDEGIJKNOQRST | 22 | 390 |  |  |  |
-| todo › New task › Due: No date | ABCDEGIJKNOQRST | 15 | 822 |  |  |  |
-| todo › New task › Next page | JS | 4 | 66 |  |  |  |
-| todo › New task › Next week | ABCDEGIJKNOQRST | 37 | 519 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
-| todo › New task › Normal | S | 2 | 26 |  |  |  |
-| todo › New task › Today | ABCDEGIJKNOQRST | 38 | 525 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
-| todo › New task › Tomorrow | ABCDEGIJKNOQRST | 38 | 525 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
-| todo › New task › What needs doing? | ABCDEGHIJKLNOQRST | 71 | 3679 |  |  |  |
-| todo › Next page | S | 1 | 16 |  |  |  |
+| todo › Filter | ABCDEGHIJKLNOQRST | 24 | 411 |  |  |  |
+| todo › Filter › All tasks | ABCDEGHIJKLOQRT | 29 | 566 |  |  |  |
+| todo › Filter › Completed | ABCDEGHIJKLOQRT | 18 | 271 |  |  |  |
+| todo › Filter › Errands | ABCDGHIJKLORT | 23 | 408 |  |  |  |
+| todo › Filter › Personal | ABCDEGHIJKLOQRT | 27 | 488 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
+| todo › Filter › Upcoming | ABCDEGHIJKLOQRT | 23 | 361 |  |  |  |
+| todo › Filter › Work | ABCDEGHIJKLOQRT | 19 | 287 |  |  |  |
+| todo › New task | ABCDEGHIJKLNOQRST | 42 | 601 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
+| todo › New task › + New list | ABCDEGKOQRT | 11 | 528 |  |  |  |
+| todo › New task › Add task | ABCDEGKOQRT | 27 | 358 |  |  |  |
+| todo › New task › Doesn’t repeat | ABCDEGIJKOQRT | 18 | 333 |  |  |  |
+| todo › New task › Due: No date | ABCDEGIJKOQRT | 13 | 716 |  |  |  |
+| todo › New task › Next page | J | 1 | 27 |  |  |  |
+| todo › New task › Next week | ABCDEGIJKOQRT | 31 | 452 |  |  |  |
+| todo › New task › Today | ABCDEGIJKOQRT | 31 | 452 |  |  |  |
+| todo › New task › Tomorrow | ABCDEGIJKOQRT | 31 | 452 |  |  |  |
+| todo › New task › What needs doing? | ABCDEGHIJKLOQRT | 59 | 3069 |  |  |  |
+| todo › Next page | S | 1 | 18 |  |  |  |
 | todo › Read 30 pages 2Today · Every day · Personal | LT | 5 | 66 |  |  |  |
 | todo › Read 30 pages that goes on for much longer than an | IR | 5 | 66 |  |  |  |
 | todo › Read 30 pages that goes on for much longer than an › Delete | R | 1 | 3 |  |  |  |
 | todo › Read 30 pages that goes on for much longer than an › What needs doing? | R | 6 | 307 |  |  |  |
-| todo › Read 30 pagesToday · Every day · Personal | ABCDGHJKNOS | 27 | 417 |  |  |  |
-| todo › Read 30 pagesToday · Every day · Personal › + New list | CN | 2 | 96 |  |  |  |
-| todo › Read 30 pagesToday · Every day · Personal › Delete | ABCDKNO | 7 | 21 |  |  |  |
-| todo › Read 30 pagesToday · Every day · Personal › Due: Fri 25 Dec | CN | 2 | 112 |  |  |  |
-| todo › Read 30 pagesToday · Every day · Personal › Every dayThe next one is added when this is done | CN | 3 | 55 |  |  |  |
-| todo › Read 30 pagesToday · Every day · Personal › Next week | CN | 5 | 69 |  |  |  |
-| todo › Read 30 pagesToday · Every day · Personal › None | CN | 5 | 69 |  |  |  |
-| todo › Read 30 pagesToday · Every day · Personal › Tomorrow | CN | 5 | 69 |  |  |  |
-| todo › Read 30 pagesToday · Every day · Personal › What needs doing? | ABCDKNO | 30 | 1572 |  |  |  |
+| todo › Read 30 pagesToday · Every day · Personal | ABCDGHJKNOS | 27 | 418 |  |  |  |
+| todo › Read 30 pagesToday · Every day · Personal › + New list | C | 1 | 48 |  |  |  |
+| todo › Read 30 pagesToday · Every day · Personal › Delete | ABCDKO | 6 | 18 |  |  |  |
+| todo › Read 30 pagesToday · Every day · Personal › Due: Fri 25 Dec | C | 1 | 56 |  |  |  |
+| todo › Read 30 pagesToday · Every day · Personal › Every dayThe next one is added when this is done | C | 1 | 25 |  |  |  |
+| todo › Read 30 pagesToday · Every day · Personal › Next week | C | 2 | 42 |  |  |  |
+| todo › Read 30 pagesToday · Every day · Personal › None | C | 2 | 42 |  |  |  |
+| todo › Read 30 pagesToday · Every day · Personal › Tomorrow | C | 2 | 42 |  |  |  |
+| todo › Read 30 pagesToday · Every day · Personal › What needs doing? | ABCDKO | 24 | 1265 |  |  |  |
 | todo › Recently deleted | ABCDGHIJKLNORS | 14 | 133 |  |  |  |
 
 ## wall
 
-Last swept 2026-12-25 04:46 (UTC). 19 more taps were left out (the limit of taps for one app). The thermostat's − and + off centre with larger targets.
+Last swept 2026-12-26 07:08 (UTC). 12 more taps were left out (the limit of taps for one app). The thermostat's − and + off centre with larger targets.
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| wall | ABCDFGHJKNOPS | 31 | 64 | The thermostat's − and + off centre with larger targets. | Centred by their ink. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| wall › Kitchen light: On | ABCDFGHJKNOPS | 26 | 62 |  |  |  |
+| wall | ABCDFGHJKNOPS | 31 | 65 | The thermostat's − and + off centre with larger targets. | Centred by their ink. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| wall › Kitchen light: On | ABCDFGHJKNOPS | 26 | 63 |  |  |  |
 | wall › Kitchen light: On › Lower Thermostat | FGKP | 6 | 16 |  |  |  |
-| wall › Kitchen light: On › More | BK | 2 | 18 |  |  |  |
+| wall › Kitchen light: On › More | K | 1 | 9 |  |  |  |
 | wall › Kitchen light: On › Movie night: Run | DFHP | 5 | 9 |  |  |  |
 | wall › Kitchen light: On › Next page | J | 1 | 7 |  |  |  |
 | wall › Kitchen light: On › Previous page | S | 3 | 11 |  |  |  |
-| wall › Lower Thermostat | ABCDFGHJKNOPS | 16 | 58 |  |  |  |
-| wall › Lower Thermostat › More | BCDFGHPS | 8 | 72 |  |  |  |
+| wall › Lower Thermostat | ABCDFGHJKNOPS | 16 | 59 |  |  |  |
+| wall › Lower Thermostat › More | CDFGHPS | 7 | 63 |  |  |  |
 | wall › Lower Thermostat › Movie night: Run | CDFGHJK | 8 | 20 |  |  |  |
 | wall › Lower Thermostat › Next page | S | 1 | 7 |  |  |  |
 | wall › Lower Thermostat › Previous page | S | 2 | 9 |  |  |  |
-| wall › Lower Thermostat › Raise Thermostat | BCS | 3 | 14 |  |  |  |
+| wall › Lower Thermostat › Raise Thermostat | CS | 2 | 11 |  |  |  |
 | wall › More | ABCDFGHJKNOPS | 13 | 118 |  |  |  |
-| wall › More › Edit the wall | BCDFGKPS | 20 | 162 |  |  |  |
-| wall › More › Leave the wall | BCDFGKPS | 33 | 411 |  |  |  |
+| wall › More › Edit the wall | CDFGKPS | 18 | 147 |  |  |  |
+| wall › More › Leave the wall | CDFGKPS | 30 | 354 |  |  |  |
 | wall › More › Refresh the screen | DF | 2 | 7 |  |  |  |
 | wall › Movie night: Run | ABCDFGHJKNOPS | 18 | 44 |  |  |  |
 | wall › Movie night: Run › Kitchen light: On | CG | 2 | 4 |  |  |  |
-| wall › Movie night: Run › Lower Thermostat | BDGJPS | 6 | 22 |  |  |  |
+| wall › Movie night: Run › Lower Thermostat | DGJPS | 5 | 20 |  |  |  |
 | wall › Movie night: Run › More | J | 1 | 7 |  |  |  |
 | wall › Movie night: Run › Next page | S | 1 | 7 |  |  |  |
 | wall › Movie night: Run › Previous page | JS | 5 | 20 |  |  |  |
-| wall › Movie night: Run › Raise Thermostat | BCDHKPS | 7 | 19 |  |  |  |
+| wall › Movie night: Run › Raise Thermostat | CDHKPS | 6 | 17 |  |  |  |
 | wall › Next page | JS | 3 | 16 |  |  |  |
 | wall › Next page › Lower Thermostat | JS | 2 | 14 |  |  |  |
 | wall › Next page › More | JS | 2 | 14 |  |  |  |
 | wall › Next page › Movie night: Run | JS | 3 | 16 |  |  |  |
 | wall › Next page › Raise Thermostat | JS | 2 | 14 |  |  |  |
-| wall › Raise Thermostat | ABCDFGHJKPS | 13 | 48 |  |  |  |
+| wall › Raise Thermostat | ABCDFGHJKNOPS | 16 | 59 |  |  |  |
 | wall › Raise Thermostat › Kitchen light: Off | D | 1 | 4 |  |  |  |
-| wall › Raise Thermostat › Lower Thermostat | BG | 2 | 6 |  |  |  |
+| wall › Raise Thermostat › Lower Thermostat | G | 1 | 3 |  |  |  |
 | wall › Raise Thermostat › More | CDFGKP | 6 | 56 |  |  |  |
 | wall › Raise Thermostat › Movie night: Run | FKP | 5 | 8 |  |  |  |
 
@@ -1901,47 +1886,42 @@ Last swept 2026-12-25 21:57 (UTC). 47 more taps were left out (the limit of taps
 
 ## web
 
-Last swept 2026-12-25 04:20 (UTC). 19 more taps were left out (the limit of taps for one app).
+Last swept 2026-12-26 07:13 (UTC). 19 more taps were left out (the limit of taps for one app).
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| web | ABCDEFGHIJKLNOPQRST | 27 | 334 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| web | ABCDEFGHIJKLNOPQRST | 27 | 337 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | web › A page long enough for more than one part, with a | ABCDFGHIJKLNOPRST | 102 | 870 |  |  |  |
-| web › A page long enough for more than one part, with a › More | ABCDFGKNOPRST | 20 | 307 |  |  |  |
-| web › Harbour Gazette127.0.0.1 | ABCDFGHIJKLNOPRST | 82 | 742 |  |  |  |
-| web › Harbour Gazette127.0.0.1 › More | ABCDFGIJKLNOPRST | 23 | 357 |  |  |  |
-| web › Harbour Gazette127.0.0.1 › Next page | JS | 9 | 90 |  |  |  |
-| web › Harbour Gazette127.0.0.1 › Remove the bookmark | ABCDFGIJKLNOPRST | 77 | 690 |  |  |  |
-| web › Harbour Gazette127.0.0.1 › Search the Gazette | ABCDFGIJKLNOPRST | 78 | 3866 |  |  |  |
-| web › More | ABCDEFGHIJKLNOPQRST | 19 | 115 |  |  |  |
-| web › More › Clear browsing data | ABCDEFGHIJKLNOPQRST | 19 | 57 |  |  |  |
-| web › More › Pictures in pages: on | ABCDEFGHIJKLNOPQRST | 27 | 319 |  |  |  |
-| web › Next page | S | 2 | 22 |  |  |  |
-| web › Next page › More | S | 1 | 2 |  |  |  |
-| web › Options for Harbour Gazette | ABCDFGHIJKLNOPRST | 17 | 103 |  |  |  |
-| web › Options for Harbour Gazette › Remove | ABCDFGHIJKLNOPRST | 24 | 278 |  |  |  |
-| web › Options for Harbour Gazette › Rename | ABCFGHIJKLNOPRST | 16 | 767 |  |  |  |
-| web › Options for The storm - Harbour Gazette | ABCDFGHIJKLNOPRST | 17 | 103 |  |  |  |
-| web › Options for The storm - Harbour Gazette › Remove | ABCDFGIJKLNOPRST | 23 | 265 |  |  |  |
+| web › A page long enough for more than one part, with a › More | ABCDFGKNOPRT | 18 | 280 |  |  |  |
+| web › Harbour Gazette127.0.0.1 | ABCDFGHIJKLNOPRST | 82 | 753 |  |  |  |
+| web › Harbour Gazette127.0.0.1 › More | ABCDFGIJKLNOPRT | 21 | 330 |  |  |  |
+| web › Harbour Gazette127.0.0.1 › Next page | J | 3 | 39 |  |  |  |
+| web › Harbour Gazette127.0.0.1 › Remove the bookmark | ABCDFGIJKLNOPRT | 71 | 638 |  |  |  |
+| web › Harbour Gazette127.0.0.1 › Search the Gazette | ABCDFGIJKLNOPRT | 72 | 3559 |  |  |  |
+| web › More | ABCDEFGHIJKLNOPQRST | 19 | 116 |  |  |  |
+| web › More › Clear browsing data | ABCDEFGHIJKLNOPQRT | 18 | 54 |  |  |  |
+| web › More › Pictures in pages: on | ABCDEFGHIJKLNOPQRT | 24 | 288 |  |  |  |
+| web › Next page | S | 2 | 25 |  |  |  |
+| web › Options for Harbour Gazette | ABCDFGHIJKLNOPRST | 17 | 104 |  |  |  |
+| web › Options for Harbour Gazette › Remove | ABCDFGHIJKLNOPRT | 22 | 256 |  |  |  |
+| web › Options for Harbour Gazette › Rename | ABCFGHIJKLNOPRT | 15 | 720 |  |  |  |
+| web › Options for The storm - Harbour Gazette | ABCDFGHIJKLNOPRST | 17 | 104 |  |  |  |
+| web › Options for The storm - Harbour Gazette › Remove | ABCDFGIJKLNOPRT | 21 | 243 |  |  |  |
 | web › Options for The storm - Harbour Gazette › Rename | D | 1 | 48 |  |  |  |
-| web › Search or an address | ACNO | 10 | 516 |  |  |  |
-| web › Search, or type an address | BDEFGHIJKLPQRST | 36 | 1850 | measured off, but right: F |  |  |
+| web › Search or an address | ACNOS | 15 | 778 |  |  |  |
+| web › Search, or type an address | BDEFGHIJKLPQRT | 31 | 1590 |  |  |  |
 | web › Search, or type an address › Harbour Gazette127.0.0.1 | J | 3 | 39 |  |  |  |
-| web › Search, or type an address › Options for The storm - Harbour Gazette | S | 1 | 2 |  |  |  |
-| web › Search, or type an address › The storm - Harbour Gazette127.0.0.1 | S | 6 | 54 |  |  |  |
-| web › Sign in127.0.0.1 | ABCDFGHIJKLNOPRST | 35 | 412 | measured off, but right: its middle is 1.6 px above the button's: letters of 55.2 px on whole pixels |  |  |
-| web › Sign in127.0.0.1 › A note | ABCDFGKNOPRST | 27 | 1395 | measured off, but right: F; measured off, but right: its middle is 1.6 px above the button's: letters of 55.2 px on whole pixels |  |  |
-| web › Sign in127.0.0.1 › Bookmark this page | ABCDFGIKLNOPRST | 31 | 344 | measured off, but right: its middle is 1.6 px above the button's: letters of 55.2 px on whole pixels |  |  |
-| web › Sign in127.0.0.1 › Language: English | ABCDFGKNOPRST | 13 | 79 |  |  |  |
-| web › Sign in127.0.0.1 › More | ABCDFGKNOPRST | 20 | 307 |  |  |  |
-| web › Sign in127.0.0.1 › Name | ACDFGKNOPRST | 40 | 2041 | measured off, but right: F; measured off, but right: its middle is 1.6 px above the button's: letters of 55.2 px on whole pixels |  |  |
-| web › Sign in127.0.0.1 › Next page | S | 2 | 22 |  |  |  |
+| web › Sign in127.0.0.1 | ABCDFGHIJKLNOPRST | 35 | 415 | measured off, but right: its middle is 1.6 px above the button's: letters of 55.2 px on whole pixels |  |  |
+| web › Sign in127.0.0.1 › A note | ABCDFGKNOPRT | 24 | 1234 | measured off, but right: its middle is 1.6 px above the button's: letters of 55.2 px on whole pixels |  |  |
+| web › Sign in127.0.0.1 › Bookmark this page | ABCDFGIKLNOPRT | 28 | 314 | measured off, but right: its middle is 1.6 px above the button's: letters of 55.2 px on whole pixels |  |  |
+| web › Sign in127.0.0.1 › Language: English | ABCDFGKNOPRT | 12 | 77 |  |  |  |
+| web › Sign in127.0.0.1 › More | ABCDFGKNOPRT | 18 | 280 |  |  |  |
+| web › Sign in127.0.0.1 › Name | ACDFGKNOPRT | 34 | 1728 | measured off, but right: its middle is 1.6 px above the button's: letters of 55.2 px on whole pixels |  |  |
 | web › Sign in127.0.0.1 › Password | B | 2 | 102 |  |  |  |
-| web › The storm - Harbour Gazette127.0.0.1 | ABCDFGHIJKLNOPRST | 82 | 757 |  |  |  |
-| web › The storm - Harbour Gazette127.0.0.1 › More | ABCDFGIKLNOPRST | 22 | 343 |  |  |  |
-| web › The storm - Harbour Gazette127.0.0.1 › Next page | S | 6 | 56 |  |  |  |
-| web › The storm - Harbour Gazette127.0.0.1 › Remove the bookmark | ABCDFGIKLNOPRST | 70 | 619 |  |  |  |
-| web › The storm - Harbour Gazette127.0.0.1 › Show the article alone | ABCDFGIKLNOPRST | 67 | 581 |  |  |  |
+| web › The storm - Harbour Gazette127.0.0.1 | ABCDFGHIJKLNOPRST | 82 | 758 |  |  |  |
+| web › The storm - Harbour Gazette127.0.0.1 › More | ABCDFGIKLNOPRT | 20 | 316 |  |  |  |
+| web › The storm - Harbour Gazette127.0.0.1 › Remove the bookmark | ABCDFGIKLNOPRT | 64 | 565 |  |  |  |
+| web › The storm - Harbour Gazette127.0.0.1 › Show the article alone | ABCDFGIKLNOPRT | 61 | 527 |  |  |  |
 
 ## welcome
 
@@ -1956,60 +1936,63 @@ Last swept 2026-12-25 04:28 (UTC).
 
 ## wiki
 
-Last swept 2026-12-25 05:32 (UTC). 63 more taps were left out (the limit of taps for one app). Facts broken in two (“300–/400”), formulas gone, contents that didn't scroll.
+Last swept 2026-12-26 07:21 (UTC). 63 more taps were left out (the limit of taps for one app). Facts broken in two (“300–/400”), formulas gone, contents that didn't scroll.
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| wiki | ABCDEFGHIJKLNOPQRST | 54 | 649 | Facts broken in two (“300–/400”), formulas gone, contents that didn't scroll. | All three. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| wiki › 10 more from this day | BCDEGHIJKOQRS | 54 | 512 |  |  |  |
+| wiki | ABCDEFGHIJKLNOPQRST | 54 | 667 | Facts broken in two (“300–/400”), formulas gone, contents that didn't scroll. | All three. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| wiki › 10 more from this day | BCDEGHIJKNOQRS | 60 | 549 |  |  |  |
 | wiki › 10 more from this day › 1914The Royal Navy armed trawler Night Hawk sank a | CO | 12 | 108 |  |  |  |
-| wiki › 10 more from this day › 1914World War I: British and German soldiers inter | BDGKQR | 36 | 318 |  |  |  |
-| wiki › 10 more from this day › 1918Forces united in the Kingdom of Serbs, Croats | BDGKQR | 36 | 322 |  |  |  |
-| wiki › 10 more from this day › 1925Winnie-the-Pooh first appeared by name in a ch | BDGKQR | 36 | 318 |  |  |  |
+| wiki › 10 more from this day › 1914World War I: British and German soldiers inter | BDGK | 24 | 234 |  |  |  |
+| wiki › 10 more from this day › 1918Forces united in the Kingdom of Serbs, Croats | BDGK | 24 | 238 |  |  |  |
+| wiki › 10 more from this day › 1925Winnie-the-Pooh first appeared by name in a ch | BDGK | 24 | 236 |  |  |  |
 | wiki › 10 more from this day › 1927The Việt Nam Quốc Dân Đảng, a revolutionary so | CO | 12 | 108 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
-| wiki › 10 more from this day › 1953A railway bridge at Tangiwai on New Zealand's | BDGKQR | 36 | 322 | measured off, but right: t |  |  |
-| wiki › 10 more from this day › 1955According to legend, the NORAD Tracks Santa pr | BDGKQR | 36 | 324 |  |  |  |
-| wiki › 10 more from this day › 1964The Viet Cong bombed the Brinks Hotel in Saigo | BDGKQR | 36 | 322 |  |  |  |
-| wiki › 10 more from this day › 1968Apollo 8, with the astronauts Jim Lovell, Will | BDGKQR | 36 | 320 |  |  |  |
+| wiki › 10 more from this day › 1953A railway bridge at Tangiwai on New Zealand's | BDGK | 24 | 238 |  |  |  |
+| wiki › 10 more from this day › 1955According to legend, the NORAD Tracks Santa pr | BDGK | 24 | 240 |  |  |  |
+| wiki › 10 more from this day › 1964The Viet Cong bombed the Brinks Hotel in Saigo | BDGK | 24 | 240 |  |  |  |
+| wiki › 10 more from this day › 1968Apollo 8, with the astronauts Jim Lovell, Will | BDGK | 24 | 236 |  |  |  |
 | wiki › 10 more from this day › 1968Families of striking Dalit workers were massac | CO | 12 | 108 |  |  |  |
-| wiki › 10 more from this day › 1973The U.S. Congress granted home rule to Washing | BDEGKQR | 42 | 380 |  |  |  |
-| wiki › 10 more from this day › 1979The Soviet government deployed troops in Afgha | BDEGKQR | 42 | 384 |  |  |  |
+| wiki › 10 more from this day › 1973The U.S. Congress granted home rule to Washing | BDEGK | 30 | 298 |  |  |  |
+| wiki › 10 more from this day › 1979The Soviet government deployed troops in Afgha | BDEGK | 30 | 300 |  |  |  |
 | wiki › 10 more from this day › 1989Romanian Revolution: Communist dictator Nicola | CO | 12 | 108 |  |  |  |
 | wiki › 10 more from this day › 1990British computer programmer Tim Berners-Lee in | CO | 12 | 108 |  |  |  |
 | wiki › 10 more from this day › 1991In a nationally televised speech, Mikhail Gorb | CO | 12 | 106 |  |  |  |
-| wiki › 10 more from this day › 1999Jihadists linked to al-Qaeda hijacked Indian A | BDEGKQR | 42 | 388 |  |  |  |
+| wiki › 10 more from this day › 1999Jihadists linked to al-Qaeda hijacked Indian A | BDEGK | 30 | 304 |  |  |  |
 | wiki › 10 more from this day › 2000Russian president Vladimir Putin signed into l | CO | 12 | 104 |  |  |  |
 | wiki › 10 more from this day › 2007A tiger at the San Francisco Zoo escaped from | CO | 12 | 108 |  |  |  |
 | wiki › 10 more from this day › 2008The Lord's Resistance Army, a Ugandan rebel gr | BEG | 18 | 194 |  |  |  |
 | wiki › 10 more from this day › 2009A fire destroyed Longford's 19th-century St Me | CO | 12 | 108 |  |  |  |
 | wiki › 10 more from this day › 2009Aboard Northwest Airlines Flight 253, Umar Far | CO | 12 | 104 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
-| wiki › 10 more from this day › 2021Burmese military forces killed at least 40 civ | GQ | 12 | 108 |  |  |  |
-| wiki › 2008The Lord's Resistance Army, a Ugandan rebel gr | BDEGHIJKQRS | 66 | 646 |  |  |  |
+| wiki › 10 more from this day › 2021Burmese military forces killed at least 40 civ | G | 6 | 66 |  |  |  |
+| wiki › 2008The Lord's Resistance Army, a Ugandan rebel gr | BDEGHIJKS | 54 | 562 |  |  |  |
 | wiki › 2008The Lord's Resistance Army, a Ugandan rebel gr › Contents | G | 3 | 0 |  |  |  |
 | wiki › 2008The Lord's Resistance Army, a Ugandan rebel gr › Save for reading offline | G | 6 | 66 |  |  |  |
-| wiki › 2008The Lord's Resistance Army, a Ugandan rebel gr › Text size | BDGKQR | 6 | 19 |  |  |  |
+| wiki › 2008The Lord's Resistance Army, a Ugandan rebel gr › Text size | BDGK | 4 | 13 |  |  |  |
+| wiki › 2015A violent tornado moved through several suburb | NQR | 18 | 126 |  |  |  |
 | wiki › 2016A Tupolev Tu-154 of the Russian Ministry of De | CO | 12 | 108 |  |  |  |
 | wiki › 2016A Tupolev Tu-154 of the Russian Ministry of De › Save for reading offline | O | 6 | 42 |  |  |  |
 | wiki › 2016A Tupolev Tu-154 of the Russian Ministry of De › Text size | CO | 2 | 8 |  |  |  |
-| wiki › 2021Burmese military forces killed at least 40 civ | BDEGHIJKRS | 60 | 606 |  |  |  |
+| wiki › 2021Burmese military forces killed at least 40 civ | BDEGHIJKS | 54 | 564 |  |  |  |
 | wiki › 2021Burmese military forces killed at least 40 civ › Contents | BS | 10 | 12 |  |  |  |
 | wiki › 2021Burmese military forces killed at least 40 civ › Next page | S | 6 | 54 |  |  |  |
 | wiki › 2021Burmese military forces killed at least 40 civ › Save for reading offline | K | 6 | 42 |  |  |  |
-| wiki › 2021Burmese military forces killed at least 40 civ › Text size | DGKR | 4 | 13 |  |  |  |
+| wiki › 2021Burmese military forces killed at least 40 civ › Text size | DGK | 3 | 10 |  |  |  |
 | wiki › 2024After the loss of aircraft systems, Azerbaijan | CO | 12 | 108 |  |  |  |
 | wiki › 2024After the loss of aircraft systems, Azerbaijan › Contents | CO | 6 | 37 |  |  |  |
 | wiki › 2024After the loss of aircraft systems, Azerbaijan › Save for reading offline | CO | 12 | 108 |  |  |  |
 | wiki › 2024After the loss of aircraft systems, Azerbaijan › Text size | CO | 2 | 8 |  |  |  |
+| wiki › 2025Israel recognises Somaliland as an independent | NQR | 18 | 126 |  |  |  |
 | wiki › Articles you read show here | E | 2 | 27 |  |  |  |
 | wiki › Articles you read show here › More | E | 1 | 6 |  |  |  |
 | wiki › Articles you read show here › Search Wikipedia | E | 3 | 153 |  |  |  |
+| wiki › Featured todayDowntown LineMass Rapid Transit line | NR | 12 | 84 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
 | wiki › Featured todayNativity (Christus)Oil on wood panel | BGIJKLS | 42 | 436 |  |  |  |
 | wiki › Featured todayNativity (Christus)Oil on wood panel › Contents | B | 1 | 0 |  |  |  |
 | wiki › Featured todayNativity (Christus)Oil on wood panel › Next page | S | 6 | 54 |  |  |  |
 | wiki › Featured todayNativity (Christus)Oil on wood panel › Save for reading offline | B | 6 | 66 |  |  |  |
 | wiki › Featured todayNativity (Christus)Oil on wood panel › Text size | BGIKLS | 6 | 16 |  |  |  |
-| wiki › Featured todayUnser Mund sei voll Lachens, BWV 110 | CNO | 18 | 150 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
-| wiki › Featured todayUnser Mund sei voll Lachens, BWV 110 › Text size | CNO | 3 | 12 |  |  |  |
+| wiki › Featured todayUnser Mund sei voll Lachens, BWV 110 | CO | 12 | 108 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
+| wiki › Featured todayUnser Mund sei voll Lachens, BWV 110 › Text size | CO | 2 | 8 |  |  |  |
 | wiki › Lisbon 1Capital city of Portugal · 39 min read | LT | 3 | 37 |  |  |  |
 | wiki › Lisbon 1Capital city of Portugal · 39 min read › Remove from Saved | LT | 12 | 157 |  |  |  |
 | wiki › Lisbon 1Capital city of Portugal · 39 min read › Text size | LT | 2 | 6 |  |  |  |
@@ -2020,53 +2003,50 @@ Last swept 2026-12-25 05:32 (UTC). 63 more taps were left out (the limit of taps
 | wiki › Lisbon 3Capital city of Portugal · 39 min read › Remove from Saved | L | 6 | 101 |  |  |  |
 | wiki › Lisbon 3Capital city of Portugal · 39 min read › Text size | L | 1 | 3 |  |  |  |
 | wiki › Lisbon that goes on for much longer than anybody w | IR | 3 | 34 |  |  |  |
-| wiki › Lisbon that goes on for much longer than anybody w › Remove from Saved | IR | 6 | 59 |  |  |  |
-| wiki › Lisbon that goes on for much longer than anybody w › Text size | IR | 2 | 6 |  |  |  |
+| wiki › Lisbon that goes on for much longer than anybody w › Remove from Saved | I | 2 | 28 |  |  |  |
+| wiki › Lisbon that goes on for much longer than anybody w › Text size | I | 1 | 3 |  |  |  |
 | wiki › LisbonCapital city of Portugal | ABCDHJOS | 48 | 498 |  |  |  |
 | wiki › LisbonCapital city of Portugal · 39 min read | ABCDFGHJKNOPS | 69 | 679 |  |  |  |
 | wiki › LisbonCapital city of Portugal · 39 min read › Contents | BCOS | 24 | 91 |  |  |  |
 | wiki › LisbonCapital city of Portugal · 39 min read › Next page | S | 6 | 54 |  |  |  |
-| wiki › LisbonCapital city of Portugal · 39 min read › Remove from Saved | BCDKNS | 36 | 336 |  |  |  |
-| wiki › LisbonCapital city of Portugal · 39 min read › Text size | ABCDFGKNOPS | 11 | 36 |  |  |  |
+| wiki › LisbonCapital city of Portugal · 39 min read › Remove from Saved | BCDKS | 30 | 294 |  |  |  |
+| wiki › LisbonCapital city of Portugal · 39 min read › Text size | ABCDFGKOPS | 10 | 32 |  |  |  |
 | wiki › LisbonCapital city of Portugal › Remove from Saved | B | 6 | 66 |  |  |  |
-| wiki › More | ABCDEFGHIJKLNOPQRST | 19 | 162 |  |  |  |
-| wiki › More › Clear recent articles | ABCDFGHIJKLNOPRST | 47 | 569 |  |  |  |
-| wiki › More › Language: English | ABCDEFGHIJKNOPQRST | 37 | 763 |  |  |  |
-| wiki › More › Offline packs | ABCDEFGHIJKLNOPQRST | 27 | 300 | measured off, but right: F |  |  |
+| wiki › More | ABCDEFGHIJKLNOPQRST | 19 | 164 |  |  |  |
+| wiki › More › Clear recent articles | ABCDFGHIJKLOPST | 42 | 530 |  |  |  |
+| wiki › More › Language: English | ABCDEFGHIJKOPST | 31 | 677 |  |  |  |
+| wiki › More › Offline packs | ABCDEFGHIJKLOPST | 21 | 247 |  |  |  |
 | wiki › Next page | JS | 4 | 50 |  |  |  |
 | wiki › Next page › LisbonCapital city of Portugal · 39 min read | S | 6 | 54 |  |  |  |
 | wiki › Next page › More | S | 1 | 5 |  |  |  |
 | wiki › Next page › Random article | S | 4 | 38 |  |  |  |
 | wiki › Next page › TramVehicle running on rails along streets | S | 6 | 54 |  |  |  |
 | wiki › Previous page | J | 2 | 34 |  |  |  |
-| wiki › Random article | ABCDEFGHIJKLNOPQRST | 73 | 656 |  |  |  |
-| wiki › Random article › Contents | BDLNOT | 10 | 29 |  |  |  |
+| wiki › Random article | ABCDEFGHIJKLNOPQRST | 72 | 648 |  |  |  |
+| wiki › Random article › Contents | BDLOT | 9 | 24 |  |  |  |
 | wiki › Random article › Next page | JS | 10 | 108 |  |  |  |
 | wiki › Random article › Previous page | JS | 12 | 134 |  |  |  |
-| wiki › Random article › Save for reading offline | ABCGHIJKNOQRT | 59 | 514 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
-| wiki › Random article › Text size | ABDEGHIJNOQRT | 13 | 41 |  |  |  |
-| wiki › Save an article to read it without Wi‑Fi | Q | 3 | 23 |  |  |  |
-| wiki › Save an article to read it without Wi‑Fi › Featured todayNativity (Christus)Oil on wood panel | Q | 6 | 42 |  |  |  |
-| wiki › Save an article to read it without Wi‑Fi › Random article | Q | 6 | 42 |  |  |  |
-| wiki › Save an article to read it without Wi‑Fi › Search Wikipedia | Q | 6 | 296 |  |  |  |
-| wiki › Search Wikipedia | ABCDEFGHIJKLNOPQRST | 77 | 3946 |  |  |  |
+| wiki › Random article › Save for reading offline | ABCGHIJKOT | 44 | 412 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
+| wiki › Random article › Text size | ABDEGHIJOT | 10 | 31 |  |  |  |
+| wiki › Save an article to read it without Wi‑Fi | Q | 3 | 29 |  |  |  |
+| wiki › Search Wikipedia | ABCDEFGHIJKLNOPQRST | 81 | 4166 |  |  |  |
 | wiki › Search Wikipedia › 10 more from this day | A | 3 | 52 |  |  |  |
-| wiki › Search Wikipedia › 2008The Lord's Resistance Army, a Ugandan rebel gr | BDKR | 24 | 216 |  |  |  |
+| wiki › Search Wikipedia › 2008The Lord's Resistance Army, a Ugandan rebel gr | BDK | 18 | 174 |  |  |  |
 | wiki › Search Wikipedia › 2016A Tupolev Tu-154 of the Russian Ministry of De | AC | 12 | 132 |  |  |  |
-| wiki › Search Wikipedia › 2021Burmese military forces killed at least 40 civ | DIR | 18 | 174 |  |  |  |
+| wiki › Search Wikipedia › 2021Burmese military forces killed at least 40 civ | DI | 12 | 132 |  |  |  |
 | wiki › Search Wikipedia › 2024After the loss of aircraft systems, Azerbaijan | AO | 12 | 108 |  |  |  |
 | wiki › Search Wikipedia › Featured todayNativity (Christus)Oil on wood panel | BKST | 24 | 204 |  |  |  |
-| wiki › Search Wikipedia › Featured todayUnser Mund sei voll Lachens, BWV 110 | CNO | 18 | 150 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
+| wiki › Search Wikipedia › Featured todayUnser Mund sei voll Lachens, BWV 110 | CO | 12 | 108 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
 | wiki › Search Wikipedia › Lisbon 2Capital city of Portugal · 39 min read | T | 2 | 22 |  |  |  |
 | wiki › Search Wikipedia › Lisbon 3Capital city of Portugal · 39 min read | T | 2 | 22 |  |  |  |
 | wiki › Search Wikipedia › LisbonCapital city of Portugal | BCJKS | 30 | 304 |  |  |  |
 | wiki › Search Wikipedia › LisbonCapital city of Portugal · 39 min read | GHJKOS | 36 | 340 |  |  |  |
-| wiki › Search Wikipedia › More | ADEQ | 4 | 38 |  |  |  |
-| wiki › Search Wikipedia › Random article | ABCDEGHIJKLNOQRST | 79 | 738 |  |  |  |
+| wiki › Search Wikipedia › More | ADE | 3 | 29 |  |  |  |
+| wiki › Search Wikipedia › Random article | ABCDEGHIJKLOST | 61 | 612 |  |  |  |
 | wiki › Search Wikipedia › TramVehicle running on rails along streets | CGKOS | 30 | 270 |  |  |  |
 | wiki › Tram that goes on for much longer than anybody wou | IR | 3 | 28 |  |  |  |
-| wiki › Tram that goes on for much longer than anybody wou › Text size | IR | 2 | 6 |  |  |  |
-| wiki › TramVehicle running on rails along streets | ABCDFGHJKOPS | 63 | 639 |  |  |  |
+| wiki › Tram that goes on for much longer than anybody wou › Text size | I | 1 | 3 |  |  |  |
+| wiki › TramVehicle running on rails along streets | ABCDFGHJKNOPS | 69 | 681 |  |  |  |
 | wiki › TramVehicle running on rails along streets › Contents | B | 6 | 0 |  |  |  |
 | wiki › TramVehicle running on rails along streets › Next page | S | 6 | 54 |  |  |  |
 | wiki › TramVehicle running on rails along streets › Save for reading offline | ABK | 18 | 174 |  |  |  |

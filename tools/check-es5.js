@@ -15,6 +15,17 @@ var banned = [
 ];
 
 var bad = 0;
+// A function declared inside a loop or an if: newer browsers take it, the
+// Kindle's refuses the whole file in strict mode, without a word (the Pages
+// suite did not run there, 2026-12-26). Write `var f = function () {…};`.
+function nested(n, p, top) {
+  if (!n || typeof n !== 'object') return;
+  if (Array.isArray(n)) { n.forEach(function (x) { nested(x, p, top); }); return; }
+  if (n.type === 'FunctionDeclaration' && !top) { bad++; console.log('✗ ' + p + ':' + n.loc.start.line + ' declares function ' + n.id.name + ' inside a block (the Kindle refuses the whole file)'); }
+  // (what stands right in a function's own body, or in the file, is fine)
+  if (/^Function/.test(n.type)) { nested(n.body.body, p, true); return; }
+  for (var k in n) if (k !== 'loc') nested(n[k], p, n.type === 'Program' && k === 'body');
+}
 function walk(p) {
   var st = fs.statSync(p);
   if (st.isDirectory()) {
@@ -24,7 +35,7 @@ function walk(p) {
   if (!/\.js$/.test(p)) return;
   var src = fs.readFileSync(p, 'utf8');
   try {
-    acorn.parse(src, { ecmaVersion: 5, sourceType: 'script' });
+    nested(acorn.parse(src, { ecmaVersion: 5, sourceType: 'script', locations: true }), p, true);
   } catch (e) {
     bad++;
     console.log('✗ ' + p + ': ' + e.message);

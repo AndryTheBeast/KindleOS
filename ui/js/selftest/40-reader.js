@@ -133,7 +133,7 @@
         })();
       })
       .api('GET', '/api/book/part' + Q + '&n=99', null, function (d, s) { return s === 404; })
-      .api('GET', '/api/book?path=' + encodeURIComponent('documents/Self-test Guide.pdf'), null, function (d, s) { return s === 400; })
+      .api('GET', '/api/book?path=' + encodeURIComponent('documents/Self-test Guide.pdf'), null, function (d, s) { return s === 423 && /locked|password/.test(d.error) || s + JSON.stringify(d); })
       .step('the picture', function (done) {
         var m = new Image();
         m.onload = function () { done(m.naturalWidth === 536 ? null : m.naturalWidth + ' wide'); };
@@ -673,7 +673,7 @@
     function panel() { return W.head() === word && W.markBox().length === 1 || 'word “' + word + '”, panel “' + W.head() + '”'; }
     hold(t, 'a word', longWord)
       .until(panel, 'its panel, and the word marked')
-      .ok(function () { return W.actions() === 'Dictionary|Wikipedia|Find here|Copy|Highlight|Add card' || W.actions(); }, 'what can be done')
+      .ok(function () { return W.actions().replace('Ask|', '') === 'Dictionary|Wikipedia|Translate|Find here|Copy|Highlight|Add card' || W.actions(); }, 'what can be done')
       .back()
       .ok(function () { return !document.querySelector('#overlay .wd') && at().page === 1; }, 'closed: no mark, the same page');
     hold(t, 'the word again', longWord)

@@ -81,7 +81,8 @@ func (k *Kernel) snapshot(kind string) (*backupFile, error) {
 }
 
 // writeBackup saves a snapshot and returns its info. Automatic backups beyond the
-// last autoBackupKeep are removed; manual ones are never removed automatically.
+// last autoBackupKeep are removed, and those from before an update beyond the
+// last two; manual ones are never removed automatically.
 func (k *Kernel) writeBackup(kind string) (*backupInfo, error) {
 	b, err := k.snapshot(kind)
 	if err != nil {
@@ -106,8 +107,11 @@ func (k *Kernel) writeBackup(kind string) (*backupInfo, error) {
 	if err := writeFileAtomic(filepath.Join(k.backupDir(), name), raw, 0o644); err != nil {
 		return nil, err
 	}
-	if kind == "auto" {
-		k.pruneAutoBackups()
+	switch kind {
+	case "auto":
+		k.pruneBackups(kind, autoBackupKeep)
+	case "update":
+		k.pruneBackups(kind, 2) // of the update that runs, and of the one before
 	}
 	info := infoOf(name, b, int64(len(raw)))
 	return &info, nil
@@ -168,13 +172,13 @@ func (k *Kernel) listBackups() []backupInfo {
 	return out
 }
 
-func (k *Kernel) pruneAutoBackups() {
+func (k *Kernel) pruneBackups(kind string, keep int) {
 	n := 0
 	for _, b := range k.listBackups() { // newest first
-		if b.Kind != "auto" {
+		if b.Kind != kind {
 			continue
 		}
-		if n++; n > autoBackupKeep {
+		if n++; n > keep {
 			_ = os.Remove(filepath.Join(k.backupDir(), b.Name))
 		}
 	}

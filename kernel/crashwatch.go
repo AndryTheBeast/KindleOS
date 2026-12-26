@@ -77,6 +77,11 @@ func (k *Kernel) crashLine(line string, recent []time.Time) []time.Time {
 		log.Printf("kosd: the Kindle's browser was ended by an update; its script opens KindleOS")
 		return recent
 	}
+	if !ours {
+		k.Reports.Crash("the Kindle’s browser crashed")
+	} else {
+		k.Reports.Crash("its browser didn’t answer, or had taken too much memory, and was ended")
+	}
 	recent = crashRecent(recent, time.Now())
 	if k.KO.Open() {
 		log.Printf("kosd: the Kindle's browser crashed under KOReader; it starts again when KOReader closes")

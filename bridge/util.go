@@ -125,3 +125,9 @@ func expandHome(p string) string {
 	}
 	return p
 }
+
+// hostName is this computer's name, as its owner knows it ("office", not "office.local").
+func hostName() string {
+	h, _ := os.Hostname()
+	return strings.TrimSuffix(h, ".local")
+}

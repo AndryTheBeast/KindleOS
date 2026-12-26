@@ -198,6 +198,12 @@
             var fl = h('div', { cls: 'list' });
             capped(fl, by.fail, function (t) { var r = testRow(t); r.className += ' stt-fail'; return r; });
             p.body.appendChild(fl);
+            p.body.appendChild(h('button', { cls: 'btn block', style: 'margin-top:0.8rem', html: KOS.icon('send') + 'Report what failed', onclick: function () {
+              var lines = [];
+              U.each(by.fail.slice(0, 15), function (t) { lines.push('- ' + t.suite + ': ' + t.name + (t.detail ? ' (' + String(t.detail).slice(0, 160) + ')' : '')); });
+              if (by.fail.length > 15) lines.push('- and ' + (by.fail.length - 15) + ' more');
+              KOS.report.form(ctx, { kind: 'bug', part: 'Self-test', title: 'Self-test: ' + plural(by.fail.length, 'test', 'tests') + ' failed', what: lines.join('\n'), fresh: true });
+            } }));
           }
           var quiet = (by.skip || []).concat(by.notrun || [], by.pending || []);
           if (quiet.length) {

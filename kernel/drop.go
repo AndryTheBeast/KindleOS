@@ -553,7 +553,7 @@ func (d *Drop) save(dir, name string, r io.Reader) (string, int64, error) {
 // wrongBook looks at the beginning of what came as a book: an empty file, a
 // sign-in page or another thing by a book's name isn't put in the Library.
 func wrongBook(p, name string, n int64) error {
-	ext := strings.ToLower(filepath.Ext(name))
+	ext := fileExt(name)
 	if ext == ".txt" || !bookExt[ext] {
 		return nil
 	}
@@ -570,8 +570,10 @@ func wrongBook(p, name string, n int64) error {
 	head = head[:k]
 	var ok bool
 	switch ext {
-	case ".epub":
+	case ".epub", ".cbz", ".docx", ".fbz", ".fb2.zip":
 		ok = bytes.HasPrefix(head, []byte("PK"))
+	case ".rtf":
+		ok = bytes.HasPrefix(head, []byte("{\\rtf"))
 	case ".pdf": // some begin with a few bytes of something else
 		ok = bytes.Contains(head, []byte("%PDF"))
 	default: // Amazon's own: what they hold is the Kindle's to judge
@@ -656,7 +658,7 @@ func (d *Drop) fileHandler(w http.ResponseWriter, r *http.Request) {
 			saved = append(saved, it)
 			continue
 		}
-		if !bookExt[strings.ToLower(filepath.Ext(name))] {
+		if !bookExt[fileExt(name)] {
 			dropFail(w, 415, "“"+name+"” isn’t a book. Send "+bookTypes+" files, or a CSV of flashcards.")
 			return
 		}

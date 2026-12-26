@@ -27,7 +27,7 @@ function files(dir, out) {
   return out;
 }
 const norm = (s) => s.replace(/\\u00a0|\u00a0/gi, ' ').replace(/\\u2011|\u2011/g, '-').replace(/\\'|'/g, '’').replace(/\s+/g, ' ').trim().toLowerCase();
-const pages = norm(['ui/js', 'ui/sdk', 'store/apps', 'device/extensions'].reduce((l, d) => files(path.join(root, d), l), []).map((f) => fs.readFileSync(f, 'utf8')).join('\n'));
+const pages = norm(['ui/js', 'ui/sdk', 'store/apps', 'device/extensions', 'bridge/window'].reduce((l, d) => files(path.join(root, d), l), []).map((f) => fs.readFileSync(f, 'utf8')).join('\n'));
 const bad = [];
 fs.readFileSync(path.join(root, 'docs/MANUAL.md'), 'utf8').split('\n').forEach((line, i) => {
   // (a question of the FAQ is a line of its own, all bold)

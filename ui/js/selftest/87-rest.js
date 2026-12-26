@@ -553,8 +553,10 @@
     t.launch('settings', { section: 'mdsync' }).see('ST Vault').see('1 note · 2 tasks')
       .ok(function () { var d = new Date(at + KOS.time.offsetMs), s = KOS.time.dateShort(d) + ', ' + KOS.time.clock(d); return ST.textIn().indexOf(s) > 0 || s + ' in ' + ST.textIn().slice(0, 300); }, 'and when');
     K.unfake(t); K.fake(t, '/api/nightlight', null, { phase: 'wind', from: '20:00', to: '07:00', hasWarmth: true });
-    t.launch('settings', { section: 'night' }).see('Now: winding down.').slide('Warmth', 9)
-      .setting('nightLight.warmth', function (v) { return v === 9 || v; });
+    t.kernel('play-kindle', { id: 'pw11-warm' })['do']('ask it again', function () { KOS.shell.refreshStatus(); }).until(function () { return KOS.can('warm') === 24; }, 'a Kindle with warm light')
+      .launch('settings', { section: 'night' }).see('Now: winding down.').slide('Warmth', 9)
+      .setting('nightLight.warmth', function (v) { return v === 9 || v; })
+      .kernel('play-kindle', { id: 'pw11' })['do']('ask it again', function () { KOS.shell.refreshStatus(); }).until(function () { return !KOS.can('warm'); }, 'its own Kindle again');
     K.unfake(t); K.restore(t);
   });
 

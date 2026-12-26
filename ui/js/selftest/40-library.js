@@ -271,7 +271,7 @@
       .until(function () { return bookRows().length === books.length; }, 'one row per book from /api/books')
       .ok(function () { return ST.daily.barIs('Library ' + books.length + (books.length === 1 ? ' book' : ' books') + ' · Recent'); }, 'the title counts the books, sorted by Recent')
       .ok(function () { return MF.rowSub('Self-test Book') === 'KindleOS · EPUB' || MF.rowSub('Self-test Book'); }, 'the EPUB row says who wrote it, and EPUB')
-      .ok(function () { return MF.rowSub('Self-test Guide') === 'PDF · in the Kindle’s reader' || MF.rowSub('Self-test Guide'); }, 'the PDF row says where it opens')
+      .ok(function () { return MF.rowSub('Self-test Guide') === 'PDF · Locked · in the Kindle’s reader' || MF.rowSub('Self-test Guide'); }, 'the row of a locked PDF says so, and where it opens')
       .ok(function () { return /^TXT( · \d+%)?$/.test(MF.rowSub('Self-test Story')) || MF.rowSub('Self-test Story'); }, 'the text row says TXT, and how far it is read')
       .ok(function () {
         var f = JSON.parse(localStorage.getItem('kos.libFind') || '[]'), ok = false;
@@ -285,10 +285,10 @@
       .ok(function () { return MF.rowSub('The Selftest Tale') === 'Ada Lovelace · EPUB' || MF.rowSub('The Selftest Tale'); }, 'the author from the file name');
     MF.remove(t, 'documents/The_Selftest_Tale - Ada Lovelace.epub');
     // Amazon's own codes at the end of a name are not part of it
-    var CODES = [['Selftest Code-cdeKey_A0B1C2D3E4F5061728394A5B6C7D8E9F.pdf', 'Selftest Code', 'PDF · in the Kindle’s reader'],
-      ['Selftest Life - Grace Hopper_FEDCBA9876543210FEDCBA9876543210.pdf', 'Selftest Life', 'Grace Hopper · PDF · in the Kindle’s reader'],
-      ['Selftest Robo\u0301tica-cdeKey_0F1E2D3C4B5A69788796A5B4C3D2E1F0.pdf', 'Selftest Rob\u00F3tica', 'PDF · in the Kindle’s reader'], // (an accent as a sign of its own)
-      ['Selftest Store_B000000000.azw3', 'Selftest Store', 'AZW · in the Kindle’s reader']];
+    var CODES = [['Selftest Code-cdeKey_A0B1C2D3E4F5061728394A5B6C7D8E9F.pdf', 'Selftest Code', 'PDF'],
+      ['Selftest Life - Grace Hopper_FEDCBA9876543210FEDCBA9876543210.pdf', 'Selftest Life', 'Grace Hopper · PDF'],
+      ['Selftest Robo\u0301tica-cdeKey_0F1E2D3C4B5A69788796A5B4C3D2E1F0.pdf', 'Selftest Rob\u00F3tica', 'PDF'], // (an accent as a sign of its own)
+      ['Selftest Store_B000000000.azw3', 'Selftest Store', 'AZW'], ['Selftest Shop.kfx', 'Selftest Shop', 'KFX · in the Kindle’s reader']];
     U.each(CODES, function (c) { t.api('POST', '/api/fs/write?path=' + MF.enc('documents/' + c[0]), 'x', null, { raw: true }); });
     t.tap('Refresh').see('Selftest Store');
     U.each(CODES, function (c) { t.ok(function () { return bookRows().indexOf(c[1]) > -1 && MF.rowSub(c[1]) === c[2] || bookRows().join(' | ') + ' / ' + MF.rowSub(c[1]); }, '“' + c[1] + '”, without its code'); });
@@ -343,7 +343,7 @@
       .until(function () { return ST.daily.barIs('Library ' + bookRows().length + ' books · Recent'); }, 'the title says Recent')
       .ok(function () {
         var r = bookRows();
-        for (var i = 1; i < r.length; i++) if ((mod[r[i - 1]] || 0) < (mod[r[i]] || 0)) return false;
+        for (var i = 1; i < r.length; i++) if ((mod[r[i - 1]] || 0) < (mod[r[i]] || 0)) return r[i - 1] + ' (' + mod[r[i - 1]] + ') before ' + r[i] + ' (' + mod[r[i]] + ')';
         return r.length >= 3;
       }, 'the newest books come first')
       .kv('library', 'prefs', function (v) { return v && v.sort === 'recent'; });
@@ -400,9 +400,13 @@
     MF.write(t, P, 'x');
     t.launch('library').see('The Selftest Tale');
     dots('The Selftest Tale');
-    t.see('Read in the Kindle’s reader').see('Beam to another Kindle').see('Delete')
+    t.see('Read').see('Beam to another Kindle').see('Delete')
       .tap('About this book')
-      .until(function () { return fact('Author') === 'Ada Lovelace' && fact('Kind') === 'MOBI, opens in the Kindle’s reader' && fact('Read') === 'Not begun' && fact('File') === 'The_Selftest_Tale - Ada Lovelace.mobi' && /^\w{3} \d+ \w{3}/.test(fact('Added')) || ST.norm(ST.layer().textContent); }, 'author, kind, how far, when it came, its file')
+      .until(function () { return fact('Author') === 'Ada Lovelace' && fact('Kind') === 'MOBI, opens in KindleOS' && fact('Read') === 'Not begun' && fact('File') === 'The_Selftest_Tale - Ada Lovelace.mobi' && /^\w{3} \d+ \w{3}/.test(fact('Added')) || ST.norm(ST.layer().textContent); }, 'author, kind, how far, when it came, its file')
+      .tap('$.scrim').noOverlay();
+    dots('Self-test Guide');
+    t.see('Read in the Kindle’s reader').tap('About this book')
+      .until(function () { return fact('Kind') === 'PDF, locked (DRM or a password), opens in the Kindle’s reader' || fact('Kind'); }, 'a locked one says so here too')
       .tap('$.scrim').noOverlay();
     dots('Self-test Book');
     t.tap('Read')
@@ -420,7 +424,7 @@
     MF.exists(t, P, false);
   });
 
-  T('A book KindleOS can’t read yet goes to the Kindle’s reader; it becomes Continue reading', function (t) {
+  T('A locked book goes to the Kindle’s reader; it becomes Continue reading', function (t) {
     var OPEN = /^\/api\/books\/open$/;
     freshPrefs(t);
     MF.kvDel(t, 'library', 'lastBook');
@@ -612,7 +616,7 @@
           // (sample books: their files aren't there)
           if (/didn’t open/.test(ST.norm(ST.layer().textContent))) return true;
           var c = MF.last('POST', OPEN); return c && /\.azw3$/.test(c.body.path) && c.body.path.indexOf(title) > 0;
-        }, title + ' opens: an EPUB here, an AZW3 in the Kindle’s reader')
+        }, title + ' opens')
         .until(function () { return /didn’t open/.test(ST.norm(ST.layer().textContent)) || KOS.ui.hasOverlay(); }, 'and as its file isn’t there, that is said')
         .tapIf('OK').noOverlay()
         .step('back to Reading', function (done) { if (!/^Reading/.test(MF.title())) KOS.shell.back(); setTimeout(done, 300); });
@@ -635,7 +639,7 @@
     MF.toast(t, /^\d+ books$/);
     t['do']('the next book list is empty', function () { MF.answer('GET', /^\/api\/books$/, []); })
       .tap('Refresh')
-      .see('No books yet').see('Copy EPUB, AZW, MOBI, PDF or TXT files into the documents folder')
+      .see('No books yet').see('Copy EPUB, PDF, MOBI, AZW3, Word, FB2, RTF, CBZ or TXT files into the documents folder')
       .ok(function () { return !ST.layer().querySelector('.lib-chips .chip'); }, 'no type filters without books')
       .tap('Refresh')
       .see('Self-test Book')
@@ -658,7 +662,10 @@
       .ok(function () { return MF.title() === 'Selftest Empty' || MF.title(); }, 'and no “100%” over it')
       .kv('library', 'lastBook', function (v) { return !v || v.title !== 'Selftest Empty'; })
       .launch('library', { open: { path: 'documents/Selftest Long.txt', title: 'Selftest Long' } })
-      .see('… The rest of this file is too long to show here.', 60000);
+      .until(function () { return KOS.reader.page && KOS.reader.page.el.parentNode && KOS.reader.page.reader.at().parts > 20 || 'not yet'; }, 'a text as long as a book opens as one, in parts', 20000)
+      ['do']('its end', function () { var r = KOS.reader.page.reader; r.go(r.at().parts - 1, function (f) { return f.pages.length - 1; }); })
+      .until(function () { return KOS.reader.page.reader.at().pct >= 99.5 && /a long line/.test(KOS.reader.page.el.textContent) || KOS.reader.page.reader.at().pct; }, 'and nothing of it is left out', 20000)
+      .back();
     MF.remove(t, 'documents/Selftest Empty.txt');
     MF.remove(t, 'documents/Selftest Long.txt');
   });

@@ -237,12 +237,16 @@
 
   // ------------------------------------------------------------ pairing
 
-  T('Connect: Back, a missing or wrong address, a wrong code, then the right code', function (t) {
-    t.api('POST', '/api/claude/unpair', {})
+  // how many computers have kosbridge open on the stand-in Wi-Fi
+  function computers(t, o) { return t.kernel('computers', o, function () { return true; }); }
+  function pcs() { return document.querySelectorAll('#view .check.round'); }
+
+  T('Connect: the computer is found by itself, a wrong code, then the right one', function (t) {
+    computers(t, { n: 1 }).api('POST', '/api/claude/unpair', {})
       .api('GET', '/api/claude/status', null, function (d) { return d && d.paired === false; })
       .launch('claude')
       .see('Claude runs on your computer')
-      .see('kosbridge install')
+      .see('download kosbridge')
       // each step's number in the middle of its row (it sat 2.5 px low on the
       // Kindle, 2026-12-22)
       .ok(function () {
@@ -251,29 +255,17 @@
           var r = rs[i].getBoundingClientRect(), q = rs[i].querySelector('.badge').getBoundingClientRect(), d = (q.top - r.top) - (r.bottom - q.bottom);
           if (Math.abs(d) > 2.01) return 'step ' + (i + 1) + '’s number: ' + (q.top - r.top).toFixed(1) + ' px above, ' + (r.bottom - q.bottom).toFixed(1) + ' below';
         }
-        return rs.length === 3 || rs.length + ' steps';
+        return rs.length === 2 || rs.length + ' steps';
       }, 'each step’s number is in the middle of its row')
       .tap('Back')
       .until(function () { return KOS.shell.current === null; }, 'Back leaves for Home')
       .launch('claude')
-      .see('Claude runs on your computer')
-      // no address
-      .type('192.168.1.20:8018', '')
-      .type('123456', CODE)
-      .tap('Connect').toast('Enter the address kosbridge printed')
-      .ok(function () { return document.activeElement && document.activeElement.placeholder === '192.168.1.20:8018'; }, 'and that field is the one to type in')
-      // not an address
-      .type('192.168.1.20:8018', 'http://')
-      .tap('Connect')
-      .see('That doesn’t look like an address')
-      .tap('OK')
-      // nothing listens there
-      .type('192.168.1.20:8018', '127.0.0.1:1')
-      .tap('Connect')
-      .see(/Can’t reach the bridge at http:\/\/127\.0\.0\.1:1/, 15000)
-      .tap('OK')
-      // the bridge, a wrong code
-      .type('192.168.1.20:8018', ST.fixtures)
+      .see('selftest-pc', 9000)
+      .ok(function () { return pcs().length === 1 && / on/.test(pcs()[0].className) || pcs().length + ' computers'; }, 'the only one is chosen already')
+      .until(function () { return ST.layer().textContent.indexOf('Look again') > 0; }, 'the search ends', 9000)
+      // no code
+      .tap('Connect').toast(/^Enter the 6.digit code kosbridge shows/)
+      .ok(function () { return document.activeElement && document.activeElement.placeholder === '123456'; }, 'and that field is the one to type in')
       .type('123456', '111111')
       .step('Connect shows it is working', function (done) {
         var go = el('Connect');
@@ -310,6 +302,62 @@
       .launch('claude')
       .until(function () { return /^selftest-pc/.test(subtitle()); }, 'reopened: straight to the chat', 10000)
       .notSee('Pairing code');
+  });
+
+  T('Connect by its address: none, not one, nobody there, then the right one', function (t) {
+    computers(t, { n: 0 }).api('POST', '/api/claude/unpair', {}).launch('claude')
+      .see('No computer found', 9000)
+      .tap('Connect').toast(/^No computer found yet/)
+      .tap('Type the address')
+      .type('192.168.1.20:8018', '')
+      .type('123456', CODE)
+      .tap('Connect').toast('Enter the address kosbridge shows')
+      .ok(function () { return document.activeElement && document.activeElement.placeholder === '192.168.1.20:8018'; }, 'and that field is the one to type in')
+      // not an address
+      .type('192.168.1.20:8018', 'http://')
+      .tap('Connect')
+      .see('That doesn’t look like an address')
+      .tap('OK')
+      // nothing listens there
+      .type('192.168.1.20:8018', '127.0.0.1:1')
+      .tap('Connect')
+      .see(/Can’t reach the computer at http:\/\/127\.0\.0\.1:1/, 15000)
+      .tap('OK');
+    // the search again, in place of the field, and back
+    computers(t, { n: 1 })
+      .tap('Look on the Wi‑Fi')
+      .see('selftest-pc', 9000)
+      .tap('Type the address')
+      .type('192.168.1.20:8018', ST.fixtures)
+      .ok(function () { var f = document.querySelectorAll('#view input'); return f[f.length - 1].value === CODE || 'the code is gone'; }, 'the code typed before is still there')
+      .tap('Connect')
+      .toast('Connected to your computer', 12000)
+      .until(function () { return /^selftest-pc/.test(subtitle()); }, 'the chat opens', 10000);
+  });
+
+  T('Connect with many computers, a slow one, one without a code yet', function (t) {
+    computers(t, { n: 5 }).api('POST', '/api/claude/unpair', {}).launch('claude')
+      .until(function () { return pcs().length === 5 || pcs().length + ' computers'; }, 'all five are in the list', 9000)
+      .ok(function () { return / on/.test(pcs()[0].className) && !/ on/.test(pcs()[1].className) && /selftest-pc/.test(ST.layer().textContent); }, 'the one that shows a code stands first and is chosen')
+      .see('no code yet').see('computer-4').see('A computer')
+      .tap('computer-4')
+      .ok(function () { var on = 0; U.each(pcs(), function (c) { if (/ on/.test(c.className)) on++; }); return on === 1 && !/ on/.test(pcs()[0].className); }, 'another can be chosen, one at a time');
+    // one that shows no code: chosen all the same, and it says so
+    computers(t, { n: 1, shut: true }).tap('Look again')
+      .until(function () { return pcs().length === 1 && / on/.test(pcs()[0].className); }, 'the only one', 9000)
+      .see('A computer').see('no code yet');
+    // several without a code: the person has to choose
+    computers(t, { n: 3, shut: true }).tap('Look again')
+      .until(function () { return pcs().length === 3; }, 'three', 9000)
+      .until(function () { return ST.layer().textContent.indexOf('Look again') > 0; }, 'the search ends', 9000)
+      .type('123456', CODE).tap('Connect').toast('Choose your computer first');
+    // the page closed while it looks, opened again: one search, one list
+    computers(t, { n: 1, slow: true }).home().launch('claude').see('Looking on your Wi', 3000)
+      .tap('Connect').toast('Still looking for your computer')
+      .home().launch('claude').see('selftest-pc', 12000)
+      .ok(function () { return pcs().length === 1 || pcs().length + ' computers'; }, 'once');
+    computers(t, { n: 1 });
+    paired(t);
   });
 
   // ------------------------------------------------------------ status, sessions
@@ -581,6 +629,7 @@
       .see('Not connected: open Claude and pair with kosbridge')
       .tap('OK')
       .see('Claude runs on your computer')
+      .tap('Type the address')
       .ok(function () { var i = ST.layer().querySelector('input'); return i && i.value === ST.fixtures; }, 'the bridge address is filled in')
       .type('123456', CODE)
       .tap('Connect')
@@ -1249,6 +1298,7 @@
       .api('GET', B + '/state', null, function (d, status) { return status === 409 || 'the bridge is still reachable: ' + status; })
       .launch('claude')
       .see('Claude runs on your computer')
+      .tap('Type the address')
       .until(function () { var i = ST.layer().querySelector('input'); return i && i.value === ST.fixtures; }, 'the last bridge address is offered again')
       .step('put back the tasks, notes and events', function (done) {
         if (!S.snap) return done();

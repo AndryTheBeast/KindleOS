@@ -17,6 +17,7 @@ import (
 	"os/signal"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -25,6 +26,9 @@ type server struct {
 	cfg  *Config
 	stop context.CancelFunc
 	lab  *labHub // the remote test lab (lab.go), made on first use
+	asks asks    // single questions (ask.go)
+
+	asked atomic.Int64 // when somebody else on the network last asked who we are
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
@@ -107,6 +111,9 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("POST /chat", s.auth(s.chat))
 	mux.HandleFunc("POST /chat/new", s.auth(s.chatNew))
 	mux.HandleFunc("POST /chat/stop", s.auth(s.chatStop))
+	mux.HandleFunc("POST /ask", s.auth(s.askNew)) // ask.go
+	mux.HandleFunc("GET /ask", s.auth(s.askGet))
+	mux.HandleFunc("POST /ask/stop", s.auth(s.askStop))
 	mux.HandleFunc("POST /away", s.auth(s.away))
 	mux.HandleFunc("POST /approve", s.auth(s.approve))
 	mux.HandleFunc("POST /delegate", s.auth(s.delegate))
@@ -114,6 +121,8 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("POST /kos/call", s.kosCallHTTP)
 	mux.HandleFunc("POST /kos/answer", s.auth(s.kosAnswerHTTP))
 	mux.HandleFunc("POST /admin/shutdown", s.auth(s.shutdown))
+	mux.HandleFunc("POST /admin/claude", s.auth(s.adminClaude))
+	mux.HandleFunc("POST /admin/forget", s.auth(s.adminForget))
 	mux.HandleFunc("GET /dev/app", s.auth(s.devApp))
 	mux.HandleFunc("POST /dev/log", s.auth(s.devLog))
 	mux.HandleFunc("GET /sync/files", s.auth(s.syncFiles))
@@ -145,7 +154,18 @@ func (s *server) info(w http.ResponseWriter, r *http.Request) {
 	s.hub.mu.Lock()
 	paired := len(s.cfg.Devices) > 0
 	s.hub.mu.Unlock()
-	writeJSON(w, 200, map[string]any{"name": "KindleOS Claude bridge", "version": Version, "paired": paired})
+	out := map[string]any{"name": "KindleOS Claude bridge", "version": Version, "paired": paired, "open": false}
+	// A Kindle that looks for a computer to pair with asks this (kernel/bridgelook.go).
+	// The computer's name is told only while a pairing code is waiting on its screen.
+	if pairCodeWaits() {
+		out["open"], out["host"] = true, hostName()
+	}
+	if !isLoopback(r) {
+		s.asked.Store(nowMs())
+	} else {
+		out["asked"] = s.asked.Load() // for the window: has any Kindle asked yet?
+	}
+	writeJSON(w, 200, out)
 }
 
 // hello proves to a Kindle looking for its bridge (after the computer's
@@ -176,7 +196,7 @@ func (s *server) pair(w http.ResponseWriter, r *http.Request) {
 	}
 	if !checkPairCode(strings.TrimSpace(req.Code)) {
 		log.Printf("pair: wrong or expired code from %s", r.RemoteAddr)
-		fail(w, http.StatusForbidden, "wrong or expired code (run `kosbridge pair` for a new one)")
+		fail(w, http.StatusForbidden, "wrong or expired code: take the one the computer shows now")
 		return
 	}
 	name := clip(oneLine(req.Device), 60)
@@ -226,6 +246,9 @@ func (s *server) chat(w http.ResponseWriter, r *http.Request) {
 	text := strings.TrimSpace(req.Text)
 	if text == "" {
 		fail(w, http.StatusBadRequest, "empty text")
+		return
+	}
+	if s.claudeOff(w) {
 		return
 	}
 	if len(text) > 100000 {
@@ -306,6 +329,9 @@ func (s *server) delegate(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusForbidden, "handing work over is only possible from your own network")
 		return
 	}
+	if s.claudeOff(w) {
+		return
+	}
 	if strings.TrimSpace(req.Task) == "" {
 		fail(w, http.StatusBadRequest, "empty task")
 		return
@@ -335,9 +361,68 @@ func (s *server) hook(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, s.hub.handleHook(r.Context(), ev))
 }
 
-func (s *server) shutdown(w http.ResponseWriter, r *http.Request) {
+// here: only this computer may change how its own bridge is set up.
+func here(w http.ResponseWriter, r *http.Request) bool {
 	if !isLoopback(r) || proxied(r) {
 		fail(w, http.StatusForbidden, "only from this computer")
+		return false
+	}
+	return true
+}
+
+// adminClaude: Claude on or off for the Kindle (the window's switch).
+func (s *server) adminClaude(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		On bool `json:"on"`
+	}
+	if !here(w, r) || !readJSON(w, r, &req) {
+		return
+	}
+	s.hub.mu.Lock()
+	s.cfg.ClaudeOff = !req.On
+	err := s.cfg.save()
+	s.hub.bump()
+	s.hub.mu.Unlock()
+	if err != nil {
+		fail(w, 500, err.Error())
+		return
+	}
+	log.Printf("claude: %v", req.On)
+	writeJSON(w, 200, map[string]bool{"on": req.On})
+}
+
+// adminForget: every paired Kindle needs a new code. They all hold the same
+// token, so it is made anew.
+func (s *server) adminForget(w http.ResponseWriter, r *http.Request) {
+	if !here(w, r) {
+		return
+	}
+	s.hub.mu.Lock()
+	s.cfg.Token, s.cfg.Devices = randomToken(24), []Device{}
+	err := s.cfg.save()
+	s.hub.bump()
+	s.hub.mu.Unlock()
+	if err != nil {
+		fail(w, 500, err.Error())
+		return
+	}
+	log.Printf("pair: all Kindles forgotten")
+	writeJSON(w, 200, map[string]bool{"ok": true})
+}
+
+// claudeOff says no while Claude is switched off on the computer.
+func (s *server) claudeOff(w http.ResponseWriter) bool {
+	s.hub.mu.Lock()
+	off := s.cfg.ClaudeOff
+	s.hub.mu.Unlock()
+	if off {
+		fail(w, http.StatusConflict, "Claude is switched off in kosbridge on the computer")
+	}
+	return off
+}
+
+func (s *server) shutdown(w http.ResponseWriter, r *http.Request) {
+	if !here(w, r) {
 		return
 	}
 	writeJSON(w, 200, map[string]bool{"ok": true})
@@ -417,6 +502,7 @@ func runServer() error {
 	}
 	err = hs.Serve(ln)
 	hub.stopChat()
+	srv.asks.stopAll()
 	hub.mu.Lock()
 	hub.dirty = true
 	hub.mu.Unlock()

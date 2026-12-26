@@ -1,7 +1,6 @@
 package main
 
 import (
-	"archive/zip"
 	"strings"
 	"time"
 	"unicode"
@@ -153,14 +152,14 @@ func (t *bookLetters) find(q []rune, part int) (out []bookHit) {
 
 // search looks for q from part from on. next is the part to go on with, -1 at
 // the end of the book.
-func (s *Books) search(rel, q string, from int) (hits []bookHit, next int, err error) {
+func (s *Books) search(rel, as, q string, from int) (hits []bookHit, next int, err error) {
 	w := &bookLetters{}
 	w.add(strings.TrimSpace(q))
 	hits, next = []bookHit{}, -1
 	if len(w.fold) < 2 {
 		return hits, next, errBookWord
 	}
-	err = s.with(rel, func(z *zip.Reader, b *book) error {
+	err = s.with(rel, as, func(z bookBox, b *book) error {
 		if from < 0 || from >= len(b.parts) {
 			return errBookPart
 		}
@@ -169,6 +168,10 @@ func (s *Books) search(rel, q string, from int) (hits []bookHit, next int, err e
 			if n > from && (len(hits) >= bookSearchHits || time.Now().After(until)) {
 				next = n
 				return nil
+			}
+			if pb, ok := z.(pageBox); ok {
+				hits = append(hits, bookPartText(pb.text(n)).find(w.fold, n)...)
+				continue
 			}
 			p := b.parts[n]
 			if s.cut != p.file {

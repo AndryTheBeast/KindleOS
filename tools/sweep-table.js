@@ -21,6 +21,8 @@ if (what === 'add') {
     console.log(l.look + ': ' + Object.keys(l.apps).length + ' apps');
   }
 } else if (what === 'write') {
+  // (an entry that was only a text excused every fault with its first letter in it: 52 were hidden, 26 Dec 2026)
+  for (const x of read(path.join(HERE, 'notes.json'), {})._right || []) if (!Array.isArray(x) || x.length !== 2 || String(x[0]).length < 2 || String(x[1]).length < 5) { console.error('notes.json, _right: not ["part of the fault", "why it is right"]: ' + JSON.stringify(x)); process.exit(1); }
   const runs = fs.readdirSync(RUNS).map((f) => read(path.join(RUNS, f))).filter(Boolean), notes = read(path.join(HERE, 'notes.json'), {}), apps = {}, looks = [];
   for (const r of runs) {
     if (looks.indexOf(r.look) < 0) looks.push(r.look);

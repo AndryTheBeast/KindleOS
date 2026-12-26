@@ -175,8 +175,11 @@ func (k *Kernel) startSandbox() (*sandbox, error) {
 		return nil, err
 	}
 	sk.ext = map[string]string{"gemini": fix.url, "meteo": fix.url, "geocode": fix.url, "github": fix.url + "/github",
-		"wikipedia": fix.url + "/wikipedia", "wikifeed": fix.url, "wiktionary": fix.url + "/dict",
-		"rates": fix.url + "/rates", "ratesecb": fix.url + "/ratesecb"}
+		"wikipedia": fix.url + "/wikipedia", "wikifeed": fix.url, "commons": fix.url + "/commons", "wiktionary": fix.url + "/dict",
+		"rates": fix.url + "/rates", "ratesecb": fix.url + "/ratesecb", "releases": fix.url + "/releases"}
+	sk.Update.setKey(fix.releases.pub)
+	fix.pcs.Store(1)
+	sk.looker.at = func() []string { return fix.computers(fix.url) }
 	// The fixtures live on 127.0.0.1, which the real kernel refuses on purpose;
 	// the sandbox may reach them (only them: nothing else listens there).
 	sk.Drop.client = &http.Client{Timeout: 45 * time.Second, Transport: safeTransport(true)}
@@ -217,6 +220,7 @@ func (k *Kernel) startSandbox() (*sandbox, error) {
 	go sk.runStandby(ctx)
 	go sk.Stock.RunCtx(ctx) // free memory, over pretend programs
 	go sk.Lab.RunCtx(ctx)   // Remote testing, against the stand-in kosbridge
+	go sk.Reports.RunCtx(ctx)
 	go func() {
 		for {
 			select {
@@ -332,7 +336,8 @@ func injectRunner(index []byte, scripts []string, fixtures string) ([]byte, erro
 		return nil, errors.New("index.html has no boot script")
 	}
 	var b strings.Builder
-	b.WriteString("<script>window.KOS_SELFTEST = {fixtures: " + strconv.Quote(fixtures) + "};</script>\n")
+	// (a file the Kindle's browser refuses would only be missing: the runner says it)
+	b.WriteString("<script>window.KOS_SELFTEST = {fixtures: " + strconv.Quote(fixtures) + ", bad: []}; window.onerror = function (m, u, l) { if (/selftest\\//.test(u || '')) KOS_SELFTEST.bad.push(String(u).replace(/^.*\\//, '').replace(/\\?.*/, '') + ':' + l + ' ' + m); };</script>\n")
 	for _, p := range scripts {
 		b.WriteString(`<script src="` + p + `"></script>` + "\n")
 	}
@@ -371,7 +376,7 @@ func (sb *sandbox) seed(main *Kernel) error {
 		"documents/Self-test Book.epub":                 selftestBook(),
 		"documents/.selftest/Plain.epub":                plainBook(), // hidden: in no list of books
 		"documents/Self-test Story.txt":                 []byte(story.String()),
-		"documents/Self-test Guide.pdf":                 []byte("%PDF-1.4\n% self-test\n"),
+		"documents/Self-test Guide.pdf":                 []byte("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\n3 0 obj<</Filter/ShopLock/V 1>>endobj\ntrailer<</Root 1 0 R/Encrypt 3 0 R>>\n"), // locked by a shop
 		"documents/screenshots/Self-test picture 1.png": pic(200),
 		"documents/screenshots/Self-test picture 2.png": pic(120),
 		"documents/Self-test folder/notes.md":           []byte("# Notes\n\nA text file for the viewer.\n"),

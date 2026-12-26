@@ -172,6 +172,7 @@
   T('Two quick taps on Delete, Create and Install: once, and nothing else goes', function (t) {
     var posts = 0, real = KOS.post, names3 = ['OH one', 'OH two', 'OH three'];
     K.save(t, KEYS);
+    K.put(t, 'bin', 'items', []); // (what other tests threw away isn't counted)
     K.put(t, 'todo', 'items', names3.map(function (n, i) { return { id: 'oh' + i, text: n, done: false, due: '', priority: 0, list: 'Personal', notes: '', created: i }; }));
     K.put(t, 'wallet', 'items', names3.map(function (n, i) { return { id: 'oh' + i, name: n, kind: 'text', code: '1' + i, note: '', until: '', created: i }; }));
     K.put(t, 'notes', 'items', names3.map(function (n, i) { return { id: 'oh' + i, title: n, body: 'x', pinned: false, tags: [], created: i, updated: i }; }));

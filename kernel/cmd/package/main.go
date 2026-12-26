@@ -102,7 +102,9 @@ func main() {
 		"# Author: AndryTheBeast\n" +
 		"# Icon: data:image/png;base64," + cover + "\n" +
 		"# DontUseFBInk\n" +
-		"# KindleOS " + version + ": opens KindleOS on top of the Kindle UI.\n" +
+		// No version here: the Kindle's Library looks at a file anew when it
+		// changes, and an update would then change this one each time.
+		"# Opens KindleOS on top of the Kindle UI.\n" +
 		"[ -x /mnt/us/kindleos/bin/start.sh ] || chmod +x /mnt/us/kindleos/bin/*.sh /mnt/us/kindleos/bin/kosd\n" +
 		"/mnt/us/kindleos/bin/start.sh\n"
 	add("documents/KindleOS.sh", []byte(scriptlet), 0o755)

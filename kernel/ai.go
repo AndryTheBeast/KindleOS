@@ -62,6 +62,24 @@ func (j *Job) finish(stop string, err error) {
 	j.mu.Unlock()
 }
 
+// wait returns when the answer is whole; part: a second or more has gone by
+// and it has grown past from; after 20 s in any case.
+func (j *Job) wait(ctx context.Context, from int, part bool) {
+	for begin := time.Now(); time.Since(begin) < 20*time.Second; {
+		j.mu.Lock()
+		done := j.Done || part && len(j.Text) > from && time.Since(begin) > time.Second
+		j.mu.Unlock()
+		if done {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(80 * time.Millisecond):
+		}
+	}
+}
+
 type AI struct {
 	k    *Kernel
 	mu   sync.Mutex
@@ -109,6 +127,12 @@ func (a *AI) start(req ChatRequest) (*Job, error) {
 		}
 		j.Model = req.Model
 		go func() { defer cancel(); a.runGemini(ctx, key, req, j) }()
+	case "claude": // one question (ask.go, scenes.go), never the chat page: that goes through the bridge (claudebridge.go)
+		if tok, _ := a.k.Secrets.Get(bridgeSecret).(string); tok == "" || a.k.bridgeURL() == "" {
+			cancel()
+			return nil, errors.New("connect your computer first: open Claude")
+		}
+		go func() { defer cancel(); a.runClaude(ctx, req, j) }()
 	default:
 		cancel()
 		return nil, fmt.Errorf("unknown provider %q", req.Provider)
@@ -324,6 +348,10 @@ func (a *AI) Routes(mux *routeMux) {
 			writeErr(w, 400, err)
 			return
 		}
+		if req.Provider != "gemini" { // (Claude's chat goes through the bridge; its single questions through ask.go)
+			writeErr(w, 400, fmt.Errorf("unknown provider %q", req.Provider))
+			return
+		}
 		j, err := a.start(req)
 		if err != nil {
 			writeErr(w, 400, err)
@@ -332,6 +360,7 @@ func (a *AI) Routes(mux *routeMux) {
 		writeJSON(w, map[string]string{"id": j.ID, "model": j.Model})
 	})
 	// GET /api/ai/jobs/<id>?from=N → text from byte N onward; DELETE cancels.
+	// wait=1: once the answer is whole (or after 20 s); wait=part: once there is more of it.
 	mux.HandleFunc("/api/ai/jobs/", func(w http.ResponseWriter, r *http.Request) {
 		id := strings.TrimPrefix(r.URL.Path, "/api/ai/jobs/")
 		a.mu.Lock()
@@ -347,6 +376,9 @@ func (a *AI) Routes(mux *routeMux) {
 			return
 		}
 		from, _ := strconv.Atoi(r.URL.Query().Get("from"))
+		if wait := r.URL.Query().Get("wait"); wait != "" {
+			j.wait(r.Context(), from, wait == "part")
+		}
 		j.mu.Lock()
 		defer j.mu.Unlock()
 		if from < 0 || from > len(j.Text) {

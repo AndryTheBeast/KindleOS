@@ -74,6 +74,7 @@
       for (var i = 0; i < all.length; i++) if (visible(all[i])) return all[i];
       return null;
     }
+    if (typeof want === 'string') want = norm(want); // (as the labels are read: “Wi‑Fi” with either hyphen)
     var cands = within.querySelectorAll(CLICKABLE);
     var best = null;
     for (var j = 0; j < cands.length; j++) {

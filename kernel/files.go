@@ -40,6 +40,9 @@ type FileEntry struct {
 	Title    string `json:"title,omitempty"`  // a book's own (bookmeta.go)
 	Author   string `json:"author,omitempty"` // ...
 	Kept     bool   `json:"kept,omitempty"`   // the Kindle needs it (keptPath)
+	Kind     string `json:"kind,omitempty"`   // a book's, by its first bytes (bookbox.go)
+	Locked   bool   `json:"locked,omitempty"` // ... it has a lock (DRM) or a password
+	Opens    bool   `json:"opens,omitempty"`  // ... KindleOS's own reader opens it
 }
 
 // keptPath: what Files doesn't rename or delete: the folders the Kindle, the
@@ -108,7 +111,8 @@ func sameButCase(p string) string {
 
 var errKept = errors.New("the Kindle needs this: it can't be renamed or deleted")
 
-var bookExt = map[string]bool{".epub": true, ".azw3": true, ".azw": true, ".mobi": true, ".kfx": true, ".pdf": true, ".txt": true, ".prc": true}
+var bookExt = map[string]bool{".epub": true, ".azw3": true, ".azw": true, ".mobi": true, ".kfx": true, ".pdf": true, ".txt": true, ".prc": true,
+	".cbz": true, ".fb2": true, ".fbz": true, ".fb2.zip": true, ".docx": true, ".rtf": true}
 
 // crashNote: what the Kindle writes into documents/ when one of its programs
 // crashes ("KPPMainAppV2_11691_…_crash_Dec_23_22.48.04_2026.txt"). It ends in
@@ -148,6 +152,7 @@ func (k *Kernel) fsRoutes(mux *routeMux) {
 			}
 			return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name)
 		})
+		k.BookMetas.Mark(out)
 		writeJSON(w, out)
 	})
 	mux.HandleFunc("/api/fs/read", func(w http.ResponseWriter, r *http.Request) {
@@ -400,7 +405,7 @@ func (k *Kernel) fsRoutes(mux *routeMux) {
 			if d.IsDir() && (strings.HasSuffix(d.Name(), ".sdr") || strings.HasPrefix(d.Name(), ".")) {
 				return filepath.SkipDir
 			}
-			if !d.IsDir() && bookExt[strings.ToLower(filepath.Ext(p))] && !crashNote.MatchString(p) {
+			if !d.IsDir() && bookExt[fileExt(p)] && !crashNote.MatchString(p) {
 				info, _ := d.Info()
 				rel, _ := filepath.Rel(k.userRoot(), p)
 				e := FileEntry{Name: d.Name(), Path: filepath.ToSlash(rel)}

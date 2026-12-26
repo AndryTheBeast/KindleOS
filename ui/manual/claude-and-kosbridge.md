@@ -2,51 +2,40 @@ Claude on KindleOS works through a small program on your computer, **kosbridge**
 
 ### What you need
 
-- Claude Code installed and signed in on the computer (running `claude` in a terminal works).
+- For Claude: Claude Code installed and signed in on the computer (running `claude` in a terminal works).
 - The Kindle and the computer on the same network, or both on Tailscale.
 
 ### Install kosbridge on your computer
 
-**Windows**
+kosbridge is one file, and its window does the rest. Take the one for your computer from the KindleOS Releases page:
 
-1. Download `kosbridge-windows-amd64.exe` from the KindleOS Releases page, or build it (see the README).
-2. Open PowerShell or Command Prompt in the download folder and run:
-```
-.\kosbridge-windows-amd64.exe install
-```
-3. Note the **Address** (for example `192.168.1.20:8018`) and the 6-digit **Code** it prints.
-4. If Windows Firewall asks, allow kosbridge on **private networks**. If Windows treats your Wi-Fi as a **public** network, the Kindle can't reach kosbridge until you allow it there too (or set the network to Private in Windows settings).
+- **Windows**: `kosbridge-windows.exe`. Double-click it. If Windows says it protected your PC, choose More info, then Run anyway: the program has no paid certificate.
+- **macOS**: `kosbridge-macos.zip`. Unpack it and open `kosbridge.app`. The first time, macOS refuses: allow it in System Settings, Privacy & Security, Open Anyway. If it says the app is damaged, run `xattr -dr com.apple.quarantine kosbridge.app` in a terminal, in its folder.
+- **Linux**: `kosbridge-linux-amd64.tar.gz` (a Raspberry Pi 4 or 5: `kosbridge-linux-arm64.tar.gz`). Unpack it and start `kosbridge`.
 
-The program copies itself to `%LOCALAPPDATA%\KindleOS\kosbridge.exe`, so you can delete the download afterwards.
+A window opens, **KindleOS on this computer**, with three choices:
 
-**macOS**
+- **Connect Claude**: chat, sessions and approvals on the Kindle, with your own Claude Code. Without Claude Code on the computer, the window says so and leads you to it.
+- **Set up the local AI**: a private AI that runs on your computer alone. It comes with a later version.
+- **Start with the computer**: in the background, without a window.
 
-```
-chmod +x kosbridge-darwin-arm64        # Intel Macs: kosbridge-darwin-amd64
-xattr -d com.apple.quarantine kosbridge-darwin-arm64 2>/dev/null
-./kosbridge-darwin-arm64 install
-```
+Tap **Set up**. The window then shows a 6-digit code for the Kindle. If Windows Firewall asks, allow kosbridge on **private networks**. If Windows treats your Wi-Fi as a **public** network, the Kindle can't reach kosbridge until you allow it there too (or set the network to Private in Windows settings).
 
-**Linux**
+What it changes on the computer: the program copies itself to `%LOCALAPPDATA%\KindleOS` (macOS and Linux: `~/.kindleos-bridge/bin`), so you can delete the download. With Connect Claude on, it adds hooks to Claude Code's `~/.claude/settings.json`; the file is backed up first to `settings.json.kindleos-backup`, and your other settings stay as they are. Claude Code sessions you start afterwards report to the Kindle; restart any that were already open.
 
-```
-chmod +x kosbridge-linux-amd64         # Raspberry Pi 4/5 and other ARM: kosbridge-linux-arm64
-./kosbridge-linux-amd64 install
-```
-
-On macOS and Linux the program is copied to `~/.kindleos-bridge/bin/kosbridge`.
-
-**What `install` changes:** it adds hooks to Claude Code's `~/.claude/settings.json` (backing the file up first to `settings.json.kindleos-backup`; your other settings stay as they are), sets kosbridge to start when you log in (`install --no-autostart` skips this), starts it, and prints the pairing code. Claude Code sessions you start after the install report to the bridge; restart any sessions that were already open.
+You can close the window: kosbridge goes on in the background. Open it again from the Start menu (KindleOS bridge), or by opening the app again, to connect another Kindle, switch something off, disconnect the Kindles, or remove kosbridge with everything it put there. In a terminal, `kosbridge install` does the same as the window.
 
 ### Pair the Kindle
 
-1. On the Kindle, open **Claude**.
-2. Type the **Bridge address** and the **Pairing code**.
+1. On the Kindle, open **Claude**. It looks for your computer on the Wi-Fi and shows it under **Your computer**.
+2. Type the **Pairing code** from the computer's window.
 3. Tap **Connect**.
 
-The code is valid for 10 minutes and works once. For a new one, run `kosbridge pair` on the computer. `kosbridge status` shows what is set up and running.
+The code is valid for 10 minutes and works once; after five wrong tries it is over. For a new one, tap **New code** in the window, or run `kosbridge pair`.
 
-If the computer gets a new address (a router restart can do that), the Kindle finds it again by itself: after about half a minute without an answer, it asks the other computers on its Wi-Fi which one is its bridge. Only the bridge it paired with can answer, and the pairing token never goes over the network while it looks. It needs the kosbridge that comes with KindleOS 0.1.1 or later.
+If the computer isn't found, tap **Look again**, or **Type the address** and enter the one the window shows, for example `192.168.1.20:8018` (over Tailscale you always type it). After a minute without a Kindle the window says what usually keeps it out: another Wi-Fi, or the firewall.
+
+If the computer gets a new address (a router restart can do that), the Kindle finds it again by itself: after about half a minute without an answer, it asks the other computers on its Wi-Fi which one is its bridge. Only the bridge it paired with can answer, and the pairing token never goes over the network while it looks.
 
 To unpair: **Claude → ⋯ → Disconnect this Kindle** (you'll need a new code to connect again).
 
@@ -74,7 +63,8 @@ At most two tasks run at once, and each is stopped after one hour. A task's perm
 
 ### kosbridge on the computer
 
-- `kosbridge` or `kosbridge run`: Runs the bridge in the foreground.
+- `kosbridge`: Opens the window.
+- `kosbridge run`: Runs the bridge in the foreground.
 - `kosbridge install`: Sets up config, Claude Code hooks, start at login, starts now; prints a pairing code. Options: `--no-autostart`, `--no-start`, `--settings <file>`.
 - `kosbridge pair`: Prints a new pairing code (valid 10 minutes, once).
 - `kosbridge status`: Shows what is set up and running.

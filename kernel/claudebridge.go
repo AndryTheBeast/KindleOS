@@ -30,7 +30,7 @@ func (k *Kernel) bridgeURL() string {
 func normalizeBridge(in string) (string, error) {
 	in = strings.TrimSpace(in)
 	if in == "" {
-		return "", errors.New("enter the address kosbridge printed")
+		return "", errors.New("enter the address kosbridge shows")
 	}
 	if !strings.Contains(in, "://") {
 		in = "http://" + in
@@ -53,6 +53,13 @@ func (k *Kernel) claudeRoutes(mux *routeMux) {
 		writeJSON(w, map[string]any{"paired": tok != "" && k.bridgeURL() != "", "bridge": k.bridgeURL()})
 	})
 
+	mux.HandleFunc("/api/claude/find", func(w http.ResponseWriter, r *http.Request) { // bridgelook.go
+		if r.Method == http.MethodPost {
+			k.lookForBridges()
+		}
+		writeJSON(w, k.bridgeLookStatus())
+	})
+
 	// POST {address, code}: ask the bridge for a token with the pairing code
 	// shown on the computer.
 	mux.HandleFunc("/api/claude/pair", func(w http.ResponseWriter, r *http.Request) {
@@ -73,7 +80,7 @@ func (k *Kernel) claudeRoutes(mux *routeMux) {
 		c := &http.Client{Timeout: 10 * time.Second}
 		resp, err := c.Post(base+"/pair", "application/json", bytes.NewReader(body))
 		if err != nil {
-			writeErr(w, 502, fmt.Errorf("can't reach the bridge at %s: is kosbridge running and on the same Wi-Fi?", base))
+			writeErr(w, 502, fmt.Errorf("can't reach the computer at %s: is kosbridge open on it, on the same Wi-Fi?", base))
 			return
 		}
 		defer resp.Body.Close()
@@ -83,7 +90,7 @@ func (k *Kernel) claudeRoutes(mux *routeMux) {
 		}
 		json.NewDecoder(io.LimitReader(resp.Body, 1<<16)).Decode(&out)
 		if resp.StatusCode != 200 || out.Token == "" {
-			msg := "the bridge refused the code: run `kosbridge pair` for a new one"
+			msg := "the computer refused the code: take the one it shows now"
 			if out.Error != "" {
 				msg = out.Error
 			}

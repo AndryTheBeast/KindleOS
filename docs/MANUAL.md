@@ -2,7 +2,7 @@
 
 KindleOS turns a jailbroken Kindle Paperwhite into a calm little computer for your day: a Home screen with widgets, a live lock screen, notes, tasks, a calendar, a sunrise alarm, a reader's corner for your books and highlights, an app Store with games, and Claude on your computer within reach. It runs on top of the Kindle's own software and never replaces it, so you can go back to the normal Kindle screens at any time. This manual explains how to install it, how to find your way around, and how to use every app and setting, in plain words.
 
-> **Status: early pre-release.** This manual describes KindleOS **0.1.0** (the kernel reports `0.1.0-dev` until a release build stamps the number). KindleOS is built in a simulator and used and tested on one real Kindle since December 2026: the touchscreen, full screen, every app and theme, the lock screen and its clock while the Kindle sleeps, updates over Wi-Fi and the online services work there. Not yet seen on the device: alarms and alerts waking a sleeping Kindle, the light changing over time, and features that need a phone or a second Kindle. If something misbehaves, see [Troubleshooting](#troubleshooting).
+> **Status: early pre-release.** This manual describes KindleOS **0.2.0** (a build made from the source calls itself `0.2.0-dev`). KindleOS is built in a simulator and used and tested on one real Kindle since December 2026: the touchscreen, full screen, every app and theme, the lock screen and its clock while the Kindle sleeps, updates over Wi-Fi and the online services work there. Not yet seen on the device: alarms and alerts waking a sleeping Kindle, the light changing over time, and features that need a phone or a second Kindle. If something misbehaves, see [Troubleshooting](#troubleshooting).
 
 ## Contents
 
@@ -112,13 +112,28 @@ With **Stay on top** on, KindleOS reopens itself whenever the Kindle's own Home 
 
 ### Updating
 
-KindleOS updates itself from the files on the Kindle drive:
+**Settings → About → Update KindleOS.** KindleOS looks once a day whether a new version is out, when the Wi-Fi is on anyway, and tells you with a notification. It never installs by itself. The page shows what's new and how large it is; tap **Update now**.
+
+1. The new version is downloaded, 5 to 10 MB. You can go on using the Kindle, and **Stop** ends it: nothing has changed yet.
+2. Each file is checked against a list that KindleOS's maker has signed. Without the right signature nothing is installed.
+3. If a page has something unsaved in it, the update waits until you close that page.
+4. A backup is made, then KindleOS starts again by itself: about a minute. Your notes, settings and apps stay as they are.
+
+If the new version doesn't come up, KindleOS puts the old one back by itself and tells you. The power going off in the middle does no harm: the next start goes on where it was.
+
+- **Look now** asks at once. **Look every day** (on) can be switched off.
+- **Go back to KindleOS …** puts the version before the last update back, also without Wi-Fi. If that version can't read what the newer one keeps, your things go back to that day too: the page says so first, and what came after stays in a backup.
+- The update needs 30% battery or the charger, and some free space. The page says when something is missing.
+- The question goes to GitHub, where KindleOS is published, and says nothing about you or your Kindle.
+- **Updates come by cable** means that this KindleOS was built by hand, without the maker's key. It is updated as below.
+
+**By cable**
 
 1. In KUAL, choose **KindleOS → Stop KindleOS**.
 2. Plug in the Kindle and unzip the new release into the root of the drive, over the old files. Your data lives in `kindleos/data`, `kindleos/config` and `kindleos/backups`, so make a backup first to be safe (see [Backup, restore and Copy off the Kindle](#backup-restore-and-copy-off-the-kindle)).
 3. Eject the Kindle and open KindleOS again.
 
-When the shell's version has changed, KindleOS copies the new shell into place by itself, and an open KindleOS loads itself again without leaving the screen. If the screens still look old, use **KUAL → KindleOS → Reinstall shell (after an update)**.
+If the screens still look old, use **KUAL → KindleOS → Reinstall shell (after an update)**.
 
 ### Removing KindleOS
 
@@ -190,7 +205,7 @@ The tiles:
 | **Settings** | Opens [Settings](#settings). |
 | **Kindle UI** | Leaves KindleOS for the Kindle's own home screen. |
 
-Below the tiles: **Front light** and, on a Kindle with warm light, **Warmth**, each a slider: a wide bar, black as far as the light goes. Tap anywhere on it, or draw your finger along it; all the way to the left is Off. The same slider sets the light in Settings, in Night light and for an alarm.
+<!--if light-->Below the tiles: **Front light**<!--if warm--> and, on a Kindle with warm light, **Warmth**, each<!--end-->: a slider, a wide bar, black as far as the light goes. Tap anywhere on it, or draw your finger along it; all the way to the left is Off. The same slider sets the light in Settings, in Night light and for an alarm.<!--end-->
 
 In the [Kids profile](#kids-profile), the sheet shows only Wi-Fi, Wi-Fi saver, Dark, Contrast, Refresh, Lock, Screenshot and **Leave Kids**.
 
@@ -225,10 +240,19 @@ Wherever you read, hold your finger on a word. The word is marked, and a panel o
 - **Copy** keeps the words until you copy something else.
 - **Add note** writes them into a new note, with the meaning and where they come from. In a book, **Highlight** stands in its place and keeps the passage (see [Library](#library)).
 - **Add card** makes a flashcard: the words in front, the meaning on the back. Without a meaning, it asks you for the back. Then pick a deck.
+- **Sentence** and **Paragraph** make the mark larger, a tap each: the word, its sentence, its paragraph, and back to the word.
+- **Translate** puts the words into your language, right in the panel (see below).
+- **Ask** opens a page for a question about them (see below).
 
 A tap beside the panel closes it.
 
 **In a text field** (a note you are writing, a task, the search) hold a word too: **Copy**, **Cut**, **Paste**, **Mark all**, and the Dictionary and Wikipedia. Hold an empty field to paste.
+
+**Translate** asks once which language you want; **Language** changes it. A word that a dictionary on the Kindle explains in that language is translated there, without Wi-Fi. Everything else is translated by Gemini (your own free key) or by Claude on your computer: whichever you connected, and a button for the other one when you have both. **Copy**, **Add note** and **Add card** keep the translation.
+
+**Ask** has three ready questions (**What does this mean?**, **Explain simply**, **Who is this?**) and a line for your own. The answer comes as it is written; **Stop** ends it. Then **Copy**, **Keep as a note**, or go on with it as a chat in Gemini or Claude.
+
+The marked words stay on the Kindle until you tap **Translate** or ask a question, and both say who gets them: Google, or your computer and from there Anthropic. **Settings → AI assistants** has the language and who is asked first. The Kids profile has neither.
 
 ### E-Ink refresh
 
@@ -410,7 +434,7 @@ Find also *does* things. When what you type is a command, a **Do** row appears a
 | `define lantern` | Opens the word in the Dictionary. |
 | `wiki lisbon` (also `wikipedia …`, `look up …`) | Searches Wikipedia, in the language you read it in. |
 | `web e-ink paper` (also `google …`), `example.org/news` (also `open example.org`) | Searches the web, or opens that address, in the Browser. |
-| `light 8`, `light off`, `light max`, `brightness 50%` | Sets the front light. |
+| `light 8`, `light off`, `light max`, `brightness 50%` | Sets the front light. | <!--only light-->
 | `wifi on`, `wifi off` | Turns Wi-Fi on or off. |
 | `lock`, `sleep` | Locks the Kindle. |
 | `refresh`, `flash`, `clean the screen` | A full E-Ink refresh. |
@@ -515,10 +539,11 @@ Until a picture is chosen, the lock screen keeps the Tab style.
 
 Where the pictures come from:
 
-- **Gemini makes one.** In **Backgrounds** tap **Make one with Gemini** (or in the **Gemini** app, **Make a background**). Say what it should show, or tap one of the ideas, then **Make it**. It takes up to a minute and needs Wi-Fi and a Gemini key **with billing turned on**: Google's free plan makes no pictures. If your key can't, it says so.
-- **Claude draws one.** In the **Claude** app's chat, ask for a background ("draw me a lock screen with mountains"). Claude draws it as shapes, and the Kindle turns the drawing into a picture.
+- **Draw a scene.** KindleOS draws mountains, the sea at night, a forest in fog, dunes, a city in the rain and more by itself, without Wi-Fi. **Another one** draws a new one of its kind. The Moon in **A night sky** is as it is that night.
+- **Make one from words.** Say what it should show, or tap one of the ideas. **Draw it with Gemini** works with a free key; **Draw it with Claude** goes through your computer. They draw with shapes, so it looks like a woodcut or a poster, and it takes a minute or two. **Make a picture with Gemini** makes one like a photo or a painting, and needs a key **with billing turned on**: Google's free plan makes no pictures. You can also ask Claude in its chat ("draw me a lock screen with mountains").
+- **Find a photo.** Search Wikimedia Commons, where photos, paintings, old maps and pictures of space are free for everybody. The ones its own people marked as very good come first. Who made it and its licence stay on the picture's page.
 
-Either way you see the picture first, with three answers: **Don't** throws it away, **Keep** puts it in Backgrounds, **Use it** keeps it and makes it the lock screen. Nothing changes before you answer. Every picture is fitted to the screen's exact size and shown in its 16 grays. Backgrounds are not part of the Kids profile.
+You see the picture first. **Don't** throws it away, **Keep** puts it in Backgrounds, **Use it** keeps it and makes it the lock screen. Nothing changes before you answer. Every picture is fitted to the screen's exact size and shown in its 16 grays. Backgrounds are not part of the Kids profile.
 
 ### Update clock every
 
@@ -608,7 +633,7 @@ Clock has five tabs: **Clock**, **Alarm**, **World**, **Timer** and **Stopwatch*
 
 **Clock** shows the time large, the date, and under it the year, the week number, the day of the year and your UTC offset. **Show seconds** updates the screen every second.
 
-**Alarm** (the sunrise alarm). The Kindle has no speaker, so an alarm wakes you with light: before the time, the front light rises slowly from off, warm first on a Kindle with warm light.
+**Alarm** (the sunrise alarm). The Kindle has no speaker, so an alarm wakes you with light: before the time, the front light rises slowly from off<!--if warm-->, warm first on a Kindle with warm light<!--end-->.
 
 To add an alarm:
 
@@ -817,9 +842,9 @@ Your books, sorted and searchable.
 - **Refresh** looks for new books.
 - **Receive from your phone** opens [Receive](#receive).
 
-Tap a book to open it. EPUB books (below) and text files (`.txt`) open in KindleOS's own reader. Every other kind opens in the Kindle's own reader, and its line says so. Books show by their own title and author; a file that has none shows by its name.
+Tap a book to open it. KindleOS's own reader opens EPUB, PDF, MOBI, AZW and AZW3, comics (CBZ), Word documents (`.docx`), FictionBook (`.fb2`), RTF and text files (`.txt`); from Files also Markdown and web pages (`.md`, `.html`). Two kinds go to the Kindle's own reader, and their line in the list says so before you tap: **locked** books (bought with DRM, or a PDF with a password), which only Amazon's reader may open, and Amazon's KFX. CBR comics and DjVu aren't read yet. Books show by their own title and author; a file that has none shows by its name.
 
-A book's line says how far it is read (**34%**, or **Finished**). **⋯** beside a book has **Read**, **Beam to another Kindle**, **About this book** (its kind, size, date and file) and **Delete**. An EPUB you'd rather read in Amazon's reader has **Read in the Kindle's reader** there.
+A book's line says how far it is read (**34%**, or **Finished**). **⋯** beside a book has **Read**, **Beam to another Kindle**, **About this book** (its kind, size, date and file) and **Delete**.
 
 A book begun in the Kindle's reader or in KOReader opens in KindleOS's reader as far as you had read it. Articles saved with Receive open with their title, source and section headings; a text file has its own **Text size**.
 
@@ -838,7 +863,17 @@ A book begun in the Kindle's reader or in KOReader opens in KindleOS's reader as
 - A chapter starts on a fresh page, a title keeps the text that follows it, and no line is cut, also in books that are badly set.
 - Your place is kept, and counts for Continue reading, the Reading page and the lock screen.
 
-To add books, copy EPUB, AZW, MOBI, PDF or TXT files into the `documents` folder over USB, download them from the Kindle store, or send them with Receive.
+To add books, copy them into the `documents` folder over USB, download them from the Kindle store, or send them with Receive.
+
+PDFs and comics open as pages, as they were printed, with their empty margins cut off.
+
+- Turn, scroll, bookmark and search them like any book. Hold a word on the page for its meaning, or highlight it: the mark lies on the page itself. A link in the page leads on, and **Back to where you were** returns.
+- **View** in the menu has what a printed page needs: **Size** (100% to 300%), **At 100%** (**As wide as the screen** or **The whole page**), **Margins** (**Cut off** or **As printed**), **Print** (**As it is** or **Darker**, for pale scans) and **Under the page**.
+- Two fingers drawn apart make the page larger, together smaller.
+- **Shown as** → **Text** turns a PDF's words into running text, in your own size and font, at the same place; **Pages** goes back. A scan is only pictures and has no text to show.
+- **Contents** → **Go to a page** takes the number of the page.
+- In the dark theme the paper is black and photos keep their own light.
+- A few PDFs hold pictures of a kind KindleOS doesn't know yet (JBIG2, some faxes). The page says so and offers the Kindle's reader.
 
 **The Reading page** shows your **Streak**, **Best streak** and **Finished** books, the **Last 4 weeks** of reading days, and every book **In progress** and **Finished**. A reading day is one where any book moved forward. Progress shows here within half an hour of reading. It is also on Home (the Continue reading widget) and on Today.
 
@@ -1099,7 +1134,7 @@ Send to the Kindle from your phone, over your own Wi-Fi.
 1. Open **Receive** (or **Receive from your phone** in the Library).
 2. On your phone, on the same Wi-Fi, scan the QR code, or open the address shown and type the 6-digit PIN.
 3. From the page that opens on the phone, send:
-   - **Books** (EPUB, MOBI, AZW3, PDF, TXT, up to 200 MB each), which go to the Library;
+   - **Books** (EPUB, PDF, MOBI, AZW3, CBZ, Word, FB2, RTF, TXT, up to 200 MB each), which go to the Library;
    - **Notes**, which go to Notes;
    - **Links**: a web page becomes a clean article (no menus, ads or comments) in `documents/Articles`; a link to a PDF or an EPUB is saved as it is; a recipe page goes to Cooking; a calendar link (`webcal://` or `.ics`) subscribes in Calendar;
    - a **CSV** file of questions and answers, which becomes a Flashcards deck.
@@ -1224,7 +1259,7 @@ Open **Settings** from Home, quick settings or Find. The card at the top shows y
 | | **Date & time** | **24-hour clock**, **Week starts on** (Monday or Sunday), **Time zone** (tap it and choose from the list, or **The Kindle's own**; choosing your city in Weather sets it too). |
 | | **Weather & location** | **Current location**, **City name** with **Search** (tap your city in the list; your time zone follows it), **Units** (°C, km/h or °F, mph). |
 | | **Wi-Fi** | Turn Wi-Fi on or off. To join a new network, use the Kindle's own Wi-Fi settings (Leave KindleOS › Settings › Wi-Fi); KindleOS uses it automatically. **Stay online while locked** (off at first) brings new weather, news and calendars to the locked Kindle, see [Fresh data while locked](#fresh-data-while-locked). **Share this Wi-Fi** shows a QR code a phone scans to join the network (see below). |
-| Apps | **AI assistants** | Claude (connected to kosbridge or not) and Gemini (key set or not). Tap either to open it. |
+| Apps | **AI assistants** | Claude (connected to kosbridge or not) and Gemini (key set or not). Tap either to open it. **Translate and Ask**: the language for [words you hold](#hold-a-word), and who is asked first. |
 | | **Kids profile** | See [Kids profile](#kids-profile). |
 | | **App lock** | See [App lock](#app-lock). |
 | | **Store** | The **Main catalog** address, an optional **GitHub token** (**Save token**), **Open Store**. |
@@ -1235,12 +1270,25 @@ Open **Settings** from Home, quick settings or Find. The card at the top shows y
 | | **Markdown folder** | See [Markdown folder sync](#markdown-folder-sync). |
 | | **Recently deleted** | See [Recently deleted](#recently-deleted). |
 | | **Manual** | This manual, on the Kindle: every app and every setting. Find looks in its page names too. |
-| | **About** | Version, Device, Firmware, Battery, Storage free, Uptime, Kernel, and the source code address. |
+| | **Support** | Report a problem, an idea or a feature. See [Support](#support). |
+| | **About** | **Update KindleOS** (see [Updating](#updating)), Version, Device, **What this Kindle has** (the light, warm light, light sensor, pen, page buttons, Bluetooth, mobile network and screen KindleOS found: a setting your Kindle has no use for isn't shown), Firmware, Battery, Storage free, Uptime, Kernel, and the source code address. |
 | | **Advanced** | **Full screen** (hide the Kindle's status bar, on by default), **Stay on top** (beta), **Start with the Kindle** (beta), **Memory** (below), and the **Danger zone**: **Run setup again**, **Reset all settings** (theme, Home, lock screen, your name and every other preference go back to defaults and setup runs again; your notes, tasks, backups and apps are kept), **Reload KindleOS**, **Restart Kindle** (takes about a minute). |
 
 **Memory** (Settings → Advanced → Memory) shows how much memory is free, and what each of Amazon's programs holds. **Stop Amazon's Home** (beta) stops them, two minutes after KindleOS opened, so big pages and long sessions run better and the Kindle's own lock picture never shows; going back to the Kindle, or opening a book in its reader, then takes about a minute longer. Nothing is removed: restarting the Kindle brings everything back.
 
 In the Kids profile, Settings is not available.
+
+### Support
+
+**Settings → Support** tells KindleOS's developer what doesn't work or what you miss. Choose **Report a problem**, **Send an idea** or **Ask for a feature**, and write it in your own words. A half-written one is kept until you come back.
+
+- **See what will be sent** shows every word before it goes. **Send** sends exactly that, **Change** goes back.
+- A problem's report adds the version of KindleOS, the Kindle's model, firmware and free memory, and how text, theme and scrolling are set. Two switches add more: **When KindleOS closed by itself** and **KindleOS's last messages**, which have no names, places or anything of yours in them. The names of your books, notes, tasks and files, your place, your Wi-Fi's name and your keys never go.
+- It goes through GitHub into a place only the developer reads. Nobody can answer you on the Kindle, so add an address if you want an answer.
+- Without Wi-Fi it waits and goes by itself later. Under **Waiting** you can read it again or take it back. There are five minutes between two reports.
+- **Offer to report it** shows a notification when KindleOS closed by itself, for a day. Nothing is sent without you.
+
+A copy of KindleOS that somebody built from the source has no key to send with: Support then shows the page on GitHub, where everybody can read what is written.
 
 ---
 
@@ -1301,17 +1349,17 @@ A note put back keeps its history. Files deleted in the Files app are different:
 
 ## Night light and wind-down
 
-At night the light turns dimmer, slowly, and warmer on a Kindle with warm light. In the morning it is back as it was.
+At night the light turns dimmer, slowly<!--if warm-->, and warmer on a Kindle with warm light<!--end-->. In the morning it is back as it was.
 
 **Settings → Night light:**
 
 | Setting | What it does |
 |---|---|
 | **Schedule** | **Off**, **Sunset to sunrise** (at your place: set your location in Weather & location first), or **Custom** (**From** and **To**, times such as 21:30). |
-| **Light, at most** | The level the light comes down to (never brighter than it is). |
-| **Warmth** | How warm it gets (only on a Kindle with warm light; otherwise only the brightness changes). |
+| **Warmth** | How warm it gets (only on a Kindle with warm light). | <!--only warm-->
+| **Light, at most** | The level the light comes down to (never brighter than it is). | <!--only light-->
 | **Ink theme at night** | White on black; back to your theme in the morning. |
-| **Wind-down** | From 30 minutes before **Bedtime**: a reminder in Notifications ("Time to wind down"), the light down low and warm, to the **Light** level you set. |
+| **Wind-down** | From 30 minutes before **Bedtime**: a reminder in Notifications ("Time to wind down"), the light down low<!--if warm--> and warm<!--end-->, to the **Light** level you set. |
 
 The page shows what's happening now ("Now: night, until …" or "Now: winding down.") and tonight's times. If you change the light by hand after it has dimmed, your change stays. Nothing moves while an alarm runs.
 
@@ -1417,51 +1465,42 @@ Claude on KindleOS works through a small program on your computer, **kosbridge**
 
 ### What you need
 
-- Claude Code installed and signed in on the computer (running `claude` in a terminal works).
+- For Claude: Claude Code installed and signed in on the computer (running `claude` in a terminal works).
 - The Kindle and the computer on the same network, or both on Tailscale.
 
 ### Install kosbridge on your computer
 
-**Windows**
+kosbridge is one file, and its window does the rest. Take the one for your computer from the KindleOS Releases page:
 
-1. Download `kosbridge-windows-amd64.exe` from the KindleOS Releases page, or build it (see the README).
-2. Open PowerShell or Command Prompt in the download folder and run:
-   ```
-   .\kosbridge-windows-amd64.exe install
-   ```
-3. Note the **Address** (for example `192.168.1.20:8018`) and the 6-digit **Code** it prints.
-4. If Windows Firewall asks, allow kosbridge on **private networks**. If Windows treats your Wi-Fi as a **public** network, the Kindle can't reach kosbridge until you allow it there too (or set the network to Private in Windows settings).
+| Computer | File | Open it |
+|---|---|---|
+| Windows | `kosbridge-windows.exe` | Double-click it. If Windows says it protected your PC, choose More info, then Run anyway: the program has no paid certificate. |
+| macOS | `kosbridge-macos.zip` | Unpack it and open `kosbridge.app`. The first time, macOS refuses: allow it in System Settings, Privacy & Security, Open Anyway. If it says the app is damaged, run `xattr -dr com.apple.quarantine kosbridge.app` in a terminal, in its folder. |
+| Linux | `kosbridge-linux-amd64.tar.gz` (a Raspberry Pi 4 or 5: `kosbridge-linux-arm64.tar.gz`) | Unpack it and start `kosbridge`. |
 
-The program copies itself to `%LOCALAPPDATA%\KindleOS\kosbridge.exe`, so you can delete the download afterwards.
+A window opens, **KindleOS on this computer**, with three choices:
 
-**macOS**
+- **Connect Claude**: chat, sessions and approvals on the Kindle, with your own Claude Code. Without Claude Code on the computer, the window says so and leads you to it.
+- **Set up the local AI**: a private AI that runs on your computer alone. It comes with a later version.
+- **Start with the computer**: in the background, without a window.
 
-```
-chmod +x kosbridge-darwin-arm64        # Intel Macs: kosbridge-darwin-amd64
-xattr -d com.apple.quarantine kosbridge-darwin-arm64 2>/dev/null
-./kosbridge-darwin-arm64 install
-```
+Tap **Set up**. The window then shows a 6-digit code for the Kindle. If Windows Firewall asks, allow kosbridge on **private networks**. If Windows treats your Wi-Fi as a **public** network, the Kindle can't reach kosbridge until you allow it there too (or set the network to Private in Windows settings).
 
-**Linux**
+What it changes on the computer: the program copies itself to `%LOCALAPPDATA%\KindleOS` (macOS and Linux: `~/.kindleos-bridge/bin`), so you can delete the download. With Connect Claude on, it adds hooks to Claude Code's `~/.claude/settings.json`; the file is backed up first to `settings.json.kindleos-backup`, and your other settings stay as they are. Claude Code sessions you start afterwards report to the Kindle; restart any that were already open.
 
-```
-chmod +x kosbridge-linux-amd64         # Raspberry Pi 4/5 and other ARM: kosbridge-linux-arm64
-./kosbridge-linux-amd64 install
-```
-
-On macOS and Linux the program is copied to `~/.kindleos-bridge/bin/kosbridge`.
-
-**What `install` changes:** it adds hooks to Claude Code's `~/.claude/settings.json` (backing the file up first to `settings.json.kindleos-backup`; your other settings stay as they are), sets kosbridge to start when you log in (`install --no-autostart` skips this), starts it, and prints the pairing code. Claude Code sessions you start after the install report to the bridge; restart any sessions that were already open.
+You can close the window: kosbridge goes on in the background. Open it again from the Start menu (KindleOS bridge), or by opening the app again, to connect another Kindle, switch something off, disconnect the Kindles, or remove kosbridge with everything it put there. In a terminal, `kosbridge install` does the same as the window.
 
 ### Pair the Kindle
 
-1. On the Kindle, open **Claude**.
-2. Type the **Bridge address** and the **Pairing code**.
+1. On the Kindle, open **Claude**. It looks for your computer on the Wi-Fi and shows it under **Your computer**.
+2. Type the **Pairing code** from the computer's window.
 3. Tap **Connect**.
 
-The code is valid for 10 minutes and works once. For a new one, run `kosbridge pair` on the computer. `kosbridge status` shows what is set up and running.
+The code is valid for 10 minutes and works once; after five wrong tries it is over. For a new one, tap **New code** in the window, or run `kosbridge pair`.
 
-If the computer gets a new address (a router restart can do that), the Kindle finds it again by itself: after about half a minute without an answer, it asks the other computers on its Wi-Fi which one is its bridge. Only the bridge it paired with can answer, and the pairing token never goes over the network while it looks. It needs the kosbridge that comes with KindleOS 0.1.1 or later.
+If the computer isn't found, tap **Look again**, or **Type the address** and enter the one the window shows, for example `192.168.1.20:8018` (over Tailscale you always type it). After a minute without a Kindle the window says what usually keeps it out: another Wi-Fi, or the firewall.
+
+If the computer gets a new address (a router restart can do that), the Kindle finds it again by itself: after about half a minute without an answer, it asks the other computers on its Wi-Fi which one is its bridge. Only the bridge it paired with can answer, and the pairing token never goes over the network while it looks.
 
 To unpair: **Claude → ⋯ → Disconnect this Kindle** (you'll need a new code to connect again).
 
@@ -1491,7 +1530,8 @@ At most two tasks run at once, and each is stopped after one hour. A task's perm
 
 | Command | What it does |
 |---|---|
-| `kosbridge` or `kosbridge run` | Runs the bridge in the foreground. |
+| `kosbridge` | Opens the window. |
+| `kosbridge run` | Runs the bridge in the foreground. |
 | `kosbridge install` | Sets up config, Claude Code hooks, start at login, starts now; prints a pairing code. Options: `--no-autostart`, `--no-start`, `--settings <file>`. |
 | `kosbridge pair` | Prints a new pairing code (valid 10 minutes, once). |
 | `kosbridge status` | Shows what is set up and running. |
@@ -1583,6 +1623,11 @@ For writing and publishing your own apps, see `store/README.md`.
 | A request for the day's exchange rates (nothing about you, not even which currencies) | exchangerate-api.com, or the European Central Bank | Once a day at most, after you have used Currency. |
 | Calendar subscription addresses | The calendar's server | Every 3 hours on Wi-Fi, and when you refresh. |
 | Your Gemini messages and key | Google | When you chat with Gemini. |
+| Words you marked, your question, and where they are from | Google (Gemini), or your computer and from there Anthropic (Claude) | When you tap **Translate** or ask a question. |
+| What a background should show | Google, or your computer and from there Anthropic | When you tap **Draw it with…** or **Make a picture with Gemini**. |
+| What a photo should show, and the photo you choose | Wikimedia Commons | When you search in **Find a photo**. |
+| A report you wrote | GitHub, where only the developer reads it | When you tap **Send** in Support. |
+| A look for a new version (nothing about you) | GitHub | Once a day, unless you turned it off, and when you tap **Look now**. |
 | Chat, sessions and approvals | kosbridge on your computer (plain HTTP on your network) | While the Claude app is open, or a task is running. |
 | Backups | Your WebDAV folder or private GitHub repository | Only if you set up Copy off the Kindle. |
 | Home Assistant requests | Your Home Assistant | While the Wall shows. |
@@ -1613,7 +1658,8 @@ For writing and publishing your own apps, see `store/README.md`.
 | The lock screen clock doesn't update | Check **Live clock** is on and the Kindle is locked, not switched off. On the charger the Kindle stays awake and KindleOS redraws each minute; asleep, the Kindle's own timer wakes it for each new time. |
 | The Kindle's own screensaver shows for a moment first | The Kindle draws it while Amazon's programs run. With **Settings → Advanced → Memory → Stop Amazon's Home** on, it doesn't show at all. |
 | "Can't reach the Store" | Check that Wi-Fi is on, then **Try again**. If you hit GitHub's limits, add a GitHub token in **Settings → Store**. |
-| "Needs KindleOS … or newer" on a Store app | Update KindleOS; the app may not work correctly until then. |
+| "Needs KindleOS … or newer" on a Store app | Tap **Update KindleOS** under it (see [Updating](#updating)); the app may not work correctly until then. |
+| "The update was taken back" | The new version didn't start or its pages didn't come up, so the version before was put back. Nothing is lost. Try again later, or with the cable. |
 | Weather unavailable | Check Wi-Fi and try again. Once a forecast has come, the last one is shown without Wi-Fi too. |
 | Receive: "Not on Wi-Fi" | Connect the Kindle to the same network as your phone (**Turn on Wi-Fi**). |
 | Receive: "Receiving stopped" | It stops after 15 minutes without use, after 5 wrong PINs, or when you leave the screen. Tap **Start again** for a new PIN. |
@@ -1640,7 +1686,7 @@ For writing and publishing your own apps, see `store/README.md`.
 No. It runs on top of the stock firmware. Choose **Kindle UI** in quick settings to go back at any time, or **Stop KindleOS** in KUAL to stop it completely.
 
 **Can I still read books normally?**
-Yes. EPUB books and texts open in KindleOS's own reader, every other kind in the Kindle's. Highlights and reading progress from both are in KindleOS.
+Yes. KindleOS's own reader opens EPUB, PDF, MOBI, AZW3, comics, Word documents and texts. Locked books bought from Amazon, and KFX, open in the Kindle's. Highlights and reading progress from both are in KindleOS.
 
 **Do I need an internet connection?**
 No. Most apps work offline. Wi-Fi is needed for the weather, the Store, calendar subscriptions, Receive, Beam, Claude and Gemini.

@@ -16,6 +16,11 @@ ui/token.js
 tools/node_modules/
 # moving PCs: private transcripts and memory, never commit
 _transition/
+# the key KindleOS releases are signed with belongs into the home folder; should
+# it ever lie here, it stays here (kernel/cmd/release)
+release-key*
+# the key KindleOS sends reports with (kernel/cmd/reportkey puts it, scrambled, into a build)
+report.key
 # local backups and Claude Code's per-machine settings
 /backups/
 .claude/settings.local.json
@@ -23,7 +28,7 @@ _transition/
 
 # Claude's working notes for this PC (they stay local)
 .claude/
-CLAUDE.md
+/CLAUDE.md
 docs/NEXT-SESSION.md
 docs/DEVICE-SESSION.md
 docs/NEXT-PROMPT.md
@@ -32,3 +37,4 @@ docs/briefings/
 
 # the device pass: lab pictures, the test bridge home (holds its pairing token), helpers
 _lab/
+*.syso

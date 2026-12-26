@@ -10,13 +10,15 @@ import (
 )
 
 // Version can be set at build time with -ldflags "-X main.Version=...".
-var Version = "0.1.0"
+var Version = "0.2.0-dev"
 
 const usage = `kosbridge - the KindleOS Claude bridge
 
 Usage:
-  kosbridge [run]       run the bridge in the foreground
-  kosbridge install     set up: config, Claude Code hooks, start at login, start now; prints a pairing code
+  kosbridge             open its window: set up, the pairing code, Claude, start with the computer
+  kosbridge run         run the bridge in the foreground
+  kosbridge install     set up without the window: config, Claude Code hooks, start at login, start now;
+                        prints a pairing code
   kosbridge uninstall   remove the hooks and the autostart (--purge also deletes the data folder)
   kosbridge pair        print a new pairing code (valid 10 minutes, once)
   kosbridge status      show what is set up and running
@@ -41,7 +43,8 @@ The data folder is ~/.kindleos-bridge ($KOSBRIDGE_HOME moves it).
 `
 
 func main() {
-	cmd, arg := "", ""
+	attachConsole()
+	cmd, arg, trial := "", "", ""
 	flags := map[string]bool{}
 	args := os.Args[1:]
 	var labWords []string
@@ -58,6 +61,10 @@ func main() {
 			i++
 		case strings.HasPrefix(a, "--settings="):
 			settingsOverride = strings.TrimPrefix(a, "--settings=")
+		case a == "--trial" && i+1 < len(args):
+			trial = args[i+1]
+			i++
+		case strings.HasPrefix(a, "-psn"): // macOS adds this to what is opened by a click
 		case strings.HasPrefix(a, "-"):
 			flags[strings.TrimLeft(a, "-")] = true
 		case cmd == "":
@@ -76,7 +83,9 @@ func main() {
 	}
 	var err error
 	switch cmd {
-	case "", "run":
+	case "", "window":
+		err = cmdWindow(trial)
+	case "run":
 		err = runServer()
 	case "install":
 		err = cmdInstall(flags["no-autostart"], flags["no-start"])
@@ -102,7 +111,11 @@ func main() {
 		fmt.Fprint(os.Stderr, usage)
 		fatal("unknown command " + cmd)
 	}
+	atEnd()
 	if err != nil {
+		if cmd == "" || cmd == "window" {
+			tellInWindow(err.Error())
+		}
 		fatal(err.Error())
 	}
 }

@@ -17,35 +17,45 @@
   var ui = KOS.ui, h = ui.h, U = KOS.util;
   var there = false, cover = null, timer = null;
 
-  // (while it shows, nothing else of the shell may draw: KOS.drawn)
-  function show() {
+  // The still page itself, for whoever needs one (update.js too): o = { who, icon,
+  // title, sub, text, ask: asked every `every` ms, to end it if an event is
+  // missed }. (While it shows, nothing else of the shell may draw: KOS.drawn)
+  function still(o) {
     if (cover) return;
     cover = h('div', { cls: 'covered-page', role: 'status' }, [
-      h('div', { html: KOS.icon('koreader') }),
-      h('h1', { text: 'KOReader' }),
-      h('div', { cls: 'cv-sub', text: 'Is open now' }),
-      h('p', { cls: 'muted', text: 'To come back here, open KOReader\u2019s menu and choose Exit.' })
+      h('div', { html: KOS.icon(o.icon) }),
+      h('h1', { text: o.title }),
+      h('div', { cls: 'cv-sub', text: o.sub }),
+      h('p', { cls: 'muted', text: o.text })
     ]);
     U.addClass(document.body, 'covered');
     document.getElementById('os').appendChild(cover);
+    ui.midInk(cover.childNodes[1], true); // in the middle by their ink
+    ui.midInk(cover.childNodes[2], true);
     R.covered = true;
+    R.who = o.who;
     KOS.holdDrawing(true);
-    // if the event is missed: ask now and then
-    timer = setInterval(function () {
-      KOS.get('/api/koreader', function (err, d) { if (!err && d && !d.open) hide(); });
-    }, 30000);
+    timer = setInterval(o.ask, o.every);
+  }
+  function show() {
+    still({ who: 'koreader', icon: 'koreader', title: 'KOReader', sub: 'Is open now', text: 'To come back here, open KOReader\u2019s menu and choose Exit.', every: 30000,
+      ask: function () { KOS.get('/api/koreader', function (err, d) { if (!err && d && !d.open) hide(); }); } });
   }
 
   function hide(error) {
-    if (!cover) return;
+    if (!cover || R.who !== 'koreader') return;
+    away();
+    if (error) ui.alert('KOReader didn\u2019t open', error);
+  }
+  function away() {
     clearInterval(timer);
     cover.parentNode.removeChild(cover);
     cover = null;
     R.covered = false;
+    R.who = '';
     U.removeClass(document.body, 'covered');
     KOS.holdDrawing(false);
     KOS.screen.clean();
-    if (error) ui.alert('KOReader didn\u2019t open', error);
   }
 
   // before every other listener: a tap meant for KOReader does nothing here
@@ -78,7 +88,8 @@
   }
 
   var R = KOS.readers = {
-    covered: false,
+    covered: false, who: '', // whose still page shows: 'koreader', 'update'
+    still: still, away: away,
     check: function (cb) {
       KOS.get('/api/koreader', function (err, d) {
         if (!err) { there = !!(d && d.there); put(); }

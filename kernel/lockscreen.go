@@ -125,15 +125,25 @@ func (l *Lockscreen) detectScreen() {
 	if !ok || kd.fbink == "" {
 		return
 	}
-	out, err := run(kd.fbink, "-e")
+	if w, h := panelSize(kd.fbink); w > 0 {
+		l.w, l.h = w, h
+	}
+}
+
+// panelSize asks FBInk for the screen's size; 0, 0: it doesn't say.
+func panelSize(fbink string) (w, h int) {
+	if fbink == "" {
+		return
+	}
+	out, err := run(fbink, "-e")
 	if err != nil {
 		return
 	}
-	re := regexp.MustCompile(`viewWidth=(\d+)[;,] *viewHeight=(\d+)`)
-	if m := re.FindStringSubmatch(out); m != nil {
-		l.w, _ = strconv.Atoi(m[1])
-		l.h, _ = strconv.Atoi(m[2])
+	if m := regexp.MustCompile(`viewWidth=(\d+)[;,] *viewHeight=(\d+)`).FindStringSubmatch(out); m != nil {
+		w, _ = strconv.Atoi(m[1])
+		h, _ = strconv.Atoi(m[2])
 	}
+	return
 }
 
 // handlePower reacts to one power event (also fed by the self-test).

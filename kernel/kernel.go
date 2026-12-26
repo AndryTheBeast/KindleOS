@@ -26,6 +26,7 @@ type Kernel struct {
 	Root        string
 	Sim         bool
 	finder      bridgeFinder // looks for kosbridge when its address changes (bridgefind.go)
+	looker      bridgeLook   // looks for a computer to pair with (bridgelook.go)
 	online      lockOnline   // new data while locked (lockonline.go)
 	hang        hangWatch    // the shell's last poll, to notice it hanging (hangwatch.go)
 	mem         memWatch     // the page's memory (memwatch.go)
@@ -71,6 +72,9 @@ type Kernel struct {
 	Alarms       *Alarms        // Clock's alarms and their sunrise (alarm.go)
 	Night        *NightLight    // night light and wind-down (nightlight.go)
 	Lab          *Lab           // remote testing from the paired computer (lab.go)
+	Update       *Updater       // KindleOS updates itself (update.go)
+	Reports      *Reports       // bugs and ideas, sent to its developer (report.go)
+	swapMu       sync.Mutex     // one build put in place at a time (swap.go)
 	WikiPacks    *WikiPacks     // offline Wikipedia packs (wikipack.go)
 	wikiFlying   wikiFlights    // articles being fetched (wiki.go)
 	rates        ratesKeeper    // exchange rates (rates.go)
@@ -132,6 +136,8 @@ func NewKernel(root string, sim bool) (*Kernel, error) {
 	k.Alarms = NewAlarms(k)
 	k.Night = NewNightLight(k)
 	k.Lab = NewLab(k)
+	k.Update = NewUpdater(k)
+	k.Reports = NewReports(k)
 	k.WikiPacks = NewWikiPacks(k)
 	k.Dicts = NewDicts(k)
 	k.Backgrounds = NewBackgrounds(k)
@@ -206,6 +212,8 @@ func (k *Kernel) Start() {
 	go keep("alarms", k.Alarms.Run)
 	go keep("night light", k.Night.Run)
 	go keep("lab", k.Lab.Run)
+	go keep("updates", k.Update.Run)
+	go keep("reports", k.Reports.Run)
 	go keep("free memory", k.Stock.Run)
 	go k.KO.Adopt()
 	go keep("boot count", k.bootWatch)
@@ -309,7 +317,8 @@ func (k *Kernel) Routes() http.Handler {
 	mux.Handle("/apps/", noCache(http.StripPrefix("/apps/", http.FileServer(http.Dir(filepath.Join(k.Root, "apps"))))))
 
 	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, map[string]any{"ok": true, "version": Version, "build": k.build(), "sim": k.Sim, "time": time.Now().Unix()})
+		writeJSON(w, map[string]any{"ok": true, "version": Version, "build": k.build(), "sim": k.Sim, "time": time.Now().Unix(),
+			"shell": k.reload.last()})
 	})
 	k.systemRoutes(mux)
 	k.dataRoutes(mux)
@@ -317,6 +326,8 @@ func (k *Kernel) Routes() http.Handler {
 	k.Store.Routes(mux)
 	k.Weather.Routes(mux)
 	k.AI.Routes(mux)
+	k.askRoutes(mux, k.AI)
+	k.Reports.routes(mux)
 	k.claudeRoutes(mux)
 	k.fsRoutes(mux)
 	k.netRoutes(mux)
@@ -352,6 +363,7 @@ func (k *Kernel) Routes() http.Handler {
 	k.haRoutes(mux)
 	k.devRoutes(mux)
 	k.labRoutes(mux)
+	k.updateRoutes(mux)
 	k.mdsyncRoutes(mux)
 	k.beamRoutes(mux)
 	k.peerRoutes(mux)

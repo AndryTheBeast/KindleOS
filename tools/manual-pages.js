@@ -33,7 +33,10 @@ function plain(text) {
       const bold = (x) => /^\*\*|^`/.test(x) || !x ? x : '**' + x + '**';
       if (c.length === 2) out.push('- ' + bold(c[0]) + ': ' + c[1]);
       else if (head[0] === 'Group') { if (c[0] && c[0] !== group) { group = c[0]; if (last()) out.push(''); out.push('### ' + group, ''); } out.push('- ' + bold(c[1]) + ': ' + c.slice(2).join('; ')); }
-      else out.push('- ' + bold(c[0]) + ': ' + c.slice(1).join('. '));
+      else { // a mark after the row (<!--only warm-->, ui/js/manual.js) stays the line's last
+        const mark = /^<!--only \w+-->$/.test(c[c.length - 1]) ? ' ' + c.pop() : '';
+        out.push('- ' + bold(c[0]) + ': ' + c.slice(1).join('. ') + mark);
+      }
       continue;
     }
     if (head) { head = null; if (l) out.push(''); }

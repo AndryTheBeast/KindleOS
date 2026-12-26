@@ -360,6 +360,7 @@
   }
   function openApp(id, params, opts) {
     var app = registry[id];
+    if (shell.current && shell.current !== id && shell.current !== '__find' && shell.current !== 'settings') shell.before = shell.current; // (report.js)
     // a sheet or a dialog of the page before goes with it (a toast's or a
     // notification's button can be tapped over one)
     ui.closeSheets();
@@ -772,6 +773,15 @@
   }
 
   shell.status = {};
+  // What this Kindle has (kernel/can.go): KOS.can('light') is its front light's
+  // steps, 'warm' its warm light's, 'pen', 'buttons', 'sensor', 'bluetooth',
+  // 'cellular', 'color'; 0 or false: it hasn't one, so nothing on screen may
+  // offer it. Until the Kindle has said, only what every one of today's has.
+  KOS.can = function (what) {
+    var c = shell.status && shell.status.can;
+    return c ? c[what] || 0 : what === 'light' ? 24 : 0;
+  };
+
   function updateStatus(s) {
     if (!s) return;
     shell.status = s;
@@ -856,6 +866,7 @@
   // is half filled in is waited for, ten minutes at most.
   var loading = null;
   function halfDone() { return stack.some(function (s) { return s.page.unsaved && s.page.unsaved(); }); }
+  shell.halfDone = halfDone; // (update.js)
   function leaveAll(me, go) {
     loading = me;
     (function turn() {
@@ -1024,13 +1035,13 @@
   }
   shell.quickSettings = quickSettings;
 
-  // The Kindle's own light, and its warmth where it has one: Quick settings and
+  // The Kindle's own light and its warmth, where it has them: Quick settings and
   // Settings › Display show the same two sliders. The light follows the finger:
   // one question at a time, and the last level always gets there.
   shell.lightLevels = function (box) {
-    var s = shell.status || {}, busy = false, next = null;
-    var light = ui.level('Front light', s.frontlight || 0, { max: s.frontlightMax || 24 }, function (v) { send({ level: v }); });
-    var warm = s.hasWarmth ? ui.level('Warmth', s.warmth || 0, { max: 24, step: 2, icon: 'thermo' }, function (v) { send({ warmth: v }); }) : null;
+    var s = shell.status || {}, busy = false, next = null, steps = KOS.can('light'), amber = KOS.can('warm');
+    var light = steps ? ui.level('Front light', s.frontlight || 0, { max: steps }, function (v) { send({ level: v }); }) : null;
+    var warm = amber ? ui.level('Warmth', s.warmth || 0, { max: amber, step: 2, icon: 'thermo' }, function (v) { send({ warmth: v }); }) : null;
     function send(what) {
       if (busy) { next = next || {}; for (var k in what) next[k] = what[k]; return; }
       busy = true;
@@ -1040,11 +1051,11 @@
         if (!err) return updateStatus(st);
         // it stays as it was: so do the bars
         ui.toast('The light didn’t change: ' + err.message);
-        light.put(shell.status.frontlight || 0);
+        if (light) light.put(shell.status.frontlight || 0);
         if (warm) warm.put(shell.status.warmth || 0);
       });
     }
-    box.appendChild(light);
+    if (light) box.appendChild(light);
     if (warm) box.appendChild(warm);
   };
 
@@ -1737,6 +1748,7 @@
         else shell.home();
         begun = true;
         openAgain();
+        KOS.update.begun();
         setTimeout(function () { KOS.screen.clean(); }, 400);
         // a self-test run the browser's crash cut short goes on (kosd starts
         // KindleOS again after a crash; the Self-test app saves its progress)

@@ -277,7 +277,7 @@ func (k *Kernel) BeamTo(address, pin, kind, id string, remember bool, to string)
 		if err != nil || fi.IsDir() {
 			return "", errors.New("That book isn’t there any more.")
 		}
-		if !bookExt[strings.ToLower(filepath.Ext(p))] {
+		if !bookExt[fileExt(p)] {
 			return "", errors.New("Only books can be beamed: " + bookTypes)
 		}
 		if fi.Size() > dropMaxFile {

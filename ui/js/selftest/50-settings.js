@@ -1388,7 +1388,7 @@
     t.until(function () { return KOS.shell.current === 'welcome'; }, 'the setup opens: setup is part of the settings')
       .ok(function () { return X.body('t-paper') && !X.body('f-serif'); }, 'the look is the default')
       .setting('theme', function (v) { return v === 'paper'; })
-      .setting('owner', function (v) { return v === 'AndryTheBeast'; })
+      .setting('owner', function (v) { return v === ''; })
       .setting('setupDone', function (v) { return !v; })
       .step('put the settings back', function (done) {
         var snap = ST.state.eReset;
@@ -1415,7 +1415,7 @@
       .tap('Night light')
       .until(function () { return X.title() === 'Night light'; }, 'the page')
       .see('The schedule is off.')
-      .see('This Kindle has no warm light: only the brightness changes.')
+      .ok(function () { return !/warm/i.test(ST.textIn()) || ST.textIn(); }, 'nothing warm on a Kindle without warm light')
       .tap('Sunset to sunrise')
       .see('Set your location in Weather & location first')
       .setting('nightLight.mode', function (v) { return v === 'sun'; });

@@ -91,11 +91,15 @@ type Config struct {
 	ChatTools          []string          `json:"chat_tools"`
 	AllowRemoteApprove bool              `json:"allow_remote_approve"`
 	NoKindleTools      bool              `json:"no_kindle_tools"` // the chat gets no KindleOS tools
+	ClaudeOff          bool              `json:"claude_off"`      // the Kindle is paired, Claude isn't offered
 	Devices            []Device          `json:"devices"`
 }
 
+// trialConfig changes the defaults for a trial (window.go).
+var trialConfig func(*Config)
+
 func defaultConfig() *Config {
-	return &Config{
+	c := &Config{
 		Listen:    "0.0.0.0",
 		Port:      defaultPort,
 		Hold:      600,
@@ -106,6 +110,10 @@ func defaultConfig() *Config {
 		ChatTools: []string{"WebSearch", "WebFetch", "Read", "Glob", "Grep"},
 		Devices:   []Device{},
 	}
+	if trialConfig != nil {
+		trialConfig(c)
+	}
+	return c
 }
 
 // loadConfig reads config.json (keys it lacks keep their defaults), creating it if create is set.
@@ -149,7 +157,7 @@ func loadConfig(create bool) (*Config, error) {
 	return c, nil
 }
 
-func (c *Config) save() error {
+func (c *Config) save() error { // (whoever changes c holds the hub's lock, if there is a hub)
 	if err := os.MkdirAll(dataDir(), 0o700); err != nil {
 		return err
 	}
@@ -202,6 +210,15 @@ func newPairCode() (string, time.Time, error) {
 		return "", time.Time{}, err
 	}
 	return code, exp, writeJSONFile(pairPath(), pairing{Code: code, Expires: exp.UnixMilli()}, 0o600)
+}
+
+// pairCodeWaits: a pairing code can be used just now.
+func pairCodeWaits() bool {
+	pairMu.Lock()
+	defer pairMu.Unlock()
+	b, err := os.ReadFile(pairPath())
+	var p pairing
+	return err == nil && json.Unmarshal(b, &p) == nil && p.Code != "" && nowMs() <= p.Expires
 }
 
 // checkPairCode reports whether code is the current pairing code; a matching code is used up,

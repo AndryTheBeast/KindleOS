@@ -34,6 +34,7 @@ type Status struct {
 	Model      string `json:"model"`
 	Firmware   string `json:"firmware"`
 	Uptime     int64  `json:"uptime"`
+	Can        Can    `json:"can"` // what this Kindle has (can.go)
 }
 
 // RefreshMode tells the E-Ink panel how to redraw.
@@ -71,7 +72,9 @@ type Device interface {
 var sysRoot = ""
 
 type KindleDevice struct {
-	noWarmth atomic.Bool  // currentAmberLevel isn't there (no warm light)
+	canMu    sync.Mutex
+	canKnown bool // what it has is asked once (can.go)
+	can      Can
 	cleanW   atomic.Value // the waveform "clean" refreshes use (string), once found
 	root     string
 	fbink    string
@@ -240,20 +243,18 @@ func powerSupplyOnline() bool {
 }
 
 func (d *KindleDevice) Status() Status {
-	s := Status{Model: d.model, Firmware: d.fw, FrontMax: 24}
+	can := d.has()
+	s := Status{Model: d.model, Firmware: d.fw, FrontMax: can.Light, HasWarmth: can.Warm > 0, Can: can}
 	s.Battery = lipcGetInt("com.lab126.powerd", "battLevel")
 	s.Charging = lipcGetInt("com.lab126.powerd", "isCharging") == 1
 	s.Plugged = s.Charging || powerSupplyOnline()
-	s.Frontlight = lipcGetInt("com.lab126.powerd", "flIntensity")
 	// A Kindle without warm light answers "not registered" and logs two
 	// warnings and an error each time (seen on the Paperwhite 11): asked once.
-	if !d.noWarmth.Load() {
-		if w := lipcGet("com.lab126.powerd", "currentAmberLevel"); w != "" {
-			s.HasWarmth = true
-			s.Warmth, _ = strconv.Atoi(w)
-		} else {
-			d.noWarmth.Store(true)
-		}
+	if can.Light > 0 {
+		s.Frontlight = lipcGetInt("com.lab126.powerd", "flIntensity")
+	}
+	if can.Warm > 0 {
+		s.Warmth = lipcGetInt("com.lab126.powerd", "currentAmberLevel")
 	}
 	s.WifiOn = lipcGetInt("com.lab126.cmd", "wirelessEnable") == 1
 	s.Online = strings.EqualFold(lipcGetStr("com.lab126.wifid", "cmState"), "CONNECTED")
@@ -281,11 +282,19 @@ func (d *KindleDevice) Status() Status {
 }
 
 func (d *KindleDevice) SetFrontlight(level int) error {
-	return lipcSetInt("com.lab126.powerd", "flIntensity", clamp(level, 0, 24))
+	most := d.has().Light
+	if most == 0 {
+		return errors.New("this Kindle has no light")
+	}
+	return lipcSetInt("com.lab126.powerd", "flIntensity", clamp(level, 0, most))
 }
 
 func (d *KindleDevice) SetWarmth(level int) error {
-	return lipcSetInt("com.lab126.powerd", "currentAmberLevel", clamp(level, 0, 24))
+	most := d.has().Warm
+	if most == 0 {
+		return errors.New("this Kindle has no warm light")
+	}
+	return lipcSetInt("com.lab126.powerd", "currentAmberLevel", clamp(level, 0, most))
 }
 
 func (d *KindleDevice) SetWifi(on bool) error {
@@ -592,12 +601,16 @@ type SimDevice struct {
 }
 
 func NewSimDevice() *SimDevice {
-	return &SimDevice{
+	d := &SimDevice{
 		st: Status{Battery: 87, WifiOn: true, Online: true, SSID: "Simulator", Frontlight: 12, FrontMax: 24,
-			FreeMB: 9800, TotalMB: 13000, Model: "Simulator (Kindle Paperwhite 11th gen)", Firmware: "5.17.1.0.3"},
+			FreeMB: 9800, TotalMB: 13000, Firmware: "5.17.1.0.3"},
 		lock:  make(chan string, 4),
 		start: time.Now(),
 	}
+	if !d.Play(os.Getenv("KOS_SIM_KINDLE")) {
+		d.Play("pw11")
+	}
+	return d
 }
 
 // The simulated battery drains 1% every 15 minutes (never below 5%), so the
@@ -612,13 +625,13 @@ func (d *SimDevice) Status() Status {
 }
 func (d *SimDevice) SetFrontlight(l int) error {
 	d.mu.Lock()
-	d.st.Frontlight = clamp(l, 0, 24)
+	d.st.Frontlight = clamp(l, 0, d.st.Can.Light)
 	d.mu.Unlock()
 	return nil
 }
 func (d *SimDevice) SetWarmth(l int) error {
 	d.mu.Lock()
-	d.st.Warmth = clamp(l, 0, 24)
+	d.st.Warmth = clamp(l, 0, d.st.Can.Warm)
 	d.mu.Unlock()
 	return nil
 }

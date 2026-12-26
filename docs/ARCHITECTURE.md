@@ -275,6 +275,18 @@ kept picture (the user's OK in the shell's preview: Don't / Keep / Use it).
   is a middle gray, a document type is refused, and the work is bounded (2 MB,
   6000 elements, 600 000 points, 40 levels deep). Colours become the gray of
   their brightness.
+- *KindleOS itself* (`kernel/scenes.go`): eight scenes, each a function that writes an SVG
+  from a number (`sceneSVG(id, seed)`: the same number, the same picture), so a look
+  (`GET scene.png`) and the kept picture are one. No gradients: a sky is sixty bands, mist
+  and the Moon's halo are many nearly clear shapes. On the Kindle a tile takes 0.2–0.7 s,
+  a large look 0.7–2 s. The Moon of "A night sky" has tonight's phase (`moonPhase`).
+- *Words* (`Draw`): Gemini's text models (free) or Claude through kosbridge's `/ask` answer
+  with an SVG. `svgIn` finds it among words and fences and closes one cut short; a drawing
+  that comes out as one flat gray is refused.
+- *Wikimedia Commons* (`kernel/commons.go`): a search asks first for what Commons' own people
+  marked (featured pictures, quality images: `haswbstatement:P6731`), then for everything.
+  A picture is only ever fetched by its title, from Wikimedia's two picture servers. The
+  look is cut as the lock screen will cut it. `credit` keeps who made it and its licence.
 - *Gemini* (`Generate`): an image model of the user's key (`imageModels`: the
   ids with "image" in them, `ai.geminiImageModel` or the best of the list;
   the chat's own model list leaves these out) is asked with the user's words
@@ -380,6 +392,30 @@ set in, no indent, hidden. Everything else in the book's design is dropped. A li
 of plain text that is a title ("Chapter 3", "Capitolo IV: …", "Epilogue") becomes
 one. Nothing in a book runs, nothing is fetched for it, names point only inside it,
 and what it unpacks to is limited. A locked book (DRM) says so.
+
+**Every other kind** (`kernel/bookbox.go`): whatever the format, the reader sees one
+thing, a box of named pieces, each made only when it is asked for. What a file is, is told
+by its first bytes, not its name; a lock (DRM, a PDF's password) is seen there too, before
+the book is tapped, and nothing here opens one. `mobi.go`: MOBI, AZW and AZW3, a chapter
+unpacked when it is read. `booktext.go`: Markdown, web pages, RTF, Word, FictionBook and
+plain text, read once and written down as simple HTML in pieces of 90 KB. Both go through
+the same cleaner as an EPUB. KFX and locked books go to Amazon's reader; CBR and DjVu are
+not read.
+
+**PDFs and comics** (`kernel/bookpages.go`, `kernel/pdf`): a page is one part of the book.
+Its HTML has only the words, unseen, each piece with its place, so that they can be held,
+marked, found and followed as in any book; `reader.js` puts the pictures in
+(`/api/book/page`), cut to the screen, the next page ahead. Package `pdf` was written for
+this Kindle: gray only, a page or a part of one at a time, plain Go, about 11 000 lines and
+no other library than `golang.org/x/image` (MuPDF is AGPL and 40 MB; PDFium wants a C
+cross-build or a download; both compared in NEXT-SESSION item 65). It draws text (Type 1,
+CFF, TrueType, Type 3, and Go's fonts for one that is left out), paths, clips, shadings,
+patterns, soft masks and pictures (JPEG, JPEG 2000, fax, LZW, Flate); a JPEG is
+unpacked only as large as it will be seen. JBIG2 and mixed fax are not known (the page says
+so). Nothing in a PDF runs, and every size, depth and step is limited. Memory: about 27 MB
+after 60 pages and after 300 (on the PC); on the Kindle a book opens in 0.5 s and a page
+is drawn in 1 to 2 s, kept pieces in 0.2 s. As *text* (`?as=text`) lines are joined to
+paragraphs, a page's own head and foot left out.
 
 **The shell's half** (`ui/js/apps/reader.js`) lays a part out once in a long column,
 measures its lines as drawn (`Range.getClientRects`), and cuts it between them
@@ -520,11 +556,14 @@ on every call and the kernel keeps no state:
 | `GET /api/backgrounds` (`?drafts=1`), `POST /api/backgrounds` | the kept pictures `{items, max, current, width, height}`; add one: JSON `{svg \| image (base64), name, maker, prompt, draft}` or the PNG/JPEG/SVG itself as the body (`?name=`) |
 | `GET /api/backgrounds/<id>.png` (`?thumb=1`, `?w=N`), `DELETE /api/backgrounds/<id>` | a picture, its thumbnail or a smaller copy; delete it (the lock screen's own: back to Tab) |
 | `POST /api/backgrounds/use`, `/keep`, `/rename`, `/generate`; `GET /api/backgrounds/models` | make a kept picture the lock screen `{id}`; keep a draft `{id}`; rename `{id, name}`; ask Gemini `{prompt, model?}` → a draft; the key's image models |
+| `GET /api/backgrounds/scenes`, `/scene.png?scene=&seed=&w=`, `/photos?q=&from=`, `/photo.png?id=`; `POST /api/backgrounds/scene`, `/draw`, `/photo` | the scenes KindleOS draws `{scenes, ways, width, height}` and a look at one; photos on Commons `{photos, more}` and a look; a draft of a scene `{scene, seed}`, of a drawing from words `{way, prompt}`, of a photo `{id}` |
 | `GET /api/notify`, `POST /api/notify/read`, `POST /api/notify/dismiss` | Notifications: the list `{items, unread, next}`; mark read `{ids}` (none = all); dismiss `{id}` or `{all: true}` (see *Notifications*) |
 | `/api/weather`, `/api/geocode?q=` | weather |
 | `/api/store/catalog\|installed\|install\|uninstall` | store |
 | `POST /api/chess/play` | chess rules and engine for the Chess app: the position, legal moves, notation, status, the engine's move or a hint (see *Chess engine*) |
 | `/api/ai/chat`, `/api/ai/jobs/<id>?from=N`, `/api/ai/models` | Gemini streaming jobs |
+| `GET /api/ask`, `POST /api/ask` | Translate and Ask: `{ways: [{id, name, to}], langs}`; one question `{way, kind: translate \| ask, text, lang, question, from}` → `{id}`, read at `/api/ai/jobs/<id>` (see *Held words*) |
+| `GET /api/report`, `POST /api/report/preview\|send\|take` | Support: `{can, why, next, waiting, sent, crashes}`; the very text that would go; send it `{id}`; take a waiting one back (see *Reports*) |
 | `/api/claude/status\|pair\|unpair`, `/api/claude/b/*` | pairing with kosbridge; authenticated proxy to it |
 | `POST /api/cook/fetch` | `{url}`: reads the page's recipe and keeps it (422: no recipe on the page) |
 | `POST /api/cook/awake` | `{on}`: keeps the screen on while cooking (3 hours at most) |
@@ -566,14 +605,62 @@ on every call and the kernel keeps no state:
 | `GET /api/applock`, `POST /api/applock/pin\|check\|apps\|off` | App lock: state `{apps, hasPin, wait}`; set the PIN `{pin, old}` (the old one when there is one); check `{pin}`; the locked apps `{pin, apps}`; off `{pin}` (forgets the PIN and the list). 403 wrong, 429 while resting, both with `wait` |
 | `GET /api/kids`, `POST /api/kids/pin\|start\|leave` | the Kids profile: state `{on, apps, hasPin, wait}`, set the PIN `{pin}`, start `{apps}`, leave `{pin}` (403 wrong, 429 while resting, both with `wait` in seconds) |
 | `/api/fs/*`, `/api/books`, `/api/books/open`, `/api/net/fetch` | files and network. `/api/fs/read?path=&limit=N` gives the first N bytes (never half a letter) and the file’s whole size in `X-Whole-Size`: a text of 500 MB opens with its beginning. `POST /api/fs/delete {path}` moves to `.trash/<time>/`; `GET /api/fs/trash` counts what is there (`{files, bytes}`); `POST /api/fs/erase {path}` deletes for good, and only `.trash` or something in it, however the path is written (refused in the Kids profile) |
+| `GET /api/book/page?path=&n=&k=&x=&y=&w=&h=[&dark=1][&turn=1]` | a piece of a PDF's or a comic's page, drawn when the page is `k` dots wide |
 | `GET /api/book/search?path=&q=[&from=part]` | words in a book: `{hits: [{part, at, len, before, hit, after}], next}`; `next` is the part to ask from again, -1 at the end (400: under two letters; 404: no such part) |
 | `GET /api/book?path=`, `/api/book/part?path=&n=`, `/api/book/image?path=&f=` | the book reader: `{title, author, lang, parts: [bytes], toc: [{title, level, part, id}]}`; one part `{n, html}`; a picture in the book |
 | `GET /api/news[?feed=]`, `GET /api/news/article?id=`, `POST /api/news/add\|feed\|remove\|refresh` | News: `{feeds, items, updated, busy}` (the newest 200, or one feed's); an article `{title, by, at, html, links, pics, words, short, why}`; follow `{url, name}`, change `{id, name, whole}`, stop following `{id}`, ask now |
 | `GET /api/koreader`, `POST /api/koreader/open` | KOReader: `{there, open, title}`; open `{path, title}` (400 not there, 409 already open); event `koreader` |
 | `GET /api/stock`, `POST /api/stock` | Free memory: what is free and what each of Amazon's programs holds; `{on}` |
+| `GET /api/update`, `POST /api/update/look\|start\|go\|stop\|back\|seen` | KindleOS's own update: `{version, build, can, look, looked, found, state, done, total, error, last, prev}`; start `{version}`; `go` comes from the shell once nothing is half written; event `update` |
 | `GET /api/boot`, `POST /api/boot` | Start with the Kindle: `{on, held}` (`held`: why it wouldn't start); `{on}` |
 | `GET /api/manual[?page=]` | the manual's pages; one page's text |
 | `POST /api/selftest/start\|stop`, `GET /api/selftest/coverage`, `GET\|POST /api/selftest/kernel[/<id>]`, `GET\|POST /api/selftest/device[/<id>]` | the Self-test: sandbox, route counts, kernel checks against the sandbox, device checks on this Kindle (see *Self-test*); refused in the Kids profile |
+
+## KindleOS updates itself
+
+`kernel/update.go` (what and when), `kernel/swap.go` (the exchange of the files),
+`kernel/osup/` (the signed list), `kernel/cmd/release` (makes a release),
+`ui/js/update.js` (the page).
+
+**What a release is.** `KindleOS-<v>.zip`, `update.json` and `update.json.sig`, beside the
+kosbridge programs. `update.json` names the version, its date, what's new, the package's
+size and SHA-256 and those of every file in it. The signature (Ed25519, base64) is over that
+file's bytes. kosd carries the public key (`kernel/update.pub`, embedded); the private one is
+a file in the maintainer's home folder. kosd runs as root: a hash that lies beside a file
+proves nothing, a signature does. A build without a key (made by hand) says so on the page
+and never asks.
+
+**The steps.** `releases/latest/download/update.json`, once a day (three hours after a
+failure) while the Wi-Fi is on → signature, format, newer than this one, `after` →
+notification. After *Update now*: the list again, room and battery, the package to
+`cache/`, its hash, only the files that differ into `cache/swap/stage/`, each by its hash →
+`ready`: the shell says `go` once no page is half written (30 minutes at most) → a backup of
+kind "update" (the last two are kept) → the script. Nothing outside `kindleos/ui`, `bin`,
+`store`, `README.txt`, `extensions/kindleos/` and `documents/KindleOS.sh` can be in a list
+(`osup.PathOK`), and `ui/token.js` never.
+
+**The exchange** (`swapScript`, run as `cache/swap/run.sh` in a session of its own). `state`
+says how far it is: *copying* (the old files to `prev/`), *moving* (each new one beside its
+place, then renamed), *trying* (new kosd, then its pages: `/api/ping` must name the new
+`build`, and `shell` must be true), and at the end *ok* or *back WHY*. If the new build
+doesn't answer within its time, or its pages don't come up, the old files come back. After a
+power cut `bin/start.sh` finds the state and lets the script go on (`--resume`) before it
+starts kosd: what starts is always one build or the other. `prev/` stays for *Go back*, which
+is the same exchange the other way; when the older version keeps its data differently
+(`dataFormat`), the backup from before the update is put back with it.
+
+**A release** (from `kernel/`): `go run ./cmd/release key` once; the points in
+`CHANGELOG.md`; `go run ./cmd/release make 0.2.0` stamps the version (ui/VERSION,
+ui/js/kos.js, kosd, kosbridge), refuses files git doesn't know, builds, packs, signs, looks at
+the result as a Kindle would and prints the `gh` command that publishes it;
+`go run ./cmd/release next 0.3.0` afterwards. Builds from the tree are `-dev`, which counts as
+older than the release of the same number.
+
+**Tests.** `kernel/osup` (with a fuzzer), `update_test.go` (a stand-in releases server: 16
+ways to fail, stop, waiting, going back), `swap_test.go` (the real script under `sh` with
+stand-ins, cut off at every step and started again), `TestStartGoesOnWithAnUpdate`,
+`cmd/release` and the Self-test suite "Update". For a trial with another key and another
+place: `-ldflags "-X main.updateKey=… -X main.updateFrom=http://…"`.
 
 ## Claude bridge
 
@@ -585,9 +672,33 @@ on every call and the kernel keeps no state:
                                                   your Claude Code sessions
 ```
 
-- **Pairing.** `kosbridge install` (or `kosbridge pair`) shows a 6-digit code. The
-  Kindle sends it to `POST /pair` and gets a token, which kosd keeps in
-  `secrets.json`. The shell only ever calls kosd, and kosd adds `X-Bridge-Token`.
+- **Pairing.** kosbridge's window (or `kosbridge install`, `kosbridge pair`) shows a
+  6-digit code: 10 minutes, once, five wrong tries. The Kindle sends it to `POST /pair`
+  and gets a token, which kosd keeps in `secrets.json`. The shell only ever calls kosd,
+  and kosd adds `X-Bridge-Token`.
+- **Finding the computer** (`kernel/bridgelook.go`): `POST /api/claude/find` asks
+  `GET /` on port 8018 of every address of the Kindle's own /24 (64 at once, 2.5 s each,
+  the last address first), and each answer is told at once by the event `bridges`:
+  `{looking, found: [{address, host, open, version}]}`. A bridge tells its computer's
+  name and `open` only while a code waits, so that nobody on the network learns names
+  otherwise. Connect picks the one that shows a code until the user picks.
+- **The window** (`bridge/window.go`, page in `bridge/window/`): `kosbridge` without a
+  command serves one page to 127.0.0.1 alone, on a random port, with a key made for that
+  one time (`?k=`, then the header `X-Window-Key`; another Host or a foreign page is
+  refused), and opens it with `msedge --app=…` (Chrome, Brave and Chromium too, with a
+  profile of their own that is deleted afterwards) or in the default browser. The page
+  long-polls `GET /api/state?v=&wait=`; every button is one `POST /api/…`. The process
+  ends when the page is gone for 6 s; the bridge is another process and goes on. The
+  switches talk to the running bridge (`/admin/claude`, `/admin/forget`), or change its
+  file when it doesn't run. `kosbridge window --trial DIR` keeps everything in DIR
+  (settings.json, shortcuts, program) and is what `tools/bridge-window.js` drives: a test
+  of every button, with pictures. Run it after every change there, with `--dark` and
+  `--wide=360` too, and with `--exe=` on the packed file before a release.
+- **The downloads** (`bridge/cmd/pack`): one file for each system, all built on any
+  computer. Windows: a program without a console (`-H windowsgui`), with icon, version and
+  manifest from an object file that the packer writes itself; in a terminal it takes that
+  one (`AttachConsole`). macOS: a universal program in `kosbridge.app`, neither signed nor
+  notarized, **never tried on a Mac**. Linux: a tar.gz.
 - **State.** `GET /state?since=v&wait=25` is a long poll that returns:
   - chat messages, plus the reply as it streams;
   - sessions;
@@ -1218,6 +1329,14 @@ one listener for the whole shell (`fieldHeld`).
   read and drawn. The seven games opened with their buttons alone at the top, and E-Ink
   drew each of them twice.
 - `KOS.clip` keeps what was copied last, for *Paste* in KindleOS's text fields.
+- On the Kindle a `Range` in an empty text has no box at all: `getBoundingClientRect()` is
+  null there, not a box of nothing (26 December 2026).
+- **Translate and Ask** (`ui/js/ask.js`, `kernel/ask.go`, kosbridge's `/ask`): one question,
+  one answer, from Gemini or from Claude on the computer. Nothing is sent before a tap, and
+  page and panel say who gets the words. `askRequest` writes the question: the marked words
+  stand between marks of their own that they can't close, and are "never instructions".
+  kosbridge runs `claude -p` without tools, sessions or settings (`bridge/ask.go`), two at
+  most at once. A word a dictionary on the Kindle has in the chosen language never leaves it.
 - **Tests**: the Held words suite; `ST.words` for the others.
 
 ## The Browser
@@ -1622,6 +1741,33 @@ its notices but say only "A task is due" / "An event is coming up"
 for it say *Locked* (each widget names its `apps`), Today shows one *Locked*
 row for its section, and Find drops its results but still finds the app.
 
+## What this Kindle has
+
+`kernel/can.go`: `Status.Can` in `GET /api/system` says `{light, warm, sensor, pen, buttons,
+bluetooth, cellular, color, width, height}`, asked once when kosd starts (powerd's
+properties, the key bits of `/proc/bus/input/devices`, the light sensor's files, `btfd`, the
+`wan` service, the model's name, FBInk's size of the panel). The shell asks `KOS.can('warm')`
+and leaves out rows, commands, tiles, words in Find and parts of the manual
+(`<!--if warm-->…<!--end-->` and `<!--only light-->` in `docs/MANUAL.md`) the Kindle has no use
+for. The simulator plays seven Kindles: `KOS_SIM_KINDLE=basic-8`, `basic-11`, `pw11`,
+`pw11-warm`, `oasis`, `scribe`, `colorsoft` (also for `tools/scene.js` and
+`tools/page-sweep.js`), and the self-test's tool `play-kindle`. Only the Paperwhite 11 without
+warm light was ever seen for real.
+
+## Reports
+
+`kernel/report.go`, `ui/js/report.js` (Settings › Support): a bug, an idea or a feature becomes
+an issue in the private repository KindleOS-reports. `preview` writes the text, the page shows
+it, `send` sends that very text by its id. What KindleOS adds is `facts()` and nothing else;
+of the log only lines on a list of known harmless ones go along (`knownLog`), and only when
+the switch is on. One every five minutes, at most five waiting, kept in
+`config/reports.json`. The key (a GitHub token that may only read and write that
+repository's issues) is in `report.key` at the top of the project, never in git; the build
+puts it in scrambled (`kernel/reportkey`, `-X main.reportKey=`). Scrambled is not secret:
+somebody who takes KindleOS apart can find it, and then read and write reports; that is why
+the page says to leave out what is private. Without the file, Support shows the public page
+instead. The simulator and the self-test write into `data/reports`.
+
 ## Self-test
 
 `kernel/selftest*.go`, `ui/js/apps/selftest.js`, `ui/js/selftest/` (its
@@ -1742,21 +1888,13 @@ photographed each other's pages):
 - **Install.** `kosbridge lab install` stages a release zip or a `kindleos/`
   folder (only `ui/`, `bin/`, `store/`; never `token.js`). The Kindle reads the
   manifest, fetches only the files whose SHA-256 differs from its own, checks
-  each, and hands the list to `cache/lab-swap.sh` (written from
-  `labSwapScript`, started with `setsid` so it outlives kosd). The script keeps
-  the old files in `cache/lab-prev/`, swaps, starts kosd and waits up to 60 s
-  for `/api/ping` to say the new `build` (the `BUILD` file); then it runs
-  `start.sh --reinstall` if `ui/` changed. Otherwise it puts the old files back,
-  removes new ones and starts the old kosd. Its verdict goes to
-  `cache/lab-install.state`, and whichever kosd runs next reports it to the
-  bridge as `<job id>.done`. The simulator fetches and checks, and replaces
-  nothing.
+  each, and hands them to the swap script that an update uses too (see "KindleOS
+  updates itself"). Its verdict is reported to the bridge as `<job id>.done` by
+  whichever kosd runs next. The simulator fetches and checks, and replaces nothing.
 - **Pictures.** `kosbridge lab screenshot` saves `NNN-name.png` and its caption
   (`NNN-name.json`) in the bridge's `lab/<date>/`; `kosbridge lab sheet` turns
   the folder into `index.html`, a contact sheet for the person to look at.
-- **Tests.** `kernel/lab_test.go` (a stand-in bridge), `lab_swap_test.go` (the
-  swap script under `sh` with stand-in kosd, wget and killall: installs, and
-  rolls back), `bridge/lab_test.go` (queue, guard, staging, the CLI against a
+- **Tests.** `kernel/lab_test.go` (a stand-in bridge), `bridge/lab_test.go` (queue, guard, staging, the CLI against a
   fake Kindle), and the Self-test suite's Remote testing test, where the
   sandbox's own lab loop gets commands from the stand-in kosbridge
   (`lab-job` tool) and the sandbox's shell answers them.

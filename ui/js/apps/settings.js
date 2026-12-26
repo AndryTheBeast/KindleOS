@@ -63,7 +63,8 @@
             ['mdsync', 'refresh', 'Markdown folder', S.get('mdsync.on', false) ? 'On' : 'Off'],
             ['bin', 'trash', 'Recently deleted', binSummary()],
             ['manual', 'book', 'Manual', ''],
-            ['about', 'info', 'About', ''],
+            ['support', 'send', 'Support', ''],
+            ['about', 'info', 'About', KOS.update.status() && KOS.update.status().found ? 'Update' : ''],
             ['advanced', 'cpu', 'Advanced', '']
           ]]
         ];
@@ -89,12 +90,12 @@
     ['home', 'grid', 'Home screen', 'start with today layout grid list columns widgets dock bottom bar favourites arrange apps order'],
     ['categories', 'grid', 'Home categories', 'category own new folder group rename order apps home screen'],
     ['lockscreen', 'lock', 'Lock screen', 'screensaver lock now live clock style property text name label if found return qr code bottom card quote countdown highlights now reading book progress cover morning brief day ahead picture background backgrounds wallpaper gemini claude drawing'],
-    ['night', 'moon', 'Night light', 'night light warm warmth amber dim sunset sunrise evening bedtime wind down sleep dark ink schedule'],
-    ['display', 'light', 'Display & refresh', 'e-ink ghosting scrolling page by page follow finger full refresh flash front light brightness standby charging desk clock bedside wall dashboard'],
+    ['night', 'moon', 'Night light', 'night light {light:dim} {warm:warm warmth amber} sunset sunrise evening bedtime wind down sleep dark ink schedule'],
+    ['display', 'light', 'Display & refresh', 'e-ink ghosting scrolling page by page follow finger full refresh flash {light:front light brightness} standby charging desk clock bedside wall dashboard'],
     ['time', 'clock', 'Date & time', '24-hour 12-hour clock week starts monday sunday time zone'],
     ['weather', 'cloud-sun', 'Weather & location', 'city location place units celsius fahrenheit metric imperial'],
     ['network', 'wifi', 'Wi-Fi', 'wifi wireless network internet online offline stay connected while locked lock screen fresh weather background refresh'],
-    ['ai', 'sparkle', 'AI assistants', 'claude gemini api key kosbridge'],
+    ['ai', 'sparkle', 'AI assistants', 'claude gemini api key kosbridge translate translation language ask question'],
     ['kids', 'kids', 'Kids profile', 'children child pin parental'],
     ['applock', 'lock', 'App lock', 'pin lock private privacy password protect hide journal notes secret'],
     ['storeset', 'store', 'Store', 'catalog registry github token'],
@@ -106,13 +107,20 @@
     ['mdsync', 'refresh', 'Markdown folder', 'sync obsidian vault markdown folder computer notes tasks kosbridge'],
     ['bin', 'trash', 'Recently deleted', 'trash bin deleted removed undelete restore put back recover notes tasks events journal sketches habits empty'],
     ['manual', 'book', 'Manual', 'help how to how do i guide instructions user guide questions troubleshooting faq glossary'],
+    ['support', 'send', 'Support', 'report a problem bug crash idea feature request contact developer feedback help'],
     ['about', 'info', 'About', 'version firmware model storage uptime kernel'],
+    ['kindle', 'cpu', 'What this Kindle has', 'hardware features model front light warm light sensor pen page buttons bluetooth mobile network color speaker screen size dots'],
+    ['update', 'download', 'Update KindleOS', 'new version update upgrade release what’s new go back older previous'],
     ['memory', 'cpu', 'Memory', 'free memory ram amazon home screen stop programs slow'],
     ['advanced', 'cpu', 'Advanced', 'stay on top start with the kindle boot startup automatically run setup again reset all settings reload restart']
   ];
+  // The words between { } are only for a Kindle that has that (KOS.can).
+  function words(f) {
+    return (f[2] + ' ' + f[3].replace(/\{(\w+):([^}]*)\} /g, function (all, what, w) { return KOS.can(what) ? w + ' ' : ''; })).toLowerCase();
+  }
   KOS.find.register(function (term, add) {
     U.each(FIND, function (f) {
-      if ((f[2] + ' ' + f[3]).toLowerCase().indexOf(term) > -1) {
+      if (words(f).indexOf(term) > -1) {
         add({ group: 'Settings', icon: f[1], title: f[2], sub: 'Settings', app: 'settings', params: { section: f[0], only: true } });
       }
     });
@@ -779,8 +787,9 @@
       var p = ui.page({ title: 'Night light' });
       var b = p.body;
       var now = h('p', { cls: 'small muted', style: 'margin-top:0.2rem', text: ' ' });
-      var amber = KOS.shell.status && KOS.shell.status.hasWarmth;
-      b.appendChild(h('p', { cls: 'muted', text: 'At night the light turns ' + (amber ? 'warmer and ' : '') + 'dimmer, slowly. In the morning it is back as it was.' }));
+      var amber = KOS.can('warm'), steps = KOS.can('light');
+      b.appendChild(h('p', { cls: 'muted', text: steps ? 'At night the light turns ' + (amber ? 'warmer and ' : '') + 'dimmer, slowly. In the morning it is back as it was.'
+        : 'This Kindle has no light of its own. At night the theme can turn dark, and bedtime can be announced.' }));
       b.appendChild(now);
       heading(b, 'Schedule');
       var modeBox = h('div');
@@ -804,16 +813,15 @@
       paintMode();
 
       heading(b, 'At night');
-      var warm = h('div');
-      b.appendChild(warm);
-      b.appendChild(ui.level('Light, at most (never brighter than it is)', S.get('nightLight.level', 6), { max: 24, head: 'small muted' }, function (v) { S.set('nightLight.level', v); }));
-      var l = h('div', { cls: 'list boxed', style: 'margin-top:1.1rem' });
+      if (amber) b.appendChild(ui.level('Warmth', S.get('nightLight.warmth', 18), { max: amber, icon: 'thermo', head: 'small muted' }, function (v) { S.set('nightLight.warmth', v); }));
+      if (steps) b.appendChild(ui.level('Light, at most (never brighter than it is)', S.get('nightLight.level', 6), { max: steps, head: 'small muted' }, function (v) { S.set('nightLight.level', v); }));
+      var l = h('div', { cls: 'list boxed', style: steps ? 'margin-top:1.1rem' : '' });
       switchRow(l, 'Ink theme at night', 'White on black; back to your theme in the morning', 'nightLight.ink', false);
       b.appendChild(l);
 
       heading(b, 'Wind-down');
       var wl = h('div', { cls: 'list boxed' });
-      switchRow(wl, 'Wind-down', '30 min before bedtime: a reminder and a low' + (amber ? ', warm' : '') + ' light', 'nightLight.windDown', false, function () { paintWind(); refresh(); });
+      switchRow(wl, 'Wind-down', '30 min before bedtime: a reminder' + (steps ? ' and a low' + (amber ? ', warm' : '') + ' light' : ''), 'nightLight.windDown', false, function () { paintWind(); refresh(); });
       b.appendChild(wl);
       var windBox = h('div');
       b.appendChild(windBox);
@@ -821,7 +829,7 @@
         ui.clear(windBox);
         if (!S.get('nightLight.windDown', false)) return p.refreshPager();
         windBox.appendChild(h('div', { style: 'margin-top:0.8rem' }, timeField('Bedtime', 'nightLight.bedtime', '23:00')));
-        windBox.appendChild(ui.level('Light, at most', S.get('nightLight.windLevel', 2), { max: 24, head: 'small muted' }, function (v) { S.set('nightLight.windLevel', v); }));
+        if (steps) windBox.appendChild(ui.level('Light, at most', S.get('nightLight.windLevel', 2), { max: steps, head: 'small muted' }, function (v) { S.set('nightLight.windLevel', v); }));
         p.refreshPager();
       }
       paintWind();
@@ -833,12 +841,6 @@
           var m = S.get('nightLight.mode', 'off');
           ui.line(now, st.phase === 'wind' ? 'Now: winding down.' : st.phase === 'night' ? 'Now: night, until ' + st.to + '.'
             : st.from ? 'Tonight from ' + st.from + ' to ' + st.to + '.' : m === 'off' ? 'The schedule is off.' : '');
-          ui.clear(warm);
-          if (st.hasWarmth) {
-            warm.appendChild(ui.level('Warmth', S.get('nightLight.warmth', 18), { max: 24, icon: 'thermo', head: 'small muted' }, function (v) { S.set('nightLight.warmth', v); }));
-          } else {
-            warm.appendChild(h('div', { cls: 'small muted', text: 'This Kindle has no warm light: only the brightness changes.' }));
-          }
           p.refreshPager();
         });
       }
@@ -991,6 +993,18 @@
       l.appendChild(cr);
       keyRow('gemini', 'Gemini', 'gemini');
       p.body.appendChild(l);
+      // Translate and Ask, for marked words (ask.js)
+      p.body.appendChild(h('div', { cls: 'section-title', text: 'Translate and Ask' }));
+      var ask = p.body.appendChild(h('div', { cls: 'list boxed' }));
+      function paintAsk() {
+        ui.clear(ask);
+        ask.appendChild(ui.row({ icon: 'translate', title: 'Translate into', sub: KOS.ask.lang() ? KOS.ask.langName(KOS.ask.lang()) : 'Asked the first time', chevron: true, onclick: function () { KOS.ask.pickLang(paintAsk); } }));
+        var w = KOS.ask.ways();
+        if (w.length > 1) ask.appendChild(ui.row({ icon: 'ask', title: 'Who is asked first', end: ui.seg(w.slice().sort(function (a, b) { return a.id < b.id ? 1 : -1; }).map(function (x) { return { value: x.id, label: x.name }; }), w[0].id, function (v) { S.set('ask.way', v); }) }));
+        p.refreshPager();
+      }
+      paintAsk();
+      KOS.ask.look(paintAsk);
       p.body.appendChild(h('p', { cls: 'small muted', style: 'margin-top:1rem', text: 'Claude runs on your computer through kosbridge, with your own Claude Code sign-in: the Kindle keeps only a pairing token. The Gemini key stays on your Kindle (config/secrets.json) and is only sent to Google.' }));
       ctx.show(p);
     },
@@ -1151,6 +1165,9 @@
     },
 
     manual: function (ctx) { KOS.manual.contents(ctx); },
+    update: function (ctx) { KOS.update.page(ctx); },
+    support: function (ctx) { KOS.report.page(ctx); },
+    report: function (ctx) { KOS.report.form(ctx, ctx.params); }, // (the notification after a crash)
 
     about: function (ctx) {
       var p = ui.page({ title: 'About' });
@@ -1160,11 +1177,15 @@
         h('h1', { text: 'KindleOS' }),
         h('div', { cls: 'muted', text: 'Version ' + KOS.version + ' · by AndryTheBeast' })
       ]));
+      var up = KOS.update.status(), ul = h('div', { cls: 'list boxed' });
+      ul.appendChild(ui.row({ icon: 'download', title: 'Update KindleOS', sub: up && up.found ? 'Version ' + up.found.version + ' is out' : 'New versions, over Wi-Fi', chevron: true, onclick: function () { KOS.update.page(ctx); } }));
+      b.appendChild(ul);
       var l = h('div', { cls: 'list boxed' });
       KOS.get('/api/system', function (e, s) {
         s = s || {};
         function r(t, v) { l.appendChild(ui.row({ title: t, end: String(v), endCls: 'wide flow' })); }
         r('Device', s.model || '—');
+        l.appendChild(ui.row({ title: 'What this Kindle has', chevron: true, onclick: function () { section(ctx, 'kindle'); } }));
         r('Firmware', s.firmware || '—');
         r('Battery', s.battery + '%');
         r('Storage free', s.totalMB ? (s.freeMB / 1024).toFixed(1) + ' of ' + (s.totalMB / 1024).toFixed(1) + ' GB' : '—');
@@ -1173,6 +1194,33 @@
       });
       b.appendChild(l);
       b.appendChild(h('p', { cls: 'small muted', style: 'margin-top:1rem', text: 'Source code: github.com/AndryTheBeast/KindleOS' }));
+      ctx.show(p);
+    },
+
+    // What was found on this Kindle (kernel/can.go), and what KindleOS does with it
+    kindle: function (ctx) {
+      var p = ui.page({ title: 'What this Kindle has' });
+      var b = p.body;
+      b.appendChild(h('p', { cls: 'muted', text: 'KindleOS asked the Kindle when it started. It only offers what is here.' }));
+      var l = h('div', { cls: 'list boxed', style: 'margin-top:0.8rem' });
+      b.appendChild(l);
+      KOS.get('/api/system', function (e, s) {
+        var c = s && s.can;
+        if (!c) { l.appendChild(ui.row({ title: 'Nothing known', sub: e ? ui.whole(e.message) : '' })); return p.refreshPager(); }
+        // (a short answer leaves the room to the words; the Kindle's name may take two lines)
+        function r(title, has, sub) { l.appendChild(ui.row({ title: title, sub: has && sub || '', end: has === true ? 'Yes' : has || 'No', endCls: String(has).length > 12 ? 'wide flow' : '' })); }
+        r('Kindle', (s.model || 'Kindle').replace(/^Simulator \((.*)\)$/, '$1'));
+        r('Screen', c.width ? c.width + ' × ' + c.height : 'Not known', c.width ? 'Dots, in 16 grays' + (c.color ? ' and color' : '') : '');
+        r('Front light', c.light ? c.light + ' steps' : 'No', c.light ? 'Quick settings, Night light, alarms' : '');
+        r('Warm light', c.warm ? c.warm + ' steps' : 'No', c.warm ? 'Quick settings, Night light, alarms' : '');
+        r('Light sensor', c.sensor, 'Not used by KindleOS');
+        r('Pen', c.pen, 'Works as a finger does');
+        r('Page buttons', c.buttons, 'Not used by KindleOS yet');
+        r('Bluetooth', c.bluetooth, 'Not used by KindleOS');
+        r('Mobile network', c.cellular, 'Not used by KindleOS');
+        r('Speaker', false);
+        p.refreshPager();
+      });
       ctx.show(p);
     },
 
@@ -1422,7 +1470,7 @@
     backup: function (ctx) {
       var p = ui.page({ title: 'Backup & restore' });
       var b = p.body;
-      var KIND = { manual: 'Manual', auto: 'Automatic', 'before-restore': 'Before a restore' };
+      var KIND = { manual: 'Manual', auto: 'Automatic', update: 'Before an update', 'before-restore': 'Before a restore' };
       var opts = h('div', { cls: 'list boxed' });
       switchRow(opts, 'Back up every day', 'Keeps the last 7 automatic backups', 'autoBackup', true);
       var pushRow = ui.row({ title: 'Copy off the Kindle', sub: 'Checking…', chevron: true, onclick: function () { section(ctx, 'backuppush'); } });
@@ -1457,7 +1505,7 @@
           var l = h('div', { cls: 'list boxed' });
           U.each(all, function (bk) {
             l.appendChild(ui.row({
-              icon: bk.kind === 'auto' ? 'refresh' : bk.kind === 'before-restore' ? 'undo' : 'download',
+              icon: bk.kind === 'auto' ? 'refresh' : bk.kind === 'before-restore' || bk.kind === 'update' ? 'undo' : 'download',
               title: when(bk.created),
               sub: (KIND[bk.kind] || bk.kind) + ' · ' + bk.items + ' items · ' + size(bk.size),
               chevron: true,

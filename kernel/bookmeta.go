@@ -6,6 +6,9 @@ package main
 // KFX has no such header to read simply; its title comes from the Kindle's
 // own list of books, where there is one.
 //
+// Its kind and its lock are told with it (bookbox.go), for the row that says
+// "Locked" before the book is tapped.
+//
 // Each is read once: the answers are kept by path, size and date in
 // cache/books.json.
 
@@ -31,7 +34,12 @@ type bookMeta struct {
 	Author string `json:"a,omitempty"`
 	Size   int64  `json:"s"`
 	Mod    int64  `json:"m"`
+	Kind   string `json:"k,omitempty"`
+	Locked bool   `json:"l,omitempty"`
+	V      int    `json:"v"` // of this list: an older one is read anew
 }
+
+const bookMetaV = 2
 
 type BookMetas struct {
 	k    *Kernel
@@ -60,15 +68,17 @@ func (m *BookMetas) Name(l []FileEntry) {
 		e := &l[i]
 		here[e.Path] = true
 		got, ok := m.byP[e.Path]
-		if !ok || got.Size != e.Size || got.Mod != e.Modified {
-			got = bookMeta{Size: e.Size, Mod: e.Modified}
+		if !ok || got.Size != e.Size || got.Mod != e.Modified || got.V != bookMetaV {
+			got = bookMeta{Size: e.Size, Mod: e.Modified, V: bookMetaV}
 			if p, err := safeJoin(m.k.userRoot(), e.Path); err == nil {
 				got.Title, got.Author = readBookMeta(p)
+				got.Kind, got.Locked = bookLookAt(p)
 			}
 			m.byP[e.Path] = got
 			changed = true
 		}
 		e.Title, e.Author = got.Title, got.Author
+		e.told(got.Kind, got.Locked)
 		if e.Title == "" && strings.EqualFold(filepath.Ext(e.Path), ".kfx") {
 			e.Title = m.kindleTitles()[e.Path]
 		}
@@ -86,6 +96,36 @@ func (m *BookMetas) Name(l []FileEntry) {
 		}
 	}
 }
+
+// Mark says of the books in a folder's list what they are and whether they are
+// locked, not their titles.
+func (m *BookMetas) Mark(l []FileEntry) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for i := range l {
+		e := &l[i]
+		if e.Dir || bookByExt[fileExt(e.Name)] == "" {
+			continue
+		}
+		if got, ok := m.byP[e.Path]; ok && got.Size == e.Size && got.Mod == e.Modified && got.V == bookMetaV {
+			e.told(got.Kind, got.Locked)
+		} else if p, err := safeJoin(m.k.userRoot(), e.Path); err == nil {
+			e.told(bookLookAt(p))
+		}
+	}
+}
+
+func (e *FileEntry) told(kind string, locked bool) {
+	e.Kind, e.Locked, e.Opens = kind, locked, bookOpens[kind] && !locked
+	// a text as long as a book is read as one, in parts (whole in one page 3 MB
+	// took the Kindle over a minute); a short one, or an article saved by
+	// Receive, stays in the Library's simple text page
+	if kind == kindTXT {
+		e.Opens = e.Size > longText && !strings.HasPrefix(e.Path, "documents/Articles/")
+	}
+}
+
+const longText = 300 << 10 // some 50,000 words
 
 // kindleTitles: path → title, from the Kindle's own list (cc.db).
 func (m *BookMetas) kindleTitles() map[string]string {
@@ -124,7 +164,7 @@ func readBookMeta(p string) (title, author string) {
 			return "", ""
 		}
 		defer z.Close()
-		t, a, err := epubMeta(&z.Reader)
+		t, a, err := epubMeta(newZipBox(&z.Reader))
 		if err != nil {
 			return "", ""
 		}
@@ -140,11 +180,15 @@ func readBookMeta(p string) (title, author string) {
 			return "", ""
 		}
 		return t, a
+	case ".docx", ".fb2", ".rtf", ".html", ".htm", ".xhtml":
+		return textMeta(p, bookByExt[fileExt(p)])
+	case ".fbz", ".zip":
+		return textMeta(p, kindFBZ)
 	}
 	return "", ""
 }
 
-func epubMeta(z *zip.Reader) (title, author string, err error) {
+func epubMeta(z bookBox) (title, author string, err error) {
 	opf, _, err := readOPF(z)
 	if err != nil {
 		return "", "", err

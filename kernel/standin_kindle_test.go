@@ -51,7 +51,11 @@ func TestKindleDevice(t *testing.T) {
 		want string
 	}{
 		{func() error { return d.SetFrontlight(30) }, "lipc-set-prop -i com.lab126.powerd flIntensity 24"},
-		{func() error { return d.SetWarmth(-3) }, "lipc-set-prop -i com.lab126.powerd currentAmberLevel 0"},
+		{func() error {
+			s.set("com.lab126.powerd.currentAmberLevel", "7")
+			d.canKnown = false
+			return d.SetWarmth(-3)
+		}, "lipc-set-prop -i com.lab126.powerd currentAmberLevel 0"},
 		{func() error { return d.SetWifi(false) }, "lipc-set-prop -i com.lab126.cmd wirelessEnable 0"},
 		{func() error { return d.SetWifi(true) }, "lipc-set-prop -i com.lab126.cmd wirelessEnable 1"},
 		{func() error { return d2.JoinWifi(1) }, "lipc-set-prop -s com.lab126.cmd ensureConnection wifi"}, // never on a network yet
@@ -627,16 +631,20 @@ func TestKindleLab(t *testing.T) {
 	if _, err := do("restart", nil); err != nil {
 		t.Fatal(err)
 	}
-	s.called("lab-swap.sh")
-	if b, err := os.ReadFile(k.Lab.installPath()); err != nil || !strings.Contains(string(b), `"id":"1"`) {
-		t.Fatal(string(b), err)
+	s.called("run.sh")
+	if j, ok := k.swapJob(); !ok || j.ID != "1" || j.Kind != "lab" || !k.swapGoing() {
+		t.Fatal(j, ok)
 	}
+	if _, err := do("restart", nil); err == nil {
+		t.Fatal("two swaps at once")
+	}
+	_ = os.WriteFile(filepath.Join(k.swapDir(), "state"), []byte("ok\n"), 0o644)
 	s.set("fail-sh", "")
 	if _, err := do("restart", nil); err == nil {
 		t.Fatal("the script didn't start and nobody says so")
 	}
-	if _, err := os.Stat(k.Lab.installPath()); err == nil {
-		t.Fatal("an install to report that never was")
+	if k.swapGoing() {
+		t.Fatal("a swap that never was still counts as one")
 	}
 }
 
