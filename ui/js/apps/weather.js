@@ -26,6 +26,7 @@
       '.wx-cond{font-size:1.15rem;font-weight:bold;margin-top:0.2rem}' +
       'body.f-serif .wx-cond{margin-top:0.7rem}' + // its digits hang under the line
       '.wx-stat{text-align:center;padding:0.6rem 0.2rem}' +
+      '.wx-pet .list{margin-bottom:1rem}' + // the pet's line: as far from the boxes under it as the sky is from it
       '.wx-stat .caps{margin-right:-0.08em}' + // (centred: the white after the last letter isn't part of the word)
       '.wx-stat .ic{display:block;margin:0 auto 0.35rem;width:1.4rem;height:1.4rem}' + // the label as far from the icon as from its value
       '.wx-stat b{display:block;font-size:1.15rem;margin-top:0.1rem}' +
@@ -109,7 +110,8 @@
   function level(tbl) {
     var R = ui.canvasRatio();
     U.each(tbl.querySelectorAll('.ic, .wx-bar'), function (e) {
-      var td = e.parentNode.getBoundingClientRect(), r = e.getBoundingClientRect(), by = Math.round((td.top + td.bottom - 1 - r.top - r.bottom) / 2 * R) / R;
+      // (by its square, ui.boxOf: the Kindle gives an icon's drawing for its box, and the rain cloud was moved by its ink)
+      var td = e.parentNode.getBoundingClientRect(), r = ui.boxOf(e), by = Math.round((td.top + td.bottom - 1 - r.top - r.bottom) / 2 * R) / R;
       if (by && r.height) { e.style.position = 'relative'; e.style.top = by + 'px'; } // (at a large text there are no bars)
     });
   }
@@ -219,14 +221,25 @@
         });
         var status = h('div', { cls: 'small muted center', style: 'margin-bottom:0.6rem' });
         var content = h('div');
-        var shown = null, busy = false, hour = -1, inUnits; // inUnits: those on the page
+        var shown = null, busy = false, hour = '', inUnits; // inUnits: those on the page
+        // The hour the page was drawn for, with its day. By the hour's number alone a Kindle that slept
+        // a whole day with this page open woke at the same hour and saw no reason to draw again:
+        // "Tomorrow" stood over what was today, and yesterday's temperature for this hour (found by
+        // the test of midnight when it first ran between 00:00 and 01:00, 28 Dec 2026).
+        function hourNow() { var n = KOS.time.now(); return U.ymd(n) + 'T' + n.getHours(); }
         var dayAgain = null; // the page of a day, open over this one, goes on with it
 
         // turned: the hour did, with the page open (quietly, one redraw)
+        // One question at a time, and the newer one is not lost: a home city
+        // chosen while a forecast was on its way was passed over, and the old
+        // city's forecast came, was shown and kept, until the next hour (the
+        // class of the Companion's late look, 27 Dec 2026). What comes while
+        // another question waits answers an older one: it is asked anew.
+        var again = null;
         function load(manual, turned) {
-          if (busy) return; // one question at a time
+          if (busy) { again = { manual: !!manual || !!(again && again.manual) }; return; }
           if (isHome && !hasHome() && !shown) return showSearch();
-          if (turned) hour = KOS.time.now().getHours();
+          if (turned) hour = hourNow();
           else if (shown) status.textContent = 'Updating…';
           else ui.soon(content, 'cloud', 'Getting the forecast…');
           var url = isHome ? '/api/weather' : '/api/weather?lat=' + encodeURIComponent(place.lat) +
@@ -234,6 +247,7 @@
           busy = true;
           KOS.get(url, function (err, f) {
             busy = false;
+            if (again) { var a = again; again = null; return load(a.manual); }
             if (err || !f || typeof f !== 'object') {
               if (isHome && !hasHome()) return showSearch();
               status.textContent = '';
@@ -291,7 +305,7 @@
           f = KOS.forecast.at(f); // for this hour, however long ago it came
           if (!f) { shown = null; return showError('The last forecast is too old', true); }
           var was = p.scroller.scrollTop, c = frame();
-          hour = KOS.time.now().getHours();
+          hour = hourNow();
           var imperial = f.units === 'imperial';
           var today = f.daily && f.daily[0];
           p.setTitle(f.place || (isHome ? KOS.city() || 'Weather' : place.name), 'Updated ' + updatedLabel(f));
@@ -308,6 +322,20 @@
             ])
           ]));
           ui.leftInk(temp, cond);
+
+          // what the pet makes of it, for your own city (KOS.pet): one line
+          if (isHome) {
+            var petEl = h('div', { cls: 'wx-pet' });
+            c.appendChild(petEl);
+            KOS.pet.watch(petEl, function () {
+              var g = KOS.pet.here('weather'), w = g ? KOS.pet.words.weather(g, f) : null, key = w ? w.icon + w.text : '';
+              if (petEl.getAttribute('data-says') === key) return;
+              petEl.setAttribute('data-says', key);
+              ui.clear(petEl);
+              if (w) petEl.appendChild(h('div', { cls: 'list' }, [ui.row({ icon: w.icon, title: w.text, cls: 'quiet', wrap: true, chevron: true, onclick: function () { KOS.shell.launch('pet', null, { stack: true }); } })]));
+              p.refreshPager();
+            });
+          }
 
           // details
           function stat(icon, label, value, kind) {
@@ -475,7 +503,7 @@
           frame();
         }
         setTimeout(function () { load(false); }, 0);
-        p.onClose = KOS.time.everyMinute(function () { if (shown && hour >= 0 && hour !== KOS.time.now().getHours()) load(false, true); });
+        p.onClose = KOS.time.everyMinute(function () { if (shown && hour && hour !== hourNow()) load(false, true); });
         return p;
       }
 

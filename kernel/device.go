@@ -729,6 +729,7 @@ func (k *Kernel) systemRoutes(mux *routeMux) {
 			return
 		}
 		k.Power.ManualWifi()
+		k.statusSoon()
 		writeJSON(w, map[string]bool{"ok": true})
 	})
 	mux.HandleFunc("/api/system/refresh", func(w http.ResponseWriter, r *http.Request) {

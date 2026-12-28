@@ -8,6 +8,7 @@ Your day on one page. At the top, the date and a greeting, and a line to add som
 Then:
 
 - **Weather**: the temperature, high and low, and chance of rain (or "Set your city"; without Wi-Fi, "The forecast needs Wi-Fi").
+- **Companion**: what your pet says, and the day you are on together; a tap opens its room. Only when you have one (Settings → Companion turns it off).
 - **Schedule**: today's events.
 - **Tasks**: overdue, due today and undated tasks. Tap the circle to tick one off right there (**Undo** in the message takes it back).
 - **Habits**: today's check-ins with streaks. Tap the circle to check one off (or **Undo**).

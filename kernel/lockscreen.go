@@ -57,6 +57,8 @@ type Lockscreen struct {
 	rmu   sync.Mutex // one render at a time: alert and brief belong to it
 	alert *notice    // the notification this render shows (notify.go), or nil
 	brief *lockBrief // the morning brief this render shows (lockscreen_brief.go), or nil
+
+	petCard *lockPet // the pet's card this render shows (petaround.go), or nil
 }
 
 // lockTrail is one power event ("lock", "suspend"…) or one draw ("draw",
@@ -588,7 +590,12 @@ func (l *Lockscreen) wakeSeconds(now time.Time) (int, bool) {
 	if a, aok := l.k.onlineWake(now); aok && (!ok || a < s) {
 		s, ok = a, true
 	}
-	if next := l.briefWake(now); !next.IsZero() {
+	// the morning brief's start and end, and the hours at which the Companion's
+	// card changes (its morning word, noon, its evening look back)
+	for _, next := range []time.Time{l.briefWake(now), l.petWake(now)} {
+		if next.IsZero() {
+			continue
+		}
 		a := int(next.Sub(now).Seconds()) + 1
 		if a < 20 {
 			a = 20
@@ -937,6 +944,9 @@ func (c *canvas) fit(s, weight string, size float64, maxW int) string {
 	r := []rune(s)
 	for len(r) > 1 {
 		r = r[:len(r)-1]
+		if last := r[len(r)-1]; last == ' ' || last == ',' || last == ';' || last == ':' || last == '·' {
+			continue // the dots stand at a word, not after a space or a comma ("Pip …", 27 Dec 2026)
+		}
 		if c.width(string(r)+"…", weight, size) <= maxW {
 			return string(r) + "…"
 		}
@@ -1101,7 +1111,8 @@ func (l *Lockscreen) render(W, H int, briefAlways bool) image.Image {
 	if l.alert == nil && !l.foundOn() {
 		l.brief = l.briefNow(now, briefAlways)
 	}
-	u := float64(W) / 1072.0 // scale unit: designs are in Kindle 11th gen pixels
+	l.petCard = l.lockPet(now) // the pet's card, when it is the bottom card and nothing takes its place
+	u := float64(W) / 1072.0   // scale unit: designs are in Kindle 11th gen pixels
 	if id := l.pictureStyle(); id != "" {
 		// the picture alone: no alert, no card, no brief over it
 		if pic := k.Backgrounds.Picture(id, W, H, k.Settings.String("lockscreen.pictureMode")); pic != nil {
@@ -1199,7 +1210,7 @@ func (l *Lockscreen) render(W, H int, briefAlways bool) image.Image {
 		bottomLimit = H - px(310) - px(50) // the alert card's top, less a row's descenders and a gap
 	} else if l.foundOn() {
 		bottomLimit = classicCardTop(H, px) - px(40)
-	} else if hl := l.quoteHighlight(); hl != nil && len(c.wrap("“"+hl.Text+"”", "regular", sz(36), W-2*m, 2)) > 1 {
+	} else if hl := l.quoteHighlight(); hl != nil && len(c.wrap(quoted(hl.Text), "regular", sz(36), W-2*m, 2)) > 1 {
 		bottomLimit -= px(hlClassicLift) // room for the second line
 	}
 	// fits reports whether a section header and its first row fit above
@@ -1280,6 +1291,10 @@ func (l *Lockscreen) render(W, H int, briefAlways bool) image.Image {
 	case "reading":
 		if b := l.nowReading(); b != nil {
 			drawReadingClassic(c, W, H-px(250), W-2*m, b, sz, mid)
+		}
+	case "pet": // the Classic styles have no card: its line alone
+		if l.petCard != nil {
+			c.text(l.petCard.single(c, "regular", sz(36), W-2*m), W/2, H-px(250), "regular", sz(36), mid, "c")
 		}
 	case "quote":
 		if hl := l.quoteHighlight(); hl != nil {

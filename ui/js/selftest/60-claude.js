@@ -886,6 +886,29 @@
     });
   });
 
+  // (seen 26 Dec 2026: Back closed the question and nobody was told; Claude
+  // waited for an answer that never came, and the next call never got its turn)
+  T('Tools: Back on a question is a no: Claude is told, nothing is saved, the next call gets its turn', function (t) {
+    fresh(t);
+    seed(t);
+    open(t);
+    calls(t, [
+      { tool: 'add_task', args: { text: 'Put away with Back' }, write: true },
+      { tool: 'add_note', args: { title: 'After Back', body: 'The next one' }, write: true }
+    ]);
+    dialog(t, 'Add a task?', { Task: 'Put away with Back', Due: 'No date', List: 'Personal' }, null)
+      .back();
+    dialog(t, 'Add a note?', { Title: 'After Back' }, 'The next one')
+      .tap('Add note')
+      .toast('Added the note “After Back”');
+    reply(t, /Added the note “After Back”/)
+      .kv('todo', 'items', function (v) { return !itemsHave(v, function (x) { return x.text === 'Put away with Back'; }) || 'the task was saved'; });
+    allAnswers(t, {
+      1: [false, /^The user declined on the Kindle, so nothing was changed\./, ''],
+      2: [true, /^Added the note “After Back”/, 'Added the note “After Back”']
+    });
+  });
+
   T('Tools: add_task with bad arguments is refused without asking', function (t) {
     fresh(t);
     seed(t);

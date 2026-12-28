@@ -97,7 +97,12 @@
       h('div', { cls: 'bg-rname', text: d.name })
     ]);
     var answered = false;
-    var close = ui.overlay(box, { dismissable: false });
+    // (Back puts the preview away: that is "Don't", and whoever asked is told)
+    var close = ui.overlay(box, { dismissable: false, onclose: function () {
+      if (answered) return;
+      answered = true;
+      KOS.api('DELETE', '/api/backgrounds/' + d.id, null, function () { cb('no'); });
+    } });
     function fit() {
       var over = box.getBoundingClientRect().height - (window.innerHeight - 24);
       if (over > 0 && ht - over >= 80) size(ht = Math.floor(ht - over));
@@ -395,7 +400,7 @@
       busy = !!who;
       U.each(btns, function (g) { g.disabled = busy; });
       input.disabled = busy;
-      wait.textContent = who ? who + ' is making it: this can take a minute or two.' : '';
+      ui.line(wait, who ? who + ' is making it: this can take a minute or two.' : '');
       p.refreshPager();
     }
     // o: {label, who, url, way, intro}

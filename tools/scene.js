@@ -8,7 +8,8 @@
 // are there to use; fresh: true starts the page anew; click: 'selector' presses
 // the last such thing with a real mouse before "do"; drag: [x, y, x2, y2] moves
 // a pressed mouse after it, as a finger on the Kindle, and then: more JavaScript,
-// whose answer is the one printed.) --plain: no measuring.
+// whose answer is the one printed; after: the same, read once the wait is over,
+// when the picture is taken.) --plain: no measuring.
 // --all: every measured thing, not only what is off.
 // --slow=20: the page's processor that many times slower, for timings.
 // --books: files put into the throwaway documents folder, for the Library.
@@ -16,11 +17,14 @@
 // Kindle of Ada in Lisbon: for pictures that anybody may see.
 // weigh: true gives, after a real clean-up of its memory, what the page holds:
 // put one before and one after a scene that does something a hundred times.
+// --kept: with each weighing, what is held without being on the page, by its
+// top part and how much is in it: who holds a page that was left?
 // --packs: a folder with finished dictionaries (kosd dictpack), put on the Kindle.
 // Prints each scene with its value, script errors and what is off centre.
 'use strict';
 const { spawn, execFile } = require('child_process'), { WIDTH, HEIGHT, dress, misses } = require('./kindle-font.js');
 const fs = require('fs'), os = require('os'), path = require('path'), net = require('net');
+require('./temp-clean.js')(); // what an earlier run left in the computer's temporary folder goes first
 const ROOT = path.join(__dirname, '..'), EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const opt = {}, files = []; process.argv.slice(2).forEach((a) => { const m = /^--([a-z]+)(?:=([\s\S]*))?$/.exec(a); if (m) opt[m[1]] = m[2] === undefined ? true : m[2]; else files.push(a); });
 if (files.length !== 1) { console.error(fs.readFileSync(__filename, 'utf8').split("'use strict'")[0]); process.exit(2); }
@@ -32,7 +36,8 @@ const sweep = fs.readFileSync(path.join(__dirname, 'page-sweep.js'), 'utf8'), HE
 const collect = fs.readFileSync(path.join(__dirname, 'pixel-audit-collect.js'), 'utf8');
 const USE = `(function () {
   function vis(e) { var r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(e).visibility !== 'hidden'; }
-  window.tap = function (label) { var all = document.querySelectorAll('#overlay button, #overlay .row, #overlay .menu-item, #view button, #view .row, #view .btn, #silk .sk-btn, #view .card, #view .tap[aria-label], #kbd td'), i, e; for (i = all.length - 1; i >= 0; i--) { e = all[i]; if (vis(e) && ((e.getAttribute('aria-label') || '') === label || (e.textContent || '').replace(/\\s+/g, ' ').trim().indexOf(label) === 0)) { e.click(); return true; } } throw new Error('no "' + label + '"'); };
+  // (a bar's button that gave way to ⋯ at a larger text is found in that menu)
+  window.tap = function (label) { var all = document.querySelectorAll('#overlay button, #overlay .row, #overlay .menu-item, #view button, #view .row, #view .btn, #silk .sk-btn, #view .card, #view .tap[aria-label], #kbd td'), i, e; for (i = all.length - 1; i >= 0; i--) { e = all[i]; if (vis(e) && ((e.getAttribute('aria-label') || '') === label || (e.textContent || '').replace(/\\s+/g, ' ').trim().indexOf(label) === 0)) { e.click(); return true; } } var more = document.querySelector('#view .bar-r [aria-label="More"]'); if (more && vis(more) && !document.querySelector('#overlay .menu-item')) { more.click(); all = document.querySelectorAll('#overlay .menu-item'); for (i = 0; i < all.length; i++) if ((all[i].textContent || '').replace(/\\s+/g, ' ').trim().indexOf(label) === 0) { all[i].click(); return true; } KOS.ui.closeSheets(); } throw new Error('no "' + label + '"'); };
   window.place = function (el, text, nth) { if (typeof el === 'string') { var l = document.querySelectorAll(el); el = null; for (var k = 0; k < l.length; k++) if (vis(l[k])) el = l[k]; } var w = document.createTreeWalker(el, 4), n, r = document.createRange(), left = nth || 0; while ((n = w.nextNode())) { var i = -1; while ((i = n.nodeValue.indexOf(text, i + 1)) >= 0) { r.setStart(n, i); r.setEnd(n, i + text.length); var b = r.getClientRects()[0]; if (!b || !b.width || left-- > 0) continue; return { n: n.parentNode, x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 }; } } throw new Error('no "' + text + '"'); };
   window.fire = function (el, type, x, y) { var e = document.createEvent('MouseEvents'); e.initMouseEvent(type, true, true, window, 1, x, y, x, y, false, false, false, false, 0, null); el.dispatchEvent(e); };
   window.hold = function (el, text, to, nth) { var p = place(el, text, nth); fire(p.n, 'mousedown', p.x, p.y); return new Promise(function (r) { setTimeout(function () { var q = to && place(el, to); if (q) fire(p.n, 'mousemove', q.x, q.y); fire(p.n, 'mouseup', q ? q.x : p.x, q ? q.y : p.y); fire(p.n, 'click', p.x, p.y); setTimeout(r, 500); }, 650); }); };
@@ -88,12 +93,24 @@ const USE = `(function () {
       if (s.then) v = await js(s.then);
       for (let i = 0; s.wait && i < 60; i++) { if (await js(s.wait)) break; if (i === 59) errors.push('never: ' + s.wait); await sleep(150); }
       await sleep(s.ms || 300);
+      if (s.after) v = await js(s.after); // (what the picture shows, read when it is taken: `then` is read before the wait)
       if (s.weigh) {
         await sleep(4500); // (what waits a moment has gone by then)
         await send('Performance.enable');
         for (let i = 0; i < 3; i++) { await send('HeapProfiler.collectGarbage'); await sleep(80); }
         const m = {}; for (const x of ((await send('Performance.getMetrics')).result || { metrics: [] }).metrics) m[x.name] = x.value;
         console.log(s.name + ': ' + Math.round(m.JSHeapUsedSize / 1024) + ' KB, ' + m.Nodes + ' nodes, ' + m.JSEventListeners + ' listeners');
+        // --kept: what is held without being on the page, by its top part (who holds a page that was left?)
+        if (opt.kept) {
+          const proto = await send('Runtime.evaluate', { expression: 'HTMLElement.prototype' });
+          const all = await send('Runtime.queryObjects', { prototypeObjectId: proto.result.result.objectId });
+          const said = await send('Runtime.callFunctionOn', { objectId: all.result.objects.objectId, returnByValue: true, functionDeclaration: 'function () { var tops = {}, i, e, k; for (i = 0; i < this.length; i++) { e = this[i]; try { if (document.contains(e)) continue; while (e.parentNode) e = e.parentNode; } catch (x) { continue; } if (e.__seen) continue; e.__seen = 1; k = (e.nodeName || "?").toLowerCase() + (e.className && e.className.baseVal === undefined ? "." + String(e.className).replace(/ +/g, ".") : "") + " (" + (e.querySelectorAll ? e.querySelectorAll("*").length : 0) + " in it)"; tops[k] = (tops[k] || 0) + 1; } for (i = 0; i < this.length; i++) { try { delete this[i].__seen; } catch (x) {} } var out = []; for (k in tops) out.push(tops[k] + " x " + k); return out.sort().join("; "); }' });
+          const why = said.result && said.result.exceptionDetails;
+          console.log('    kept off the page: ' + (why ? 'not found out: ' + String((why.exception || {}).description || why.text).split('\n')[0] : said.result && said.result.result && said.result.result.value || 'nothing'));
+          // (the list itself must not hold them: it would be the next weighing's finding)
+          await send('Runtime.releaseObject', { objectId: all.result.objects.objectId });
+          await send('Runtime.releaseObject', { objectId: proto.result.result.objectId });
+        }
         continue;
       }
       if (s.hidden) { if (errors.length) { bad++; console.log(s.name + '\n  ' + errors.splice(0).join('\n  ')); } continue; }

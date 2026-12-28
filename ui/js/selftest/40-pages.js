@@ -39,6 +39,7 @@
     return out + 'trailer<</Size ' + objs.length + '/Root 1 0 R>>\nstartxref\n' + x + '\n%%EOF\n';
   }
 
+  ST.pagesPdf = pdf; // (the Companion's suite reads a PDF too)
   function R() { return KOS.reader.page && KOS.reader.page.reader; }
   function el() { return KOS.reader.page.el; }
   function q(s) { return el().querySelector(s); }
@@ -200,16 +201,18 @@
     end(t);
   });
 
-  T('A picture that can’t be shown is told, and the Kindle’s reader is offered', function (t) {
+  T('A picture that can’t be shown is told; no other reader is offered for it', function (t) {
     var OPEN = /^\/api\/books\/open$/;
     fresh(t);
     MF.write(t, PDF, pdf(true));
-    openIt(t)['do']('page 2', function () { R().toPage(1); })
-      .see('This page can’t be shown').see('It is a picture of a kind KindleOS doesn’t know yet');
     MF.mark(t, 'open', 'POST', OPEN);
-    t.tap('Open it in the Kindle’s reader');
-    MF.more(t, 'open', 'POST', OPEN, 'the Kindle’s reader is asked');
-    t.ok(function () { return MF.last('POST', OPEN).body.path === PDF; }, 'for this book')['do']('Home', function () { KOS.shell.home(); });
+    openIt(t)['do']('page 2', function () { R().toPage(1); })
+      .see('This page can’t be shown').see('It is a picture of a kind KindleOS doesn’t know yet')
+      .ok(function () { return !ST['find']('Open it in the Kindle’s reader') && !ST['find']('Open it there') && !/Kindle’s reader/.test(ST.textIn()) || ST.textIn().slice(0, 300); }, 'Amazon’s reader is not offered: it is never started from here')
+      ['do']('page 3', function () { R().toPage(2); })
+      .until(function () { return R().printed() === 2 || R().printed(); }, 'the pages after it are read as before', 15000);
+    MF.noMore(t, 'open', 'POST', OPEN, 'and nothing asked for it');
+    t['do']('Home', function () { KOS.shell.home(); });
     end(t);
   });
 

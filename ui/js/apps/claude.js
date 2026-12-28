@@ -41,14 +41,8 @@
     '.cl-did{font-size:0.85rem;margin:0 0 0.5rem}' +
     '.cl-did div{padding:0.1rem 0 0.1rem 1.5rem;position:relative}' +
     '.cl-did svg{position:absolute;left:0;top:0.15rem;width:1.05rem;height:1.05rem}' +
-    // the confirm dialog for a change Claude asks for
-    '.cl-ask .cl-intro{margin-bottom:0.9rem}' +
-    '.cl-kv{width:100%;border-collapse:collapse;margin-bottom:0.9rem}' +
-    '.cl-kv th{width:5rem;text-align:left;vertical-align:baseline;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.05em;padding:0.3rem 0.6rem 0.3rem 0;border-bottom:1px dotted #777}' +
-    '.cl-kv td{vertical-align:baseline;padding:0.3rem 0;font-weight:bold;border-bottom:1px dotted #777;word-wrap:break-word}' +
-    '.cl-prev{border:2px solid #000;border-radius:0.4rem;padding:0.5rem 0.7rem;font-size:0.85rem;margin-bottom:0.9rem}' +
-    '.cl-prev>div{line-height:1.4;white-space:pre-wrap;word-wrap:break-word}' +
-    'body.t-ink .cl-prev{border-color:#fff}';
+    // (the confirm dialog's styles are with the dialog, in claudetools.js: the computer's chat shows it too)
+    '';
   var styled = false;
   function injectStyle() {
     if (styled) return;
@@ -79,11 +73,14 @@
   // The computer is found on the Wi-Fi (kernel/bridgelook.go), so only the
   // code is typed. Its address can be typed too: Tailscale, or a network that
   // lets nobody look around.
-  function connectPage(ctx, onDone) {
-    var p = ui.page({ title: 'Connect Claude' });
+  // o: the page's own words, for another guest of the same computer (the
+  // local AI: computer.js) {title, head, text, icon}.
+  function connectPage(ctx, onDone, o) {
+    o = o || {};
+    var p = ui.page({ title: o.title || 'Connect Claude' });
     var b = p.body;
-    b.appendChild(h('h2', { text: 'Claude runs on your computer' }));
-    b.appendChild(h('p', { cls: 'muted', style: 'margin:0.4rem 0 1rem', text:
+    b.appendChild(h('h2', { text: o.head || 'Claude runs on your computer' }));
+    b.appendChild(h('p', { cls: 'muted', style: 'margin:0.4rem 0 1rem', text: o.text ||
       'kosbridge, a small program there, uses Claude Code with your own sign-in: no API key, and nothing about your account on the Kindle.' }));
     var steps = h('div', { cls: 'list boxed', style: 'margin-bottom:1.1rem' });
     U.each([
@@ -154,7 +151,7 @@
     look();
 
     b.appendChild(ui.field('Pairing code', code));
-    var go = h('button', { cls: 'btn primary block', html: KOS.icon('sparkle') + 'Connect' });
+    var go = h('button', { cls: 'btn primary block', html: KOS.icon(o.icon || 'sparkle') + 'Connect' });
     b.appendChild(go);
     b.appendChild(h('p', { cls: 'small muted', style: 'margin-top:0.9rem', text:
       'A code lasts 10 minutes and works once. \u201cNew code\u201d on the computer makes another.' }));
@@ -167,7 +164,7 @@
       go.innerHTML = 'Connecting\u2026';
       KOS.post('/api/claude/pair', { address: to, code: code.value }, function (err) {
         go.disabled = false;
-        go.innerHTML = KOS.icon('sparkle') + 'Connect';
+        go.innerHTML = KOS.icon(o.icon || 'sparkle') + 'Connect';
         if (err) return ui.alert('Couldn\u2019t connect', err.message);
         ui.toast('Connected to your computer');
         onDone();
@@ -175,6 +172,9 @@
     });
     return p;
   }
+
+  /** The page that pairs this Kindle with a computer: onDone() once it is. */
+  KOS.connectComputer = function (ctx, onDone, o) { injectStyle(); return connectPage(ctx, onDone, o); };
 
   // ------------------------------------------------------------ main
 
@@ -557,9 +557,11 @@
         var fresh = false;
         U.each((S && S.approvals) || [], function (a) { if (!prevAppr[a.id]) fresh = true; });
         if (!first && fresh) KOS.screen.clean();
+        // (asked again before this answer is drawn: a drawing that throws, or that the Kindle's
+        // browser ends after ten seconds, doesn't leave the page deaf to the computer; kos.js, KOS.events)
+        setTimeout(poll, 150);
         render(first || wasOffline);
         handleCalls();
-        setTimeout(poll, 150);
       }, { timeout: 40000 });
     }
 

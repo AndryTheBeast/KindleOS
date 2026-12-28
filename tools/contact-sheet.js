@@ -12,6 +12,7 @@
 // that fell apart was looked at and passed over without it (24 Dec 2026).
 'use strict';
 const { Worker } = require('worker_threads'), { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
+require('./temp-clean.js')(); // what an earlier run left in the computer's temporary folder goes first
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const opt = {}; const dir = process.argv.slice(2).filter((a) => { const m = /^--([a-z]+)(?:=(.*))?$/.exec(a); if (m) opt[m[1]] = m[2] === undefined ? true : m[2]; return !m; })[0];
 if (!dir || !fs.existsSync(dir)) { console.error('usage: node tools/contact-sheet.js DIR   (a folder of pictures)'); process.exit(2); }

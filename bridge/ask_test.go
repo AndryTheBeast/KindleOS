@@ -20,6 +20,9 @@ func TestMain(m *testing.M) {
 	if how := os.Getenv("KOS_STANDIN_CLAUDE"); how != "" && strings.HasPrefix(filepath.Base(os.Args[0]), "claude-stand-in") {
 		os.Exit(standInClaude(how, os.Args[1:]))
 	}
+	if strings.HasPrefix(filepath.Base(os.Args[0]), "llama-server") { // ai_test.go
+		os.Exit(standInLlama(os.Getenv("KOS_STANDIN_LLAMA"), os.Args[1:]))
+	}
 	os.Exit(m.Run())
 }
 

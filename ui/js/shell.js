@@ -370,6 +370,8 @@
     setSilk(!app.fullscreen);
     try {
       app.open(makeCtx(app, params));
+      // (hide and seek: is the Companion in here? petgames.js)
+      if (KOS.petgames) KOS.petgames.looked(id);
     } catch (e) {
       if (window.console) console.log(e);
       ui.alert(app.name + ' crashed', String(e && e.message || e));
@@ -798,10 +800,13 @@
       sb.batt.innerHTML = '<span class="sk-pct">' + U.esc(s.battery + '%') + '</span>' + batteryIcon(s.battery, s.charging);
       ui.inkCentre(sb.batt.firstChild, '0123456789');
       levelBar();
-      // the status got wider or narrower: re-fit the middle of the bar
-      var len = String(s.battery).length + (s.wifiOn === false ? 0 : 10);
-      if (len !== sb.fitLen) { sb.fitLen = len; shell.refreshFavs(); }
     }
+    // The status got wider or narrower: re-fit the middle of the bar. For the battery's figures
+    // and for the Wi-Fi sign alike: asked only where the battery had changed (until 28 Dec 2026),
+    // Wi-Fi switched off and on again left a favourite 69 px wide under an icon of 77 at 140 %.
+    var len = String(s.battery).length + (s.wifiOn === false ? 0 : 10);
+    if (len !== sb.fitLen) { sb.fitLen = len; shell.refreshFavs(); }
+    qsFollow();
   }
   // A wide battery drawn for the status bar, 7/8 of a rem high, so it reads at
   // the same size as the wifi glyph and the text beside it. In whole pixels:
@@ -955,8 +960,29 @@
 
   // ------------------------------------------------------------ quick settings
 
-  var qsTime = null;
+  var qsTime = null, qsStat = null, qsWifi = null;
   function qsTimeText() { return KOS.time.clock() + '  ·  ' + KOS.time.dateShort(); }
+  function qsStatText() {
+    var s = shell.status || {};
+    return (s.battery !== undefined ? s.battery + '% battery' + (s.charging ? ', charging' : '') : '') + (s.ssid ? '  ·  ' + s.ssid : '');
+  }
+  // An open sheet follows the Kindle, as its first line follows the clock. Its second line and
+  // the Wi-Fi tile's sign were written when it opened and stayed: on the charger it said 99 %
+  // over a bar that said 100, and a Wi-Fi switched on again kept its crossed-out sign until
+  // the sheet was opened anew (28 Dec 2026). The tile's black stays the finger's: it is the switch.
+  function qsFollow() {
+    if (!qsStat) return;
+    if (!document.body.contains(qsStat)) { qsStat = qsWifi = null; return; }
+    var s = shell.status || {}, txt = qsStatText(), ic = s.online ? 'wifi' : 'wifiOff', old, tmp;
+    if (qsStat.textContent !== txt) qsStat.textContent = txt;
+    if (qsWifi && qsWifi.getAttribute('data-ic') !== ic) {
+      old = qsWifi.firstChild.firstChild;
+      tmp = document.createElement('div');
+      tmp.innerHTML = KOS.icon(ic);
+      qsWifi.firstChild.replaceChild(tmp.firstChild, old);
+      qsWifi.setAttribute('data-ic', ic);
+    }
+  }
 
   function quickSettings() {
     ui.sheet(null, function (el, close) {
@@ -964,7 +990,7 @@
       var head = h('div', { style: 'display:table;width:100%;margin-bottom:0.8rem' }, [
         h('div', { style: 'display:table-cell;vertical-align:middle' }, [
           (qsTime = h('div', { cls: 'big bold', text: qsTimeText() })),
-          h('div', { cls: 'small muted', text: (s.battery !== undefined ? s.battery + '% battery' + (s.charging ? ', charging' : '') : '') + (s.ssid ? '  ·  ' + s.ssid : '') })
+          (qsStat = h('div', { cls: 'small muted', text: qsStatText() }))
         ])
       ]);
       // the Notifications button on the right (notify.js), when there are any
@@ -974,19 +1000,19 @@
 
       var grid = h('div', { cls: 'qs-grid' });
       function tile(icon, label, on, fn) {
-        var t = h('div', { cls: 'qs-tile' + (on ? ' on' : '') }, [h('div', { html: KOS.icon(icon) + '<span>' + U.esc(label) + '</span>' })]);
-        ui.tap(t, function () { fn(t); });
+        var t = ui.tile({ icon: icon, label: label, on: on, onclick: fn });
         grid.appendChild(t);
         return t;
       }
       // Three even rows of four: connectivity and look, screen actions, places.
       // The Kids profile keeps the first seven and ends the second row with the
       // way out, so nothing leads to Settings or the Kindle's own UI.
-      tile(s.online ? 'wifi' : 'wifiOff', 'Wi-Fi', s.wifiOn !== false, function (t) {
+      qsWifi = tile(s.online ? 'wifi' : 'wifiOff', 'Wi-Fi', s.wifiOn !== false, function (t) {
         var on = !U.hasClass(t, 'on');
         U.toggleClass(t, 'on', on);
         KOS.post('/api/system/wifi', { on: on }, function () { setTimeout(shell.refreshStatus, 3000); });
       });
+      qsWifi.setAttribute('data-ic', s.online ? 'wifi' : 'wifiOff');
       tile('leaf', 'Wi-Fi saver', !!KOS.settings.get('batterySaver.enabled'), function (t) {
         var on = !KOS.settings.get('batterySaver.enabled');
         KOS.settings.set('batterySaver.enabled', on);
@@ -1371,9 +1397,35 @@
       if (body.scrollTop % pitch) body.scrollTop = Math.round(body.scrollTop / pitch) * pitch;
     }
     var pg0 = ui.pager(body, { rows: function () { return rowPitch; }, under: true });
-    var pg = homePager = { update: function () { fitRows(); pg0.update(); }, go: pg0.go, top: pg0.top, last: pg0.last, bar: pg0.bar };
+    var pg = homePager = { update: function () { fitNames(); fitRows(); pg0.update(); }, go: pg0.go, top: pg0.top, last: pg0.last, bar: pg0.bar };
+
+    // Every name whole under its icon, and all of one size: where the longest of them is wider than
+    // its place ("Your computer" at 115 % and in the serif font, 28 Dec 2026; a Store app's), all are
+    // set a little smaller, down to three quarters. Under that the longest ends in "…": five and six
+    // in a row are the owner's choice. The line keeps its height, so the rows keep theirs.
+    var namesFor = '';
+    function fitNames() {
+      var l = grid.querySelectorAll('.app .a-name'), i, worst = 1, n;
+      if (!l.length || !l[0].clientWidth) return;
+      var key = l.length + '|' + l[0].clientWidth + '|' + window.getComputedStyle(document.documentElement).fontSize + '|' + document.body.className + '|' + grid.textContent;
+      if (key === namesFor) return;
+      namesFor = key;
+      for (i = 0; i < l.length; i++) { l[i].style.fontSize = ''; l[i].style.lineHeight = ''; }
+      var cs = window.getComputedStyle(l[0]), size = parseFloat(cs.fontSize), least = 0.75 * size, tall = l[0].offsetHeight;
+      var pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+      function over() { for (var j = 0; j < l.length; j++) if (l[j].scrollWidth > l[j].clientWidth) return true; return false; }
+      for (i = 0; i < l.length; i++) if (l[i].scrollWidth > l[i].clientWidth) worst = Math.min(worst, (l[i].clientWidth - pad) / (l[i].scrollWidth - pad));
+      if (worst >= 1 || !size) return;
+      size = Math.max(least, Math.floor(size * worst * 10) / 10);
+      for (n = 0; n < 6; n++) {
+        for (i = 0; i < l.length; i++) { l[i].style.fontSize = size + 'px'; l[i].style.lineHeight = tall + 'px'; }
+        if (size <= least || !over()) break;
+        size = Math.max(least, size - 0.5);
+      }
+    }
 
     function fill() {
+      namesFor = ''; // (new tiles: their names are fitted anew, also where nothing else changed)
       if (cat !== 'all' && !KOS.cats.name(cat)) cat = 'all'; // it was deleted
       picker.innerHTML = '<span class="pt-name">' + U.esc(cat === 'all' ? 'All' : KOS.cats.name(cat)) + '</span> <b class="tri"></b>';
       fitName();
@@ -1464,6 +1516,9 @@
     view.appendChild(page);
     centreClock();
     greet();
+    // each tile fits its words now that it can be measured, in this very turn (widgets.js)
+    var tiles = page.querySelectorAll('.widget'), ti;
+    for (ti = 0; ti < tiles.length; ti++) if (tiles[ti].kosFit) { try { tiles[ti].kosFit(); } catch (eFit) {} }
     shell.centreHome = centreClock;
     body.style.top = (head.offsetTop + head.offsetHeight) + 'px';
     fill();
@@ -1485,8 +1540,8 @@
   // a day as it is said, not as it is kept: “Today”, “Sun 27 Dec”, “Mon 4 Jan 2027”
   function dayOf(ymd) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return String(ymd || '');
-    var d = U.parseYmd(ymd), now = KOS.time.now(), next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-    return ymd === U.ymd(now) ? 'Today' : ymd === U.ymd(next) ? 'Tomorrow' : KOS.time.dateShort(d) + (d.getFullYear() === now.getFullYear() ? '' : ' ' + d.getFullYear());
+    var d = U.parseYmd(ymd), now = KOS.time.now(), next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), prev = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    return ymd === U.ymd(now) ? 'Today' : ymd === U.ymd(next) ? 'Tomorrow' : ymd === U.ymd(prev) ? 'Yesterday' : KOS.time.dateShort(d) + (d.getFullYear() === now.getFullYear() ? '' : ' ' + d.getFullYear());
   }
   // an event's day, its hours by your clock, and how often: as the Calendar says it
   function whenOf(e) {
@@ -1506,20 +1561,36 @@
       if (lower(a.name + ' ' + a.description).indexOf(term) > -1) add({ group: 'Apps', icon: a.icon, title: a.name, sub: a.description, app: a.id });
     });
   });
+  // One thing as a row of Find. The finders below make them, and so does a
+  // question that names a kind or a day (petask.js: "notes from last week").
+  var rowOf = KOS.find.row = {
+    task: function (t) { return { group: 'Tasks', icon: t.done ? 'check' : 'todo', title: t.text, sub: t.done ? 'Done' : KOS.todoUtil ? KOS.todoUtil.dueLine(t.due) : dayOf(t.due), app: 'todo', params: { id: t.id, only: true } }; },
+    note: function (n, term) { return { group: 'Notes', icon: 'notes', title: n.title || 'Untitled', sub: around(n.body || '', term), app: 'notes', params: { id: n.id, only: true } }; },
+    sketch: function (s) { return { group: 'Sketches', icon: 'sketch', title: s.title || 'Untitled', sub: (s.strokes || []).length + ((s.strokes || []).length === 1 ? ' stroke' : ' strokes'), app: 'sketch', params: { open: s.id, only: true } }; },
+    // (day: the day it happens on, where it repeats)
+    event: function (e, day) {
+      var on = day && day !== e.date ? U.extend(U.extend({}, e), { date: day }) : e, from = e.feed && KOS.calendarUtil ? KOS.calendarUtil.feedName(e) : '';
+      return { group: 'Events', icon: 'calendar', title: e.title, sub: whenOf(on) + (from ? '  ·  ' + from : ''), app: 'calendar', params: { event: e.id || '', date: on.date, only: true } };
+    },
+    journal: function (day, entry) {
+      var d = /^\d{4}-\d{2}-\d{2}$/.test(day) ? U.parseYmd(day) : null;
+      return { group: 'Journal', icon: 'journal', title: d ? KOS.time.dateLong(d, 'other') : day, sub: String(entry.text).replace(/\s+/g, ' ').substr(0, 60), app: 'journal', params: { date: day, only: true } };
+    }
+  };
+  KOS.find.dayOf = dayOf;
+  KOS.find.around = around;
   KOS.find.register(function (term, add) {
     U.each(KOS.kv('todo').peek('items', []), function (t) {
-      if (lower(t.text + ' ' + (t.notes || '')).indexOf(term) > -1) add({ group: 'Tasks', icon: t.done ? 'check' : 'todo', title: t.text, sub: t.done ? 'Done' : KOS.todoUtil ? KOS.todoUtil.dueLine(t.due) : dayOf(t.due), app: 'todo', params: { id: t.id, only: true } });
+      if (lower(t.text + ' ' + (t.notes || '')).indexOf(term) > -1) add(rowOf.task(t));
     });
     U.each(KOS.kv('notes').peek('items', []), function (n) {
-      if (lower((n.title || '') + ' ' + (n.body || '')).indexOf(term) > -1) {
-        add({ group: 'Notes', icon: 'notes', title: n.title || 'Untitled', sub: around(n.body || '', term), app: 'notes', params: { id: n.id } });
-      }
+      if (lower((n.title || '') + ' ' + (n.body || '')).indexOf(term) > -1) add(rowOf.note(n, term));
     });
     U.each(KOS.kv('sketch').peek('items', []), function (s) {
-      if (lower(s.title).indexOf(term) > -1) add({ group: 'Sketches', icon: 'sketch', title: s.title || 'Untitled', sub: (s.strokes || []).length + ((s.strokes || []).length === 1 ? ' stroke' : ' strokes'), app: 'sketch', params: { open: s.id } });
+      if (lower(s.title).indexOf(term) > -1) add(rowOf.sketch(s));
     });
     U.each(KOS.kv('calendar').peek('events', []), function (e) {
-      if (lower(e.title + ' ' + (e.location || '') + ' ' + (e.notes || '')).indexOf(term) > -1) add({ group: 'Events', icon: 'calendar', title: e.title, sub: whenOf(e), app: 'calendar', params: { event: e.id || '', date: e.date, only: true } });
+      if (lower(e.title + ' ' + (e.location || '') + ' ' + (e.notes || '')).indexOf(term) > -1) add(rowOf.event(e));
     });
     // subscriptions: the next time each matching event happens
     var todayYmd = U.ymd(KOS.time.now()), seenFeed = {};
@@ -1527,16 +1598,11 @@
       if (e.date < todayYmd || seenFeed[e.feed + '\x00' + e.title]) return;
       if (lower(e.title + ' ' + (e.location || '') + ' ' + (e.notes || '')).indexOf(term) < 0) return;
       seenFeed[e.feed + '\x00' + e.title] = true;
-      var from = KOS.calendarUtil ? KOS.calendarUtil.feedName(e) : '';
-      add({ group: 'Events', icon: 'calendar', title: e.title, sub: whenOf(e) + (from ? '  ·  ' + from : ''), app: 'calendar', params: { event: e.id || '', date: e.date, only: true } });
+      add(rowOf.event(e));
     });
     var j = KOS.kv('journal').peek('entries', {}) || {};
     for (var day in j) {
-      if (j.hasOwnProperty(day) && j[day] && lower(j[day].text).indexOf(term) > -1) {
-        var d = /^\d{4}-\d{2}-\d{2}$/.test(day) ? U.parseYmd(day) : null;
-        add({ group: 'Journal', icon: 'journal', title: d ? KOS.time.dateLong(d, 'other') : day,
-          sub: String(j[day].text).replace(/\s+/g, ' ').substr(0, 60), app: 'journal', params: { date: day } });
-      }
+      if (j.hasOwnProperty(day) && j[day] && lower(j[day].text).indexOf(term) > -1) add(rowOf.journal(day, j[day]));
     }
   });
 
@@ -1548,46 +1614,294 @@
     return ctx;
   };
 
+  // Finding by meaning (kernel/tinyfind.go): asked once for each text, only
+  // when this Kindle has a model of meanings, and never in the Kids profile.
+  var NEAR = {
+    note: { app: 'notes', icon: 'notes', name: 'Notes', params: function (f) { return { id: f.id }; } },
+    task: { app: 'todo', icon: 'todo', name: 'To-Do', params: function (f) { return { id: f.id, only: true }; } },
+    event: { app: 'calendar', icon: 'calendar', name: 'Calendar', params: function (f) { return { event: f.id, date: f.date, only: true }; } },
+    highlight: { app: 'highlights', icon: 'highlight', name: 'Highlights', params: function (f) { return { book: f.title }; } }
+  };
+  var nearKept = {}, nearOrder = [], nearHas = null; // nearHas: null not asked, false no model
+  function meaning(text, again) {
+    text = lower(text).trim();
+    if (nearHas === false || KOS.kids.on() || text.length < 4 || text.length > 200) return [];
+    var key = '$' + text;
+    if (nearKept.hasOwnProperty(key)) return nearKept[key] || [];
+    nearKept[key] = null; // asked
+    nearOrder.push(key);
+    if (nearOrder.length > 16) delete nearKept[nearOrder.shift()];
+    KOS.post('/api/tiny/find', { text: text, top: 6 }, function (err, d, status) {
+      if (err) { if (status === 404) nearHas = false; return; } // (404: no model of meanings here)
+      nearHas = true;
+      nearKept[key] = (d && d.found) || [];
+      if (nearKept[key].length) again();
+    });
+    return [];
+  }
+  // (a model was added or removed: Settings tells)
+  shell.meaningChanged = function () { nearKept = {}; nearOrder = []; nearHas = null; };
+
+  // With a pet around (KOS.pet.here('find'), Settings › Companion), the page is
+  // its page: "Ask Pip". It reads a question's kind, day and people by rules
+  // (petask.js), answers in one line over the results, and looks a word up in
+  // the dictionaries and the Wikipedia pack of this Kindle. Without one, or
+  // with it kept to its room, this is Find as ever.
   shell.openFind = function () {
     var ctx = shell.systemCtx('__find', 'Find');
     var p = ui.page({ title: 'Find' });
-    var q = ui.input('', ui.hint('Search apps, notes, tasks, events…', 'Search everything'));
-    q.setAttribute('aria-label', 'Search apps, notes, tasks, events…');
+    var LONG = 'Search apps, notes, tasks, events…';
+    var q = ui.input('', ui.hint(LONG, 'Search everything'));
+    q.setAttribute('aria-label', LONG);
     p.body.appendChild(ui.searchField(q));
+    // (its words in a span of their own, on the middle of the portrait by their ink in every font: ui.mid)
+    // (by: who wrote its words, when a model did: "the pages say who answered")
+    var face = h('div', { cls: 'ask-face' }), words = ui.mid(''), by = h('div', { cls: 'ask-by small muted hidden' }), line = h('div', { cls: 'ask-line' }, [words, by]), says = h('div', { cls: 'ask-says hidden' }, [face, line]);
+    p.body.appendChild(says);
     var results = h('div', { cls: 'find-res' });
     p.body.appendChild(results);
     // Warm the kv caches the providers read, so a search sees what the kernel
     // has even where this Kindle never cached it (a restore, another app's
     // data); a search already typed runs again once they're in.
-    U.each(['todo/items', 'notes/items', 'sketch/items', 'calendar/events', 'calendar/feedEvents', 'calendar/feeds', 'journal/entries', 'dict/saved', 'dict/recent', 'wiki/saved', 'wiki/recent', 'calculator/rates'], function (k) {
+    // (the last three: what a sentence's Do row looks at, understand.js)
+    U.each(['todo/items', 'notes/items', 'sketch/items', 'calendar/events', 'calendar/feedEvents', 'calendar/feeds', 'journal/entries', 'dict/saved', 'dict/recent', 'wiki/saved', 'wiki/recent', 'calculator/rates',
+      'todo/lists', 'habits/items', 'library/lastBook'], function (k) {
       var parts = k.split('/');
       KOS.kv(parts[0]).get(parts[1], function () { KOS.find.refresh(); }, null);
     });
+    var pet = null, faced = '', closed = false, big = null; // the Companion here, the look its portrait was asked for, and its larger picture
+    // the field's gray words: the longest of them that fits it, chosen again when its room or its
+    // letters change (the page comes on the screen; another text size or font, from the panel)
+    function hint() {
+      var long = pet ? 'Ask ' + pet.name + ', or search everything' : LONG;
+      var now = pet ? ui.hint(long, 'Ask ' + pet.name, 'Ask, or search', q) : ui.hint(long, 'Search everything', '', q);
+      if (q.getAttribute('placeholder') !== now) q.setAttribute('placeholder', now);
+      if (q.getAttribute('aria-label') !== long) q.setAttribute('aria-label', long);
+    }
+    function who() {
+      var g = KOS.petask && KOS.pet ? KOS.pet.here('find') : null;
+      var was = pet ? pet.name : '', key = g ? [g.name, g.kind, g.age, g.mood, g.wish, g.asleep].join('|') : '';
+      pet = g;
+      if ((g ? g.name : '') !== was) {
+        p.setTitle(g ? 'Ask ' + g.name : 'Find');
+        hint();
+      }
+      if (key !== faced) {
+        // (two pictures a look, its line's and the empty page's; never one a letter typed)
+        faced = key;
+        face.innerHTML = '';
+        big = null;
+        if (g) {
+          // (2.4rem wide, as .ask-face is: the line is hidden while it has nothing to say, and has no width then)
+          portrait(2.4, function (svg, label) { if (svg) hang(face, svg, label); });
+          portrait(3.27, function (svg, label) { // (as high as an empty page's icon, os.css)
+            big = svg ? { svg: svg, label: label } : false;
+            var e = results.querySelector('.e-pet');
+            if (e) seat(e);
+          });
+        }
+      }
+    }
+    // its picture, as wide as so many rem, for the look it has now
+    function portrait(rem, then) {
+      var key = faced, px = Math.round(rem * (parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16) * ui.panelRatio());
+      KOS.get('/api/pet/glance?w=' + px, function (err, r) {
+        if (faced !== key || closed) return;
+        var ok = !err && r && r.pet && r.pet.picture;
+        then(ok ? r.pet.picture : '', ok && r.pet.label || '');
+      });
+    }
+    function hang(box, svg, label) {
+      box.innerHTML = svg;
+      var el = box.firstChild;
+      if (!el || !el.getAttribute) return;
+      el.style.width = (+el.getAttribute('width') / ui.panelRatio()) + 'px';
+      el.style.height = (+el.getAttribute('height') / ui.panelRatio()) + 'px';
+      if (label) box.setAttribute('aria-label', label);
+    }
+    // the empty page's picture: the pet itself; its place is kept until it comes (no icon first, then a picture: one draw)
+    function seat(box) {
+      if (big) hang(box, big.svg, big.label);
+      else if (big === false) { U.removeClass(box, 'e-pet'); box.innerHTML = KOS.icon('pet'); } // (no picture to be had: the app's icon)
+    }
+    function say(text, who) {
+      text = pet && text ? ui.said(text) : '';
+      who = text && who ? ui.lastTwo(who) : ''; // ("Written by your computer’s own / model": its last word alone, Mono at 140 %)
+      if (words.textContent !== text) words.textContent = text;
+      if (by.textContent !== who) by.textContent = who;
+      U.toggleClass(by, 'hidden', !who);
+      U.toggleClass(says, 'hidden', !text);
+    }
+    // Its own voice (kernel/petsay.go): what its rules have no answer to, written by the
+    // model its owner chose for it in Settings \u203a Companion (this Kindle's own, or the
+    // computer's own; never a cloud). Only on a tap: a sentence costs this Kindle a minute.
+    // One at a time, and it is dropped when the question in the box becomes another.
+    var voiced = null, voiceOff = null, voiceBy = ''; // (voiceBy: the model that can write for it now, asked of the kernel once a page)
+    function voiceWay() { return voiceBy && !KOS.kids.on() && KOS.settings.get('pet.voice', 'rules') === voiceBy ? { id: voiceBy } : null; }
+    if (KOS.petask && KOS.pet && /^(kindle|computer)$/.test(KOS.settings.get('pet.voice', 'rules')) && !KOS.kids.on()) {
+      KOS.get('/api/pet/voice', function (err, v) {
+        if (closed || err || !v || !v.can || !v.can[v.voice]) return;
+        voiceBy = v.voice;
+        run(true);
+      });
+    }
+    function hush() { if (voiceOff) voiceOff(); voiceOff = null; voiced = null; }
+    function think(text) {
+      if (voiced && voiced.busy) return;
+      var mine = voiced = { q: text, busy: true, text: '', who: '' }, name = pet ? pet.name : 'It';
+      // (nothing more is typed now: the keys go, and its answer has the whole page. At a large
+      // text its four lines and who wrote them stood half under the keys, 27 Dec 2026)
+      if (KOS.keyboard && KOS.keyboard.hide) { try { q.blur(); } catch (e) {} KOS.keyboard.hide(); }
+      run(true);
+      voiceOff = KOS.ask.pet(text, function (soFar) {
+        if (voiced !== mine || closed) return;
+        // (whole sentences at a time: a line that grew word by word would be drawn anew every second)
+        soFar = soFar.replace(/[^.!?\u2026]*$/, '').replace(/\s+$/, '');
+        if (soFar === mine.text) return;
+        mine.text = soFar;
+        run(true);
+      }, function (failed, whole, first) {
+        if (voiced !== mine) return;
+        voiceOff = null;
+        mine.busy = false;
+        if (closed) return;
+        if (failed || !whole) { // (no model answered, or it stopped half way: its rules have said what they could)
+          voiced = null;
+          ui.toast(failed || name + ' finds no words for that.');
+          return run(true);
+        }
+        mine.text = whole;
+        mine.who = first && first.by === 'kindle' ? 'Written by this Kindle\u2019s own model' : 'Written by your computer\u2019s own model';
+        run(true);
+      });
+    }
     var shown = null; // what the results show, to skip redrawing the same
+    // The first row stays in sight. Where the Companion's word and the keyboard
+    // leave it no room (text at 140 %: "Shall I? One tap on it" stood over a row
+    // that lay under the keys, and a suggestion's five lines in Mono over its
+    // own two rows, 27 Dec 2026), the word goes under the rows it speaks of. A
+    // word that is the answer itself stays on top.
+    var leads = false; // its word only leads to the first row: a job, a suggestion
+    function place() {
+      if (closed) return;
+      var under = false, row = leads && !U.hasClass(says, 'hidden') && results.querySelector('.row');
+      if (row && p.scroller.offsetHeight) {
+        if (says.nextSibling !== results) p.body.insertBefore(says, results); // (measured with its word on top)
+        // (from the page's top: a page that was scrolled is no other page)
+        under = row.getBoundingClientRect().bottom + p.scroller.scrollTop > p.scroller.getBoundingClientRect().bottom + 1;
+      }
+      if (under) p.body.appendChild(says);
+      else if (says.nextSibling !== results) p.body.insertBefore(says, results);
+      p.refreshPager();
+    }
+    // Its suggestion of the day (kernel/petsuggest.go): undefined, not asked
+    // yet; false, being asked; null, none. Asked once a page, when it opens
+    // with the Companion here and nothing typed.
+    var tip;
+    function tipOver(put) {
+      var t = tip;
+      tip = null;
+      if (put) KOS.settings.set('pet.suggestKinds.' + t.kind, false);
+      KOS.post('/api/pet/tip', { what: 'done', id: t.id }, function () {});
+      run(true);
+      return t;
+    }
     function run(quiet) {
-      var term = lower(q.value).trim();
+      var term = lower(q.value).trim(), P = KOS.petask;
+      if (voiced && voiced.q !== q.value) hush(); // (another question: what it was thinking about is over)
       if (term.length < 2) {
-        if (quiet && shown === '') return;
-        shown = '';
+        // (the page is drawn once, when the answer is here: nothing is put above an empty page already shown)
+        if (pet && tip === undefined) {
+          tip = false;
+          KOS.post('/api/pet/tip', { what: 'show' }, function (err, r) {
+            tip = !err && r && r.tip && KOS.kids.allows(r.tip.app) && !KOS.appLock.locked(r.tip.app) ? r.tip : null;
+            if (!closed) run(quiet);
+          });
+        }
+        if (pet && tip === false) return;
+        var said = pet && tip ? tip : null, key = (pet ? pet.name : '') + '\x00' + (said ? said.id : '');
+        results.setAttribute('data-q', q.value); // (which question the rows answer: nothing of an earlier one is taken for this one's)
+        if (quiet && shown === key) return;
+        shown = key;
         ui.clear(results);
-        results.appendChild(ui.empty('search', 'Find anything', 'Type at least two letters to search every app at once, or a command such as “timer 10”, “dark” or “task buy milk friday”.'));
-        p.refreshPager();
+        say(said ? said.line : '');
+        if (said) {
+          // what it noticed, and the way there; nothing is done by it. Beside it, the way to hear no more of that kind
+          results.appendChild(h('div', { cls: 'caps section-title', text: 'A suggestion' }));
+          results.appendChild(h('div', { cls: 'list' }, [
+            ui.row({ icon: said.icon, title: said.title, sub: said.sub, wrap: true, chevron: true, onclick: function () {
+              var t = tipOver(false);
+              shell.launch(t.app, t.params, { stack: true }); // Back returns here
+            } }),
+            ui.row({ icon: 'close', title: 'Not this kind again', sub: 'Settings \u203a Companion brings it back', wrap: true, onclick: function () {
+              tipOver(true);
+              ui.toast('No more of that kind.');
+            } })
+          ]));
+          leads = true;
+          place();
+          return;
+        }
+        leads = false;
+        var none = pet ? ui.empty('pet', 'Ask ' + pet.name, 'Your notes, tasks, events, journal, highlights and books, by a word, a kind or a day: “notes from last week”, “what’s tomorrow”. A word’s meaning, a sum, or a small job such as “timer 10”.') : ui.empty('search', 'Find anything', 'Type at least two letters to search every app at once, or a command such as “timer 10”, “dark” or “task buy milk friday”.');
+        if (pet) {
+          var seatEl = none.querySelector('.e-ic');
+          seatEl.innerHTML = '';
+          U.addClass(seatEl, 'e-pet');
+          seat(seatEl);
+        }
+        results.appendChild(none);
+        place();
         return;
       }
-      var groups = {}, order = [], count = 0;
+      var groups = {}, order = [], count = 0, had = {};
+      // (false: not for whoever holds the Kindle now. Who counts what it found must not count that)
       function add(r) {
-        if (count >= 60 || (r.app && !KOS.kids.allows(r.app))) return;
+        if (r.app && !KOS.kids.allows(r.app)) return false;
         // what's inside a locked app stays out of the results (the app itself
         // shows, and a command that only adds to it)
-        if (r.app && r.group !== 'Apps' && r.group !== 'Do' && KOS.appLock.locked(r.app)) return;
+        if (r.app && r.group !== 'Apps' && r.group !== 'Do' && r.group !== 'Elsewhere' && KOS.appLock.locked(r.app)) return false;
+        if (count >= 60) return true;
         count++;
         if (!groups[r.group]) { groups[r.group] = []; order.push(r.group); }
         groups[r.group].push(r);
+        return true;
       }
       // a command first ("timer 10", "dark", "task buy milk friday"): the
       // Kids profile gets only those for its own apps
-      U.each(KOS.commands ? KOS.commands.match(q.value) : [], function (c) {
-        if (KOS.kids.on() && !c.app) return;
+      var cmds = KOS.commands ? KOS.commands.match(q.value) : [], typed = q.value, u = null;
+      // (left out before anything is made of them: the pet said "Shall I? One tap on it" over
+      // a job that a child's Kindle doesn't offer, and no row stood under its line)
+      var offered = function (c) { return c.app ? KOS.kids.allows(c.app) : !KOS.kids.on(); };
+      cmds = cmds.filter(offered);
+      var hard = cmds.length && !cmds[0].soft;
+      // spoken to ("how are you"), or asked about your own things ("notes from last week")
+      var talk = pet && !hard ? P.talk(typed, pet) : null, hello = '';
+      if (talk && talk.ask) { hello = talk.text; talk = null; }
+      var ask = pet && !hard && !talk ? P.parse(hello ? 'today' : typed, null, undefined, pet.name) : null;
+      // (asked for a meaning in a command's words, "define quay": the command's row stays, and the meaning stands under it)
+      var sub = pet && !talk && !ask ? P.subject(typed, pet.name) : null, answer = null;
+      // what its owner told it ("What I know about you"), by a word of the question: drawn once, when the kernel has answered
+      var told = pet && !talk && !hard ? P.told(typed, function () { if (shell.current === '__find' && q.value === typed) run(quiet); }) : null;
+      if (told === undefined) return;
+      // no command, and a sentence: what the Kindle's own model makes of it
+      // (understand.js). It answers in a moment; the results are drawn again then.
+      if (!talk && !hello && (!cmds.length || cmds[0].soft) && KOS.understand && KOS.understand.worth(typed)) {
+        u = KOS.understand.peek(typed);
+        if (u === undefined) {
+          // (drawn once, when it has answered: a row that arrives a moment
+          // later would push every result down)
+          KOS.understand.ask(typed, function () { if (shell.current === '__find' && q.value === typed) run(quiet); });
+          return;
+        }
+        // (a question adds nothing: of what it reads into one, only what shows or opens something is offered)
+        var made = !u || (ask || sub) && /^(task|event|note|alarm|habit|agenda|tasks|find|define|wiki)$/.test(u.intent) ? null : KOS.understand.command(u, typed);
+        if (made && offered(made)) cmds = [made];
+        // "where is my note about the paint": the words to look for are "the paint"
+        if (u && !u.ask && u.intent === 'find' && u.what && u.what.length > 1) term = lower(u.what).replace(/^(the|my|a|an|o|os|as) /, '');
+      }
+      if (talk) cmds = [];
+      U.each(cmds, function (c) {
         add({ group: 'Do', icon: c.icon, title: c.title, sub: c.sub, app: c.app, onclick: function () {
           c.run(function (said) {
             if (!said) return;
@@ -1597,32 +1911,98 @@
           });
         } });
       });
-      U.each(finders, function (fn) { try { fn(term, add); } catch (e) {} });
-      var sig = term + '\x00' + JSON.stringify(groups);
+      var n = {};
+      U.each(told || [], function (s) { add({ group: 'You told me', icon: 'pet', title: '\u201C' + s + '\u201D', sub: 'What I know about you', wrap: true, titleWrap: true, app: 'pet', params: { page: 'knows' } }); });
+      if (talk) U.each(talk.rows || [], add);
+      else if (ask) n = P.look(ask, add, finders);
+      else {
+        if (sub) term = sub.what;
+        var byWords = {};
+        U.each(finders, function (fn) { try { fn(term, function (r) { if (r && r.app && r.params && (r.params.id || r.params.event)) byWords[r.app + ':' + (r.params.id || r.params.event)] = 1; add(r); }); } catch (e) {} });
+        // and by what it means, where this Kindle has a model of meanings
+        // (Settings › AI assistants › This Kindle): "my teeth" finds the dentist
+        var near = meaning(term !== lower(typed).trim() ? term : typed, function () { if (shell.current === '__find' && q.value === typed) run(true); });
+        U.each(near, function (f) {
+          var to = NEAR[f.kind];
+          if (!to || byWords[to.app + ':' + f.id]) return;
+          // an event says its day; the rest, the words that are not its title
+          var more = f.kind === 'event' && f.date ? KOS.time.dateShort(U.parseYmd(f.date)) : f.line && f.line !== f.title ? f.line : '';
+          add({ group: 'By meaning', icon: to.icon, title: f.title || f.line, sub: to.name + (more ? ' · ' + more : ''), app: to.app, params: to.params(f) });
+        });
+        U.each(order, function (g) { n[g] = groups[g].length; });
+        // a word's meaning, or who somebody was: asked for, or a word that is nowhere in your things
+        if (pet && (!hard || sub)) {
+          var mine = 0;
+          // (a word that found an app or a setting was meant for it: no meaning is looked up beside the Weather)
+          U.each(order, function (g) { if (g !== 'Do') mine += groups[g].length; });
+          if (!sub && !mine && !cmds.length && /^[^\s\d]{3,30}$/.test(term)) sub = { kind: 'define', what: term, quiet: true };
+          if (sub) {
+            // (undefined: still asked; null: not on this Kindle)
+            answer = P.answer(sub, function () { if (shell.current === '__find' && q.value === typed) run(quiet); });
+            // (drawn once, when the dictionary has answered: a row that arrives a moment later would push the rest down)
+            if (answer === undefined) return;
+            if (answer) U.each(answer.rows, add);
+            else if (!sub.quiet && !cmds.length) U.each(P.more(sub), add);
+          }
+        }
+      }
+      for (var g0 in groups) if (groups.hasOwnProperty(g0)) had[g0] = 1;
+      // the web, and an assistant: only rows to tap, after everything of this Kindle
+      // (not under something to do: a sentence that is a job is no question for the web)
+      // (nor under a question about your own things: "what's tomorrow" is nothing to send to a search engine)
+      // in its own voice, where its owner gave it one: a row to tap, before the web and the assistants
+      var spoke = voiced && voiced.q === typed ? voiced : null;
+      var way = pet && !spoke && !hard && !talk && !cmds.length && !ask && !answer && !(told && groups['You told me']) && !pet.asleep && /\S\s+\S/.test(typed) ? voiceWay() : null;
+      if (way) {
+        // (its name may be long, and Mono at 140 % cut even "What do you think, Pi…": the question is whole, on two lines if need be)
+        add({ group: 'In its own words', icon: 'pet', title: 'What do you think, ' + pet.name + '?', wrap: true, titleWrap: true,
+          sub: way.id === 'kindle' ? 'This Kindle\u2019s own model writes it: about a minute' : 'Local AI writes it, on your computer', onclick: function () { think(typed); } });
+      }
+      if (pet && !hard && !talk && !cmds.length && !ask) U.each(P.elsewhere(typed, pet.name), add);
+      var word = !pet ? '' : spoke ? spoke.text || 'Hm. Let me think.' : talk ? talk.text : P.says({ q: ask, typed: typed, term: term, n: n, order: order, cmd: cmds[0], sub: sub, answer: answer, hello: hello, told: told && groups['You told me'] ? told : null });
+      var who = spoke && spoke.text ? spoke.who : '';
+      var sig = term + '\x00' + JSON.stringify(groups) + '\x00' + word + '\x00' + who;
+      results.setAttribute('data-q', typed);
       if (quiet && sig === shown) return;
       shown = sig;
       ui.clear(results);
-      if (!count) results.appendChild(ui.empty('search', 'No matches', 'Nothing contains “' + q.value + '”.'));
+      say(word, who);
+      if (!count && !pet) results.appendChild(ui.empty('search', 'No matches', u && u.ask
+        ? 'Nothing contains “' + q.value + '”, and I’m not sure what you would like done. Say it in fewer words, such as “timer 10” or “task buy milk friday”.'
+        : 'Nothing contains “' + (term !== lower(typed).trim() ? term : q.value) + '”.'));
       U.each(order, function (g) {
         results.appendChild(h('div', { cls: 'caps section-title', text: g }));
         var list = h('div', { cls: 'list' });
         U.each(groups[g], function (r) {
-          list.appendChild(ui.row({ icon: r.icon, title: r.title, sub: r.sub, chevron: true, onclick: function () {
+          // (what a tap would do is read whole: "Start 45 minutes of F…" in Mono at 140 %, 27 Dec 2026)
+          list.appendChild(ui.row({ icon: r.icon, title: r.title, sub: r.sub, wrap: !!r.wrap || g === 'Do', titleWrap: g === 'Do' || !!r.titleWrap, chevron: true, onclick: function () {
+            // (a job of the pet's own, "Remember: …": done here, said in a toast, and the box cleared so that it isn't done twice)
+            if (r.run) return r.run(function (said, ok) { if (said) ui.toast(said); if (ok && shell.current === '__find') { q.value = ''; run(); } });
             if (r.onclick) r.onclick(); else shell.launch(r.app, r.params, { stack: true }); // Back returns to the results
           } }));
         });
         results.appendChild(list);
       });
-      p.refreshPager();
+      // (and the row that asks it in its own words: at a large text it lay under the keys, with only its heading in sight)
+      leads = !!cmds.length && order[0] === 'Do' || order[0] === 'In its own words';
+      place();
     }
     var runSoon = U.debounce(function () { run(false); }, 400);
     q.addEventListener('keyup', runSoon, false);
     q.addEventListener('input', runSoon, false);
     var again = U.debounce(function () { if (findAgain === again) run(true); }, 150);
     findAgain = again;
-    p.onClose = function () { if (findAgain === again) findAgain = null; };
+    // (the keyboard comes or goes: what is in sight is another)
+    var kbOff = KOS.keyboard && KOS.keyboard.onChange ? KOS.keyboard.onChange(function () { setTimeout(place, 0); }) : null;
+    var lookOff = KOS.settings.onChange(function (ch) { if ('textScale' in ch || 'font' in ch || 'bigTargets' in ch) setTimeout(function () { if (!closed) hint(); }, 0); });
+    p.onClose = function () { closed = true; hush(); if (findAgain === again) findAgain = null; if (kbOff) kbOff(); if (lookOff) lookOff(); };
+    who();
     run(false);
     ctx.show(p);
+    hint(); // (now that the field has its own width)
+    place();
+    // the Companion comes, changes its look, or is sent to its room: the page follows
+    if (KOS.pet && KOS.petask) KOS.pet.watch(p.el, function () { var was = pet ? pet.name : ''; who(); if ((pet ? pet.name : '') !== was) run(true); });
     setTimeout(function () { try { q.focus(); } catch (e) {} }, 50);
   };
 
@@ -1683,7 +2063,11 @@
 
   // ------------------------------------------------------------ theme
 
-  function applyTheme() {
+  // (soon: only the page's classes and its letter size, which cost nothing. What is measured
+  // for a font and a size, the whole-pixel shapes and the colon's place, follows with the
+  // redraw in lookSoon: 2 s for a font the Kindle hasn't measured yet, and a change of the
+  // look may come several times in one turn.)
+  function applyTheme(soon) {
     var s = KOS.settings, body = document.body;
     var cls = 't-' + (s.get('theme') || 'paper');
     var font = s.get('font', 'sans');
@@ -1695,20 +2079,20 @@
     if (oneHand()) cls += ' one-hand';
     if (U.hasClass(body, 'no-silk')) cls += ' no-silk';
     body.className = cls;
-    sizeRoot();
-    ui.liftColons(); // (another font's colon stands elsewhere)
+    sizeRoot(soon);
+    if (!soon) ui.liftColons(); // (another font's colon stands elsewhere)
   }
   shell.applyTheme = applyTheme;
 
   // 1rem scales with the screen so layouts fit any Kindle panel.
-  function sizeRoot() {
+  function sizeRoot(soon) {
     var w = window.innerWidth || document.documentElement.clientWidth || 1072;
     var hgt = window.innerHeight || 1448;
     var base = Math.min(w / 28, hgt / 38);
     var scale = KOS.settings.get('textScale', 1) || 1;
     var rem = Math.round(base * scale * 10) / 10;
     document.documentElement.style.fontSize = rem + 'px';
-    ui.wholeShapes(rem);
+    if (!soon) ui.wholeShapes(rem);
   }
 
   // Settings → Home → Start with Today: before noon, Today replaces Home at
@@ -1808,6 +2192,34 @@
     KOS.events.on('kernel', function (st) { if (st.online) shell.refreshStatus(); });
     // subscriptions refreshed: Home's widgets show them
     KOS.events.on('kvChanged', function (d) { if (d.app === 'calendar' && d.key === 'feedEvents') homeAgain(); });
+    // A new look is drawn once, however often it changed in one turn. Each change drew Home
+    // and the bottom bar anew at once: 2.6 s for a font the Kindle hadn't measured yet, 0.5 s
+    // for one it had. Four fonts and a text size set in one turn took over nine seconds, and
+    // the Kindle's browser ends a script at about ten, in the middle and without a word: the
+    // last change was never drawn, its callbacks never ran (its run of the Storage suite,
+    // 28 Dec 2026). The page's classes and letter size are set at once, as before; what is
+    // written by them follows in the same moment's next turn.
+    var lookDue = null, lookPages = false, lookFavs = false;
+    function lookSoon(pages, favs) {
+      lookPages = lookPages || pages;
+      lookFavs = lookFavs || favs;
+      if (lookDue) return;
+      lookDue = setTimeout(function () {
+        var p = lookPages, f = lookFavs;
+        lookDue = null; lookPages = lookFavs = false;
+        shell.looks = (shell.looks || 0) + 1;
+        if (p) {
+          sizeRoot();
+          ui.liftColons();
+          // sizes changed: the pages on screen re-measure what fits
+          if (stack.length && stack[stack.length - 1].page.refreshPager) stack[stack.length - 1].page.refreshPager();
+          // (Home is written again: a widget chooses its words by its room, and
+          // "16° Partly cloudy" stayed cut when Claude or a schedule changed the size)
+          else if (homePager) renderHome();
+        }
+        if (f) shell.refreshFavs(); // (the bottom bar's own: not for a theme or an icon style alone, as before)
+      }, 0);
+    }
     KOS.settings.onChange(function (patch) {
       // a new time zone moves the clocks; 12/24 h redraws the status clock
       // (told before it is sent: the kernel is asked when it has the new zone)
@@ -1816,19 +2228,15 @@
       }, 0);
       else if ('clock24h' in patch) tellTime();
       if ('theme' in patch || 'font' in patch || 'iconStyle' in patch || 'textScale' in patch || 'bigTargets' in patch || 'oneHand' in patch) {
-        applyTheme();
-        // sizes changed: the pages on screen re-measure what fits
-        if (stack.length && stack[stack.length - 1].page.refreshPager) stack[stack.length - 1].page.refreshPager();
-        // (Home is written again: a widget chooses its words by its room, and
-        // "16° Partly cloudy" stayed cut when Claude or a schedule changed the size)
-        else if (homePager) renderHome();
+        applyTheme(true);
+        lookSoon(true, false);
       }
       if ('oneHand' in patch) {
         buildStatusBar();
         sb.fitLen = null;
         if (shell.status.battery !== undefined) updateStatus(shell.status); // fills the status, then re-fits
       }
-      else if ('dock' in patch || 'textScale' in patch || 'bigTargets' in patch || 'font' in patch) shell.refreshFavs();
+      else if ('dock' in patch || 'textScale' in patch || 'bigTargets' in patch || 'font' in patch) lookSoon(false, true);
       // starting or leaving the Kids profile (not editing its list): back to a
       // Home and a bottom bar that show the right apps
       if (patch.kids && typeof patch.kids === 'object' && 'on' in patch.kids) {

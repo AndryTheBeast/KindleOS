@@ -43,7 +43,7 @@ func (h *Highlights) Find(id string) *Clip {
 func clipNoteText(c Clip) string {
 	text := c.Text
 	if c.Kind != "note" {
-		text = "“" + c.Text + "”"
+		text = quoted(c.Text)
 	}
 	by := c.Book
 	if c.Author != "" {
@@ -155,4 +155,37 @@ func (k *Kernel) highlightSendRoutes(mux *routeMux) {
 		}
 		writeJSON(w, map[string]any{"ok": true, "path": path, "made": made})
 	})
+}
+
+// quoted is a text between quotation marks. What it quotes itself gets the
+// single ones: a highlight that begins with somebody speaking stood as
+// ““Close the shutters,” said Marta.” (ui/js/kos.js: util.quote)
+func quoted(s string) string {
+	var b strings.Builder
+	b.WriteRune('“')
+	r := []rune(s)
+	for i, c := range r {
+		switch c {
+		case '“', '«':
+			b.WriteRune('‘')
+		case '”', '»':
+			b.WriteRune('’')
+		case '"':
+			if i == 0 || r[i-1] == ' ' || r[i-1] == '\n' || r[i-1] == '(' || r[i-1] == '[' || r[i-1] == '—' {
+				b.WriteRune('‘')
+			} else {
+				b.WriteRune('’')
+			}
+		case ' ':
+			// (French marks stand a space away from their words)
+			if (i > 0 && r[i-1] == '«') || (i+1 < len(r) && r[i+1] == '»') {
+				continue
+			}
+			b.WriteRune(c)
+		default:
+			b.WriteRune(c)
+		}
+	}
+	b.WriteRune('”')
+	return b.String()
 }

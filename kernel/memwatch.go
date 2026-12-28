@@ -66,8 +66,13 @@ func memDue(mb int, quiet bool, asked, must time.Duration) string {
 }
 
 func (k *Kernel) runMemWatch() {
+	k.capLogs(wall())
+	n := 0
 	for range time.Tick(time.Minute) {
 		k.memLook(wall())
+		if n++; n%60 == 0 {
+			k.capLogs(wall()) // (logcap.go: its own log has an end too)
+		}
 	}
 }
 

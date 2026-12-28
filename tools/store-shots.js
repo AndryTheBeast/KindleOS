@@ -15,6 +15,7 @@
 'use strict';
 const { spawn, spawnSync, execFile } = require('child_process'), { WIDTH, HEIGHT, dress, misses } = require('./kindle-font.js'), { readPng, gray16 } = require('./png.js');
 const fs = require('fs'), os = require('os'), path = require('path'), net = require('net');
+require('./temp-clean.js')(); // what an earlier run left in the computer's temporary folder goes first
 const ROOT = path.join(__dirname, '..'), args = process.argv.slice(2);
 const OUT = path.resolve((args.find((a) => a.startsWith('--out=')) || '--out=' + path.join(ROOT, 'store', 'shots')).slice(6)), only = args.filter((a) => !a.startsWith('--'));
 const MEASURE = args.includes('--measure'), arg = (n) => { const a = args.find((x) => x === '--' + n || x.startsWith('--' + n + '=')); return a && (a.split('=')[1] || true); };
@@ -41,6 +42,17 @@ function inPage() {
     await wait(900);
   };
   K.tap = async (sel, n) => { const e = K.doc().querySelectorAll(sel)[n || 0]; if (!e) throw new Error('no ' + sel); e.click(); await wait(350); };
+  // a Companion of twelve days (a young one), and none again: the games that know it show it
+  const post = (p, b) => new Promise((r) => KOS.api('POST', p, b, (e, d) => r(e ? null : d)));
+  K.nopet = async () => { await post('/api/pet/do', { what: 'goodbye', sure: true }); };
+  K.pet = async (days) => {
+    await K.nopet();
+    await post('/api/pet/clock', { reset: true, at: '12:00', feasts: false, tips: false });
+    await post('/api/pet/do', { what: 'choose', kind: 'fox', name: 'Pip' });
+    for (let i = 0; i < 6; i++) await post('/api/pet/do', { what: 'stroke' });
+    await post('/api/pet/clock', { add: 12000 + (days === undefined ? 12 : days) * 86400000 });
+    await new Promise((r) => KOS.get('/api/pet?w=984&h=804', () => r()));
+  };
   K.fetch = (answers) => (w) => { w.KOS.fetch = (url, cb) => setTimeout(() => cb(null, answers(url)), 30); };
   // a hand of Solitaire played for a while: up to n sensible moves
   K.play = (G, n) => {
@@ -133,10 +145,24 @@ const MORE = {
   nonograms: ["(async () => { await K.tap('#p-levels [data-l=large]'); await K.wait(4000); })()", "K.tap('#tools td[data-t=cross]')", "K.tap('#tools td[data-t=new]')"], solitaire: ["K.tap('#p-close')", "K.open(ID, { game: null, prefs: { draw: 3 } })"],
   sudoku: ["(async () => { await K.tap('#p-levels [data-l=hard]'); await K.wait(4000); })()", "K.tap('#tools td[data-t=new]')"], wordsearch: ["(async () => { await K.tap('#p-levels [data-l=hard]'); await K.wait(1200); })()", "K.tap('#tools td[data-t=new]')"],
 };
+// and the three that know the Companion, with one: its key in 2048 and what it would do, the
+// opponents with it first and a game against it with its whisper, Sudoku's pointing. The last
+// step of each takes it away again, so the next app is measured as before.
+const PET = {
+  2048: [`(async () => { await K.pet(); await K.open(ID, { best: 16412, game: { grid: [1024, 256, 64, 8, 512, 128, 32, 4, 16, 64, 8, 2, 2, 4, 0, 0], score: 14280, moves: 812, won: false, fresh: 13 } }); await K.wait(600); })()`,
+    `(async () => { await K.tap('#tools td[data-t=hint]'); await K.wait(600); })()`, `(async () => { await K.nopet(); await K.open(ID, { game: null }); })()`],
+  chess: [`(async () => { await K.pet(); await K.open(ID, { game: null }); await K.wait(600); })()`, `(async () => { await K.tap('#p-levels [data-l=pet]'); await K.wait(1500); })()`,
+    `(async () => { await K.tap('#tools td[data-t=hint]'); await K.wait(2500); })()`, `(async () => { await K.nopet(); await K.open(ID, { game: null }); })()`],
+  sudoku: [`(async () => { await K.pet(); await K.open(ID, { game: null }); await K.tap('#p-levels [data-l=easy]'); await K.wait(2500); const S = await K.get('game');
+      for (let i = 0; i < 81; i++) if (!S.vals[i] && (i % 9 < 5 || i < 27)) S.vals[i] = S.sol[i]; S.elapsed = 205; await K.open(ID, { game: S }); await K.wait(600); await K.tap('#tools td[data-t=hint]'); await K.wait(600); })()`,
+    `(async () => { await K.nopet(); await K.open(ID, { game: null }); })()`],
+};
 if (MEASURE) for (const n of Object.keys(MORE)) A[n] = A[n].concat(MORE[n]);
+if (MEASURE) for (const n of Object.keys(PET)) A[n] = A[n].concat(PET[n]);
 // the collector, run in the app's frame, with the kinds of control only Store
 // apps have; its boxes moved to where the frame is on the screen
-const COLLECT = MEASURE && fs.readFileSync(path.join(__dirname, 'pixel-audit-collect.js'), 'utf8').replace("['other button', 'button', 'xy', 'auto']", "['tool', '.tools td, .pad td, .choice td, .tb', 'xy', 'auto'], ['square', '#board td[data-i]:not(.f), #grid td', 'xy', 'auto']");
+const COLLECT = MEASURE && fs.readFileSync(path.join(__dirname, 'pixel-audit-collect.js'), 'utf8').replace("['other button', 'button', 'xy', 'auto']", "['tool', '.tools td, .pad td, .choice td, .tb', 'xy', 'auto'], ['square', '#board td[data-i]:not(.f), #grid td', 'xy', 'auto'], ['chess square', '#board td[data-v]', 'none', 0], ['nonogram clue', '#board td.cc, #board td.rc', 'none', 0]");
+// (a Nonogram's clues stand at the board's side of their boxes, the last number next to its row or column: not in the middle, by the game's own rule)
 // (and what the self-test looks for after every step: nothing out of reach, no letter cut)
 const REACH = MEASURE && fs.readFileSync(path.join(ROOT, 'ui/js/selftest/00-reach.js'), 'utf8');
 const inFrame = () => '(function () { var f = document.querySelector("#view .app-frame"), w = f.contentWindow, r = f.getBoundingClientRect(); w.KOS.ui = { inkOf: KOS.ui.inkOf }; ' +

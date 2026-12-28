@@ -90,6 +90,7 @@
       var dotsEl = h('div', { cls: 'fo-dots' });
       var startBtn = h('button', { cls: 'btn primary', onclick: toggle });
       var todayEl = h('div', { cls: 'muted' });
+      var petEl = h('div', { cls: 'muted fo-pet' }); // the pet works beside you (KOS.pet): one line, only where there is one
       var chartEl = h('div');
 
       p.body.appendChild(modeEl);
@@ -103,6 +104,7 @@
       ]));
       p.body.appendChild(h('div', { cls: 'caps section-title', style: 'margin-top:2rem', text: 'Today' }));
       p.body.appendChild(todayEl);
+      p.body.appendChild(petEl);
       p.body.appendChild(h('div', { cls: 'caps section-title', text: 'Last 7 days (minutes)' }));
       p.body.appendChild(chartEl);
 
@@ -141,6 +143,14 @@
           for (var i = 0; i < every; i++) dotsEl.appendChild(h('i', { cls: i < done ? 'on' : '' }));
         }
         p.setTitle('Focus', 'Session ' + (done + 1) + ' of ' + every + '  ·  ' + (state.cycle || 0) + ' completed');
+        renderPet();
+      }
+      // What the pet does meanwhile. Nothing of it when it is not wanted here.
+      function renderPet() {
+        var g = KOS.pet.here('focus');
+        var t = g ? KOS.pet.words.focus(g, { mode: state.mode, running: state.running, begun: state.remaining < state.length }) : '';
+        setText(petEl, t);
+        petEl.style.display = t ? '' : 'none';
       }
       function renderStats() {
         var t = todayKey(), mins = 0, n = 0, byDay = {};
@@ -257,7 +267,8 @@
         else KOS.screen.clean();
         var title = wasWork ? 'Focus session done' : 'Break is over';
         var msg = wasWork
-          ? minutes + ' minutes of focus. Time for a ' + (next === 'long' ? 'long break (' + prefs['long'] + ' min)' : 'short break (' + prefs['short'] + ' min)') + '.'
+          ? minutes + ' minutes of focus. Time for a ' + (next === 'long' ? 'long break (' + prefs['long'] + ' min)' : 'short break (' + prefs['short'] + ' min)') + '.' +
+            (KOS.pet.here('focus') ? ' ' + KOS.pet.words.proud(KOS.pet.here('focus')) : '') // (in the dialog that comes anyway: never one of its own)
           : 'Ready for the next ' + prefs.work + '-minute focus session?';
         ui.confirm(title, msg, next === 'work' ? 'Start focus' : 'Start break', function () { if (!state.running) toggle(); });
       }
@@ -321,6 +332,7 @@
       renderControls();
       renderTime();
       renderStats();
+      KOS.pet.watch(petEl, function () { renderPet(); p.refreshPager(); });
       ctx.show(p);
       var endedAway = state.running && state.endAt <= now();
       if (!endedAway) schedule();

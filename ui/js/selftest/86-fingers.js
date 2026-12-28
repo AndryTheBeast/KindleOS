@@ -34,6 +34,7 @@
       setTimeout(function () {
         for (var i = 1; i < p.length; i++) touch(el, 'touchmove', p[i]);
         touch(el, o.cancel ? 'touchcancel' : 'touchend', p[p.length - 1]);
+        if (o.then) o.then(el); // (what the browser sends right after the lift, in the same turn)
         setTimeout(done, o.after || 250);
       }, o.hold || 0);
     });
@@ -329,7 +330,7 @@
     t['do']('from its first line', function () { KB.hide(); box().blur(); body().scrollTop = 0; box().setSelectionRange(3, 3); }).wait(600);
     rub(t, 'a finger up the text', box, -200);
     scrolled(t, function (y) { at = y; return y > 150 && y < 260; }, 'the page came along');
-    t.ok(still, 'no keys, nothing marked').ok(function () { return box().selectionStart === 3 || box().selectionStart; }, 'the cursor where it was');
+    t.ok(still, 'no keys, nothing marked').ok(function () { return box().selectionStart === 3 || 'it is at ' + box().selectionStart + ', not at 3'; }, 'the cursor where it was');
     rub(t, 'and down again', box, 200);
     scrolled(t, function (y) { return y < 20; }, 'back').ok(still, 'no keys');
     rub(t, 'a tap that slips by a few pixels', box, -8, 5);
@@ -498,15 +499,26 @@
   T('The keyboard’s keys under a finger: a tap types once, a slip doesn’t, Delete held goes on', function (t) {
     K.save(t, [], ['keyboard']);
     openTry(t, 'one two three four five ');
-    draw(t, 'x', function () { return keyEl('Key x'); }, function (el) { return [mid(el)]; });
-    t['do']('the click the browser makes after it', function () { keyEl('Key x').click(); });
+    // (the click comes in the turn of the lift, as the browser sends it. As a step of its own it came
+    // after the guard's half second on the Kindle, where the runner looks at the screen for longer
+    // between two steps, and the test typed “xx”: 28 Dec 2026)
+    draw(t, 'x, and the click the browser makes after it', function () { return keyEl('Key x'); }, function (el) { return [mid(el)]; }, { then: function (el) { el.click(); } });
     said(t, 'one two three four five x');
+    // The same with a letter whose own work takes the page longer than the guard waits (a field that
+    // searches as it is typed in, on a Kindle): the click that follows is still that touch's.
+    t['do']('the field’s own work on the next letter takes 700 ms', function () {
+      var f = field();
+      function slow() { f.removeEventListener('input', slow, false); for (var end = Date.now() + 700; Date.now() < end;) { /* as a Kindle searches */ } }
+      f.addEventListener('input', slow, false);
+    });
+    draw(t, 'q, and the click after it', function () { return keyEl('Key q'); }, function (el) { return [mid(el)]; }, { then: function (el) { el.click(); } });
+    said(t, 'one two three four five xq');
     draw(t, 'a finger that slips off y, over the keys', function () { return keyEl('Key y'); }, function (el) { var m = mid(el); return [m, [m[0] + 40, m[1]]]; });
-    said(t, 'one two three four five xy');
+    said(t, 'one two three four five xqy');
     draw(t, 'a finger that slips off Shift', function () { return keyEl('Shift'); }, function (el) { var m = mid(el); return [m, [m[0], m[1] - 90]]; });
     draw(t, 'and off the keyboard, from u', function () { return keyEl('Key u'); }, function (el) { var m = mid(el); return [m, [m[0], 200]]; });
     draw(t, 'a touch taken back on z', function () { return keyEl('Key z'); }, function (el) { return [mid(el)]; }, { cancel: true });
-    said(t, 'one two three four five xy')
+    said(t, 'one two three four five xqy')
       .ok(function () { return !document.querySelector('#kbd .down'); }, 'no key stays pressed');
     draw(t, 'Delete, held for a second and a half', function () { return keyEl('Delete'); }, function (el) { return [mid(el)]; }, { hold: 1500 });
     t.until(function () { var n = field().value.split(' ').length; return field().value.length < 15 && field().value.length > 0 || field().value; }, 'word after word is gone, and it stops when the finger lifts')
@@ -514,6 +526,37 @@
       ['do']('a tap in the field', function () { field().click(); }).wait(80)
       .ok(function () { var c = document.querySelector('.kb-caret'); return c && c.style.display !== 'none'; }, 'the cursor shows')
       ['do']('away', function () { KB.hide(); });
+    K.restore(t);
+  });
+
+  // The Kindle, 28 Dec 2026, in the test above: “five X”. There a writing box that is given its text has
+  // its cursor at 0 until it is put elsewhere (the simulator's browser puts it at the end), and the
+  // keyboard decided on a capital in the moment the focus came, before the page had put the cursor at
+  // the text's end (Notes: focus(), then the cursor). It put that right within 0.4 s, when it next
+  // looked at the field: a letter typed sooner came as a capital, and the keys were drawn twice.
+  // Here the cursor is at 0 when the focus comes, as the Kindle has it, and the look is a turn later.
+  T('A field with words in it gets the focus and then its cursor at the end: no capital waits on the keys, and the next letter is none; at a text’s beginning it is one', function (t) {
+    var shift = -1;
+    function open(words, at) {
+      return function (done) {
+        var el = field();
+        ST.typed(el); el.value = words; el.setSelectionRange(0, 0); el.focus(); KOSField.setCaret(el, at);
+        if (!KB.shown()) KB.show(el);
+        setTimeout(function () { shift = KB.shiftState(); done(); }, 0);
+      };
+    }
+    K.save(t, [], ['keyboard']);
+    t.launch('settings', { section: 'keyboard' }).until(function () { return !!field(); }, 'the Keyboard page')
+      .step('its field: words, the cursor at 0, the focus, and only then the cursor at the end', open('one two ', 8))
+      .ok(function () { return shift === 0 || 'Shift is ' + shift + ' a turn after the cursor was put at the end'; }, 'no capital waits on the keys');
+    draw(t, 'x, and the click the browser makes after it', function () { return keyEl('Key x'); }, function (el) { return [mid(el)]; }, { then: function (el) { el.click(); } });
+    said(t, 'one two x');
+    t['do']('away', function () { KB.hide(); field().blur(); }).wait(300)
+      .step('the same field, empty: the focus, and the cursor stays at the beginning', open('', 0))
+      .ok(function () { return shift === 1 || 'Shift is ' + shift + ' at the beginning of a text'; }, 'a capital waits');
+    draw(t, 'x again', function () { return keyEl('Key x'); }, function (el) { return [mid(el)]; }, { then: function (el) { el.click(); } });
+    said(t, 'X');
+    t['do']('away', function () { KB.hide(); });
     K.restore(t);
   });
 
@@ -553,18 +596,28 @@
       .ok(function () { return want.length < text.length && field().value === want || field().value + ' / ' + want; }, 'the words stop going at once');
     t['do']('p, and at once Hide above it', function () { flick(mid(keyEl('Key p'))); flick(mid(keyEl('Hide the keyboard'))); flick(mid(keyEl('Move left'))); })
       .ok(function () { return KB.shown() && /p$/.test(field().value) || field().value; }, 'a slip: the keyboard stays');
-    t['do']('200 quick presses, half of them sliding', function () {
+    // (ten in a turn: all 200 in one turn took the Kindle 12.8 s once and 13.8 s the next time, when its
+    // browser ended the script in the middle, as it does after about ten seconds: 28 Dec 2026)
+    t.step('200 quick presses, half of them sliding, ten in a turn', function (done) {
       var seed = 7, all = [].slice.call(document.querySelectorAll('#kbd .kb-keys .kb-k')).filter(function (e) { return e.kbKey.t === 'char' || e.kbKey.t === 'space'; });
       function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
-      var kb = document.getElementById('kbd').getBoundingClientRect(), i;
+      var kb = document.getElementById('kbd').getBoundingClientRect(), i = 0;
       want = field().value;
-      for (i = 0; i < 200; i++) {
-        var el = all[Math.floor(rnd() * all.length)], m = mid(el), to = rnd() < 0.5 ? null : [m[0] + (rnd() - 0.5) * 500, m[1] - rnd() * 260];
-        if (!to || to[0] >= kb.left && to[0] <= kb.right && to[1] >= kb.top) want += el.kbKey.t === 'space' ? ' ' : KB.shiftState() ? el.kbKey.v.toUpperCase() : el.kbKey.v;
-        flick(m, to);
-      }
+      (function turn() {
+        for (var end = Math.min(200, i + 10); i < end; i++) {
+          var el = all[Math.floor(rnd() * all.length)], m = mid(el), to = rnd() < 0.5 ? null : [m[0] + (rnd() - 0.5) * 500, m[1] - rnd() * 260];
+          if (!to || to[0] >= kb.left && to[0] <= kb.right && to[1] >= kb.top) want += el.kbKey.t === 'space' ? ' ' : KB.shiftState() ? el.kbKey.v.toUpperCase() : el.kbKey.v;
+          flick(m, to);
+        }
+        if (i < 200) setTimeout(turn, 0); else done();
+      })();
     })
-      .ok(function () { return field().value === want || 'typed “' + field().value.slice(-60) + '”, wanted “' + want.slice(-60) + '”'; }, 'every letter that was pressed, none twice')
+      .ok(function () {
+        // (where the two part, not their ends: on the Kindle the last sixty letters were the same, 28 Dec 2026)
+        var got = field().value, n = 0;
+        while (n < got.length && n < want.length && got.charAt(n) === want.charAt(n)) n++;
+        return got === want || 'typed ' + got.length + ' letters, wanted ' + want.length + '; they part at ' + n + ': typed “' + got.slice(Math.max(0, n - 12), n + 20) + '”, wanted “' + want.slice(Math.max(0, n - 12), n + 20) + '”';
+      }, 'every letter that was pressed, none twice')
       .ok(function () { return KB.shown() && KOS.shell.current === app && !document.querySelector('#kbd .down'); }, 'still typing on the same page');
     K.restore(t);
   });

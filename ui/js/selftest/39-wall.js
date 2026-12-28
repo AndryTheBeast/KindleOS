@@ -63,6 +63,31 @@
     D.put(t, 'calendar', 'events', []);
   });
 
+  // A Kindle that slept a whole day with the wall open wakes at the same hour: until 28 Dec 2026 the
+  // wall knew the hour by its number alone, saw none pass, and kept yesterday's lists under the new date.
+  T('A whole day asleep: at the same hour of the next day the wall shows that day’s date, its events and its tasks, within a minute', function (t) {
+    var real = KOS.time.offsetMs, today = D.ymd(0), next = D.ymd(1);
+    D.put(t, 'wall', 'config', { tiles: [] });
+    D.put(t, 'calendar', 'events', [
+      { id: 'st-w1', title: 'ST Dentist', date: today, time: '23:58', end: '23:59', allDay: false, repeat: 'none', location: '' },
+      { id: 'st-w2', title: 'ST Market', date: next, time: '23:58', end: '23:59', allDay: false, repeat: 'none', location: '' }]);
+    D.put(t, 'todo', 'items', [{ id: 'st-t1', text: 'ST Water the plants', due: today, created: 1 }]);
+    t.launch('wall')
+      .until(function () { return !!ST.layer().querySelector('.wall-time') && ST.textIn().indexOf('ST Dentist') >= 0; }, 'the wall, with today’s event')
+      .ok(function () { return ST.textIn().indexOf('ST Market') < 0 || 'tomorrow’s event is shown today'; }, 'and not tomorrow’s')
+      ['do']('a whole day later, to the minute', function () { KOS.time.set(real + 86400000); })
+      .until(function () {
+        var d = ST.norm(ST.layer().querySelector('.wall-date').textContent), x = ST.textIn();
+        return d === ST.dateLong(KOS.time.now()) && x.indexOf('ST Market') >= 0 && x.indexOf('ST Dentist') < 0 || d + ': ' + (x.indexOf('ST Market') >= 0 ? 'the new day’s event' : 'no new event') + (x.indexOf('ST Dentist') < 0 ? '' : ', yesterday’s still there');
+      }, 'the next day’s date and event, yesterday’s gone', 75000)
+      .ok(function () { return /Water the plants/.test(ST.textIn()) || 'a task due yesterday is gone from the wall'; }, 'a task that was due yesterday is still to do')
+      ['do']('the true time again', function () { KOS.time.set(real); })
+      .tap('More').tap('Leave the wall')
+      .until(function () { return !KOS.shell.current && !U.hasClass(document.body, 'no-silk'); }, 'home, with the bar');
+    D.put(t, 'todo', 'items', []);
+    D.put(t, 'calendar', 'events', []);
+  }, { timeout: 200000 });
+
   // (“Partly clo…” at the largest text, 25 Dec 2026)
   T('The sky is whole at the largest text, in every font and every weather', function (t) {
     var A = ST.sa, real = null;
@@ -245,6 +270,41 @@
       })();
     });
   }
+
+  // (the wall looks every five minutes, and Home Assistant takes its time: a
+  // tile tapped meanwhile was drawn as switched, then the older look put it
+  // back. apps/wall.js, load)
+  T('A look that arrives after a tile was tapped: the light stays as it was switched, the wall looks once more, and the home agrees', function (t) {
+    var get = null, held = null, looks = 0, was = '';
+    D.put(t, 'wall', 'config', { tiles: ['light.kitchen'], weather: false, events: false, tasks: false });
+    t.api('GET', '/api/ha/states?ids=light.kitchen', null, function (d) { kitchen = d && d[0] && d[0].state; return !!kitchen || JSON.stringify(d); })
+      .launch('wall')
+      .until(function () { return tileText('Kitchen light') === (kitchen === 'on' ? 'On' : 'Off') || tileText('Kitchen light'); }, 'the light as it is', 8000)
+      ['do']('the wall\u2019s next look is kept back on its way', function () {
+        get = KOS.get;
+        KOS.get = function (path, cb, o) {
+          if (!/^\/api\/ha\/states/.test(path)) return get.apply(this, arguments);
+          looks++;
+          if (held) return get.apply(this, arguments);
+          return get.call(this, path, function (err, v) { held = function () { cb(err, v); }; }, o);
+        };
+      })
+      .tap('More').tap('Refresh the screen')
+      .until(function () { return !!held || 'no look yet'; }, 'the look has been answered, and its answer has not arrived', 8000);
+    ST.sa.tapEl(t, 'the Kitchen light tile', function () { return tile('Kitchen light'); })
+      .until(function () { was = tileText('Kitchen light'); return was === (kitchen === 'on' ? 'Off' : 'On') || was; }, 'it switched', 6000)
+      ['do']('the older look arrives now', function () { held(); })
+      .wait(900)
+      .ok(function () { return tileText('Kitchen light') === was && U.hasClass(tile('Kitchen light'), 'on') === (was === 'On') || 'the tile says ' + tileText('Kitchen light') + ' after it was switched ' + was; }, 'the light stays as it was switched')
+      .ok(function () { return looks >= 2 || 'asked ' + looks + ' times'; }, 'and the wall has looked once more instead')
+      .api('GET', '/api/ha/states?ids=light.kitchen', null, function (d) { return d[0].state === was.toLowerCase() || 'the home says ' + d[0].state; }, 'the home says the same');
+    // as it was
+    ST.sa.tapEl(t, 'the Kitchen light tile again', function () { return tile('Kitchen light'); })
+      .until(function () { return tileText('Kitchen light') === (kitchen === 'on' ? 'On' : 'Off') || tileText('Kitchen light'); }, 'back as it was', 6000)
+      ['do']('the wall asks by itself again', function () { if (get) KOS.get = get; })
+      .home();
+    return t;
+  });
 
   T('A sensor’s last 24 hours and the thermostat’s − and +: one tile height, the full-width tile leaves no gap', function (t) {
     var theme = null;

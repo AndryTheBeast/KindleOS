@@ -252,5 +252,78 @@
       .funtil(panelUp, 'a broken save: the difficulty panel');
   });
 
+  T('With a Companion: Hint first points at a square and says why (one number fits; the only place in a row or column; where to look next), the next tap fills it; it ticks off a finished number and has a word at the end', function (t) {
+    var P = ST.pet;
+    function sel(d) { var s = d.querySelectorAll('#board td.sel'); return s.length === 1 ? +s[0].getAttribute('data-i') : -1; }
+    function hints(n) { return function (v) { return v && v.hints === n || 'hints: ' + (v && v.hints); }; }
+    P.given(t, { kind: 'fox', name: 'Pip', out: true, days: 1, at: '10:00' });
+    // every open square takes one number only
+    t.seed(ID, 'game', game(OPEN)).seed(ID, 'best', null).seed(ID, 'prefs', { check: true })
+      .openApp(ID, loaded)
+      .wait(700)
+      .ftap(tool('hint'))
+      .toast('Pip points: only one number fits here.')
+      .fok(function (d) { return sel(d) === 0 && SK.text(sq(0)) === '' || 'square ' + sel(d) + ' shows \u201c' + SK.text(sq(0)) + '\u201d'; }, 'the first open square is chosen, and nothing is filled in')
+      .kv(ID, 'game', hints(0))
+      .ftap(tool('hint'))
+      .fok(shows(0, '5'), 'the next tap fills it')
+      .fok(has(0, 'hintc'), 'marked as a hint')
+      .kv(ID, 'game', hints(1))
+      // a number with all its nine is ticked off: once, and not the one that ends the puzzle
+      .ftap(sq(40)).ftap(num(5))
+      .toast(/^(All nine 5s\. Pip ticks them off\.|The 5s are done, says Pip\.|Pip counts nine 5s\.)$/)
+      .kv(ID, 'game', function (v) { return v && v.told === (1 << 5) || 'told: ' + (v && v.told); })
+      .ftap(sq(1)).ftap(num(3))
+      .toast(/^(All nine 3s\. Pip ticks them off\.|The 3s are done, says Pip\.|Pip counts nine 3s\.)$/)
+      .ftap(sq(10)).ftap(num(7))
+      .ftap(sq(80)).ftap(num(9))
+      .funtil(panelUp, 'Well done!')
+      .fsee('#p-text', /^Solved in \d+:\d\d with 1 hint\. Hints keep it off the best-times list\. (Pip liked that\.|That was fun, says Pip\.)$/)
+      .api('GET', '/api/pet/games', null, function (d) {
+        var g = null;
+        for (var i = 0; i < (d.store || []).length; i++) if (d.store[i].id === 'sudoku') g = d.store[i];
+        return g && g.played === 1 || JSON.stringify(g);
+      });
+    // no square takes one number only: a number that can go nowhere else in its row, then in its column
+    t['do']('a puzzle with three open squares in a row, each taking two numbers', function () {});
+    var g = game([0, 1, 2, 72, 73, 47]);
+    g.vals[72] = g.vals[73] = g.vals[47] = 9; // (wrong ones of its owner's: what they shut out stays shut out)
+    t.seed(ID, 'game', g)
+      .reopen(ID, loaded)
+      .wait(700)
+      .ftap(tool('hint'))
+      .toast('Pip points: the 5 of this row can only go here.')
+      .fok(function (d) { return sel(d) === 0 && SK.text(sq(0)) === '' || 'square ' + sel(d); }, 'it points at the square, and fills nothing in')
+      .ftap(tool('hint'))
+      .fok(shows(0, '5'), 'the next tap fills it')
+      .ftap(tool('hint'))
+      .toast('Pip points: the 3 of this column can only go here.')
+      .fok(function (d) { return sel(d) === 1 && SK.text(sq(1)) === '' || 'square ' + sel(d); }, 'the next one')
+      .kv(ID, 'game', hints(1));
+    // four squares that could be swapped: nothing is sure, so it says where it would look
+    t.seed(ID, 'game', game([3, 4, 30, 31]))
+      .reopen(ID, loaded)
+      .wait(700)
+      .ftap(tool('hint'))
+      .toast('Pip would look here next.')
+      .fok(function (d) { return sel(d) === 3 && SK.text(sq(3)) === '' || 'square ' + sel(d); }, 'it chooses a square, and fills nothing in')
+      .kv(ID, 'game', hints(0));
+    // a wrong number shuts the right one out: it has nothing to point at, and Hint is the old one
+    var w = game([0, 1]);
+    w.vals[1] = 5;
+    t.seed(ID, 'game', w)
+      .reopen(ID, loaded)
+      .wait(700)
+      .ftap(tool('hint'))
+      .kv(ID, 'game', hints(1));
+    // nobody: Hint fills in a square at once
+    P.tidy(t);
+    t.seed(ID, 'game', game(OPEN))
+      .reopen(ID, loaded)
+      .wait(700)
+      .ftap(tool('hint'))
+      .kv(ID, 'game', hints(1));
+  }, { timeout: 120000 });
+
   SK.coverageTest(SUITE, ID);
 })();

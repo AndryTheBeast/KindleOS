@@ -192,6 +192,43 @@
       .fsee('#p-text', 'A new best score!');
   });
 
+  // (nothing had looked: the serif's numbers stood 5 px low in their tiles, found by measuring the pictures on 27 Dec 2026)
+  T('Every number stands in the middle of its tile by its ink: one figure to four, in the sans, the serif and the Mono font, and with the largest text', function (t) {
+    var K = ST.kit, MANY = [1024, 256, 64, 8, 512, 128, 32, 4, 16, 2048, 8, 2, 2, 4, 0, 0];
+    K.save(t, [], ['font', 'textScale', 'bigTargets']);
+    KOS.util.each([{ font: 'sans' }, { font: 'serif' }, { font: 'mono' }, { font: 'serif', textScale: 1.4, bigTargets: true }], function (look) {
+      var name = look.font + (look.textScale ? ' at 140 % with larger targets' : '');
+      K.set(t, { font: look.font, textScale: look.textScale || 1, bigTargets: !!look.bigTargets });
+      t.seed(ID, 'game', game(MANY, { score: 20000, moves: 900 }))
+        .openApp(ID, loaded)
+        .fok(exactly(MANY), name + ': the board as it was left')
+        .fok(SK.inMiddle('#board .t'), name + ': every number in the middle of its tile');
+      t.home();
+    });
+    K.restore(t);
+    t.seed(ID, 'game', null);
+  }, { timeout: 90000 });
+
+  // An arrow's ink in the middle of its key. Up stood 2.5 px over the middle
+  // and Down nearly a pixel under it: half a unit of their own drawing each
+  // way (measured on the Ink theme's pictures, 27 Dec 2026).
+  // (the svg's square through ST.icBox: on the Kindle an svg's rect is its drawing, and the arrows stood "7.6 px up" and "6.6 px down" by a sum that counted the drawing's place twice: 28 Dec 2026)
+  T('The four arrows are drawn in the middle of their keys, Up no higher than Down is', function (t) {
+    t.seed(ID, 'game', null).openApp(ID, loaded)
+      .fok(function (d) {
+        var bad = [], at = {};
+        function one(v) { return Math.round(v * 10) / 10; }
+        KOS.util.each(['left', 'up', 'down', 'right'], function (n) {
+          var td = d.querySelector('#tools td[data-t=' + n + ']'), svg = td.querySelector('svg'), b = svg.querySelector('path').getBBox(), s = ST.icBox(svg), r = td.getBoundingClientRect(), k = s.width / 24;
+          at[n] = { dx: s.left + (b.x + b.width / 2) * k - (r.left + r.right) / 2, dy: s.top + (b.y + b.height / 2) * k - (r.top + r.bottom) / 2 };
+          if (Math.abs(at[n].dx) > 1 || Math.abs(at[n].dy) > 1) bad.push(n + ': ' + one(at[n].dx) + ' px across and ' + one(at[n].dy) + ' px down from its key\u2019s middle');
+        });
+        if (Math.abs(at.up.dy - at.down.dy) > 0.5) bad.push('Up ' + one(at.up.dy) + ' px down, Down ' + one(at.down.dy));
+        if (Math.abs(at.left.dx - at.right.dx) > 0.5) bad.push('Left ' + one(at.left.dx) + ' px across, Right ' + one(at.right.dx));
+        return !bad.length || bad.join('; ');
+      }, 'each within a pixel of its key\u2019s middle, and each pair alike');
+  });
+
   T('The game and best score are kept after closing; a broken save starts over', function (t) {
     var before = '';
     t.seed(ID, 'game', game(START, { score: 8, moves: 3 })).seed(ID, 'best', 30)
@@ -216,6 +253,55 @@
       .reopen(ID, loaded)
       .fok(function (d) { return count(tiles(d)) === 2; }, 'a save with no moves left: a new game');
   });
+
+  T('With a Companion: a Hint key that says which way it would go, a word for a new biggest tile, its word and the score at the end; without one, no Hint key', function (t) {
+    var P = ST.pet, OVER = [0, 8, 16, 8, 32, 64, 32, 64, 128, 256, 128, 256, 512, 1024, 512, 1024];
+    function hintKey(d) { return SK.visible(d.getElementById('t-hint')); }
+    P.given(t, { kind: 'fox', name: 'Pip', out: true, days: 1, at: '10:00' });
+    t.seed(ID, 'game', game([32, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])).seed(ID, 'best', 0)
+      .openApp(ID, loaded)
+      .funtil(hintKey, 'the Hint key is there', 6000)
+      .fok(function (d) {
+        var k = d.querySelectorAll('#tools td'), w = [], i;
+        for (i = 0; i < k.length; i++) w.push(k[i].offsetWidth);
+        for (i = 1; i < w.length; i++) if (Math.abs(w[i] - w[0]) > 1) return 'the keys are ' + w.join(', ') + ' wide';
+        return k.length === 7 && d.getElementById('t-hint').scrollWidth <= d.getElementById('t-hint').clientWidth || k.length + ' keys';
+      }, 'seven keys of one width, and the word fits its key')
+      .ftap('#tools td[data-t=hint]')
+      .toast('Pip would go left.')
+      .fok(exactly([32, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), 'a hint moves nothing')
+      .ftap('#tools td[data-t=left]')
+      .toast('A 64. Pip is watching.')
+      .kv(ID, 'game', function (v) { return v && v.said === 64 || JSON.stringify(v && v.said); })
+      .ftap('#tools td[data-t=right]')
+      .kv(ID, 'game', function (v) { return v && v.said === 64 && v.moves === 2 || JSON.stringify(v && [v.said, v.moves]); })
+      // the end of a game: what it says, and the score it keeps
+      .seed(ID, 'game', game(OVER, { score: 500, moves: 70 })).seed(ID, 'best', 9999)
+      .reopen(ID, loaded)
+      .funtil(hintKey, 'the Hint key is there', 6000)
+      .ftap('#tools td[data-t=left]')
+      .funtil(panel, 'the panel opened')
+      .fsee('#p-title', 'No more moves')
+      .fsee('#p-text', /^Score 500, biggest tile 1024\. (Pip liked that\.|That was fun, says Pip\.) 500 points\.$/)
+      .ftap('#tools td[data-t=hint]')
+      .api('GET', '/api/pet/games', null, function (d) {
+        var g = null;
+        for (var i = 0; i < (d.store || []).length; i++) if (d.store[i].id === '2048') g = d.store[i];
+        return g && g.played === 1 && g.best === 500 && g.bestWord === '500 points' || JSON.stringify(g);
+      })
+      .ftap('#p-new')
+      .fok(function (d) { return !panel(d) && count(tiles(d)) === 2; }, 'a new game');
+    // nobody: the game is as it ever was
+    P.tidy(t);
+    t.seed(ID, 'game', game(OVER, { score: 500, moves: 70 }))
+      .reopen(ID, loaded)
+      .wait(700)
+      .fok(function (d) { return !hintKey(d) && d.querySelectorAll('#tools td').length === 7; }, 'no Hint key without a Companion')
+      .ftap('#tools td[data-t=left]')
+      .funtil(panel, 'the panel opened')
+      .fsee('#p-text', /^Score 500, biggest tile 1024\.$/)
+      .ftap('#p-new');
+  }, { timeout: 120000 });
 
   SK.coverageTest(SUITE, ID);
 })();

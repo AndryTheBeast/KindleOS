@@ -41,3 +41,6 @@ var killPID = func(pid int) error { return os.ErrNotExist }
 
 // crashShell: there is no Kindle browser to crash in the simulator.
 func crashShell() (int, error) { return 0, os.ErrNotExist }
+
+// lowPriority: only on the Kindle.
+func lowPriority() {}

@@ -14,8 +14,11 @@
     fifty: 'Draw by the 50-move rule', material: 'Draw: no one can mate'
   };
 
-  // S (saved) = {moves: ['e2e4', …], level, you: 'w'|'b'}; R = the kernel's last answer
+  // S (saved) = {moves: ['e2e4', …], level, you: 'w'|'b', pet: its name when the Companion plays}; R = the kernel's last answer
   var S = null, R = null, sel = -1, hintMove = '', busy = false, pickSide = 'w';
+  // The Companion as an opponent: the kernel's engine at the strength of its age.
+  var PET = null, PET_LEVEL = [1, 1, 2, 3, 4], PET_PLAYS = ['still learning the moves', 'plays fast and loose', 'sees a move ahead', 'thinks for 2 seconds', 'thinks for 4 seconds'];
+  function opponent() { return S && S.pet ? S.pet : LEVEL_NAMES[S.level]; }
   var cells = [], cellKey = [];
 
   function $(id) { return document.getElementById(id); }
@@ -172,7 +175,7 @@
 
   function updateBar() {
     if (!S) return;
-    setText('lvl', LEVEL_NAMES[S.level]);
+    setText('lvl', opponent());
     setText('status', statusText());
     setText('side', S.you === 'w' ? 'You: white' : 'You: black');
     setText('moves', moveText(6) || 'No moves yet');
@@ -197,9 +200,14 @@
   function save() { KOS.storage.put('game', S); }
 
   // Refresh R from the move list; let the engine move when it's its turn.
+  // (Every question about the board is counted: after Undo a move can be made
+  // before the board of the undo has come, and that older board, arriving
+  // last, stood there without the move, and the engine never replied.)
+  var asked = 0;
   function sync(then) {
+    var mine = ++asked;
     call({}, function (err, res) {
-      if (err) return;
+      if (err || mine !== asked) return;
       R = res;
       renderAll();
       if (then) then();
@@ -211,8 +219,15 @@
     if (!R || R.status !== 'playing' || R.turn === S.you || busy) { checkOver(); return; }
     busy = true;
     updateBar();
+    // (the game this answer belongs to: New and a level can be tapped while it
+    // thinks, and its late answer put the old game back on the new board,
+    // moves and all, and kept it: 27 Dec 2026. The new game's own turn was
+    // passed over while this one was busy: it is taken now.)
+    var game = S;
+    asked++;
     call({ think: true }, function (err, res) {
       busy = false;
+      if (S !== game) { updateBar(); engineTurn(); return; }
       if (err) { updateBar(); return; }
       R = res;
       S.moves = res.moves;
@@ -226,13 +241,26 @@
     if (!R || R.status === 'playing' || S.shown === S.moves.length) return;
     S.shown = S.moves.length;
     save();
-    var title, text;
+    var title, text, result = 'draw', again = '';
     if (R.status === 'checkmate') {
+      result = R.winner === S.you ? 'won' : 'lost';
       title = R.winner === S.you ? 'Checkmate. You win!' : 'Checkmate';
-      text = R.winner === S.you ? 'Well played against ' + LEVEL_NAMES[S.level] + '.' : LEVEL_NAMES[S.level] + ' won this one. Undo to try another way, or start again.';
+      if (R.winner !== S.you) again = ' Undo to try another way, or start again.';
+      text = R.winner === S.you ? 'Well played against ' + opponent() + '.' : opponent() + ' won this one.' + again;
     } else {
       title = STATUS[R.status] || 'Draw';
       text = 'The game is a draw after ' + Math.ceil(S.moves.length / 2) + ' moves.';
+    }
+    // against the Companion: it keeps the score, and has a word about the game (once a game, whatever is taken back afterwards)
+    if (S.pet && !S.counted && KOS.pet) {
+      S.counted = true;
+      save();
+      var game = S;
+      KOS.pet.played('chess', { result: result }, function (err, r) {
+        if (S !== game) return; // (a new game was begun meanwhile)
+        showPanel(title, !err && r && r.say ? r.say + again : text, 'view');
+      });
+      return;
     }
     showPanel(title, text, 'view');
   }
@@ -263,8 +291,11 @@
     S.moves = S.moves.concat([uci]);
     save();
     busy = true;   // until the board comes back: no double taps
+    var game = S;
+    asked++;
     call({}, function (err, res) {
       busy = false;
+      if (S !== game) { updateBar(); engineTurn(); return; } // (another game was begun meanwhile: this answer is not its board)
       if (err) { S.moves.pop(); renderAll(); return; }
       R = res;
       renderAll();
@@ -304,14 +335,15 @@
     if (busy || !R || R.status !== 'playing' || R.turn !== S.you) return;
     busy = true;
     updateBar();
-    KOS.toast('Looking for a good move…');
+    var game = S;
+    KOS.toast(S.pet ? S.pet + ' looks at the board with you…' : 'Looking for a good move…');
     call({ hint: true }, function (err, res) {
       busy = false;
-      if (err) { updateBar(); return; }
+      if (err || S !== game) { updateBar(); return; }
       hintMove = res.hint;
       sel = sqIndex(res.hint.substr(0, 2));
       renderAll();
-      KOS.toast('Try ' + res.hintSan);
+      KOS.toast(S.pet ? S.pet + ' whispers: try ' + res.hintSan : 'Try ' + res.hintSan);
     });
   }
 
@@ -351,18 +383,30 @@
     KOS.storage.put('side', s);
   }
 
-  function newGame(level) {
+  function newGame(level, pet) {
     var you = pickSide === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : pickSide;
     S = { moves: [], level: level, you: you, shown: -1 };
+    if (pet) S.pet = pet;
     R = null;
     sel = -1;
     hintMove = '';
     $('panel').style.display = 'none';
     save();
     for (var i = 0; i < 64; i++) cellKey[i] = null;   // redraw all: an empty square ('') must be cleared too
-    KOS.setTitle('Chess · ' + LEVEL_NAMES[level]);
+    KOS.setTitle('Chess · ' + opponent());
     KOS.flash();
     sync();
+  }
+
+  // The Companion among the opponents, first: with how it plays, or why it cannot just now.
+  function showPet(who) {
+    PET = who;
+    var row = $('p-pet');
+    if (!who) { row.style.display = 'none'; return; }
+    var how = who.busy ? who.busy.replace(/\.$/, '').replace(who.name + ' ', '') : PET_PLAYS[who.level] || PET_PLAYS[0];
+    row.innerHTML = KOS.esc(who.name) + ' <span class="small">· ' + KOS.esc(how) + '</span>';
+    row.style.display = 'block';
+    if (KOS.sheet && $('panel').style.display === 'block') KOS.sheet($('panel'));
   }
 
   // ---- Input ---------------------------------------------------------------------------------
@@ -395,7 +439,11 @@
     }, false);
     $('p-levels').addEventListener('click', function (e) {
       var l = attr(e.target, 'data-l', this);
-      if (l) newGame(+l);
+      if (l === 'pet') {
+        if (!PET) return;
+        if (PET.busy) { KOS.toast(PET.busy); return; }
+        newGame(PET_LEVEL[PET.level] || 1, PET.name);
+      } else if (l) newGame(+l);
     }, false);
     $('p-close').addEventListener('click', function () { $('panel').style.display = 'none'; }, false);
     $('promo-pick').addEventListener('click', function (e) {
@@ -420,6 +468,7 @@
 
   function validGame(g) {
     if (!g || !g.moves || !LEVEL_NAMES[g.level] || (g.you !== 'w' && g.you !== 'b')) return false;
+    if (g.pet !== undefined && (typeof g.pet !== 'string' || !g.pet || g.pet.length > 40)) return false;
     for (var i = 0; i < g.moves.length; i++) if (typeof g.moves[i] !== 'string') return false;
     return true;
   }
@@ -435,12 +484,13 @@
       KOS.storage.get('game', function (e2, g) {
         if (validGame(g)) {
           S = g;
-          KOS.setTitle('Chess · ' + LEVEL_NAMES[S.level]);
+          KOS.setTitle('Chess · ' + opponent());
           sync();
         } else {
           showPanel('Chess', 'Choose your colour and opponent.', 'setup');
         }
         if (KOS.shown) KOS.shown(); // (an older KindleOS has no such thing)
+        if (KOS.pet) KOS.pet.who(showPet); // (nor a Companion)
       }, null);
     }, 'w');
   });

@@ -176,8 +176,8 @@
           var x = extOf(e.name);
           if (e.dir) return ctx.show(folderPage(e.path));
           if (IMAGE_EXT[x]) return imageViewer(e, entries);
-          if (own(e)) return KOS.reader.open(ctx, e.path, e.name.replace(/\.[^.]+$/, ''), { file: true, elsewhere: function () { openBook(e); } });
-          if (book(e)) return openBook(e);
+          if (own(e)) return KOS.reader.open(ctx, e.path, e.name.replace(/\.[^.]+$/, ''), { file: true });
+          if (book(e)) return notHere(e);
           if (TEXT_EXT[x]) return textViewer(e);
           actions(e);
         }
@@ -193,7 +193,7 @@
             }
             if (e.dir) item('folder', 'Open folder', function () { open(e); });
             else if (IMAGE_EXT[x]) item('image', 'View picture', function () { open(e); });
-            else if (book(e)) item('book', own(e) ? 'Read' : 'Read in the Kindle\u2019s reader', function () { open(e); });
+            else if (book(e)) { if (own(e)) item('book', 'Read', function () { open(e); }); }
             else {
               if (own(e)) item('book', 'Read', function () { open(e); });
               if (TEXT_EXT[x]) item('text', 'View text', function () { textViewer(e); });
@@ -293,13 +293,10 @@
           });
         }
 
-        function openBook(e) {
-          ui.toast('Opening ' + e.name + '…');
-          KOS.post('/api/books/open', { path: e.path }, function (err, res) {
-            if (err) return ui.alert('Couldn’t open', err.message);
-            if (res && res.starting) return KOS.shell.waitStock('Starting the Kindle’s reader');
-            if (res && res.sim) ui.toast('Simulator: the Kindle’s reader would open ' + e.name);
-          });
+        // A book KindleOS doesn't read (locked, or Amazon's own kind): said, and nothing started.
+        // (It went to Amazon's reader until 28 Dec 2026, which started all of Amazon's programs.)
+        function notHere(e) {
+          ui.alert(e.locked ? 'This book is locked' : 'Not a book for KindleOS', e.locked ? 'It has a lock (DRM) or a password, and KindleOS can’t open it.' : 'KindleOS doesn’t read this kind of book.');
         }
 
         // ---- create

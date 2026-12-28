@@ -1,4 +1,4 @@
-**First place to look:** the log file `kindleos/logs/kosd.log` on the Kindle drive (and `kindleos/logs/start.log` for start-up). Plug the Kindle into a computer and open it with any text editor.
+**First place to look:** the log file `kindleos/logs/kosd.log` on the Kindle drive (and `kindleos/logs/start.log` for start-up). Plug the Kindle into a computer and open it with any text editor. The log keeps its newest megabyte: once it is over two, the older lines are cut, and its first line says when.
 
 - **"KindleOS service not running: start it from KUAL" or "The KindleOS service did not answer"**: The kernel isn't running. Open **KUAL → KindleOS → Open KindleOS**. If it keeps happening, check `kosd.log`.
 - **The screens look like the old version after an update**: **KUAL → KindleOS → Reinstall shell (after an update)**.

@@ -1,7 +1,8 @@
 /*
  * Journal — one entry per day, a mood, and a gentle daily writing prompt.
  * Entries save themselves as you type.
- * ctx.params: { date: 'YYYY-MM-DD' } opens that day's entry (Find).
+ * ctx.params: { date: 'YYYY-MM-DD' } opens that day's entry; with only: true
+ * (Find) without today's page under it.
  *
  * kv journal/entries = { 'YYYY-MM-DD': { text, mood: 1..5, updated } }
  */
@@ -141,10 +142,17 @@
           saveNow();
         })));
 
-        b.appendChild(h('div', { cls: 'card soft jr-prompt', style: 'margin-top:1rem' }, [
-          h('div', { cls: 'jr-q', html: KOS.icon('quote') }),
-          h('div', { cls: 'jr-pt', text: promptFor(date) })
-        ]));
+        // today's question may be the pet's (KOS.pet; its switch: Settings › Companion, on as it comes)
+        var qIc = h('div', { cls: 'jr-q' }), qText = h('div', { cls: 'jr-pt' }), qWho = null;
+        b.appendChild(h('div', { cls: 'card soft jr-prompt', style: 'margin-top:1rem' }, [qIc, qText]));
+        function question() {
+          var asker = isToday ? KOS.pet.here('journal') : null, who = asker ? asker.name : '';
+          if (who === qWho) return;
+          qWho = who;
+          qIc.innerHTML = KOS.icon(asker ? 'pet' : 'quote');
+          qText.textContent = asker ? KOS.pet.words.asks(asker, promptFor(date)) : promptFor(date);
+        }
+        if (isToday) KOS.pet.watch(qText, question); else question();
 
         var ta = h('textarea', { cls: 'input jr-text', placeholder: (KOS.settings.get('textScale', 1) || 1) >= 1.2 ? 'Write what you like…' : 'Write as much or as little as you like…' });
         ta.value = e.text || '';
@@ -269,11 +277,12 @@
       }
 
       var todayYmd = U.ymd(KOS.time.now());
-      var main = entryPage(todayYmd, true);
-      ctx.show(main);
-      // { date } (Find) opens that day's entry over today's page
+      // { date } opens that day's entry over today's page; with only: true
+      // (Find) that day alone, so Back returns to where you came from
       var want = ctx.params && ctx.params.date;
-      if (want && want !== todayYmd && /^\d{4}-\d{2}-\d{2}$/.test(want) && U.ymd(U.parseYmd(want)) === want && want < todayYmd) {
+      var past = !!want && want !== todayYmd && /^\d{4}-\d{2}-\d{2}$/.test(want) && U.ymd(U.parseYmd(want)) === want && want < todayYmd;
+      if (!(past && ctx.params.only)) ctx.show(entryPage(todayYmd, true));
+      if (past) {
         busy = true;   // the kernel refresh below must not replace it
         ctx.show(entryPage(want, false));
       }

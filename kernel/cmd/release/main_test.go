@@ -33,6 +33,7 @@ func newRig(t *testing.T) *rig {
 		}}
 	r.put("ui/VERSION", "0.2.0-dev\n")
 	r.put("ui/js/kos.js", "var KOS = {};\n  KOS.version = '0.2.0-dev';\n")
+	r.put("kernel/main.go", "package main\n\n// Version is set at build time\nvar Version = \"0.2.0-dev\"\n\nfunc main() {}\n")
 	r.put("ui/licences.txt", "MIT, BSD, OFL\n")
 	r.put("store/apps/chess/app.js", "// chess\n")
 	r.put("kernel/update.pub", "")
@@ -118,8 +119,8 @@ func TestReleaseIsMadeSignedAndChecked(t *testing.T) {
 		t.Error("the private key was said out loud")
 	}
 	r.must("make", "0.2.0")
-	if r.get("ui/VERSION") != "0.2.0\n" || !strings.Contains(r.get("ui/js/kos.js"), "KOS.version = '0.2.0';") {
-		t.Errorf("not stamped: %q %q", r.get("ui/VERSION"), r.get("ui/js/kos.js"))
+	if r.get("ui/VERSION") != "0.2.0\n" || !strings.Contains(r.get("ui/js/kos.js"), "KOS.version = '0.2.0';") || !strings.Contains(r.get("kernel/main.go"), "\nvar Version = \"0.2.0\"\n") {
+		t.Errorf("not stamped: %q %q %q", r.get("ui/VERSION"), r.get("ui/js/kos.js"), r.get("kernel/main.go"))
 	}
 	pub, _ := r.pub()
 	raw, sig := []byte(r.get("dist/v0.2.0/update.json")), []byte(r.get("dist/v0.2.0/update.json.sig"))
@@ -157,8 +158,9 @@ func TestReleaseIsMadeSignedAndChecked(t *testing.T) {
 	r.refuses("older than", "make", "0.1.9")
 	r.refuses("doesn't come after", "next", "0.2.0")
 	r.must("next", "0.3.0")
-	if r.get("ui/VERSION") != "0.3.0-dev\n" {
-		t.Errorf("next: %q", r.get("ui/VERSION"))
+	// the pages and a kernel built by hand (the simulator's) say the same
+	if r.get("ui/VERSION") != "0.3.0-dev\n" || !strings.Contains(r.get("ui/js/kos.js"), "KOS.version = '0.3.0-dev';") || !strings.Contains(r.get("kernel/main.go"), "\nvar Version = \"0.3.0-dev\"\n") {
+		t.Errorf("next: %q %q %q", r.get("ui/VERSION"), r.get("ui/js/kos.js"), r.get("kernel/main.go"))
 	}
 }
 
@@ -275,6 +277,7 @@ func TestReleaseRefuses(t *testing.T) {
 		{"a file git doesn't know", "ui/js/secret.txt", func(r *rig) { r.put("ui/js/secret.txt", "x") }, []string{"make", "0.2.0"}},
 		{"git doesn't answer", "git", func(r *rig) { r.files = func(string) ([]string, error) { return nil, errors.New("git ls-files: no") } }, []string{"make", "0.2.0"}},
 		{"no version line", "no KOS.version", func(r *rig) { r.put("ui/js/kos.js", "var KOS;") }, []string{"make", "0.2.0"}},
+		{"a kernel without its version", "kernel/main.go has no Version", func(r *rig) { r.put("kernel/main.go", "package main\n") }, []string{"make", "0.2.0"}},
 		{"the build fails", "compiler", func(r *rig) { r.build = func(*tool, string, string) error { return errors.New("compiler") } }, []string{"make", "0.2.0"}},
 		{"kosd without the key", "bin/kosd", func(r *rig) {
 			r.build = func(_ *tool, v, dir string) error {

@@ -216,7 +216,7 @@
     // Save, then the list comes back with a task under the finger
     t.launch('todo').tap('New task').type('What needs doing?', 'OH the last');
     twice(t, 'Add task', 130);
-    look(t, 'Add task in To-Do, tapped twice', function () { return K.titles().length > 5 && !ui.hasOverlay() || 'opened what was under it: ' + ST.textIn().slice(0, 50); });
+    look(t, 'Add task in To-Do, tapped twice', function () { return K.titles().length > 5 && !ui.hasOverlay() || 'opened what was under it: ' + ST.textIn().slice(0, 50) + tapNote(); });
     kept(t, 'Add task in To-Do, tapped twice', 'todo/items', function (l) { var d = l.filter(function (x) { return x.done; }); return !d.length || '“' + d[0].text + '” was ticked off by the second tap'; });
     // + opens the editor: the second tap falls on the editor's own corner
     t.launch('notes');
@@ -246,6 +246,81 @@
     clean(t);
     K.restore(t);
   });
+
+  // The Kindle's own whole run found it (28 Dec 2026): there the test above opened the task, the menu and the
+  // note under the finger. Drawing the new page takes the Kindle longer than the guard waited, and the second
+  // tap, kept waiting meanwhile, came "too late" to be the second of two. Here the page is made that slow.
+  var quickMoved = null; // ui.moved as it is, while the test below has a slow one in its place
+  T('The same on a Kindle that needs longer to draw the new page than the guard waits: the second tap is still the second of two', function (t) {
+    var many = [];
+    for (var i = 0; i < 40; i++) many.push({ id: 'oh' + i, title: 'OH note ' + (i + 1), body: 'words', pinned: false, tags: [], created: i, updated: i });
+    K.save(t, KEYS, ['homeLayout', 'homeCategory']);
+    empty(t);
+    K.put(t, 'notes', 'items', many);
+    // an app on Home, in a list: where its row was, a note's row is when the app has opened
+    K.set(t, { homeLayout: 'list', homeCategory: 'all' });
+    var place = null;
+    t.home()['do']('whatever moves the page takes 600 ms more, in the same turn', function () {
+      quickMoved = ui.moved;
+      ui.moved = function () { quickMoved.apply(ui, arguments); for (var end = Date.now() + 600; Date.now() < end;) { /* as the Kindle draws */ } };
+    }).until(function () { return !!seen('Notes'); }, 'the app to tap')['do']('where the finger is', function () { place = mid(seen('Notes')); });
+    twice(t, 'Notes', 130);
+    look(t, 'Notes on Home, tapped twice, slowly drawn', function () {
+      if (now() !== 'notes') return 'it is ' + now();
+      return ST.layer().querySelectorAll('.r-title').length > 10 && !ui.hasOverlay() || 'the second tap opened what was under it: ' + ST.textIn().slice(0, 50);
+    });
+    // and a tap that comes when the page has been there for a while is a tap of its own
+    t.wait(700).ok(function () { return !ui.secondTap({ clientX: place[0], clientY: place[1] }) || 'a tap in the same place a second later is still taken for the second of two'; }, 'a later tap there is one of its own')
+      ['do']('as fast as it is', function () { ui.moved = quickMoved; quickMoved = null; });
+    clean(t);
+    K.restore(t);
+  }, { after: function () { if (quickMoved) { ui.moved = quickMoved; quickMoved = null; } } });
+
+  // The Kindle once more, the same evening, with a guard that counted from the first turn after the move:
+  // “Add task in To-Do, tapped twice: opened what was under it: Edit task”. A page is not done in the turn
+  // that moved it: its rows are drawn, its words measured and the screen painted in the turns that follow,
+  // and those came after the guard's own turn. Here they take 600 ms, twice over.
+  function tapNote() { // what the guard knew when the last tap with a place came (ui.tapSeen)
+    var s = ui.tapSeen && ui.tapSeen();
+    return s ? ' (the last tap came ' + s.sinceTap + ' ms after the one before, ' + s.sinceMove + ' ms after the page moved' + (s.free < 0 ? ', and the page had not come to rest' : ', the page at rest for ' + s.free + ' ms') + '; taken for the second of two: ' + (s.second ? 'yes' : 'no') + ')' : '';
+  }
+  T('And on a Kindle that goes on working in the turns after the move: Add task tapped twice opens no task, an app’s row no note', function (t) {
+    var many = [], place = null;
+    for (var i = 0; i < 40; i++) many.push({ id: 'oh' + i, text: 'OH task ' + (i + 1), done: false, due: '', priority: 0, list: 'Personal', notes: '', created: i });
+    K.save(t, KEYS, ['homeLayout', 'homeCategory']);
+    empty(t);
+    K.put(t, 'todo', 'items', many);
+    K.put(t, 'notes', 'items', many.map(function (x, n) { return { id: x.id, title: 'OH note ' + (n + 1), body: 'words', pinned: false, tags: [], created: n, updated: n }; }));
+    function slow() {
+      quickMoved = ui.moved;
+      ui.moved = function () {
+        quickMoved.apply(ui, arguments);
+        setTimeout(function () { for (var end = Date.now() + 600; Date.now() < end;) { /* the rows */ } }, 0);
+        setTimeout(function () { for (var end = Date.now() + 600; Date.now() < end;) { /* the words, the paint */ } }, 20);
+      };
+    }
+    function quick() { if (quickMoved) { ui.moved = quickMoved; quickMoved = null; } }
+    t.launch('todo').tap('New task').type('What needs doing?', 'OH the last')['do']('the turns after whatever moves the page take 600 ms each', slow);
+    twice(t, 'Add task', 130);
+    look(t, 'Add task in To-Do, tapped twice, the page at work after it', function () { return K.titles().length > 5 && !ui.hasOverlay() || 'opened what was under it: ' + ST.textIn().slice(0, 50) + tapNote(); });
+    kept(t, 'Add task in To-Do, tapped twice, the page at work after it', 'todo/items', function (l) { var d = l.filter(function (x) { return x.done; }); return !d.length || '“' + d[0].text + '” was ticked off by the second tap'; });
+    t['do']('as fast as it is', quick);
+    clean(t);
+    // an app whose list comes a moment after the app (its notes are asked of the kernel first): the page was
+    // free in between, and the second tap had waited through the drawing all the same
+    K.set(t, { homeLayout: 'list', homeCategory: 'all' });
+    t.home().until(function () { return !!seen('Notes'); }, 'the app to tap')['do']('where the finger is', function () { place = mid(seen('Notes')); })['do']('slow again', slow);
+    twice(t, 'Notes', 130);
+    look(t, 'Notes on Home, tapped twice, the page at work after it', function () {
+      if (now() !== 'notes') return 'it is ' + now();
+      return ST.layer().querySelectorAll('.r-title').length > 10 && !ui.hasOverlay() || 'the second tap opened what was under it: ' + ST.textIn().slice(0, 50) + tapNote();
+    });
+    // and it ends: when the page has been at rest for a while, a tap there is a tap of its own
+    t.wait(900).ok(function () { return !ui.secondTap({ clientX: place[0], clientY: place[1] }) || 'a tap in the same place, with the page long at rest, is still taken for the second of two'; }, 'a later tap there is one of its own')
+      ['do']('as fast as it is', quick);
+    clean(t);
+    K.restore(t);
+  }, { after: function () { if (quickMoved) { ui.moved = quickMoved; quickMoved = null; } } });
 
   T('An app’s icon twice, two icons at once: one app opens and one Back leaves it; Back thirty times ends Home', function (t) {
     var ids = ['clock', 'calculator', 'weather', 'files', 'journal', 'sketch'];
@@ -1814,7 +1889,10 @@
     return t.seed(id, 'game', null).openApp(id, gameReady).step('begin', function (done) {
       var n = 0;
       (function go() {
-        var d = SK.doc(), p = d && gamePanel(d), b = p && p.querySelector('[data-l]');
+        // (the first size a person can see: Chess keeps a key for the Companion there, hidden when there is none,
+        // and a tap on a hidden key began nothing: 27 Dec 2026)
+        var d = SK.doc(), p = d && gamePanel(d), ls = p ? p.querySelectorAll('[data-l]') : [], b = null;
+        for (var li = 0; li < ls.length && !b; li++) if (SK.visible(ls[li])) b = ls[li];
         if (b) { b.click(); return setTimeout(done, 900); }
         if (n++ < 12) return setTimeout(go, 100);
         done();

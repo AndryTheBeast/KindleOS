@@ -101,6 +101,10 @@
     list(t, function (l) { return l.length === 0 || 'a draft is among the kept'; });
     t.tap('Don’t').noOverlay();
     list(t, function (l) { return l.length === 0 || 'the draft was left behind'; }, true);
+    // Back on the preview is a no as well (seen 26 Dec 2026: it left the draft behind, and its asker waiting)
+    makeOne(t, 'Mountains in mist');
+    t.back().noOverlay();
+    list(t, function (l) { return l.length === 0 || 'Back left the draft behind'; }, true);
     // words come back instead of a picture
     t.type('What the picture shows', 'nothing to draw')
       .tap('Make a picture with Gemini')

@@ -11,7 +11,7 @@ Home is the launcher. From top to bottom:
 Tap **All ▾** to show only one kind of app. Only categories that have apps are offered:
 
 - **All**: Every app.
-- **Essentials**: Calendar, Clock, Notes, Sketch, To-Do, Weather
+- **Essentials**: Calendar, Clock, Companion, Notes, Sketch, To-Do, Weather
 - **Productivity**: Cooking, Flashcards, Focus, Habits, Highlights, Journal, Receive, Today, Wallet
 - **AI**: Claude, Gemini
 - **Reading**: Library, Dictionary, Wikipedia, Browser, News
@@ -58,6 +58,7 @@ While there are fewer than three, an **Add widget** tile lets you add one. You c
 - **Today**: Events, due tasks and habits left.
 - **Wikipedia today**: Today's featured article (or, in a Wikipedia without one, a day's event); **Look something up** when there's neither. It keeps today's once it has it, so it shows offline too.
 - **News**: The newest article you haven't read, whose it is, and how many wait.
+- **Companion**: Your pet: its name, how it is in a word, and the day you are on together. A tap opens its room. See Companion.
 
 A widget for an app you locked with App lock only says **Locked**. There are no widgets in the Kids profile.
 

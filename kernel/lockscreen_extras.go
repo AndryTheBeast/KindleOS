@@ -46,7 +46,7 @@ func hlCardH(n int) int { return 140 + 46*(n-1) }
 
 // hlTabLines wraps the highlight as the Tab card draws it, w the card width.
 func hlTabLines(c *canvas, h *Clip, w int, u float64) []string {
-	return c.wrap("“"+h.Text+"”", "regular", 32*u, w-int(60*u+0.5), 2)
+	return c.wrap(quoted(h.Text), "regular", 32*u, w-int(60*u+0.5), 2)
 }
 
 // quoteHighlight is the highlight of the day when the Quote card should show
@@ -63,11 +63,19 @@ func (l *Lockscreen) quoteHighlight() *Clip {
 }
 
 // cardLift is how much higher than usual the Tab bottom card (w wide)
-// starts: the QR card's or the highlight card's extra height.
+// starts: the QR card's, the highlight card's or the pet's extra height.
+// (None under the morning brief, which takes the card's place at its usual
+// height: with the highlight of the day on, it stood 44 px too high.)
 func (l *Lockscreen) cardLift(c *canvas, w int, u float64) int {
 	px := func(v float64) int { return int(v*u + 0.5) }
 	if l.foundOn() {
 		return px(foundCardH - 96)
+	}
+	if l.brief != nil {
+		return 0
+	}
+	if l.petCard != nil {
+		return px(petCardH - 96)
 	}
 	if h := l.quoteHighlight(); h != nil {
 		return px(float64(hlCardH(len(hlTabLines(c, h, w, u))) - 96))
@@ -104,7 +112,7 @@ func drawHighlightCard(c *canvas, W, x, y, w int, h *Clip, u float64, fg, mid ui
 // drawHighlightClassic is the same for the Classic styles, which have no
 // card: two lines and the book, ending where the one-line quote would.
 func drawHighlightClassic(c *canvas, W, H, inner int, h *Clip, sz func(float64) float64, px func(float64) int, mid uint8) {
-	lines := c.wrap("“"+h.Text+"”", "regular", sz(36), inner, 2)
+	lines := c.wrap(quoted(h.Text), "regular", sz(36), inner, 2)
 	last := H - px(210) // the book's baseline
 	b := last - px(46) - px(50)*(len(lines)-1)
 	for i, line := range lines {

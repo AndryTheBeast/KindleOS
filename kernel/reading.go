@@ -445,6 +445,13 @@ func (r *Reading) scan(force bool) ([]ReadingBook, []string, readingLog) {
 }
 
 func (r *Reading) Report() ReadingReport {
+	rep, _ := r.reportLog()
+	return rep
+}
+
+// reportLog is the report and the days it was reckoned from (the Companion's
+// streak forgives a day off: petread.go).
+func (r *Reading) reportLog() (ReadingReport, readingLog) {
 	books, sources, lg := r.scan(false)
 	now := r.now()
 	rep := ReadingReport{Books: []ReadingBook{}, Finished: []ReadingBook{}, Sim: r.k.Sim, Sources: sources}
@@ -452,6 +459,11 @@ func (r *Reading) Report() ReadingReport {
 		rep.Sources = []string{}
 	}
 	for _, b := range books {
+		// (what KindleOS doesn't read itself, a book of Amazon's library, is not offered to go on
+		// with: nothing here opens it any more. Its reading days still count: the log has them.)
+		if !r.k.readsBook(b.Path) {
+			continue
+		}
 		if b.Percent >= 99.5 {
 			b.Percent = 100
 			rep.Finished = append(rep.Finished, b)
@@ -469,7 +481,7 @@ func (r *Reading) Report() ReadingReport {
 		rep.Days = append(rep.Days, readingDay{Date: d, Gain: math.Round(g[d]*10) / 10})
 	}
 	rep.Streak, rep.Best, rep.ReadToday = streaks(g, now)
-	return rep
+	return rep, lg
 }
 
 // Run keeps the log current every half hour, so days with reading are caught

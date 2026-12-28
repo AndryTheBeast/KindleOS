@@ -224,8 +224,21 @@
         U.each(items, function (hb) { ul.appendChild(habitRow(hb)); });
         b.appendChild(ul);
         b.appendChild(h('div', { cls: 'small muted', style: 'margin-top:1rem', text: 'Tap the circle to check off today. Tap a habit for its history.' }));
+        petEl = h('div', { cls: 'small muted hb-pet' });
+        b.appendChild(petEl);
+        KOS.pet.watch(petEl, petLine);
         KOS.bin.foot('habits', b);
         p.refreshPager();
+      }
+      // The pet does them with you (KOS.pet): how many of today's, in one line.
+      var petEl; // (set by render, which may run before this line does)
+      function petLine() {
+        if (!petEl) return;
+        var g = KOS.pet.here('habits'), t = today(), done = 0;
+        U.each(items, function (hb) { if (hb.log && hb.log[t]) done++; });
+        var text = g ? KOS.pet.words.habits(g, done, items.length) : '';
+        if (petEl.textContent !== text) petEl.textContent = text;
+        petEl.style.display = text ? '' : 'none';
       }
 
       function weekStrip(hb) {
@@ -266,6 +279,7 @@
           if (week.todayCell) U.toggleClass(week.todayCell, 'on', on);
           ui.line(sub, subText(hb));
           updateTitle();
+          petLine();
         });
         return row;
       }

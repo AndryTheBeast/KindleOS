@@ -11,6 +11,10 @@ package main
 // skips. A gradient or pattern ("url(#…)") is drawn as a middle gray. The
 // work is bounded: so many elements, so many points, so deep.
 //
+// kosd's own pictures (the pet's, petdraw.go) are drawn by it too, for the
+// lock screen: svgRasterTones knows their dot tones, patterns of a few rects
+// on a grid of whole pixels, and fills with the dots themselves.
+//
 // The picture fills the output: its viewBox is scaled to cover the screen and
 // centred (a background has no margins), over white.
 
@@ -60,6 +64,7 @@ type svgPaint struct {
 type svgState struct {
 	m           svgMat
 	fill        svgPaint
+	fillTile    *image.Gray // a pattern of our own to fill with (svgRasterTones)
 	stroke      svgPaint
 	strokeW     float64
 	opacity     float64 // of the group and its ancestors
@@ -75,12 +80,84 @@ type svgDrawer struct {
 	elements int
 	points   int
 	ras      vector.Rasterizer
+	tiles    map[string]*image.Gray // the patterns of a picture of our own, by id; nil: a pattern is a middle gray
 }
 
 var errSVGTooBig = errors.New("This drawing is too big to draw (too many shapes or points).")
 
 // svgRaster draws src on a W×H gray picture.
-func svgRaster(src []byte, W, H int) (*image.Gray, error) {
+func svgRaster(src []byte, W, H int) (*image.Gray, error) { return svgDraw(src, W, H, nil) }
+
+// svgRasterTones draws a picture of kosd's own, its dot tones as dots: a
+// <pattern> of rects, in the picture's own pixels (patternUnits
+// "userSpaceOnUse", no transform anywhere), is laid over what it fills.
+func svgRasterTones(src []byte, W, H int) (*image.Gray, error) {
+	return svgDraw(src, W, H, svgTiles(src))
+}
+
+// svgTiles reads a picture's patterns: each one tile of whole pixels, white
+// where nothing is drawn, its rects in their grays (black when none is named).
+func svgTiles(src []byte) map[string]*image.Gray {
+	tiles := map[string]*image.Gray{}
+	dec := xml.NewDecoder(bytes.NewReader(src))
+	dec.Strict = false
+	dec.Entity = map[string]string{}
+	var tile *image.Gray
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			break
+		}
+		switch t := tok.(type) {
+		case xml.StartElement:
+			at := map[string]string{}
+			for _, a := range t.Attr {
+				at[strings.ToLower(a.Name.Local)] = a.Value
+			}
+			switch strings.ToLower(t.Name.Local) {
+			case "pattern":
+				w, h := int(svgNum(at["width"])), int(svgNum(at["height"]))
+				if tile = nil; at["id"] != "" && w > 0 && h > 0 && w <= 64 && h <= 64 && len(tiles) < 64 {
+					tile = image.NewGray(image.Rect(0, 0, w, h))
+					draw.Draw(tile, tile.Bounds(), image.White, image.Point{}, draw.Src)
+					tiles[at["id"]] = tile
+				}
+			case "rect":
+				if tile == nil {
+					break
+				}
+				gray := uint8(0)
+				if c, ok := svgColor(at["fill"]); ok && !c.none {
+					gray = c.gray
+				} else if ok {
+					break
+				}
+				x, y := int(svgNum(at["x"])), int(svgNum(at["y"]))
+				r := image.Rect(x, y, x+int(svgNum(at["width"])), y+int(svgNum(at["height"]))).Intersect(tile.Bounds())
+				draw.Draw(tile, r, image.NewUniform(color.Gray{gray}), image.Point{}, draw.Src)
+			}
+		case xml.EndElement:
+			if strings.ToLower(t.Name.Local) == "pattern" {
+				tile = nil
+			}
+		}
+	}
+	return tiles
+}
+
+// svgTiled is a tile laid side by side over the whole picture.
+type svgTiled struct{ t *image.Gray }
+
+func (s svgTiled) ColorModel() color.Model { return color.GrayModel }
+func (s svgTiled) Bounds() image.Rectangle {
+	return image.Rect(-1<<20, -1<<20, 1<<20, 1<<20)
+}
+func (s svgTiled) At(x, y int) color.Color {
+	w, h := s.t.Bounds().Dx(), s.t.Bounds().Dy()
+	return s.t.GrayAt(((x%w)+w)%w, ((y%h)+h)%h)
+}
+
+func svgDraw(src []byte, W, H int, tiles map[string]*image.Gray) (*image.Gray, error) {
 	if len(src) > svgMaxBytes {
 		return nil, errors.New("This drawing is larger than 2 MB.")
 	}
@@ -88,7 +165,7 @@ func svgRaster(src []byte, W, H int) (*image.Gray, error) {
 	if bytes.Contains(low, []byte("<!doctype")) || bytes.Contains(low, []byte("<!entity")) {
 		return nil, errors.New("This drawing declares a document type; only plain SVG is drawn.")
 	}
-	d := &svgDrawer{dst: image.NewRGBA(image.Rect(0, 0, W, H)), W: W, H: H}
+	d := &svgDrawer{dst: image.NewRGBA(image.Rect(0, 0, W, H)), W: W, H: H, tiles: tiles}
 	draw.Draw(d.dst, d.dst.Bounds(), image.White, image.Point{}, draw.Src)
 
 	dec := xml.NewDecoder(bytes.NewReader(src))
@@ -146,6 +223,9 @@ func svgRaster(src []byte, W, H int) (*image.Gray, error) {
 				continue
 			}
 			svgApplyAttrs(&st, at)
+			if v, ok := at["fill"]; ok && d.tiles != nil { // (a fill of its own takes an inherited pattern's place)
+				st.fillTile = d.tiles[strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(v), "url(#"), ")")]
+			}
 			stack = append(stack, st)
 			var subs [][]svgPt
 			closed := false
@@ -745,7 +825,7 @@ func (d *svgDrawer) shape(st svgState, subs [][]svgPt, closed []bool, _ bool) er
 		dev[i] = p
 	}
 	if !st.fill.none && st.opacity*st.fillOpacity > 0.004 {
-		d.fillPolys(dev, st.fill.gray, st.opacity*st.fillOpacity)
+		d.fillPolys(dev, st.fill.gray, st.opacity*st.fillOpacity, st.fillTile)
 	}
 	w := st.strokeW * st.m.scale()
 	if !st.stroke.none && w > 0 && st.opacity*st.strokeOp > 0.004 {
@@ -760,7 +840,7 @@ func (d *svgDrawer) shape(st svgState, subs [][]svgPt, closed []bool, _ bool) er
 		if d.points > svgMaxPoints*4 {
 			return errSVGTooBig
 		}
-		d.fillPolys(polys, st.stroke.gray, st.opacity*st.strokeOp)
+		d.fillPolys(polys, st.stroke.gray, st.opacity*st.strokeOp, nil)
 	}
 	return nil
 }
@@ -814,9 +894,9 @@ func svgStroke(p []svgPt, closed bool, w float64) [][]svgPt {
 	return out
 }
 
-// fillPolys fills polygons (screen pixels) in one gray, only over the part
-// of the screen they touch.
-func (d *svgDrawer) fillPolys(polys [][]svgPt, gray uint8, alpha float64) {
+// fillPolys fills polygons (screen pixels) in one gray, or with a tile laid
+// over the picture from its corner, only over the part of the screen they touch.
+func (d *svgDrawer) fillPolys(polys [][]svgPt, gray uint8, alpha float64, tile *image.Gray) {
 	minX, minY, maxX, maxY := math.Inf(1), math.Inf(1), math.Inf(-1), math.Inf(-1)
 	for _, p := range polys {
 		for _, q := range p {
@@ -849,6 +929,10 @@ func (d *svgDrawer) fillPolys(polys [][]svgPt, gray uint8, alpha float64) {
 		d.ras.ClosePath()
 	}
 	a := uint8(math.Round(alpha * 255))
+	if tile != nil { // (a picture of our own: no part of it is half there)
+		d.ras.Draw(d.dst, image.Rect(x0, y0, x1, y1), svgTiled{tile}, image.Point{X: x0, Y: y0})
+		return
+	}
 	src := image.NewUniform(color.NRGBA{gray, gray, gray, a})
 	d.ras.Draw(d.dst, image.Rect(x0, y0, x1, y1), src, image.Point{})
 }

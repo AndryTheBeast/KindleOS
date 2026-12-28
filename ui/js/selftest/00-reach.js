@@ -13,6 +13,7 @@
  */
 (function () {
   'use strict';
+  var hintPen = null; // the one canvas that measures a field's hint
   function isScroller(el) {
     for (var c = el.firstChild; c; c = c.nextSibling) {
       if (c.nodeType === 1 && /(^|\s)(scroll-ind|pager)(\s|$)/.test(c.className || '')) return true;
@@ -29,6 +30,7 @@
   window.KOS_REACH = function () {
     var out = [], all = document.body.getElementsByTagName('*'), H = window.innerHeight, W = window.innerWidth, i, el, r;
     var ov = document.getElementById('overlay'), top = ov && ov.lastChild;
+    window.KOS_REACH.part = 'what lies past an edge';
     for (i = 0; i < all.length; i++) {
       el = all[i];
       if (!(el.scrollHeight > el.clientHeight + 6) || el.clientHeight < 8 || !el.firstChild) continue;
@@ -61,17 +63,22 @@
         if (r.height > 0 && (r.top < -1 || r.bottom > H + 1 || r.left < -1 || r.right > W + 1)) out.push('the dialog “' + words(boxes[i]) + '” stands past the screen (' + Math.round(r.top) + ' to ' + Math.round(r.bottom) + ' of ' + H + ' px)');
       }
     }
-    dots(document.body, out);
-    split(document.body, out);
-    squeezed(out);
-    ownWords(out);
-    spaced(out);
-    shorn(document.body, window, out);
-    alike(out);
-    rubbish(out);
-    stands(out);
+    // (which of them is at work: the Kindle's errors carry no line and no stack,
+    // so a look that throws there says at least which check it was in)
+    var at = window.KOS_REACH;
+    at.part = 'the dots'; dots(document.body, out);
+    at.part = 'words broken in two'; split(document.body, out);
+    at.part = 'icons in their buttons'; squeezed(out);
+    at.part = 'the system’s own words'; ownWords(out);
+    at.part = 'spaced letters'; spaced(out);
+    at.part = 'letters cut off'; shorn(document.body, window, out);
+    at.part = 'the empty pages'; alike(out);
+    at.part = 'sums gone wrong'; rubbish(out);
+    at.part = 'the message'; stands(out);
+    at.part = 'an app’s own page';
     var f = document.getElementsByTagName('iframe');
     for (i = 0; i < f.length; i++) if (f[i].offsetHeight > 100) frame(f[i], out);
+    at.part = '';
     return out;
   };
   // An icon wider than the button it is in lies over what stands beside it (the
@@ -88,10 +95,15 @@
       out.push('“' + words(l[i]) + '” is ' + l[i].scrollWidth + ' px wide in a place of ' + l[i].clientWidth);
     }
     // and the hint of an empty field: "Type here to try the keyboa"
+    // (one canvas for the whole run, not a new one at every look. That was not
+    // why the look threw "'null' is not an object" on the Kindle, as I first
+    // took it: a space where a line ends measures as null there, kos.js)
     l = document.querySelectorAll('input.input[placeholder]');
     for (i = 0; i < l.length && said < 3; i++) {
       if (l[i].value || l[i].offsetWidth < 2) continue;
-      var c = window.getComputedStyle(l[i]), g = document.createElement('canvas').getContext('2d'), h = l[i].getAttribute('placeholder'), w, has;
+      hintPen = hintPen || document.createElement('canvas').getContext('2d');
+      if (!hintPen) break; // (no canvas to be had: nothing is measured, and nothing thrown)
+      var c = window.getComputedStyle(l[i]), g = hintPen, h = l[i].getAttribute('placeholder'), w, has;
       g.font = c.fontStyle + ' ' + c.fontWeight + ' ' + c.fontSize + ' ' + c.fontFamily;
       w = g.measureText(h).width;
       has = l[i].clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight);

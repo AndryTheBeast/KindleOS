@@ -28,6 +28,11 @@
   "title": "Lock screen"
  },
  {
+  "page": "pet",
+  "title": "Companion",
+  "app": true
+ },
+ {
   "page": "today",
   "title": "Today",
   "app": true
@@ -153,6 +158,11 @@
   "app": true
  },
  {
+  "page": "computer",
+  "title": "Local AI",
+  "app": true
+ },
+ {
   "page": "claude",
   "title": "Claude",
   "app": true
@@ -161,6 +171,11 @@
   "page": "gemini",
   "title": "Gemini",
   "app": true
+ },
+ {
+  "page": "this-kindle-s-own-ai",
+  "title": "This Kindle's own AI",
+  "app": false
  },
  {
   "page": "selftest",

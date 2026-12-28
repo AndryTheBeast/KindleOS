@@ -37,6 +37,12 @@ func newTestKernel(t testing.TB) *Kernel {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if k.Pet != nil {
+		// No day is a feast day for a test's pet: what a test of something else sees is
+		// the same on New Year's Day and on the pet's hundredth day. The feast days are
+		// tested by name (petcollect_test.go), with k.Pet.plain = false.
+		k.Pet.plain = true
+	}
 	return k
 }
 

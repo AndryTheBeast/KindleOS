@@ -154,11 +154,16 @@
 
     var p = ui.page({ title: title, actions: actions(false) });
     function actions(on) {
+      var g = KOS.pet && KOS.pet.here('reader');
+      // (yields: where the bar is narrow, large text with larger targets, these
+      // two go behind ⋯ first. The Companion's button came as a fourth and
+      // pushed Contents out of the bar: Contents and the bookmark stay a tap away.)
       return [
         { icon: 'list', label: 'Contents', onclick: contents },
-        paged() ? { icon: 'text', label: 'View', onclick: viewSheet } : { icon: 'text', label: 'Text', onclick: textSheet },
+        paged() ? { icon: 'text', label: 'View', yields: !!g, onclick: viewSheet } : { icon: 'text', label: 'Text', yields: !!g, onclick: textSheet },
+        g ? { icon: 'pet', label: g.name + ' reads along', yields: true, onclick: petMenu } : null,
         { icon: 'bookmark', label: on ? 'Remove the bookmark' : 'Bookmark this page', on: on, onclick: function () { bookmark(); } }
-      ];
+      ].filter(function (x) { return x; });
     }
     p.fullscreen = true;
     U.addClass(p.el, 'rd');
@@ -171,7 +176,8 @@
     var tail = h('div', { style: 'position:absolute;left:0;top:0;width:1px;height:1px;visibility:hidden' });
     clipEl.appendChild(tail);
     var left = h('span', { cls: 'rd-ch', 'data-kind': 'the chapter, or the way back' }), right = h('span', { cls: 'rd-pg' });
-    var line = h('div', { cls: 'rd-line' }, [left, right]);
+    var seat = h('span', { cls: 'rd-pet', 'data-kind': 'the Companion under the page' }); // (its switch: Settings › Companion, on as it comes)
+    var line = h('div', { cls: 'rd-line' }, [seat, left, right]);
     var msg = h('div', { cls: 'rd-msg muted', text: 'Opening…' });
     // the menu's lower half: the chapter, how far, and the chapters beside it
     var fTitle = h('div', { cls: 'rd-ft' }), fBar = h('i'), fSub = h('div', { cls: 'small muted' }), fTime = h('div', { cls: 'small muted' });
@@ -189,6 +195,7 @@
     // -------------------------------------------------- scrolling
 
     var pg = null, finger = false, late = null, GAP = 3, PGAP = 0.8; // rem between two parts, two pages
+    var keptTop = null; // how far the page is scrolled, kept for when another page has lain over it
     function wants() { return KOS.settings.get('scrollMode', 'finger') !== 'pages'; }
     // the lift is heard wherever it is: on the bar, off the page
     var LIFTS = ['touchend', 'touchcancel', 'mouseup'];
@@ -201,7 +208,7 @@
       scrolls = wants();
       if (scrolls && !pg) {
         pg = ui.pager(clipEl);
-        clipEl.addEventListener('scroll', function () { clearTimeout(late); late = setTimeout(settled, finger ? 400 : 120); }, false);
+        clipEl.addEventListener('scroll', function () { if (p.el.parentNode) keptTop = clipEl.scrollTop; clearTimeout(late); late = setTimeout(settled, finger ? 400 : 120); }, false);
         U.each(['touchstart', 'mousedown'], function (e) { view.addEventListener(e, function () { finger = true; U.each(LIFTS, function (n) { document.addEventListener(n, lift, true); }); }, true); });
       }
       if (scrolls) clipEl.removeAttribute('data-noswipe'); else clipEl.setAttribute('data-noswipe', '1');
@@ -334,26 +341,35 @@
         mine.ask = null;
         if (closed || flows[n] !== mine) return;
         if (err || !d) { delete flows[n]; U.each(mine.wait, function (fn) { fn(null, err); }); return; }
-        mine.el = h('div', { cls: 'rd-flow' });
-        mine.el.innerHTML = d.html; // cleaned by the kernel (bookclean.go)
-        ui.lists(mine.el);
-        mine.el.style.visibility = 'hidden';
-        if (scrolls) { mine.el.style.height = '0'; mine.el.style.overflow = 'hidden'; }
-        clipEl.appendChild(mine.el);
-        mine.n = n;
-        mine.chars = mine.el.textContent.length;
-        if (paged() && mine.chars < 200) mine.chars = 1500; // a scan doesn't say how much there is to read
-        if (!paged()) titles(mine.el, n);
-        U.each(highs(), function (x) { x = here(x); if (x.p === n) ink(mine, x); });
-        lay(mine);
+        // Another page lies over the book (Contents, a note, the Companion's):
+        // off the screen nothing can be measured, and a chapter fetched ahead
+        // came back with no lines at all, one empty page. It is laid out when
+        // the book is back (onShow). (27 Dec 2026)
+        function build() {
+          mine.build = null;
+          if (closed || flows[n] !== mine) return;
+          mine.el = h('div', { cls: 'rd-flow' });
+          mine.el.innerHTML = d.html; // cleaned by the kernel (bookclean.go)
+          ui.lists(mine.el);
+          mine.el.style.visibility = 'hidden';
+          if (scrolls) { mine.el.style.height = '0'; mine.el.style.overflow = 'hidden'; }
+          clipEl.appendChild(mine.el);
+          mine.n = n;
+          mine.chars = mine.el.textContent.length;
+          if (paged() && mine.chars < 200) mine.chars = 1500; // a scan doesn't say how much there is to read
+          if (!paged()) titles(mine.el, n);
+          U.each(highs(), function (x) { x = here(x); if (x.p === n) ink(mine, x); });
+          lay(mine);
+          // a page is there when its picture is: the one before stays on the screen until then
+          if (paged()) painted(mine, ready); else ready();
+        }
         function ready() {
           if (flows[n] !== mine || closed) return;
           var l = mine.wait;
           mine.wait = [];
           U.each(l, function (fn) { fn(mine); });
         }
-        // a page is there when its picture is: the one before stays on the screen until then
-        if (paged()) painted(mine, ready); else ready();
+        if (document.body.contains(p.el)) build(); else mine.build = build;
       });
     }
     // only this part and the two beside it stay laid out, and the one a jump
@@ -403,8 +419,7 @@
       if (!box) { box = h('div', { cls: 'pgw' }); el.replaceChild(box, one); box.appendChild(one); }
       if (f.page.miss && !f.page.words.length && !box.querySelector('.pgm')) {
         var pdf = book.kind === 'pdf';
-        box.appendChild(h('div', { cls: 'pgm' }, [ui.empty('image', 'This page can\u2019t be shown', pdf ? 'It is a picture of a kind KindleOS doesn\u2019t know yet.' : 'Its picture is damaged.',
-          pdf && opts.elsewhere ? { icon: 'book', label: 'Open it in the Kindle\u2019s reader', onclick: opts.elsewhere } : null)]));
+        box.appendChild(h('div', { cls: 'pgm' }, [ui.empty('image', 'This page can\u2019t be shown', pdf ? 'It is a picture of a kind KindleOS doesn\u2019t know yet.' : 'Its picture is damaged.')]));
       }
       var q = f.page, c = V.crop ? q.ink : [0, 0, 1, 1], cw = (c[2] - c[0]) * q.w, ch = (c[3] - c[1]) * q.h, dots = ui.canvasRatio();
       // as wide as the screen; whole when that is asked for, or nearly fits anyway;
@@ -489,7 +504,7 @@
       var g = flows[part] && flows[part].page;
       if (g && g.miss && g.words.length && !toldMiss) { // once in a book
         toldMiss = true;
-        ui.toast('A picture on this page can\u2019t be shown here', opts.elsewhere ? { action: 'Open it there', onaction: opts.elsewhere } : {});
+        ui.toast('A picture on this page can\u2019t be shown here');
       }
     }
     function wantTiles(f) {
@@ -665,15 +680,14 @@
     function status() {
       var f = flows[part];
       var pc = percent(), e = entry(at), name = e >= 0 ? book.toc[e].title : book.title || (book.pages ? title : '');
-      left.textContent = trail.length ? '‹ Back to where you were' : name;
-      U.toggleClass(left, 'link', !!trail.length);
       walked(f);
       var left1 = toRead(f), t1 = lasts(left1.chapter);
       right.textContent = (L.foot === 'time' ? t1 + ' left' : paged() ? pageCount() : (at + 1) + ' of ' + f.pages.length) + '  ·  ' + Math.floor(pc) + '%';
-      if (trail.length && left.scrollWidth > left.clientWidth) left.textContent = '‹ Back'; // large text: no room for all of it
+      footLeft(name, e);
       fTitle.textContent = name;
       fBar.style.width = Math.max(1, pc) + '%';
-      fSub.textContent = (paged() ? pageCount() : 'Page ' + (at + 1) + ' of ' + f.pages.length) + '  ·  ' + Math.floor(pc) + '% of the book';
+      // (each half whole here too: "Page 1 of 10 · 34% of / the book" in Mono at 140 %, 27 Dec 2026)
+      fSub.innerHTML = U.esc((paged() ? pageCount() : 'Page ' + (at + 1) + ' of ' + f.pages.length) + '  \u00B7  ').replace(/ /g, '&nbsp;') + '<wbr>' + (Math.floor(pc) + '% of the book').replace(/ /g, '&nbsp;');
       // (each half stays whole when the line is too long for both)
       fTime.innerHTML = ('Left: ' + t1 + ' in this chapter  \u00B7  ').replace(/ /g, '&nbsp;') + '<wbr>' + (lasts(left1.book) + ' in the book').replace(/ /g, '&nbsp;');
       var on = !!marksHere().length;
@@ -683,6 +697,19 @@
       prevCh.disabled = step(-1) === null;
       nextCh.disabled = step(1) === null;
       lookAhead();
+    }
+    // The left of the line under the page: the way back, a word of the
+    // Companion's at a chapter's end, or the chapter's name. It has all the room
+    // the right leaves it (it kept 9.5 rem free whatever stood there, and names
+    // were cut beside "3 of 9 · 12%"). A word of the Companion's is never cut:
+    // the short one, or the chapter's name as ever.
+    function footLeft(name, e) {
+      var word = trail.length ? null : footWord(e);
+      left.textContent = trail.length ? '‹ Back to where you were' : word ? word[0] : name;
+      U.toggleClass(left, 'link', !!trail.length);
+      left.style.right = Math.ceil(right.offsetWidth + 1.2 * rem()) + 'px';
+      if (trail.length && left.scrollWidth > left.clientWidth) left.textContent = '‹ Back'; // large text: no room for all of it
+      if (word && left.scrollWidth > left.clientWidth) { left.textContent = word[1]; if (left.scrollWidth > left.clientWidth) left.textContent = name; }
     }
     // -------------------------------------------------- how long it still takes
 
@@ -706,11 +733,245 @@
     // a page read from its top to its foot says how fast (a jump, a pause and a page only turned over don't)
     function walked(f) {
       var c = deep(f) * f.chars, now = Date.now(), was = step0;
+      if (paged()) pageWalked(f, now);
       if (was && was.p === part && Math.abs(was.c - c) < 1) return;
       step0 = { p: part, c: c, t: now };
-      if (!was || was.p !== part) return;
+      if (!was) return;
+      if (was.p !== part) {
+        if (part === was.p + 1 && percent() >= 99.5) tellPet(); // a last chapter of one page
+        return;
+      }
       var d = c - was.c, v = d / ((now - was.t) / 60000);
-      if (d > 0 && d < 1.7 * f.chars / f.pages.length && now - was.t < 300000 && v > 150 && v < 5000) pace = pace ? pace * 0.92 + v * 0.08 : PACE * 0.7 + v * 0.3;
+      if (d > 0 && d < 1.7 * f.chars / f.pages.length && now - was.t < 300000 && v > 150 && v < 5000) {
+        pace = pace ? pace * 0.92 + v * 0.08 : PACE * 0.7 + v * 0.3;
+        if (!paged()) readWith(d / Math.max(1, f.chars / f.pages.length), now - was.t);
+      }
+      if (percent() >= 99.5) tellPet(); // the last page: it hears of it now
+    }
+    // A book of pages (a PDF, a comic) has pictures, and letters only sometimes:
+    // the next page, or the next screen of this one, after a while on it, was
+    // read. Four seconds for a whole page is leafing.
+    var step1 = null;
+    function pageWalked(f, now) {
+      var sh = scrolls ? Math.max(0, Math.min(1, into() / Math.max(1, f.el.offsetHeight))) : at / Math.max(1, f.pages.length), was = step1;
+      if (was && was.p === part && Math.abs(was.sh - sh) < 0.01) return;
+      step1 = { p: part, sh: sh, t: now };
+      if (!was) return;
+      var on = was.p === part ? sh - was.sh : part === was.p + 1 ? 1 - was.sh : 0, ms = now - was.t;
+      if (on > 0.05 && on <= 1 && ms > 4000 * on && ms < 600000) readWith(on, ms);
+    }
+
+    // -------------------------------------------------- the Companion reads along
+
+    // (ui/js/petaround.js, kernel/petread.go.) What is read is counted for it,
+    // ten pages at a time and when the book is closed. Behind its button in the
+    // menu: who is who up to this page, and questions about the chapter. Under
+    // the page it sits only when wanted, with a word at a chapter's end.
+    var along = { pages: 0, ms: 0, end: false }, seated = '', petThere = null;
+    function names(l) { return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1]; }
+    function readWith(pages, ms) {
+      along.pages += pages;
+      along.ms += ms;
+      if (along.pages >= 10) tellPet();
+    }
+    function tellPet() {
+      var f = flows[part];
+      if (!book || !f || !f.pages || !KOS.pet) return;
+      var pct = percent(), ends = pct >= 99.5 && !along.end;
+      if (along.pages < 0.5 && !ends) return;
+      if (ends) along.end = true;
+      KOS.pet.read({ path: path, title: book.title || title, author: book.author || '', pages: Math.round(along.pages), minutes: Math.round(along.ms / 6000) / 10,
+        percent: Math.round(pct * 10) / 10, left: Math.round(toRead(f).book / (pace || PACE)) });
+      along.pages = 0;
+      along.ms = 0;
+    }
+    // the letters of the part that stand before el
+    function lettersBefore(f, el) {
+      var w = document.createTreeWalker(f.el, NodeFilter.SHOW_TEXT, null, false), n, u = 0;
+      while ((n = w.nextNode())) {
+        if (el.compareDocumentPosition(n) & 20) break; // (4: it follows el, 16: it is in el)
+        u += n.nodeValue.length;
+      }
+      return u;
+    }
+    // How far has been read: the part, and the letters of it up to the foot of
+    // this page. Of a paragraph that goes on overleaf, the share of its lines
+    // that are on this page: full lines hold more than their share, so this
+    // never reaches past the foot. (-1: all of the part.)
+    function readTo() {
+      var f = flows[part], l = f.m.lines, end;
+      if (paged() || !l.length) return { part: part, u: -1 };
+      if (scrolls) { var low = into() + H; for (end = l.length; end > 0 && l[end - 1].low > low + 1; end--) { /* the first line that is not whole on the screen */ } }
+      else end = at + 1 < f.pages.length ? f.pages[at + 1].line : l.length;
+      if (end >= l.length) return { part: part, u: -1 };
+      var ln = l[end], b = f.m.blocks[ln.block];
+      return { part: part, u: lettersBefore(f, b.el) + (ln.at ? Math.floor(b.el.textContent.length * ln.at / b.n) : 0) };
+    }
+    function chapterOf(n) {
+      var name = '';
+      U.each(book.toc, function (t) { if (t.part <= n) name = t.title; });
+      return name;
+    }
+    function whoURL(to, more) { return '/api/pet/who?path=' + encodeURIComponent(path) + (as ? '&as=' + as : '') + '&part=' + to.part + '&u=' + to.u + (more || ''); }
+    // it reads on to this page, a little at a time: said(share) meanwhile, then done(err, answer)
+    function readOn(url, alive, said, done) {
+      KOS.get(url, function (err, d) {
+        if (!alive()) return;
+        if (err || !d) return done(err || new Error('No answer.'));
+        if (!d.done) { said(d.of > 0 ? d.next / d.of : 0); return readOn(url, alive, said, done); }
+        done(null, d);
+      });
+    }
+    function petMenu() {
+      var g = KOS.pet.here('reader');
+      if (!g || !book) return;
+      ui.menu(g.name + ' reads along', [
+        { label: 'Who is who', kind: 'Who is who', sub: 'Up to this page, and no further', onclick: whoPage },
+        { label: 'Ask me about this chapter', kind: 'Quiz', sub: 'Questions from the book’s own words', onclick: function () { quizPage(0); } },
+        { label: 'Reading together', kind: 'Reading together', sub: 'Pages, your streak and the words you looked up', onclick: function () { tellPet(); KOS.shell.launch('pet', { page: 'reading' }, { stack: true }); } }
+      ]);
+    }
+    function whoPage() {
+      var g = KOS.pet.here('reader'), to = readTo(), c = ui.page({ title: 'Who is who' }), gone = false;
+      c.onClose = function () { gone = true; };
+      function leave() { menu(false); KOS.shell.back(); }
+      function wait(share) {
+        ui.clear(c.body);
+        c.body.appendChild(ui.empty('pet', (g ? g.name : 'It') + ' reads on to your page', share > 0 ? Math.round(share * 100) + '% of the way' : 'A moment…'));
+        c.refreshPager();
+      }
+      function there(x, what) {
+        var ch = chapterOf(x.part);
+        var r = ui.row({ title: U.quote(x.text), titleWrap: true, sub: what + (ch ? '  ·  ' + ch : ''), cls: 'rd-found tap', chevron: true });
+        r.setAttribute('data-kind', what);
+        return r;
+      }
+      function one(x) {
+        ui.sheet(x.name, function (el, close) {
+          var l = h('div', { cls: 'list boxed' });
+          function row(at, what) {
+            var r = there(at, what);
+            ui.tap(r, function () { close(); leave(); toHit(at); });
+            l.appendChild(r);
+          }
+          if (x.first) row(x.first, 'First met');
+          if (x.last && (!x.first || x.last.part !== x.first.part || x.last.at !== x.first.at)) row(x.last, 'Last seen');
+          el.appendChild(l);
+          el.appendChild(h('div', { cls: 'small muted rd-who-n', text: 'Named ' + x.n + (x.n === 1 ? ' time' : ' times') + ' so far' + (x['with'] && x['with'].length ? ', most often with ' + names(x['with']) + '.' : '.') }));
+        });
+      }
+      function list(title, l) {
+        if (!l || !l.length) return;
+        c.body.appendChild(h('div', { cls: 'caps section-title', text: title }));
+        var box = h('div', { cls: 'list boxed' });
+        U.each(l, function (x) {
+          // (how often at the row's end, as a value: under the name it stood before whom it is named with, and that line broke before its last name in Mono at 140 %)
+          box.appendChild(ui.row({ title: x.name, sub: x['with'] && x['with'].length ? 'With ' + names(x['with'].slice(0, 2)) : '', wrap: true, end: x.n === 1 ? 'Once' : x.n + ' times', chevron: true, onclick: function () { one(x); } }));
+        });
+        c.body.appendChild(box);
+      }
+      function start() {
+        wait(0);
+        readOn(whoURL(to), function () { return !gone; }, wait, function (err, d) {
+          ui.clear(c.body);
+          if (err) c.body.appendChild(ui.empty('pet', 'It lost its place', ui.whole(err.message), { icon: 'refresh', label: 'Try again', onclick: start }));
+          else if (!(d.people || []).length && !(d.others || []).length) c.body.appendChild(ui.empty('pet', 'Nobody yet', 'A name comes up here once it has been read a few times.'));
+          else {
+            c.body.appendChild(h('div', { cls: 'small muted rd-who-top', text: 'Up to the page you are on. Nothing from later in the book.' }));
+            list('People', d.people);
+            list('Places and other names', d.others);
+          }
+          c.refreshPager();
+        });
+      }
+      ctx.show(c);
+      start();
+    }
+    // Questions about the chapter, as far as it was read. round: another set of them.
+    function quizPage(round) {
+      var g = KOS.pet.here('reader'), to = readTo(), e = entry(at), from = e >= 0 && book.toc[e].part <= part ? book.toc[e].part : part;
+      var c = ui.page({ title: 'Questions' }), gone = false, day = Math.floor(Date.now() / 86400000);
+      c.onClose = function () { gone = true; };
+      function leave() { menu(false); KOS.shell.back(); }
+      function wait(share) {
+        ui.clear(c.body);
+        c.body.appendChild(ui.empty('pet', (g ? g.name : 'It') + ' thinks of questions', share > 0 ? Math.round(share * 100) + '% of the way' : 'A moment\u2026'));
+        c.refreshPager();
+      }
+      function start() {
+        wait(0);
+        readOn(whoURL(to, '&quiz=1&from=' + from + '&seed=' + (day * 31 + part * 7 + round)), function () { return !gone; }, wait, function (err, d) {
+          var asks = !err && d.quiz && d.quiz.asks || [];
+          ui.clear(c.body);
+          if (err) c.body.appendChild(ui.empty('pet', 'It lost its place', ui.whole(err.message), { icon: 'refresh', label: 'Try again', onclick: start }));
+          else if (!asks.length) c.body.appendChild(ui.empty('pet', 'Too little to ask about', 'A few pages more of this chapter, and ' + (g ? g.name : 'it') + ' has questions.'));
+          else {
+            return KOS.pet.round(c, {
+              title: 'Questions',
+              asks: asks.map(function (a) {
+                return { ask: a.ask, text: a.text ? U.quote(a.text) : '', right: a.right, where: a.where,
+                  choices: a.kind === 'first' ? a.choices.map(function (x) { return U.quote(x); }) : a.choices };
+              }),
+              whereLabel: 'Read it there',
+              where: function (a) { leave(); toHit(a.where); },
+              again: function () { KOS.shell.back(); quizPage(round + 1); },
+              leave: leave, leaveLabel: 'Back to the book',
+              done: function (right, of, answers, say) {
+                KOS.post('/api/pet/who', { right: right, of: of }, function (err2, r) {
+                  if (gone || err2 || !r) return;
+                  say(r.say + (r.leaves ? ' ' + r.leaves + (r.leaves === 1 ? ' new leaf.' : ' new leaves.') : ''));
+                  KOS.pet.changed();
+                });
+              }
+            });
+          }
+          c.refreshPager();
+        });
+      }
+      ctx.show(c);
+      start();
+    }
+    // Under the page: its picture where the chapter's name begins, as it is now.
+    function seatIt() {
+      var g = KOS.pet && KOS.pet.here('foot'), key = g ? [g.name, g.kind, g.age, g.mood, g.wish, g.asleep].join('|') : '';
+      U.toggleClass(p.el, 'rd-with', !!g);
+      if (key === seated) return;
+      seated = key;
+      seat.innerHTML = '';
+      if (!g) return;
+      // (a portrait is a tenth higher than wide: the seat is made so; one picture a change, never one a page)
+      var px = Math.round(seat.offsetWidth * ui.panelRatio());
+      if (px > 0) KOS.get('/api/pet/glance?w=' + px, function (err, r) {
+        if (err || !r || !r.pet || !r.pet.picture || seated !== key || closed) return;
+        seat.innerHTML = r.pet.picture;
+        var el = seat.firstChild;
+        if (!el || !el.getAttribute) return;
+        el.style.width = (+el.getAttribute('width') / ui.panelRatio()) + 'px';
+        el.style.height = (+el.getAttribute('height') / ui.panelRatio()) + 'px';
+        if (r.pet.label) seat.setAttribute('aria-label', r.pet.label);
+      });
+    }
+    // its word at a chapter's end: on the last page before the next line of the contents, and on the book's last
+    function footWord(e) {
+      var g = KOS.pet && KOS.pet.here('foot'), f = flows[part];
+      if (!g || !f || !f.pages || paged()) return '';
+      var lastOfPart = scrolls ? into() + H >= f.el.offsetHeight - 2 : at === f.pages.length - 1;
+      var end = part === book.parts.length - 1 && lastOfPart, next = step(1), over = end;
+      if (!over && next && book.toc.length) {
+        if (next.part === part) over = !scrolls && pageOfID(f, next.id) === at + 1;
+        else over = lastOfPart && next.part === part + 1;
+      }
+      return over ? [KOS.pet.words.chapter(g, e, end), KOS.pet.words.chapter(g, e, end, true)] : null;
+    }
+    // what is known of it has changed (it hatched, Quiet, a switch in Settings, its app locked)
+    function petChanged(g) {
+      var there = g && KOS.pet.here('reader') ? g.name : null, was = petThere;
+      petThere = there;
+      if (closed || !book) return;
+      if (there !== was) p.setActions(actions(!!marked));
+      seatIt();
+      // (not status(): that would take this for a page turned, and count the pace anew)
+      if (flows[part] && flows[part].pages) { var e = entry(at); footLeft(e >= 0 ? book.toc[e].title : book.title || (book.pages ? title : ''), e); }
     }
 
     // -------------------------------------------------- highlights
@@ -812,7 +1073,7 @@
     function noteOn(id, then) {
       var x = highOf(id);
       if (!x) return;
-      ui.prompt(x.note ? 'Your note' : 'Add a note', { message: '\u201C' + (x.text.length > 120 ? x.text.slice(0, 117) + '\u2026' : x.text) + '\u201D', value: x.note || '', placeholder: 'Your note', multiline: true, ok: 'Keep' }, function (v) {
+      ui.prompt(x.note ? 'Your note' : 'Add a note', { message: U.quote(x.text.length > 120 ? x.text.slice(0, 117) + '\u2026' : x.text), value: x.note || '', placeholder: 'Your note', multiline: true, ok: 'Keep' }, function (v) {
         x.note = v.replace(/^\s+|\s+$/g, '');
         if (!x.note) delete x.note;
         setHighs(highs().map(function (y) { return y.id === id ? x : y; }));
@@ -828,7 +1089,7 @@
       var x = highOf(id);
       if (!x) return;
       ui.sheet('Highlight', function (el, close) {
-        el.appendChild(h('div', { cls: 'wd-w wd-long', text: '\u201C' + x.text + '\u201D' }));
+        el.appendChild(h('div', { cls: 'wd-w wd-long', text: U.quote(x.text) }));
         if (x.note) el.appendChild(h('div', { cls: 'rd-hnote', text: x.note }));
         function item(icon, label, fn) { el.appendChild(h('button', { cls: 'menu-item hang', html: KOS.icon(icon) + U.esc(label), onclick: function () { close(); fn(); } })); }
         item('edit', x.note ? 'Change the note' : 'Add a note', function () { noteOn(id); });
@@ -1061,6 +1322,7 @@
       lang: function () { return String(book.lang || '').slice(0, 2).toLowerCase(); },
       from: from,
       keep: function (s) { return KOS.kids.on() ? null : { icon: 'highlight', label: 'Highlight', run: function () { highlight(s); } }; },
+      looked: function (w, m) { if (KOS.pet && book && m && m.g) KOS.pet.keepWord(m.w && m.w.toLowerCase() !== w.toLowerCase() ? m.w : w, m.g, book.title || title); },
       search: function (q) { tab = 'search'; found = { q: q.replace(/\u2019/g, "'"), hits: [], next: 0, fresh: true }; contents(); }
     });
 
@@ -1236,7 +1498,7 @@
       function again() { ui.clear(box); highList(c, box, leave); c.refreshPager(); }
       var l = h('div', { cls: 'list' });
       U.each(highs(), function (x) {
-        var row = ui.row({ title: '\u201C' + (x.text.length > 220 ? x.text.slice(0, 220).replace(/ \S*$/, '') + '\u2026' : x.text) + '\u201D', titleWrap: true, sub: placed(x), cls: 'rd-found', onclick: function () { leave(); toHigh(x); },
+        var row = ui.row({ title: U.quote(x.text.length > 220 ? x.text.slice(0, 220).replace(/ \S*$/, '') + '\u2026' : x.text), titleWrap: true, sub: placed(x), cls: 'rd-found', onclick: function () { leave(); toHigh(x); },
           end: h('button', { cls: 'btn-ic', html: KOS.icon('more'), 'aria-label': 'Options', onclick: function (e) {
             e.stopPropagation();
             ui.menu('Highlight', [
@@ -1450,7 +1712,15 @@
     };
     p.onShow = function () {
       p.refreshPager();
+      // By finger: off the screen the browser forgets how far a page was
+      // scrolled. Back from Contents, a note's page or the Companion's, the
+      // book stood at the top of the chapter before (27 Dec 2026).
+      if (scrolls && pg && keptTop !== null && flows[part] && flows[part].pages && clipEl.scrollTop !== keptTop) { clipEl.scrollTop = keptTop; pg.update(); }
+      // parts that came while another page lay over the book are laid out now
+      // (after the place is back: a chapter laid above this one moves the page by its own height from where it stands)
+      for (var k in flows) if (flows.hasOwnProperty(k) && flows[k].build) flows[k].build();
       if (marked === null && flows[part] && flows[part].pages) status(); // a bookmark was taken away in the list
+      if (KOS.pet) petChanged(KOS.pet.peek()); // (back from Settings, or from its room)
     };
     p.onClose = function () {
       closed = true;
@@ -1459,11 +1729,14 @@
       clearTimeout(late);
       document.removeEventListener('keydown', key, false);
       keep();
+      tellPet();
       if (opts.onclose) opts.onclose();
     };
     p.reader = { // for the self-test and the lab's measurements
       at: function () { return { part: part, page: at, pages: flows[part] && flows[part].pages ? flows[part].pages.length : 0, pct: book ? percent() : 0, parts: book ? book.parts.length : 0, place: anchor }; },
-      go: go, highlight: highlight, pace: function (v) { if (v !== undefined) pace = v; return pace; }, turn: turn, flow: function () { return flows[part]; }, ready: function (n) { return !!(flows[n] && flows[n].pages); }, height: function () { return H; }, scrolls: function () { return scrolls; }, into: into, clip: clipEl, zoom: function (z, x, y) { if (z) zoomTo(z, x, y); return zoom; }, as: function (v) { if (v !== undefined) showAs(v); return as; }, printed: printed, toPage: toPage, menu: menu, book: function () { return book; }
+      go: go, highlight: highlight, pace: function (v) { if (v !== undefined) pace = v; return pace; }, turn: turn, flow: function () { return flows[part]; }, ready: function (n) { return !!(flows[n] && flows[n].pages); }, height: function () { return H; }, scrolls: function () { return scrolls; }, into: into, clip: clipEl, zoom: function (z, x, y) { if (z) zoomTo(z, x, y); return zoom; }, as: function (v) { if (v !== undefined) showAs(v); return as; }, printed: printed, toPage: toPage, menu: menu, book: function () { return book; },
+      // the Companion's part: as if this page had been open for ms; what is counted and not yet told; the place "Who is who" reads to
+      ago: function (ms) { if (step0) step0.t -= ms; if (step1) step1.t -= ms; }, along: function () { return { pages: along.pages, ms: along.ms, end: along.end }; }, readWith: readWith, tell: tellPet, readTo: readTo
     };
     KOS.reader.page = p;
 
@@ -1478,10 +1751,12 @@
       mode();
       clipEl.style.overflowX = '';
       size = [p.el.clientWidth, p.el.clientHeight, rem(), scrolls].join();
+      seatIt();
       return true;
     }
 
     ctx.show(p);
+    if (KOS.pet) KOS.pet.watch(p.el, petChanged);
     var before = (db().peek('places', {}) || {})[path];
     if (before && before.as === 'text') as = 'text';
     KOS.api('GET', url(path), null, function (err, d, code) {
@@ -1489,8 +1764,11 @@
       if (err || !d) {
         ui.clear(msg);
         U.removeClass(msg, 'muted');
-        if ((code === 423 || code === 415) && opts.elsewhere) {
-          msg.appendChild(ui.empty('lock', code === 423 ? 'This book is locked' : 'Not for this reader', ui.whole(err.message) + ' The Kindle\u2019s own reader can open it.', { icon: 'book', label: 'Open it there', onclick: opts.elsewhere }));
+        // (locked, or of a kind KindleOS doesn't read: said as that. No other reader is offered:
+        // Amazon's meant starting Amazon's programs, a minute and more on the Kindle; 28 Dec 2026)
+        if (code === 423 || code === 415) {
+          msg.appendChild(ui.empty('lock', code === 423 ? 'This book is locked' : 'Not for this reader', ui.whole(err.message), { label: 'Go back', onclick: function () { KOS.shell.back(); } }));
+          if (opts.failed) opts.failed();
           return;
         }
         msg.appendChild(ui.empty('book', 'This book didn’t open', err ? ui.whole(err.message) : '', { label: 'Go back', onclick: function () { KOS.shell.back(); } }));

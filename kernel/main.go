@@ -36,8 +36,10 @@ import (
 	_ "time/tzdata" // the Kindle has no full zoneinfo; embed it for the clock app
 )
 
-// Version is set at build time with -ldflags "-X main.Version=..."
-var Version = "0.2.0-dev"
+// Version is set at build time with -ldflags "-X main.Version=..."; a kernel
+// built by hand (the simulator's) says this one, which cmd/release keeps the
+// same as ui/VERSION.
+var Version = "0.3.0-dev"
 
 func main() {
 	// `kosd wikipack …` makes an offline Wikipedia pack on a computer
@@ -57,6 +59,12 @@ func main() {
 		if err := do(os.Args[2:]); err != nil {
 			log.Fatal(err)
 		}
+		return
+	}
+	// `kosd -ai …` is the Kindle's own AI: a program of its own that the
+	// kernel starts when it is asked, and that goes a minute later (tinyai.go)
+	if len(os.Args) > 1 && os.Args[1] == "-ai" {
+		tinyHelperMain(os.Args[2:])
 		return
 	}
 	root := flag.String("root", defaultRoot(), "KindleOS install folder (holds ui/, apps/, data/, config/)")

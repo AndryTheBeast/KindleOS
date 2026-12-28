@@ -2,9 +2,11 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"os"
@@ -394,91 +396,85 @@ func (k *Kernel) fsRoutes(mux *routeMux) {
 		writeJSON(w, map[string]bool{"ok": true})
 	})
 
-	// Books found under documents/, for the Library app and Home "continue reading".
+	// The books under documents/ that KindleOS reads itself, for the Library, Home's
+	// "Continue reading", Find and the pet's shelves. What is locked, or of Amazon's
+	// own kind, is not in the list, and nothing here opens a book in Amazon's reader:
+	// that meant starting its programs, over a minute on the Kindle, and then both
+	// sides in its 474 MB, "super mega slow" (the owner's own Kindle, 27 Dec 2026).
+	// Those books stay where they are, for Amazon's Home; /api/books/others says how
+	// many there are, so the Library can say that it left some out.
 	mux.HandleFunc("/api/books", func(w http.ResponseWriter, r *http.Request) {
-		docs := filepath.Join(k.userRoot(), "documents")
-		out := []FileEntry{}
-		_ = filepath.WalkDir(docs, func(p string, d os.DirEntry, err error) error {
-			if err != nil {
-				return nil
-			}
-			if d.IsDir() && (strings.HasSuffix(d.Name(), ".sdr") || strings.HasPrefix(d.Name(), ".")) {
-				return filepath.SkipDir
-			}
-			if !d.IsDir() && bookExt[fileExt(p)] && !crashNote.MatchString(p) {
-				info, _ := d.Info()
-				rel, _ := filepath.Rel(k.userRoot(), p)
-				e := FileEntry{Name: d.Name(), Path: filepath.ToSlash(rel)}
-				if info != nil {
-					e.Size, e.Modified = info.Size(), info.ModTime().Unix()
-				}
-				out = append(out, e)
-			}
-			return nil
-		})
-		sort.Slice(out, func(i, j int) bool { return out[i].Modified > out[j].Modified })
-		k.BookMetas.Name(out)
-		writeJSON(w, out)
+		own, _ := k.libraryBooks()
+		writeJSON(w, own)
 	})
-	// Open a book in the stock Kindle reader.
-	mux.HandleFunc("/api/books/open", func(w http.ResponseWriter, r *http.Request) {
-		var in struct{ Path string }
-		if err := readJSON(r, &in); err != nil {
-			writeErr(w, 400, err)
-			return
+	// what the list leaves out: how many, and which (the Library forgets one of them as the
+	// book to go on with, and tells why when it is asked for by its path)
+	mux.HandleFunc("/api/books/others", func(w http.ResponseWriter, r *http.Request) {
+		_, left := k.libraryBooks()
+		paths := make([]string, 0, len(left))
+		for _, e := range left {
+			paths = append(paths, e.Path)
 		}
-		p, err := safeJoin(k.userRoot(), in.Path)
-		if err != nil {
-			writeErr(w, 400, err)
-			return
-		}
-		if _, err := os.Stat(p); err != nil {
-			if errors.Is(err, os.ErrNotExist) {
-				err = errors.New("The book isn’t there any more.")
-			}
-			writeErr(w, 404, err)
-			return
-		}
-		// with Free memory, Amazon's side has to start first (stock.go)
-		starting, err := k.Stock.Leave("a book for the Kindle's reader", func() error {
-			if k.Sim {
-				return nil
-			}
-			return openInReader(p)
-		})
-		if err != nil {
-			writeErr(w, 500, err)
-			return
-		}
-		out := map[string]any{"ok": true, "starting": starting}
-		if k.Sim {
-			out["sim"] = true
-		}
-		writeJSON(w, out)
+		writeJSON(w, map[string]any{"count": len(left), "paths": paths})
 	})
 }
 
-// openInReader opens a file in the stock Kindle reader (the reader booklet
-// takes the file path in the app:// URL).
-func openInReader(p string) error {
-	_, err := run("lipc-set-prop", "com.lab126.appmgrd", "start", readerURI(p))
-	return err
+// forgetOtherBook: the book to go on with is one KindleOS reads. Until 28 Dec 2026 it could
+// be a book of Amazon's library, opened in Amazon's reader: Home's widget and the Library's
+// card must not offer that one any more. Looked at when kosd starts.
+func (k *Kernel) forgetOtherBook() {
+	var last struct {
+		Path string `json:"path"`
+	}
+	if k.KV == nil || k.KV.GetInto("library", "lastBook", &last) != nil || last.Path == "" || k.readsBook(last.Path) {
+		return
+	}
+	log.Printf("library: the book to go on with was one KindleOS doesn't read: forgotten")
+	_ = k.KV.Put("library", "lastBook", json.RawMessage("null"))
 }
 
-// readerURI is a book's address for the reader booklet. The path is escaped:
-// with a plain space in it the reader stops with "Application Error" (its log:
-// "StartError … URI Syntax"; seen on the Kindle, 2026-12-23).
-func readerURI(p string) string {
-	out := []byte("app://com.lab126.booklet.reader")
-	for i := 0; i < len(p); i++ {
-		c := p[i]
-		if c == '/' || c == '-' || c == '_' || c == '.' || c == '~' || c >= '0' && c <= '9' || c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' {
-			out = append(out, c)
+// libraryBooks: the books under documents/ that KindleOS reads itself, the newest
+// first, with their names; and the ones it leaves out (locked ones, and kinds
+// only Amazon's reader or another program opens).
+func (k *Kernel) libraryBooks() (own, others []FileEntry) {
+	all := k.bookFiles()
+	if k.BookMetas != nil {
+		k.BookMetas.Name(all)
+	}
+	own = make([]FileEntry, 0, len(all)) // (never nil: no book is an answer too)
+	for _, e := range all {
+		if e.readable() {
+			own = append(own, e)
 		} else {
-			out = append(out, fmt.Sprintf("%%%02X", c)...)
+			others = append(others, e)
 		}
 	}
-	return string(out)
+	return own, others
+}
+
+// readsBook: KindleOS itself opens the book at this path (under the owner's
+// folder). One that isn't there any more is judged by its name.
+func (k *Kernel) readsBook(rel string) bool {
+	e := FileEntry{Name: filepath.Base(rel), Path: rel}
+	if p, err := safeJoin(k.userRoot(), rel); err == nil {
+		if info, err := os.Stat(p); err == nil && k.BookMetas != nil {
+			e.Size, e.Modified = info.Size(), info.ModTime().Unix()
+			l := []FileEntry{e}
+			k.BookMetas.Mark(l)
+			e = l[0]
+		}
+	}
+	return e.readable()
+}
+
+// readable: KindleOS opens it, in its book reader or, a short text, on the
+// Library's text page. Without BookMetas (a test's bare kernel) by its name.
+func (e FileEntry) readable() bool {
+	if e.Kind == "" && !e.Locked {
+		k := bookByExt[fileExt(e.Name)]
+		return bookOpens[k] || k == kindTXT
+	}
+	return e.Opens || e.Kind == kindTXT && !e.Locked
 }
 
 // ---- Network proxy for apps (RSS readers, APIs without CORS headers…)
@@ -534,4 +530,35 @@ func (k *Kernel) netRoutes(mux *routeMux) {
 		writeJSON(w, map[string]any{"status": resp.StatusCode, "headers": map[string]string{
 			"content-type": resp.Header.Get("Content-Type")}, "body": string(b)})
 	})
+}
+
+// bookFiles is every book under documents/, the newest first.
+func (k *Kernel) bookFiles() []FileEntry {
+	docs := filepath.Join(k.userRoot(), "documents")
+	out := []FileEntry{}
+	_ = filepath.WalkDir(docs, func(p string, d os.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		if d.IsDir() && (strings.HasSuffix(d.Name(), ".sdr") || strings.HasPrefix(d.Name(), ".")) {
+			return filepath.SkipDir
+		}
+		if !d.IsDir() && bookExt[fileExt(p)] && !crashNote.MatchString(p) {
+			info, _ := d.Info()
+			rel, _ := filepath.Rel(k.userRoot(), p)
+			e := FileEntry{Name: d.Name(), Path: filepath.ToSlash(rel)}
+			if info != nil {
+				e.Size, e.Modified = info.Size(), info.ModTime().Unix()
+			}
+			out = append(out, e)
+		}
+		return nil
+	})
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Modified != out[j].Modified {
+			return out[i].Modified > out[j].Modified
+		}
+		return out[i].Name < out[j].Name
+	})
+	return out
 }

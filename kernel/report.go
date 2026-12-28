@@ -200,7 +200,7 @@ func (r *Reports) facts() string {
 	out += fmt.Sprintf("- Text %d%%, bigger tap targets %s, font %s, theme %s\n", int(s.Float("textScale")*100+0.5), yes(s.Bool("bigTargets", false)), known(s.String("font")), known(s.String("theme")))
 	out += "- Scrolling: " + map[bool]string{true: "page by page", false: "follows the finger"}[s.String("scrollMode") == "pages"] + "\n"
 	boot, _ := k.bootState()["on"].(bool)
-	out += "- Free memory " + yes(s.Bool("freeMemory", false)) + ", start with the Kindle " + yes(boot) + "\n"
+	out += "- Free memory " + yes(s.Bool("freeMemory", true)) + ", start with the Kindle " + yes(boot) + "\n"
 	return out
 }
 

@@ -287,8 +287,11 @@ func TestKindleDeviceChecks(t *testing.T) {
 
 	// leaving and coming back
 	s.calls()
-	check("book", "pending", "left")
-	s.waitFor("the book", func() bool { return strings.Contains(s.get("calls"), "app://com.lab126.booklet.reader") })
+	// (no check opens a book in Amazon's reader any more: nothing in KindleOS does, 28 Dec 2026)
+	check("book", "fail", "no such check")
+	if strings.Contains(s.get("calls"), "app://com.lab126.booklet.reader") {
+		t.Error("Amazon's reader was asked for")
+	}
 	check("leave", "pending", "left")
 	s.waitFor("the Kindle's Home", func() bool { return strings.Contains(s.get("calls"), "app://com.lab126.booklet.home") })
 	check("restart", "pending", "left")
@@ -306,7 +309,7 @@ func TestKindleDeviceChecks(t *testing.T) {
 		check(id, "skip", "not on Wi‑Fi")
 	}
 	k.Dev = NewSimDevice()
-	for _, id := range []string{"fbink", "draw", "stock-ui", "book", "leave", "restart"} {
+	for _, id := range []string{"fbink", "draw", "stock-ui", "leave", "restart"} {
 		check(id, "fail", "not running on a Kindle")
 	}
 	if errPending("x").Error() != "x" || errSkip("y").Error() != "y" {
@@ -690,10 +693,6 @@ func TestKindleKOReader(t *testing.T) {
 		t.Fatal("still open")
 	}
 	o.Adopt() // none runs
-	if err := openInReader("/mnt/us/documents/A b.kfx"); err != nil {
-		t.Fatal(err)
-	}
-	s.called("app://com.lab126.booklet.reader/mnt/us/documents/A%20b.kfx")
 	// the drawn lock picture, shown once more
 	k.Lock.reshow()
 	s.called("kindleos-lock.png")

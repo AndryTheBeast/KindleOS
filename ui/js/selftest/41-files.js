@@ -10,7 +10,7 @@
   var D = 'documents', SHOTS = 'documents/screenshots', FOLDER = 'documents/Self-test folder';
 
   // one row per file or folder is one control
-  ST.alike('files', /^(?!(Back|New|More|Options|New folder|New text file|Show hidden files|Hide hidden files|Refresh|Screenshots|Go to \/mnt\/us|Open folder|View picture|View text|Read|Read in the Library|Read in the Kindle’s reader|Beam to another Kindle|Rename|Delete|Info|Cancel|Create|Move to trash|Empty trash|OK|New…|Try again|Previous|Next|Previous page|Next page|field .*|hold .*|\(no label.*)$)/, 'a file or folder');
+  ST.alike('files', /^(?!(Back|New|More|Options|New folder|New text file|Show hidden files|Hide hidden files|Refresh|Screenshots|Go to \/mnt\/us|Open folder|View picture|View text|Read|Read in the Library|Beam to another Kindle|Rename|Delete|Info|Cancel|Create|Move to trash|Empty trash|OK|New…|Try again|Previous|Next|Previous page|Next page|field .*|hold .*|\(no label.*)$)/, 'a file or folder');
 
   function hidden(t, on) { return MF.kvPut(t, 'files', 'prefs', { hidden: on }); }
   function rows() { return MF.titles(); }
@@ -151,18 +151,29 @@
   T('Books open with a tap; Info tells about files and folders', function (t) {
     var OPEN = /^\/api\/books\/open$/;
     hidden(t, false);
+    // a locked book, and one of Amazon's own kind: a file like any other, which KindleOS
+    // doesn't open, and says so. Nothing starts Amazon's reader (28 Dec 2026).
+    MF.write(t, D + '/Selftest Shop.kfx', 'x');
     t.launch('files', { path: D })
-      .see('Self-test Guide.pdf');
-    MF.markToasts(t);
+      .see('Self-test Guide.pdf').see('Selftest Shop.kfx');
     MF.mark(t, 'open', 'POST', OPEN);
-    t.tap('Self-test Guide.pdf');
-    MF.toast(t, 'Opening Self-test Guide.pdf…');
-    MF.toast(t, 'Simulator: the Kindle’s reader would open Self-test Guide.pdf');
-    t.ok(function () { return MF.last('POST', OPEN).body.path === 'documents/Self-test Guide.pdf'; }, 'the Kindle’s reader was asked for the PDF');
+    t.tap('Self-test Guide.pdf')
+      .see('This book is locked').see('It has a lock (DRM) or a password, and KindleOS can’t open it.')
+      .tap('OK').noOverlay()
+      .tap('Selftest Shop.kfx')
+      .see('Not a book for KindleOS').see('KindleOS doesn’t read this kind of book.')
+      .tap('OK').noOverlay();
     tapOptions(t, 'Self-test Guide.pdf');
-    t.see('Book (PDF), locked').see('Read in the Kindle’s reader').see('Beam to another Kindle')
-      .tap('$.scrim').noOverlay()
-      .tap('Self-test Book.epub')
+    t.see('Book (PDF), locked').see('Beam to another Kindle').see('Info')
+      .ok(function () { return !ST['find']('Read') && !ST['find']('Read in the Kindle’s reader') || 'a way to read it'; }, 'no “Read” for a book KindleOS can’t open')
+      .tap('$.scrim').noOverlay();
+    tapOptions(t, 'Selftest Shop.kfx');
+    t.see('Book (KFX)')
+      .ok(function () { return !ST['find']('Read') && !ST['find']('Read in the Kindle’s reader') || 'a way to read it'; }, 'nor for Amazon’s kind')
+      .tap('$.scrim').noOverlay();
+    MF.noMore(t, 'open', 'POST', OPEN, 'nothing asked the kernel for Amazon’s reader');
+    MF.remove(t, D + '/Selftest Shop.kfx');
+    t.tap('Self-test Book.epub')
       .until(function () { return /^Self-test Book/.test(MF.title()) && KOS.reader.page && KOS.reader.page.reader.at().pages > 0; }, 'an EPUB opens in our own reader')
       .back();
     // what nothing here opens shows what can be done with it

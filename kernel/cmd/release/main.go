@@ -221,25 +221,36 @@ func plain(s string) string { return strings.TrimSpace(marks.Replace(s)) }
 
 // ------------------------------------------------------------ the version
 
-// stamp writes the version where the pages keep it (kosd and kosbridge get
-// theirs when they are built).
+// stamp writes the version where the pages keep it, and where a kernel
+// built by hand takes it from (kosd and kosbridge of a release get theirs
+// when they are built). The simulator's kernel is built by hand: after
+// "next 0.3.0" it went on saying 0.2.0-dev under pages that said 0.3.0-dev,
+// and so did a report written there (seen 2026-12-26).
 func (t *tool) stamp(version string) error {
-	js := t.at("ui/js/kos.js")
-	b, err := os.ReadFile(js)
-	if err != nil {
-		return err
-	}
-	at := regexp.MustCompile(`KOS\.version = '[^']*';`)
-	if len(at.FindAll(b, -1)) != 1 {
-		return errors.New("ui/js/kos.js has no KOS.version to write")
-	}
-	if err := os.WriteFile(js, at.ReplaceAll(b, []byte("KOS.version = '"+version+"';")), 0o644); err != nil {
-		return err
+	for _, w := range []struct {
+		file string
+		at   *regexp.Regexp
+		to   string
+		none string
+	}{
+		{"ui/js/kos.js", regexp.MustCompile(`KOS\.version = '[^']*';`), "KOS.version = '" + version + "';", "ui/js/kos.js has no KOS.version to write"},
+		{"kernel/main.go", regexp.MustCompile(`(?m)^var Version = "[^"]*"$`), `var Version = "` + version + `"`, "kernel/main.go has no Version to write"},
+	} {
+		b, err := os.ReadFile(t.at(w.file))
+		if err != nil {
+			return err
+		}
+		if len(w.at.FindAll(b, -1)) != 1 {
+			return errors.New(w.none)
+		}
+		if err := os.WriteFile(t.at(w.file), w.at.ReplaceAll(b, []byte(w.to)), 0o644); err != nil {
+			return err
+		}
 	}
 	if err := os.WriteFile(t.at("ui/VERSION"), []byte(version+"\n"), 0o644); err != nil {
 		return err
 	}
-	t.say("The tree is KindleOS %s now (ui/VERSION, ui/js/kos.js).", version)
+	t.say("The tree is KindleOS %s now (ui/VERSION, ui/js/kos.js, kernel/main.go).", version)
 	return nil
 }
 

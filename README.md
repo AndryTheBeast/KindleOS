@@ -40,6 +40,8 @@ KindleOS is a Go kernel (`kosd`) that talks to the Kindle (the screen, the front
 - 📲 **Receive and Beam.** Send books, notes, links and recipes from your phone, or from one Kindle to another, over your own Wi‑Fi.
 - 🗂️ **Markdown folder sync.** Notes and tasks in step with a folder on your computer, such as an Obsidian vault.
 - 🛍️ **A Store.** Sudoku, Solitaire, Chess (with its own engine), 2048, Minesweeper, Nonograms and Word Search. Make your own and see it live on the Kindle as you save.
+- 🐾 **A companion.** A pet that lives on the Kindle: it hatches from an egg, grows with the days, wants a meal, a bath and a game, and never dies. Your reading and your habits earn it leaves for hats, wallpapers and toys; its home has five places, with your own books on its shelves and your weather over its garden. It reads along: who is who up to your page and no further, questions about the chapter from the book's own words, the words you looked up, and a reading streak that forgives a day off. Ask it about your own things in plain words (“what's tomorrow”, “notes about paint”), play eight games of turns with it, and read its diary of the days together. Everything it knows about you is one page, and every line of it can be struck out. It can visit the pet on another Kindle of yours for an hour and bring a postcard home, and after a goodbye it can be called back for 30 days. All of it is on the Kindle and works with Wi-Fi off (a visit needs the two Kindles on one network); if you choose so, a model of your own, on the Kindle or on your computer, writes its answers.
+- 💻 **An AI of your own.** A small model on your computer's own processor answers the Kindle: no account, no key, no server, and what you ask goes no further than your computer.
 - ✨ **Claude, through your computer.** Chat, let it add tasks and notes (you approve each one), watch Claude Code sessions and answer them from the couch.
 - ⌨️ **Its own keyboard.** Fast on E-Ink, with accents, suggestions and three layouts.
 - 🧒 **Kids profile and App lock.** A child gets only the apps you pick; a PIN keeps your journal yours.
@@ -109,7 +111,7 @@ You need a **jailbroken Kindle** with **KUAL**, and **FBInk** on it (KOReader an
 
 🔁 **Start with the Kindle** (optional, beta): Settings → Advanced, or KUAL → KindleOS → *Start with the Kindle: on*. Turn it off the same way.
 
-🧠 **More memory** (optional, beta): Settings → Advanced → Memory stops Amazon's own programs while KindleOS is open. On a Kindle 11th generation that left 324 MB free instead of 190. Nothing is removed; a restart brings everything back.
+🧠 **More memory**: KindleOS stops Amazon's own programs while it is open, and keeps them stopped (Settings → Advanced → Memory turns that off). On a Kindle 11th generation that left 324 MB free instead of 190. Nothing is removed: leaving KindleOS starts them again, and so does a restart.
 
 📖 **Everything else is in [the manual](docs/MANUAL.md):** every app, every setting, step by step.
 
@@ -175,13 +177,13 @@ Drawn by the kernel straight to the panel with FBInk. The clock keeps ticking wh
 <details>
 <summary><b>📚 Library, Wikipedia, reading and highlights</b></summary>
 
-- **A book reader of its own** for EPUB, PDF, MOBI, AZW3, comics (CBZ), Word, FB2, RTF and texts: pages that never cut a line, chapters on a fresh page, contents, bookmarks, highlights with notes, search in the book, notes that open over the page, a held word's meaning, how long the chapter and the book still take at your pace, and settings for the text. Locked books and KFX open in the Kindle's own reader. KOReader can be put on the Kindle from the Store.
+- **A book reader of its own** for EPUB, PDF, MOBI, AZW3, comics (CBZ), Word, FB2, RTF and texts: pages that never cut a line, chapters on a fresh page, contents, bookmarks, highlights with notes, search in the book, notes that open over the page, a held word's meaning, how long the chapter and the book still take at your pace, and settings for the text. Locked books and KFX are not listed: they stay in the Kindle's own Library, and KindleOS never starts Amazon's reader. KOReader can be put on the Kindle from the Store.
 - **Continue reading**: the book you're in, with its real progress read from KindleOS's reader, the Kindle reader's own database and KOReader's sidecars, and how long it will take at your pace.
 - **The Reading page**: your streak, best streak and finished books, four weeks of reading days, and every book in progress. Also a Home widget and on Today.
 - **Highlights**: everything you highlighted, read from `My Clippings.txt`. A few come back each day (*Again*, *Good*, *Easy*), browse them by book, hide some, copy one to Notes, beam one to another Kindle or send it to a Markdown file on your computer. The highlight of the day is on Home, Today and the lock screen.
 - **Files**: browse the Kindle's storage, with pictures full-width and a Screenshots folder.
 - **Wikipedia**: search, or type `wiki lisbon` in Find. Articles come clean (no references, navigation boxes or pictures), set like the Library's, with the infobox as a few facts, links you tap, Contents, and pages that turn a whole line at a time. **Save** one and it opens without Wi‑Fi, where you left it. **Offline packs** from the Store put a thousand essential articles on the Kindle (about 20 MB): they open at once, follow each other's links and answer search with Wi‑Fi off. The featured article and *On this day*, in eight languages or any other Wikipedia by its code.
-- **Hold a word** in anything you read: its meaning, the whole sentence or paragraph, Wikipedia, a note or a card. **Translate** and **Ask** put it to Gemini (a free key will do) or to Claude on your computer; nothing is sent before you tap, and the page says who gets it.
+- **Hold a word** in anything you read: its meaning, the whole sentence or paragraph, Wikipedia, a note or a card. **Translate** and **Ask** put it to your computer's own AI, to Gemini (a free key will do) or to Claude on your computer; nothing is sent before you tap, and the page says who gets it.
 - **Browser**: web pages set in KindleOS's own look, without scripts: search (DuckDuckGo) or type an address, links, folded menus, tables, forms, gray pictures, the article alone, bookmarks, and Save to the Library. For reading, news and forums; sites that are programs don't work in it.
 
 </details>
@@ -229,7 +231,14 @@ A full-screen dashboard for a Kindle on the wall or the fridge: a big clock and 
 </details>
 
 <details>
-<summary><b>✨ Claude and Gemini</b></summary>
+<summary><b>✨ Local AI, Claude and Gemini</b></summary>
+
+**Local AI** is a chat with a model that runs on your computer's own processor, through the same `kosbridge` as Claude. In kosbridge's window, **Local AI** shows what your computer can run, with each file's name, source and size; a click fetches the program ([llama.cpp](https://github.com/ggml-org/llama.cpp)) and a model once, checks them, and from then on it needs no network at all. An Ollama or LM Studio that already runs there can be used instead.
+
+- **Nothing goes out**: the model listens on the computer itself (127.0.0.1) only, the Kindle reaches it through kosbridge with its pairing token, and a test counts every connection the model's program tries to anywhere else: none.
+- **It sleeps until you ask**: the model is started for a question and stopped a few minutes after the last one. The Kindle says what happens meanwhile (*The model is starting on your computer…*, *2 questions are before this one…*), shows the answer a sentence at a time, and **Stop** works at every moment.
+- **Your tasks, calendar and notes**: it may look there, and asks with the same dialog as Claude before it changes anything. An answer says where it looked.
+- **Everywhere**: Translate and Ask, and the lock screen's morning brief *in sentences*, written the evening before and kept on the Kindle (a line with a number that isn't in your day is thrown away). **Settings → AI assistants** says who is asked first, has a test question with the time it took, and **Only my computer**: with it, nothing is ever sent to Gemini or Claude.
 
 Claude on KindleOS works through a **bridge**, not the API, as in kindle-palmos. `kosbridge` is a small program on your computer (Windows, macOS or Linux) where **Claude Code** is installed and signed in with your own account. The Kindle pairs with it over Wi‑Fi and holds only a pairing token, never your Claude login.
 
@@ -265,7 +274,7 @@ Claude on KindleOS works through a **bridge**, not the API, as in kindle-palmos.
 - **Screenshots**: the Screenshot tile saves a PNG in `documents/screenshots/`.
 - **Only what your Kindle has**: no warm light, pen or page buttons in the settings of a Kindle without them (Settings → About lists what was found).
 - **Support** (Settings → Support): report a problem, an idea or a feature. It shows every word before it is sent, waits for the Wi‑Fi if there is none, and never adds names of your books, notes or files.
-- **Privacy**: your data stays on the Kindle. Network calls are the weather (Open-Meteo), Wikipedia and the web pages you open when you use them, Wiktionary for a word your dictionaries don't have, the dictionaries you download, your calendar subscriptions, the sites you follow in News, the day's exchange rates once you use Currency, the Store's registries, links you send, photos you look for on Wikimedia Commons, a question once a day whether there is a newer KindleOS (it can be switched off), a report when you send one, Home Assistant and kosbridge on your own network, and Gemini if you add a key.
+- **Privacy**: your data stays on the Kindle. Network calls are the weather (Open-Meteo), Wikipedia and the web pages you open when you use them, Wiktionary for a word your dictionaries don't have, the dictionaries you download, your calendar subscriptions, the sites you follow in News, the day's exchange rates once you use Currency, the Store's registries, links you send, photos you look for on Wikimedia Commons, a question once a day whether there is a newer KindleOS (it can be switched off), a report when you send one, Home Assistant and kosbridge on your own network, and Gemini if you add a key. Your computer's own AI is not on this list: what it is asked stays on your computer.
 
 </details>
 
@@ -333,6 +342,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DESIGN.md](docs/DESIGN.m
 - a real Home Assistant (tested with a sample home), a real Obsidian vault over Wi‑Fi, backups to a real WebDAV server, and kosbridge with the real Claude Code (tested with a stand-in);
 - MOBI, AZW3, comics and Word books other than the tests' own files (PDFs were read there);
 - translations, answers and drawings by the real Gemini and Claude (tested with stand-ins);
+- the computer's own AI with a real model, beyond three questions from the Kindle (the smallest of three models answered them there, the first words after two to four seconds; on the computer itself it wrote about seven words a second, on a four-core laptop without a graphics card; everything else on the Kindle's side was tested with a stand-in model);
 - kosbridge on a Mac or a Linux desktop (its files are built for them, nobody has opened them there);
 - every other Kindle than the one above (the simulator plays seven).
 
@@ -356,6 +366,7 @@ KindleOS's approach, running on top of the stock firmware and taking over the sc
 - 🔤 **The dictionaries**: [Open English WordNet](https://en-word.net) (CC BY 4.0), the Portuguese Wiktionary taken out by [kaikki.org](https://kaikki.org) (CC BY-SA 4.0) and [FreeDict](https://freedict.org) (GPL 2 or later). They are on the branch [`dictionaries`](https://github.com/AndryTheBeast/KindleOS/tree/dictionaries), with their licences.
 - 🏠 **[Home Assistant](https://www.home-assistant.io)**: the Wall talks to yours through its REST API.
 - ✨ **Claude Code** by Anthropic, on your own computer, through kosbridge.
+- 💻 **llama.cpp** and the open models it runs, fetched by kosbridge onto your own computer when you ask for them (nothing of theirs is part of KindleOS).
 
 ### ⚖️ Licence
 

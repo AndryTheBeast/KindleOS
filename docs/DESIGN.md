@@ -108,6 +108,17 @@ Rules that came out of the sweep:
 - Equal columns: wrap 2-5 children in `.cols`; no hand-made percentages.
   The column gutter is padding on each child, so a bordered child (a card,
   a button) goes inside a plain wrapper `div`, or the boxes touch.
+- A dialog's two buttons (`ui.fitButtons`): halves; where the action's words need more, 36 and
+  60 %; where they need more still, exactly what they need, as long as "Cancel" keeps what its
+  own word needs; and where both can't be had side by side, one under the other at the dialog's
+  width, the words on two lines if they must (`.btn-row.stacked`). "Stop following" was 2 px
+  wider than the 60 % on the Kindle at the biggest text. What a button needs is reckoned from
+  its words themselves (their width, the button's own padding and frame), not from what the
+  page says scrolls.
+- Three figures in a row (`.cols .card.stat`): the card's sides are 0.4rem, so that the name
+  under the figure has the card's width ("Used in 24 h" was cut from 105 to 119 %).
+- On a page with ticks (`.ticks`: To-Do, Today) a row's picture stands on the middle of the
+  ticks above and below it, at every size.
 - Button rows: `.btn-row` takes 1, 2 or 3 buttons (a lone button fills the
   row). Never make `<button>` a `display: table-cell`: old WebKit ignores it
   and the buttons bunch up on the left. Put a `span` cell around it instead
@@ -174,7 +185,15 @@ Rules that came out of the sweep:
   size and the gray of the words, not of the title before them.
 - A word or a letter alone in its box is centred across by its ink, not by the
   room the font gives it: tabs (`ui.seg`) and the keyboard's keys do it with
-  `ui.inkShift`, keypads with `ui.inkCentreKeys`. Brackets, slashes and the @ hang
+  `ui.inkShift` (the side room of the first and the last letter), keypads with
+  `ui.inkCentreKeys`. A tile's word (`ui.tile`) is measured whole: the word is drawn once on a
+  hidden canvas at the screen's own size, its ink found (`ui.inkSpan`), and the word moved by
+  whole screen pixels until at most half a pixel is left. The estimate by two letters was a
+  pixel out for one word in five on the Kindle (28 Dec 2026). "The screen's own size" has two
+  halves there, each a pixel in its pictures: the Kindle's canvas is 1.8 times finer than its
+  screen (`ui.canvasOwn()`: the word is drawn through `scale(1 / 1.8)`, or its letters are those of
+  a larger size), and a page laid out in whole pixels (`ui.wholeLayout()`) says a centred word
+  begins one pixel left of where it is painted when an odd number of pixels is to spare. Brackets, slashes and the @ hang
   below their line: on the keyboard they go up (`ui.inkLift`) until they stand as
   high as the digits. One line in the middle of a page or a card (a PIN, "Ends at
   14:20") is centred with `ui.midInk`, a value between − and + with `ui.midCell`.
@@ -213,6 +232,11 @@ Rules that came out of the sweep:
   Tokens may show their first and last four characters; passwords show nothing.
 - Quick settings tiles fill whole rows of four (12 today). Add or remove
   tiles four at a time, or the last row looks broken.
+- A tile (`ui.tile`: a pictogram over one word) has its ink as far from its top as from its
+  bottom: from the pictogram's ink to the word's line, not from box to box. Its paddings are
+  0.98rem above and 1.02rem below for that (a pictogram keeps 2/24 of its box free above, a
+  word 0.15em under its line). On the Kindle's real page: 42 px and 42 px (28 Dec 2026).
+  The word is in the middle by its drawn ink (above, "centred across by its ink").
 - A button with a trailing icon ("Next ›") mirrors the leading-icon margin
   (`margin: -0.2rem -0.2rem 0 0.35rem` on the icon).
 - Footer buttons (`ui.page` `footer`) sit in span cells. The outer cells pad
@@ -247,6 +271,12 @@ Rules that came out of the sweep:
 - Counts in prose use the hyphenated form: "6-day streak", never "6 days streak".
 - Icons: `1.5rem` in rows, `1.2rem` inline with text, `1.45rem` in the
   bottom bar, `2.5rem` on Home.
+- **An app's icon fills its square.** Of the 24 units an icon is drawn in, its drawing takes at
+  least 15 one way and 12 the other; most take 17 by 17, the AI apps 18 or 19. A tile's icon that
+  is drawn smaller reads as a smaller tile beside its neighbours: the laptop that stood for "Your
+  computer" was 19 by 13.5 with a screen of 14 by 10, and the owner saw it at once (28 Dec 2026).
+  Home's test asks every icon of KindleOS's own for its drawing (`getBBox`), and
+  `tools/scenes/homeicons.js` prints them, the smallest first.
 - In a menu where the current choice has a check, the other items get an
   empty gap the size of the icon (`ui.menu` does it), so every label starts at
   the same x.
@@ -290,6 +320,14 @@ Rules that came out of the sweep:
   A section would push the sheet's controls off the screen.
 - Text buttons in a title bar (`.bar-r .btn.small`) are `line-height: 1.2`,
   vertically middle: the bar's own line height made them 72 px tall.
+- A title bar's buttons stand on the bar's own middle in every font: `.bar-r` has
+  `font-size: 0`, because "middle" is the font's (its baseline and half its x-height) and
+  put them 3.5 px low in the sans, 2.5 in Mono and 9.5 in the serif at 140 % with larger
+  targets. Whatever stands in `.bar-r` sets its own size in rem.
+- A button with words beside icon buttons in a bar keeps the icons' own distance: an icon's
+  box is wider than its ink, so two icons stood 55 px apart and a worded button 27 px from
+  each (`.bar-r .btn-ic + .btn.small`, and the other way round: 0.75 rem, 1 rem with larger
+  targets). Measured on the ink: 54, 55 and 54 px.
 - A system page that isn't an app (Find, Notifications) uses
   `shell.systemCtx`; what it opens is stacked, so Back returns to it.
 - The seven lock screens share one head, one foot and one clock (`lockscreen_ink_test.go`
@@ -432,10 +470,23 @@ invisible in Ink (24 Dec 2026), each a `#444` nobody had given an Ink rule.
 
 ## Words
 
+- **What a list leaves out is said under it, once and quietly:** a line in `.small.muted`
+  through `ui.line`, at the list's own left edge, 0.9rem under the last row ("12 more books
+  here are locked, or of a kind KindleOS doesn’t read. They are in the Kindle’s own Library,
+  outside KindleOS."). It says how many, why, and where they are; never as a row, which would
+  look like something to tap, and not while a search or a filter narrows the list.
+- **Nothing leads to a thing KindleOS can't do.** A book it can't open has no "Read" in its
+  menu; a tap says why in a dialog with one button ("This book is locked" / "Not a book for
+  KindleOS"). No button names another program as the way out.
 - An error is a sentence for the reader: what didn't work, then why. `ui.said` gives the
   kernel's words a capital and a curly apostrophe. "Try again", never "Retry";
   "Couldn’t", never "Could not".
 - Places are written with **›** ("Settings › Display"). Minus signs are real ones.
+- **A text that is quoted stands between “ and ”, and what it quotes itself gets the single
+  marks** (`KOS.util.quote`, the kernel's `quoted`): a highlight, a sentence of a book, a
+  marked passage. Never `'“' + text + '”'` for a text from a book: one that begins with
+  somebody speaking stood between two pairs of marks. (A title or a name the owner typed
+  keeps the plain pair.)
 - Things side by side in one line stand between " · ". No line begins with the dot:
   it stays with what is before it (`ui.dots`, which every `text:` goes through). In a
   row a fact of 24 letters or less is never broken in two, nor at its hyphen ("6-day
@@ -449,6 +500,17 @@ invisible in Ink (24 Dec 2026), each a `#444` nobody had given an Ink rule.
   words of a question wrap. A name in a list is cut with "…" and is whole on its own
   page. When a name and a date share a line, the date comes first ("02:11 · Harbour
   Gazette"): a long name may lose its end, a date never.
+- What explains a setting is read whole: in a boxed list a row's two lines wrap at the
+  big text, in High contrast, in Mono, in a serif **and with larger tap targets** (a
+  larger switch leaves its words less room: "…while KindleOS is op…", 28 Dec 2026).
+- A field's gray hint is the longest of up to three that fits it (`ui.hint(long, short,
+  least, field)`): measured at every size against the field itself, and chosen again
+  when the size or the font changes. "Ask Pip, or search everything", "Ask Pip",
+  "Ask, or search".
+- The names under Home's icons are whole and of one size: where the longest is wider
+  than its tile, all of them are set smaller together, down to three quarters, and the
+  line keeps its height (`fitNames`, shell.js). Under that the longest ends in "…": five
+  and six in a row are the owner's choice.
 - Words about hardware are only there on a Kindle that has it ("warm first" with a
   warm light only).
 - A number stays with its word ("Code\u00a0128"), and no last word stands alone on a
@@ -456,7 +518,9 @@ invisible in Ink (24 Dec 2026), each a `#444` nobody had given an Ink rule.
   go over together (`ui.lastTwo`; the headings of dialogs, sheets and empty pages,
   `ui.said` and every `text:` of a `.muted` or `.wrap`
   element, of a `p` and a `li`, and every sentence in a `div` go through it; a text
-  written into an element later asks for it itself). Only two short words are glued
+  written into an element later asks for it itself: `ui.line(el, text)`, never
+  `el.textContent = 'A sentence.'`, which is how "…and how far you / are." came to
+  stand under the lock screen's choices at 140 %). Only two short words are glued
   (15 letters together, the last of 8 at most): two long ones left a hole in the line above.
 - "Wi-Fi" and "E-Ink" are never split at their hyphen, nor a number from its unit
   ("15 min", "8.4 KB"): `ui.dots` writes them with the hyphen and the space that don't
@@ -494,8 +558,20 @@ invisible in Ink (24 Dec 2026), each a `#444` nobody had given an Ink rule.
   "FEELS" stood 2 px left of the middle. The self-test says so wherever it finds one.
 - A small button at the end of a row is as wide as its own words; the row's text gets
   the rest.
-- A word wider than its tile gets smaller letters (Home's widgets, down to 0.75rem: ten
-  letters in Mono at 120%); only a longer one is broken.
+- A word wider than its tile gets smaller letters (Home's widgets), down to the normal text
+  size's smallest: 0.75rem at 100 %, 0.6rem at 120 %, 0.55rem at 130 and 140 % (0.7rem divided
+  by the text scale; on the screen that is never smaller than 0.7rem at 100 %). Twelve letters
+  stay whole in every font up to 140 %; only a longer word is broken.
+- The bottom bar is fitted anew whenever its status changes its width: the battery's figures,
+  the Wi-Fi sign, the dot, the Remote testing mark, a longer time. No favourite is ever
+  narrower than its icon.
+- An open sheet follows what it shows: Quick settings' time, its battery and network line and
+  the Wi-Fi tile's sign change with the Kindle, not when the sheet is opened next.
+- No line begins with the dot between two facts: the dot stays with the fact before it
+  (`ui.line`; never write facts with " · " into a line by hand).
+- A picture's place is taken from its square, never from its drawing: ask `ui.boxOf(icon)`,
+  not the svg's own `getBoundingClientRect` (the Kindle answers that with the drawing, and a
+  rain cloud stood a pixel off the other days' pictures).
 - Whether a box hides a line of its text is asked with `ui.hidesLine(el)`, not by comparing
   `scrollHeight`: Bookerly's lines say they are 4 px taller than they are.
 - Three widgets as lines are equally tall, with their words at one height, also when a long
@@ -553,9 +629,11 @@ invisible in Ink (24 Dec 2026), each a `#444` nobody had given an Ink rule.
   recipe, a pass, an alarm) asks when it is left with something written: *Leave
   without saving?*, with *Leave* and *Cancel* (`page.form()`). A page that saves by itself (Notes,
   Journal) never asks.
-- What has just come up can't be pressed by the second tap of a double tap (400 ms,
-  the same place). Nothing needs to be done for it: the kit sees to it, and a fast
-  hand on two different things is never held back.
+- What has just come up can't be pressed by the second tap of a double tap (the
+  same place, until the new page has been at rest for 400 ms: while it is still
+  being drawn, nobody has seen it). Nothing needs to be done
+  for it: the kit sees to it, and a fast hand on two different things is never held
+  back.
 - What can't be saved is said once, in a toast ("Not saved yet: …"), and is tried
   again; the words stay where they are.
 - No line under a title tab, a search field or a wide button: the thing itself is
@@ -594,6 +672,18 @@ invisible in Ink (24 Dec 2026), each a `#444` nobody had given an Ink rule.
 - The night has its own sky: a clear or cloudy night shows a moon, never a sun.
 - Nothing shows a focus frame: the Kindle has no pointer, and one was left standing
   around the page after an update.
+- **An answer that is written while you wait** (an assistant's) says in its own bubble
+  what happens before its first sentence, in italics: "2 questions are before this one…",
+  "The model is starting on your computer…", "Reading part 2 of 5…", "Thinking…". It then
+  arrives a whole sentence at a time (one partial refresh for each, never one for each
+  word), and Stop stands where Send stood, at every moment.
+- **Who answered** stands under an answer in the small grey line, joined by dots: the
+  model, "on your computer" when it never left it, where it looked ("from Calendar"), how
+  long it took. A row that names an assistant says its state in the same words everywhere:
+  "sleeps until you ask", "starting", "awake", "it doesn’t answer just now".
+- **Never somebody else's answer**: when the one who was asked can't answer (switched
+  off, asleep, no model), the page gives the reason and Try again, with the other ways
+  beside it. It never sends the words elsewhere by itself.
 
 ## Text to read
 
@@ -619,6 +709,165 @@ invisible in Ink (24 Dec 2026), each a `#444` nobody had given an Ink rule.
   shape comes from the kernel. Every tile of a row is equally high, its name under it whole.
 - A tile keeps its place while its picture comes: an empty frame, then the picture. What is
   wanted in large opens on a page of its own, with who made it under it.
+
+## The companion's pictures
+
+- **Black line, white paper, four dot tones** (12, 25, 50, 75 % ink; a dot is two pixels of
+  the panel). No grey of the ramp inside a picture: a dot tone is only black and white, so
+  the fast partial refresh, which knows only those two, draws it as it is.
+- **Drawn for the panel's pixels.** The kernel is asked for the size the frame has, and the
+  picture is shown at exactly that size. Never scale one with CSS, and never put one inside
+  something that is scaled: the dots turn grey (measured on the Kindle).
+- **A picture is a board:** paper in every theme, in the frame every picture has (2 px,
+  the radius of a card; white frame in Ink).
+- **The pet stands in the middle of its room, on its floor;** what belongs to a mood (the
+  marks of gladness, the z's of sleep, a thought) is drawn in the corners of its own box,
+  and the room's furniture keeps out of them, so nothing ever touches. Nor does a mark
+  touch the pet: six pixels of paper stay between them, measured for each kind at each age
+  (an ear, a tuft or a tail moves the mark; a kind with no room for it is drawn smaller).
+  A wish is a round thought of 38 with two small ones leading to its head.
+- **A face is never hidden** by what stands before the pet: a tub, a towel or a blanket
+  ends under its eyes, lower for a kind whose face sits low.
+- **A portrait** (a tile of the album, of the kinds to choose from) stands in the middle of
+  its frame by all its ink, the marks of its mood with it.
+- **An unhappy face asks,** its brows rising towards the middle; only a grumpy one frowns.
+- **Never animated.** A change of mood is one new picture; the room is redrawn only when
+  the picture differs from the one that stands there.
+- **What it says** stands under the room in the middle of the place two lines take, so the
+  buttons under it never move.
+- **Its room is one screen.** The room takes the height the rest of the page leaves (never
+  less than 0.36 of its width), so nothing of the page is ever under the edge: at 140 % with
+  larger targets the room is lower, and the pet in it as large as before.
+- **Its levels** are six small bars under its line, each under its pictogram, all the same
+  width, redrawn in steps of 5. They say how it is at a glance and are one control: a tap
+  opens them with their words.
+- **What can be done with it** is a row of tiles (`ui.tile`: a pictogram over one word),
+  five in its room, three in the tub, the same height in both. A tile that is on (Wake,
+  while the lamp is off) is black.
+- **Its leaves stand in the bar** as words ("74 leaves"), not as a pictogram with a badge:
+  the number is the button, and it opens its things. An egg has none.
+- **The shop and the wardrobe are one page:** every thing under where it goes, three tiles a
+  row, a square picture over its name and one line of small print. That line is grey for a
+  price ("20 leaves") or a season ("In spring") and black and bold for what it has ("On",
+  "In its room", "Its own"): what is the pet's reads as a name, what is the shop's as a
+  price. A change of one thing redraws only that line, never the page.
+- **A thing is tried on in its sheet:** the pet with it, half the sheet wide, or its room
+  with it, three quarters wide and lower than wide; then one line about it, one line of
+  words for what it takes and what the pet has ("It takes 35 leaves, and Pip has 200."),
+  and one button. Too dear, the button leads to how leaves come; another season's has no
+  button at all.
+- **Its places are behind a door in the bar** (book, door, leaves, About, in that order): a
+  menu of five lines, each with a word under it, and "Pip is here" under the one it is in.
+  No page of its own and no map: the room's picture is the place.
+- **Its book is a menu of three lines** (Album, Growth, Collection), each with how much
+  there is under it ("5 pictures", "14.5 cm · 537 g", "3 of 77"). They were rows of About
+  until that sheet was longer than the screen and its two buttons lay under the edge: a
+  sheet that is opened to read a few facts fits the screen at 100 %. About keeps what the
+  pet *is* (kind, age, hatched, what it became), the owner's birthday, Rename and Say
+  goodbye. Where the bar is too narrow for four, About goes behind "More" first, then the
+  book, then the door: the leaves stay longest.
+- **The collection names what was found and counts the rest** ("3 of 5", never the two that
+  are missing): a book to fill, not a list to work off. A found name is whole on its line
+  (`.pt-whole`): a line ends after a comma, never inside "Half-moon glasses".
+- **A day of the year is picked without a year** (`ui.pickDay`, a birthday): the month by
+  its name, its days from 1 in rows of seven, no weekdays over them, February with its
+  29th. What is not kept is not shown. Five rows always, so the sheet keeps its height; the
+  cells a month has not are gaps, and no keys.
+- **Outside its room the pet has one line, and it is polite.** In Focus and Habits a muted
+  line under the page's own (same grey, same size, same left edge, no gap of its own); in
+  Today a section like the others; in Weather a quiet row between the sky and its three
+  boxes, 1 rem from each; in the Journal the day's own card with its face in place of the
+  quote mark. Nothing where it is not wanted: no heading, no empty room, no "Locked" row.
+  It never opens a message: its pride rides in the timer's own dialog. It never says what
+  it wants on the lock screen, which is looked at fifty times a day.
+- **Home's widget is the pet in three words**: its name where a widget has its label, how
+  it is ("Content", "Hungry", "Asleep") as the value, "Day 12 together" under it. As a line
+  (the largest text): "Content  Pip · Day 12 together".
+- **The lock screen's pet card is a card of its own height** (160, the others 96): a
+  portrait needs room, and a 60-pixel pet is a smudge. Its tones are dots, as in its room.
+- **More than six choices are not one line** (`ui.seg(…, false, most)`): the lock screen's
+  eight cards stand four and four, each as wide as the others, at every text size. Side by
+  side at 100 % their words had 6 px of room.
+- **A cake stands beside it on a birthday, in every place,** on the little table indoors
+  and on the grass in the garden; a hundredth day and New Year's Day have a line and no
+  cake. A feast never hides what it needs.
+- **A place is drawn at the sides of the room only.** The pet stands where it always
+  stands, as large as always; what makes a kitchen, a bathroom, a garden or a library is
+  left and right of it and behind it, in the same strokes and tones as its own room. Its
+  own things (wallpaper, rug, lamp) stay in its own room.
+- **Night out of doors is dark paper with light ink:** the sky and the grass in the dark
+  tone, fence, moon and rain in white. An empty shelf of the library has a back in the
+  lightest tone, so a case with no book in it is a case and not a white box.
+- **A tile's drawing fills its square alike:** every thing is scaled by the measure of its
+  place (a hat by the widest hat), so a small one is small beside a large one, and none is
+  under a third of its tile. A wallpaper's tile is four whole steps of its pattern, a rug's
+  a rounder rug of the same pattern.
+- **A date under a picture is short** ("23 Sep", and "13 Oct 2025" for another year), day
+  and month held together: a long month beside its year was cut in the middle of the year
+  at the biggest text. The sheet that opens says it in full.
+- **What can be touched in the picture** has a button laid over it with a name of its own
+  ("Stroke Pip", "The lamp"), at least a tap target large, never over another.
+  The room itself is a scene (`data-scene` on its frame): the pixel audit measures the
+  places in it and never the room as "a box with its content in the middle". A picture in
+  a tile (a food, a portrait) is still measured.
+- **The larder** is tiles of pictures four to a row, a group to a column with its name in
+  caps above, and under each food what was found out about it.
+- **The words under a picture** (an age, a date, a taste) are the OS's own and are never
+  cut short: where a tile is too narrow for them (Mono at the biggest text) they go on to
+  a second line. (A name the owner gave, as under a background, may end in "…".)
+- **Choosing:** tiles three to a row, as pictures to choose from; one in large on a sheet
+  with what it is like, smaller where the words need the room, so the sheet's button is
+  never under the screen's edge.
+- **Under a page of a book** the companion is a portrait in a seat of 1.8 × 2 rem at the
+  left of the line under the page, its middle on the line's, the chapter's name half a rem
+  after it. One picture for a look of the pet, shown at its own size, never one a page. In
+  the Ink theme it sits on a white tile, as every picture of it. Its word there is never
+  cut: the long one, a short one, or the chapter's name.
+- **Where it answers** ("Ask <name>", Find's page) it is a portrait of 2.4 × 2.64 rem at
+  the left of its line (`.ask-says`, 0.9 rem under the field), and the line stands in the
+  middle of the portrait's height; a line of several rows grows downward from there. The
+  line is its own words in the first person, in the page's sans at the text's size, never
+  bold, never in a box: it is said, not shown. With nothing to say the whole of it is
+  gone, portrait and all. On the page with nothing typed the pet itself stands where an
+  empty page has its icon, as high as that icon (3.6 rem, so 3.27 wide), and its place is
+  kept until the picture comes: one draw, not an icon and then a picture.
+- **What it would change is a sheet of switches** ("Good night"): one row a change, its
+  icon at the left, what it does as the title, the detail under it, a narrow switch at the
+  end; what stands as it is comes after the list as plain sentences in the small muted
+  type, never as rows without a switch (rows are things to touch). The two buttons are
+  always in sight: a sheet that needs the height is `tall` (97 % of the screen, as the
+  pickers are), and its first line is one short sentence.
+- **A suggestion is its line and two rows**, under the section title "A suggestion" where
+  the results stand: the row that opens the place (the app's icon, a chevron), and "Not
+  this kind again" (the close icon, no chevron: it opens nothing). It takes the empty
+  page's place, never stands above it, and nothing about it is bold, boxed or badged.
+- **Suggested words on the keyboard are never cut.** A long one makes all three smaller
+  together (0.9, 0.8, 0.72, 0.65 rem), so the row stays in one size.
+- **A page that is the pet's keeps the page's own parts.** "Ask <name>" is Find with a
+  line, not a second page that looks like Find: the same field, section titles and rows,
+  the rows made by `KOS.find.row`. Whatever it does for its owner elsewhere should be
+  built the same way: the page that is already there, and one line of its own.
+
+## A round of questions
+
+`KOS.pet.round(page, opts)` is the one part for asking with answers to choose from (a
+chapter's questions, the words it keeps). Use it, don't rebuild it.
+
+- The question in bold (1.15 rem); a sentence of the book under it in the book's own
+  serif; the answers in a boxed list, their text in normal weight and wrapped, read whole.
+- An answer's row ends in a mark's cell, as wide as an arrow's (`endCls: 'chev'`): the
+  text has the room up to it. Empty before an answer; then a tick on the right one and a
+  cross on a wrong choice, the right one in bold. An answer is given once.
+- Under the list one line: "Right." or "Not this time.". It keeps its height when empty,
+  so nothing moves when it is said. Never a word of blame, and no score while it runs.
+- The way on ("Next", "See how it went") comes only after an answer, where it would
+  stand all along. With a place to read it: two buttons, "Read it there" and the way on.
+- Longer than the screen (large text, long answers): after an answer the page goes to its
+  end, so that what was said and the way on are seen. The next question begins at its top.
+  **Whatever an action brings must be on the screen after it**, here and anywhere else.
+- The bar says the round and "2 of 5". At the end: how many were right, in the empty
+  state's shape, with "Another round" and the way back.
+- In High contrast every answer is bold: the marks tell right from wrong.
 
 ## Asking before a change
 
@@ -692,11 +941,61 @@ one OS:
   game ends, the panel's button returns to the finished board ("See the
   picture"), so you can look at what you made.
 - Boards that are pictures (the chess board) look the same in Paper and Ink.
+- What stands in a corner of a board's square (the letters and digits at the edge of the chess board) stands inside every
+  frame that square can get: 6 px in where the thickest frame is 5 (a selected square 4, the last move 2 + 2, a hint 2 + 3).
+  The pieces of a set stand on one floor, like letters on a line; the set is balanced round the middle of the square (the
+  tallest a little above it, the smallest a little below), not each piece by itself.
 - A panel is shown with `KOS.sheet(panel)`: at a large text its lines move closer, and
   what still finds no room is reached with the finger. One button in it is black, the one
   that goes on ("Continue", "New game"); the others are outlined.
 - The level stands in the title as small words ("Sudoku  Medium"), a time is m:ss, and a
   best time is kept to the second.
+
+### Games with the Companion
+
+The pet's own games are pages of its app, not frames, so they are built from the OS's
+parts and follow the rules above only where a board is one:
+
+- A game's page: the pet's face and its line on top (`.ask-says`, as on the Ask page),
+  then the game, then one row of buttons. The line is where everything is said: whose
+  turn it is, what happened, the result. No toast for a turn.
+- A board is a `.keys` grid (noughts and crosses, the sixteen cards, the letters, the
+  four throws): one kind of key for everything that is tapped in a square. A mark or a
+  letter stands in its key's middle by its ink (`ui.inkCentreKeys`). A pair that was found
+  and a letter that is in the word are inverted; a letter that is not is an unavailable
+  key (#767676). Nothing else on a board is gray.
+- A count, a word and a clue stand in a box of their own (2px border, the common radius),
+  the line in its middle by ink (`ui.mid`, across with `ui.midAcross`).
+- What has to be looked at stays until the next tap, with a black button to go on
+  ("Go on", "Ready"). Nothing blinks, moves or counts down.
+- The end of a game: its word in the line, the leaf under the board in small gray words
+  ("1 leaf for playing."), and two buttons, **Enough** (outlined) and **Again** (black).
+- In a Store game the pet has no face: its name stands in the words ("Pip would go
+  left."), a hint in its name fills nothing by itself, and the game's own keys keep one
+  width whether its key is there or not.
+- A message lies over the page for a few seconds like the bars do; its button is never
+  counted as lying over what the page shows under it.
+
+### The Companion's pages of words and of friends
+
+- **A day of its diary** is a card: the day in small capitals (`.caps`), then its words in
+  running text, left-aligned, never cut. A Sunday's letter stands under a hairline in
+  italics. Today's card says so in its capitals ("· TODAY"). Cards of "On this day" say
+  how long ago first ("A WEEK AGO · …").
+- **A line it knows** is a boxed row: the sentence bold and wrapped, where it has it from
+  in small gray words under it. What was struck out stands in a box of its own under
+  "Struck out", the words crossed through, "Know again" at the right.
+- **Who wrote it:** an answer a model wrote has one small gray line under it, centred
+  like the answer ("Written by this Kindle's own model"). A line of the pet's own rules
+  has none.
+- **Somebody with a face** (the one it visits, a visitor, one in a friend's garden) is a
+  card with a small portrait at the left in the common picture frame, a bold line and a
+  small gray one beside it, both in the portrait's middle, and the buttons in one row
+  under them: the one that brings somebody home is black, the other outlined.
+- **A postcard** is a card with the picture of the two in its frame, centred, the day in
+  small capitals and one line of words: who, and where.
+- **A Kindle's name is its owner's**: it wraps and is never cut (`titleWrap`), on the
+  Friends page, in Beam and in Settings › Known Kindles.
 
 ## Keyboard
 
@@ -726,3 +1025,6 @@ one OS:
 - [ ] Works with Follow finger and Page by page scrolling.
 - [ ] Looks right in Paper and Ink, at 536x724 (the Kindle's CSS size); every grey has its Ink rule (the sweep's "hard to see" finds none).
 - [ ] Still fits at 80% and 140% text, with Larger tap targets on, and in one-hand mode.
+- [ ] A hint in a field (`placeholder`, the writing box's) fits it whole at 140% in Mono: the system's words never end in "…" ("Message your compute…", 27 Dec 2026; the sweep looks at hints now).
+- [ ] A sentence written as HTML went through `ui.dots` first ("Wi-Fi" is one word, a dot stays with what is before it); `h(…, { text })` does that by itself.
+- [ ] A part that more than one app shows (a dialog, a card) brings its own styles: the confirm dialog read "TaskBuy milk" in an app that had never opened the one that styled it (27 Dec 2026).

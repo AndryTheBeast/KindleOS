@@ -18,6 +18,9 @@
  * (one side must take the extra one): not reported. Text is measured from
  * its capitals' height to its baseline (ascenders and descenders left out),
  * across with 4 px of slack (letters' own side spacing). --all lists all.
+ * Centred words on several lines are judged line by line, by the middle one
+ * of them: each line is centred by itself, and one that ends in a comma has
+ * its ink to one side by the comma's own spacing.
  */
 'use strict';
 const fs = require('fs'), { readPng } = require('./png.js');
@@ -83,6 +86,14 @@ function audit(P, it, k) {
         if (lab[nq] === -1 && fg(nx, ny)) { lab[nq] = 1; stack.push(nq); }
       }
     }
+    // (centred words have no frame: a letter that ends on the block's last column is a letter. "…at the
+    // end of" filled its line to the pixel, its f was taken for a border, and the line read 9 px left of
+    // the middle: 27 Dec 2026. What goes from top to bottom or far along a side is still a neighbour's line)
+    if (touches && it.kind === 'centred words' && !it.b.some(Boolean)) {
+      let x0 = W, x1 = -1, y0 = H, y1 = -1;
+      for (const q of pts) { const x = q % W, y = (q / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (y0 > 0 && y1 < H - 1 && x1 - x0 < W / 3 && y1 - y0 < H - 2) touches = false;
+    }
     if (touches) continue;
     // a button's icon: measured apart from its text
     if (it.ic && !it.icon) {
@@ -114,7 +125,23 @@ function audit(P, it, k) {
     // truth: a tall b or l is drawn up to 2 px taller than it is measured)
     const flat = !/[gjpqyQJ%#,;()\[\]{}|@$/\u00C0-\u1FFF]/.test(it.label) && !it.ic, from = ct + Math.round(it.cap * k) - 1;
     // (figures and a degree sign end on the line for certain: at the page's size Mono's bold ° stands lower than in the measuring)
-    cb = flat && Math.abs(cb - from) <= 3 || /^[-\u2212\d\s]*\d\u00B0$/.test(it.label) ? cb : from; // the baseline
+    // (a round capital is measured taller than it is drawn: a browser draws no
+    // overshoot at a small size, and the Mono "Games" stood 25 rows where 27 were
+    // measured. Where the reckoned baseline falls into the thin ink of a tail and
+    // the letters' feet are in the picture up to 3 rows above it, the feet are right)
+    let feet = from;
+    if (!flat && !it.more) {
+      let peak = 0; for (let y = ct; y <= cb; y++) peak = Math.max(peak, rows[y] || 0);
+      const thin = (y) => (rows[y] || 0) < 0.15 * peak;
+      // (with a degree sign the measuring is further out: Mono's bold ° is drawn 4 rows lower at the page's size,
+      // and "°F, mph" was reckoned 4 rows low, into the tails of its p and its comma: 27 Dec 2026)
+      const reach = /\u00B0/.test(it.label) ? 6 : 3;
+      // (the row under the feet holds the round letters' overshoot, neither thin nor full: it is passed over.
+      // Mono's bold "Doesn't repeat" at 140 %: its capitals stood 97 above and 96 below, and were reckoned
+      // 2 rows low, 98 and 94: 28 Dec 2026)
+      if (peak > 12 && thin(from)) for (let y = from - 1; y >= from - reach && y > ct; y--) { if (rows[y] >= 0.5 * peak) { feet = y; break; } }
+    }
+    cb = flat && Math.abs(cb - from) <= 3 || /^[-\u2212\d\s]*\d\u00B0$/.test(it.label) ? cb : feet; // the baseline
     if (it.more) cb = from; // two lines: the first one's baseline for its top
     if (it.capH) ct = cb + 1 - Math.round(it.capH * k); // the capitals' top
     if (it.more) cb += Math.round(it.more * k); // and the last one's for the bottom
@@ -147,7 +174,25 @@ function audit(P, it, k) {
   // A box with no border has no drawn edge to measure from: 3 px there.
   const bordered = bw.some(Boolean), tol = bordered ? 2 : 3;
   const bad = [];
-  const dx = g.left - g.right, dy = g.top - g.bottom;
+  let dx = g.left - g.right; const dy = g.top - g.bottom;
+  // centred words on several lines: each line is centred by itself, so the block is off when its
+  // lines are, as a rule (the middle one of them), not when its widest two end in different letters:
+  // a line that ends in a comma, or begins with a j, has its ink up to 4 px to one side (Mono's comma
+  // 7 px), and the widest line on the left need not be the widest on the right (27 Dec 2026)
+  if (it.kind === 'centred words') {
+    const lines = []; let cur = null;
+    for (let y = 0; y < H; y++) {
+      let a = -1, b = -1;
+      if (rows[y]) for (let x = 0; x < W; x++) if (lab[y * W + x] === 2) { if (a < 0) a = x; b = x; }
+      if (a < 0) { if (cur) lines.push(cur); cur = null; continue; }
+      if (!cur) cur = { l: a, r: b, n: 0 };
+      cur.l = Math.min(cur.l, a); cur.r = Math.max(cur.r, b); cur.n++;
+    }
+    if (cur) lines.push(cur);
+    const tall = lines.map((l) => l.n).sort((a, b) => a - b)[lines.length >> 1] || 0;
+    const each = lines.filter((l) => l.n >= 0.4 * tall).map((l) => (l.l - iL) - (iR - l.r)).sort((a, b) => a - b);
+    if (each.length > 1) dx = each.length % 2 ? each[each.length >> 1] : (each[each.length / 2 - 1] + each[each.length / 2]) / 2;
+  }
   // text beside an icon: the pair is centred across, not the text alone
   const mode = it.over ? 'x' : it.ic && !it.icon ? 'y' : it.mode;
   // text across: the letters' own side spacing differs (a P against an r),
@@ -167,6 +212,20 @@ function audit(P, it, k) {
     const side = it.on ? g.right : g.left;
     if (Math.abs(side - g.top) >= tol) bad.push(`knob side ${side} vs top ${g.top}`);
   }
+  // A tile's word by itself. Its pictogram is centred on its own, and the two together hid a word
+  // that stood a pixel to one side (the Companion's "Wash": 59 left, 57 right on the Kindle's own
+  // picture, 28 Dec 2026, while the page's own reckoning said it was in the middle). The word is
+  // the last band of ink; 2 px of difference is one whole pixel out. A word too long for its tile
+  // begins at the tile's edge and is not judged.
+  if (it.kind === 'quick tile') {
+    let a = -1, b = -1, y = H - 1;
+    while (y >= 0 && !rows[y]) y--;
+    for (; y >= 0 && rows[y]; y--) for (let x = 0; x < W; x++) if (lab[y * W + x] === 2) { if (a < 0 || x < a) a = x; if (x > b) b = x; }
+    if (a >= 0 && y > 0) {
+      const l = a - iL, r = iR - b;
+      if (Math.min(l, r) >= 0.07 * W && Math.abs(l - r) >= 2) bad.push(`its word: left ${l} vs right ${r}`);
+    }
+  }
   return { it, g, bad, box: [L, T, W, H], content: [cr - cl + 1, cb - ct + 1] };
 }
 
@@ -185,10 +244,15 @@ for (const it of J.items) {
 }
 const res = items.map(it => audit(P, it, k)).filter(Boolean);
 // an icon over its words: as far from the top as the words' baseline is from
-// the bottom (each icon fills its square a little differently: 8 px)
+// the bottom (each icon fills its square a little differently: 8 px). A sign
+// much shorter than its square (an arrow up beside an arrow left: 19 px of 59
+// against 39, on the Kindle, 27 Dec 2026) counts from where a whole one would
+// begin: the signs of a row stand alike by their squares, not by their ink.
 res.forEach((r, i) => {
   const n = res[i + 1];
-  if (r.it.over && !r.it.icon && r.g && n && n.g && n.it.icon && n.it.label === r.it.label && Math.abs(n.g.top - r.g.bottom) >= 8) r.bad.push(`icon ${n.g.top} from the top vs words ${r.g.bottom} from the bottom`);
+  if (!(r.it.over && !r.it.icon && r.g && n && n.g && n.it.icon && n.it.label === r.it.label)) return;
+  const whole = n.it.ic.h * k * 20 / 24, top = n.g.top - Math.max(0, Math.round((whole - n.content[1]) / 2));
+  if (Math.abs(top - r.g.bottom) >= 8) r.bad.push(`icon ${n.g.top} from the top${top !== n.g.top ? ' (' + top + ' by its square)' : ''} vs words ${r.g.bottom} from the bottom`);
 });
 let off = 0;
 const kinds = {};

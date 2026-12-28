@@ -209,18 +209,58 @@
     K.save(t, ['calendar/events', 'calendar/feedEvents'], ['textScale', 'bigTargets', 'font', 'homeWidgetIds', 'homeWidgets']);
     A.del(t, 'calendar', 'feedEvents');
     A.put(t, 'calendar', 'events', [{ id: 'stw-e10', title: 'Everything ready for tomorrow', date: A.ymd(1), time: '20:00', end: '22:00', allDay: false, repeat: 'none', location: '', notes: '' }]);
+    function whole() {
+      var b = box('agenda'), v = b && b.querySelector('.w-value'), n = v, r = document.createRange(), a, z;
+      while (n && n.nodeType !== 3) n = n.firstChild;
+      if (!n || n.nodeValue.indexOf('Everything') !== 0) return 'it says ' + (v ? v.textContent : 'nothing');
+      r.setStart(n, 0); r.setEnd(n, 1); a = r.getBoundingClientRect();
+      r.setStart(n, 9); r.setEnd(n, 10); z = r.getBoundingClientRect();
+      var f = b.getBoundingClientRect();
+      return Math.abs(a.top - z.top) < a.height / 2 && z.right <= f.right - 4 || [a.top, z.top, z.right, f.right].map(Math.round).join(' ');
+    }
     U.each(['sans', 'serif', 'mono'], function (font) {
       U.each([1, 1.2, 1.3], function (big) {
         K.set(t, { textScale: big, bigTargets: false, font: font, homeWidgets: true, homeWidgetIds: ['agenda', 'tasks', 'weather'] });
-        t.home().wait(200).ok(function () {
-          var v = box('agenda').querySelector('.w-value'), n = v, r = document.createRange(), a, z;
-          while (n && n.nodeType !== 3) n = n.firstChild;
-          if (!n || n.nodeValue.indexOf('Everything') !== 0) return 'it says ' + v.textContent;
-          r.setStart(n, 0); r.setEnd(n, 1); a = r.getBoundingClientRect();
-          r.setStart(n, 9); r.setEnd(n, 10); z = r.getBoundingClientRect();
-          var f = box('agenda').getBoundingClientRect();
-          return Math.abs(a.top - z.top) < a.height / 2 && z.right <= f.right - 4 || [a.top, z.top, z.right, f.right].map(Math.round).join(' ');
-        }, font + ' ' + big * 100 + ' %: “Everything” whole, inside its frame');
+        t.home().wait(200).ok(whole, font + ' ' + big * 100 + ' %: “Everything” whole, inside its frame');
+        // (fitted a turn after Home was drawn, the screen could be drawn in between with “Everythin / g”:
+        // the kernel's answer to a setting landed there, 28 Dec 2026)
+        t.ok(function () {
+          KOS.shell.home(true);
+          var w = whole();
+          return w === true || 'first and last letter, the frame: ' + w;
+        }, font + ' ' + big * 100 + ' %: whole in the very turn Home is drawn, not one turn later');
+      });
+    });
+    K.restore(t);
+  });
+
+  // The Kindle's night run of 28 Dec 2026, in the book font at 140 %: a highlight's
+  // “acknowledg / ed”. The smallest letters a tile takes were 0.75rem whatever the text size, and
+  // at 130 % and more that has room for ten letters, not twelve. (At 140 % on the whole screen
+  // the widgets are lines; in the tests' shorter frame they are still tiles.)
+  T('A word of twelve letters stays whole in its tile too, in every font, at 120, 130 and 140 %', function (t) {
+    var K = ST.kit;
+    K.save(t, ['calendar/events', 'calendar/feedEvents'], ['textScale', 'bigTargets', 'font', 'homeWidgetIds', 'homeWidgets']);
+    A.del(t, 'calendar', 'feedEvents');
+    A.put(t, 'calendar', 'events', [{ id: 'stw-e12', title: 'Acknowledged by the whole town', date: A.ymd(1), time: '20:00', end: '22:00', allDay: false, repeat: 'none', location: '', notes: '' }]);
+    function whole() {
+      var b = box('agenda'), v = b && b.querySelector('.w-value'), n = v, r = document.createRange(), a, z;
+      while (n && n.nodeType !== 3) n = n.firstChild;
+      if (!n || n.nodeValue.indexOf('Acknowledged') !== 0) return 'it says ' + (v ? v.textContent : 'nothing');
+      r.setStart(n, 0); r.setEnd(n, 1); a = r.getBoundingClientRect();
+      r.setStart(n, 11); r.setEnd(n, 12); z = r.getBoundingClientRect();
+      var f = b.getBoundingClientRect();
+      return Math.abs(a.top - z.top) < a.height / 2 && z.right <= f.right - 4 || 'letters of ' + window.getComputedStyle(v).fontSize + ': ' + [a.top, z.top, z.right, f.right].map(Math.round).join(' ');
+    }
+    U.each(['sans', 'serif', 'mono'], function (font) {
+      U.each([1.2, 1.3, 1.4], function (big) {
+        K.set(t, { textScale: big, bigTargets: big === 1.4, font: font, homeWidgets: true, homeWidgetIds: ['agenda', 'tasks', 'weather'] });
+        t.home().wait(200).ok(whole, font + ' ' + big * 100 + ' %: “Acknowledged” whole, inside its frame')
+          // never smaller than the smallest letters of the normal text size
+          .ok(function () {
+            var v = box('agenda').querySelector('.w-value'), px = parseFloat(window.getComputedStyle(v).fontSize), rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize);
+            return px >= 0.7 * rem / big - 0.6 || 'letters of ' + px + ' px, the normal size’s smallest are ' + (0.7 * rem / big).toFixed(1);
+          }, font + ' ' + big * 100 + ' %: its letters no smaller than the normal size’s smallest');
       });
     });
     K.restore(t);

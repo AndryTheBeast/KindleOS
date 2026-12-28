@@ -144,6 +144,47 @@
     A.set(t, 'bigTargets', false);
   });
 
+  // Found by the sweep of 28 Dec 2026 at 140 %: with Wi-Fi switched off and on again, "Notes" stood
+  // 69 px wide with an icon of 77 px, 14 px from one separator and 6 from the other. The bar was
+  // fitted anew only when the battery's figure changed, not when the Wi-Fi sign came or went.
+  T('Wi-Fi off and on again at the largest text: the bar is fitted anew each time, and no favourite is narrower than its icon', function (t) {
+    var dot = null, n = 0;
+    function whole() {
+      var b = silk().querySelectorAll('.sk-fav .sk-btn'), i, ic, r, q;
+      for (i = 0; i < b.length; i++) {
+        ic = b[i].querySelector('.ic, img'); r = b[i].getBoundingClientRect(); q = ic && ic.getBoundingClientRect();
+        if (q && q.width > r.width + 0.5) return 'the icon of ' + b[i].getAttribute('aria-label') + ' is ' + Math.round(q.width) + ' px wide, its button ' + Math.round(r.width);
+      }
+      return fits() || 'something in the bar is cut off';
+    }
+    // as many favourites as a fresh fit shows: the bar was fitted when the status changed its width
+    function fresh(what) {
+      return t['do']('count them', function () { n = favs().length; })
+        ['do']('fit the bar by hand', function () { KOS.shell.refreshFavs(); })
+        .ok(function () { return favs().length === n || what + ': ' + n + ' favourites stood there, a fresh fit shows ' + favs().length; }, what + ': the bar was fitted anew')
+        .ok(whole, what + ': every favourite has room for its icon');
+    }
+    function wifi(on) {
+      return t.api('POST', '/api/system/wifi', { on: on }, function () { return true; }, 'Wi-Fi ' + (on ? 'on' : 'off'))
+        ['do']('the status is asked for', function () { KOS.shell.refreshStatus(); })
+        .until(function () { return (KOS.shell.status.wifiOn !== false) === on && !!document.querySelector('#silk .sk-wifi svg') === on || 'wifiOn ' + KOS.shell.status.wifiOn; }, 'the bar ' + (on ? 'shows' : 'drops') + ' the Wi-Fi sign', 8000)
+        .ok(whole, 'Wi-Fi ' + (on ? 'on' : 'off') + ': no favourite is narrower than its icon');
+    }
+    A.set(t, 'dock', DOCK);
+    A.set(t, 'textScale', 1.4)['do']('the text as large as on the whole screen', ST.fullText)
+      ['do']('remember the dot', function () { dot = KOS.shell.dotShown(); });
+    U.each([true, false], function (on) {
+      t['do']('the dot ' + (on ? 'on' : 'off'), function () { KOS.shell.setDot(on); }).wait(120);
+      fresh('before');
+      wifi(false);
+      fresh('Wi-Fi off, the dot ' + (on ? 'on' : 'off'));
+      wifi(true);
+      fresh('Wi-Fi on again, the dot ' + (on ? 'on' : 'off'));
+    });
+    t['do']('the dot as it was', function () { KOS.shell.setDot(dot); });
+    A.set(t, 'textScale', 1);
+  }, { after: function () { KOS.post('/api/system/wifi', { on: true }, function () { KOS.shell.refreshStatus(); }); } });
+
   T('The status shows the time, Wi-Fi and battery, and opens quick settings', function (t) {
     var st = null;
     t.home()
@@ -227,26 +268,33 @@
           if (!rows || Math.abs(rows.up - ink.above) > 3 || Math.abs(rows.down - ink.below) > 3) bad.push(s + ' ' + JSON.stringify([rows, ink]));
         });
         return !bad.length || bad.join('; ');
-      }, 'the rows its figures are drawn in')
-      .ok(function () { return rowsRight(w.KOS.ui); }, 'and at every size')
+      }, 'the rows its figures are drawn in');
+    rowsRight(t, function () { return w.KOS.ui; }, 'and at every size')
       .do('away with it', function () { document.body.removeChild(f); });
   });
 
   // the rows a letter fills are its ink, to the pixel, whatever its size: the
   // Kindle said 25 for each from 22 to 36 (25 Dec 2026). Two rows of play: letters
   // are fitted to whole pixels, the PC's Mono by almost two
-  function rowsRight(ui) {
-    var bad = [];
+  // A turn for each font and sign: all 126 in one took the Kindle 11 and 13 seconds, and its
+  // browser ends a script after ten (both tests fell so in the night's run of 28 Dec 2026).
+  function rowsRight(t, ui, what) {
     U.each(['"Amazon Ember", Arial, sans-serif', 'Bookerly, Georgia, serif', '"Courier New", Courier, monospace'], function (f) {
-      for (var s = 20; s <= 60; s += 2) U.each(['H', '0'], function (c) {
-        var font = 'normal bold ' + s + 'px ' + f, r = ui.rowsOf(font, c), k = ui.inkOf(font, c);
-        if (!r || Math.abs(r.up - k.above) > 2.1 || Math.abs(r.down - k.below) > 1.6) bad.push(f + ' ' + s + ' ' + c + ': ' + JSON.stringify([r, k]));
+      U.each(['H', '0'], function (c) {
+        t.ok(function () {
+          var bad = [], u = ui();
+          for (var s = 20; s <= 60; s += 2) {
+            var font = 'normal bold ' + s + 'px ' + f, r = u.rowsOf(font, c), k = u.inkOf(font, c);
+            if (!r || Math.abs(r.up - k.above) > 2.1 || Math.abs(r.down - k.below) > 1.6) bad.push(s + ': ' + JSON.stringify([r, k]));
+          }
+          return !bad.length || bad.length + ' wrong: ' + bad.slice(0, 3).join('; ');
+        }, what + ': ' + c + ' in ' + f.split(',')[0].replace(/"/g, ''));
       });
     });
-    return !bad.length || bad.length + ' wrong: ' + bad.slice(0, 3).join('; ');
+    return t;
   }
   T('The rows a letter fills, at every size', function (t) {
-    t.ok(function () { return rowsRight(KOS.ui); }, 'they are its ink');
+    rowsRight(t, function () { return KOS.ui; }, 'they are its ink');
   });
 
   // Seen by the user, 24 Dec 2026: the colon stood 5.5 px below the middle of
@@ -612,6 +660,37 @@
       .ok(function () { return KOS.ui.inkOf(font, '0123456789') === first; }, 'the second time it is the kept answer')
       .until(function () { var k = JSON.parse(localStorage.getItem('kos.ink') || '{}')[font + '|0123456789']; return !!k && k.above === first.above; }, 'kept for the next start too')
       .ok(function () { return ms < 3000 || 'took ' + ms + ' ms'; }, 'measured in under 3 s');
+  });
+
+  // Its canvas is as wide as its words, not a letter's size for every sign:
+  // ten signs at 100 px were 17.5 MB of pixels on the Kindle, most of them
+  // white (27 Dec 2026). And nothing of the last letter is cut off by it.
+  T('A font\u2019s ink is measured on a canvas no wider than its words, and the last letter is whole', function (t) {
+    var fam = '"Amazon Ember", "Helvetica Neue", Helvetica, Arial, sans-serif', font = 'normal 700 100px ' + fam, slant = 'italic 700 100px ' + fam;
+    var P = window.CanvasRenderingContext2D && window.CanvasRenderingContext2D.prototype, real = P && P.getImageData, asked = [], own = 1, m = {};
+    function near(a, b) { return Math.abs(a - b) < 0.3; }
+    t.ok(function () {
+      if (!real) return 'no canvas here';
+      var c = document.createElement('canvas'); c.width = c.height = 10;
+      own = Math.sqrt(c.getContext('2d').getImageData(0, 0, 10, 10).data.length / 400) || 1;
+      P.getImageData = function (x, y, w, h) { asked.push(w * h); return real.apply(this, arguments); };
+      try {
+        m.thin = KOS.ui.inkOf(font, 'il1.,:;!|i', true); m.wide = KOS.ui.inkOf(font, 'MMMMMMMMMM', true);
+      } finally { P.getImageData = real; }
+      m.g = KOS.ui.inkOf(font, 'g', true); m.endG = KOS.ui.inkOf(font, 'xxxxxxxxxxxxg', true);
+      m.d = KOS.ui.inkOf(font, 'd', true); m.endD = KOS.ui.inkOf(font, 'xxxxxxxxxxxxd', true);
+      m.f = KOS.ui.inkOf(slant, 'f', true); m.endF = KOS.ui.inkOf(slant, 'xxxxxxxxxxxxf', true);
+      for (var k in { thin: 1, wide: 1, g: 1, endG: 1, d: 1, endD: 1, f: 1, endF: 1 }) if (!m[k]) return 'nothing measured for ' + k;
+      return true;
+    }, 'measured, each anew')
+      .ok(function () {
+        var size = 100 * 4 / own, old = Math.ceil(size * 11) * Math.ceil(size * 2.6);
+        return asked.length === 2 && asked[0] < old * 0.6 && asked[1] <= old || 'asked for ' + asked.join(' and ') + ' pixels; a letter\u2019s size for every sign is ' + old;
+      }, 'ten thin signs ask for far fewer pixels than a letter\u2019s size each, ten wide ones for no more')
+      .ok(function () { return KOS.ui.inkOf(font, 'il1.,:;!|i', true) !== m.thin && !JSON.parse(localStorage.getItem('kos.ink') || '{}')[font + '|xxxxxxxxxxxxg'] || 'kept'; }, 'a measure made anew is not kept')
+      .ok(function () { return near(m.endG.below, m.g.below) && m.g.below > 10 || 'g alone ' + m.g.below + ', at the end ' + m.endG.below; }, 'a g at the end of thirteen letters hangs as low as one alone')
+      .ok(function () { return near(m.endD.above, m.d.above) && m.d.above > m.endG.above + 5 || 'd alone ' + m.d.above + ', at the end ' + m.endD.above + ', x ' + m.endG.above; }, 'a d at the end stands as high as one alone')
+      .ok(function () { return near(m.endF.above, m.f.above) || 'f alone ' + m.f.above + ', at the end ' + m.endF.above; }, 'and a slanted f, which leans out of its own width');
   });
 
   // where the capitals of an element's words have their middle, on the screen

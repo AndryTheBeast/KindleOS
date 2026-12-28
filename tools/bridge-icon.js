@@ -2,6 +2,7 @@
 // bridge/window/icon.png. Run it again only when the drawing changes.
 //   node tools/bridge-icon.js
 const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), freePort = require('./free-port.js');
+require('./temp-clean.js')(); // what an earlier run left in the computer's temporary folder goes first
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', out = path.join(__dirname, '../bridge/icon');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {

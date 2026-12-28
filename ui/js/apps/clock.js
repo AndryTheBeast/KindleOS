@@ -343,9 +343,9 @@
           if (!showSecs) { stopTab = KOS.time.everyMinute(paint); return; }
           // Seconds on: one small text update per second, aligned to the tick.
           var t = null;
-          (function tick() {
-            paint();
+          (function tick() { // (the next second is set first: kos.js, everyMinute)
             t = setTimeout(tick, SEC - KOS.time.now().getMilliseconds() + 20);
+            paint();
           })();
           stopTab = function () { clearTimeout(t); };
         }

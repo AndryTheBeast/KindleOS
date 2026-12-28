@@ -251,6 +251,7 @@ function condKinds(e, f) {
   return union(a, b);
 }
 
+var busy = new Set();
 function identKinds(id) {
   if (id.name === 'undefined') return K('falsy');
   if (id.name === 'document' || id.name === 'window') return K('el');
@@ -265,7 +266,13 @@ function identKinds(id) {
       s[has(k, 'str') ? 'strarr' : 'arr'] = true;
     } else if (b.expr) {
       if (b.op && b.op !== '=') { s.unk = true; return; }
-      var k2 = kinds(b.expr);
+      // `bad = bad || '…'`, three times in one check: each `bad` asked for all
+      // three again, and so on forty deep (the lint ran for minutes and never
+      // ended, 27 Dec 2026). What is being worked out adds nothing to itself.
+      if (busy.has(b.expr)) return;
+      busy.add(b.expr);
+      var k2;
+      try { k2 = kinds(b.expr); } finally { busy['delete'](b.expr); }
       for (var t in k2) s[t] = true;
     }
   });

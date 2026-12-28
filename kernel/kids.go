@@ -179,7 +179,9 @@ func kidsBlocked(r *http.Request) bool {
 		"/api/system/home", "/api/koreader/open", "/api/koreader/install", "/api/koreader/stop", "/api/koreader/remove", "/api/system/exit", "/api/stock", "/api/boot",
 		"/api/applock/pin", "/api/applock/apps", "/api/applock/off",
 		"/api/dict/install", "/api/dict/stop", "/api/dict/remove",
-		"/api/ask", // (Translate and Ask send what is marked to Google or the computer)
+		"/api/ask",                                                                // (Translate and Ask send what is marked to Google or the computer)
+		"/api/ai/brief",                                                           // (the morning line: the owner's day goes to the computer for it)
+		"/api/tiny/remove", "/api/tiny/find", "/api/tiny/get", "/api/tiny/offers", // (the Kindle's own models are the owner's to remove, and so are the owner's things to search)
 		"/api/report/preview", "/api/report/send", "/api/report/take",
 		"/api/fs/erase": // (Files moves things to the trash there; nobody empties it)
 		return true

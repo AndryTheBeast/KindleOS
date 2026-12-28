@@ -237,7 +237,8 @@
     t.step('tap a suggestion', function (done) {
       var api = KOS.api, r = ST['find'](/^NASA/);
       if (!r) return done('no suggestion');
-      KOS.api = function (method, path, b, cb) { KOS.api = api; done(method === 'POST' && /news/.test(path) && /nasa/.test(JSON.stringify(b)) ? null : path + JSON.stringify(b)); cb(new Error('no')); };
+      // (only News' own question is caught: a click also tells the kernel that somebody is here, see 53-koreader.js)
+      KOS.api = function (method, path, b, cb) { if (!/news/.test(path)) return api.apply(KOS, arguments); KOS.api = api; done(method === 'POST' && /nasa/.test(JSON.stringify(b)) ? null : path + JSON.stringify(b)); cb(new Error('no')); };
       while (!U.hasClass(r, 'row')) r = r.parentNode;
       r.click();
     }).until(function () { return /Couldn’t follow it/.test(ST.norm(L().textContent)); }, 'it was asked for').tap('OK').back();

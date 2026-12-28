@@ -268,6 +268,33 @@
 
   // ------------------------------------------------------------ personalise
 
+  // The sweep of 28 Dec 2026, Mono at 140 % with larger targets: “KindleOS 0.3.0-” and “dev” under
+  // it. A hyphen lets a line end; the card's facts were plain text, not a line of facts.
+  T('The card’s facts stay whole on their line in every font at the largest text: no version parted at its hyphen', function (t) {
+    var K = ST.kit;
+    K.save(t, [], ['font', 'textScale', 'bigTargets']);
+    U.each(['sans', 'serif', 'mono'], function (font) {
+      K.set(t, { font: font, textScale: 1.4, bigTargets: true });
+      t.launch('settings').until(function () { return !!ST.layer().querySelector('.card.fill .small'); }, 'the card').wait(150)
+        .ok(function () {
+          var el = ST.layer().querySelector('.card.fill .small'), w = document.createTreeWalker(el, 4, null, false), n, r = document.createRange(), bad = [];
+          while ((n = w.nextNode())) {
+            var s = n.nodeValue, re = /[^\s\u00B7][^\u00B7]*[^\s\u00B7]/g, m;
+            while ((m = re.exec(s))) {
+              if (m[0].length > 22) continue; // (a fact longer than a line may go on: the model's name)
+              r.setStart(n, m.index); r.setEnd(n, m.index + 1); var a = r.getBoundingClientRect();
+              r.setStart(n, re.lastIndex - 1); r.setEnd(n, re.lastIndex); var z = r.getBoundingClientRect();
+              if (Math.abs(a.top - z.top) > a.height / 2) bad.push('“' + m[0] + '” is on two lines');
+            }
+          }
+          var c = ST.layer().querySelector('.card.fill').getBoundingClientRect(), b = el.getBoundingClientRect();
+          if (el.scrollWidth > el.clientWidth + 1 || b.right > c.right) bad.push('the line is wider than its card');
+          return /KindleOS/.test(el.textContent) && !bad.length || bad.join('; ') || el.textContent;
+        }, font + ': each fact whole, inside the card');
+    });
+    K.restore(t);
+  });
+
   T('Name & device: saved, on the list, the card and in Home’s greeting', function (t) {
     X.begin(t);
     X.openSettings(t, 'Name & device')
@@ -860,6 +887,181 @@
     X.end(t);
   }, { timeout: 180000 }); // five pictures read, about 4 s each on the Kindle
 
+  // the computer's own AI, as the stand-in kosbridge plays it (kernel/selftest_ai.go)
+  function pcAI(t, how) { return t.kernel('pc-ai', { how: how }, function (r) { return r.state === 'pass' || r.detail; }); }
+  function pcPair(t, how) {
+    t.api('POST', '/api/claude/pair', { address: ST.fixtures, code: '246810' }, function (d) { return d && d.ok === true || JSON.stringify(d); });
+    return pcAI(t, how || 'on');
+  }
+  // and away again: a test that leaves the stand-in computer connected has
+  // the next suites talk to it (Markdown folder's "Sync now", 26 Dec 2026)
+  function pcGone(t) {
+    pcAI(t, 'none');
+    return t.api('POST', '/api/claude/unpair', {}, function () { return true; });
+  }
+  function kvSet(t, app, key, v) { return t.step('set ' + app + '/' + key, function (done) { KOS.kv(app).put(key, v, function (e) { done(e ? e.message : null); }); }); }
+  function kvKeep(t, app, key, into) { return t.step('remember ' + app + '/' + key, function (done) { KOS.kv(app).get(key, function (e, v) { into[app + '/' + key] = v; done(); }, null); }); }
+  function kvBack(t, app, key, from) {
+    return t.step('put back ' + app + '/' + key, function (done) {
+      var v = from[app + '/' + key];
+      if (v === undefined || v === null) KOS.kv(app).del(key, function () { done(); });
+      else KOS.kv(app).put(key, v, function () { done(); });
+    });
+  }
+  // what the stand-in computer was asked last: check({system, text, turns, shape, max}, how many)
+  function pcAsked(t, check) {
+    return t.kernel('fixtures-log', {}, function (r) {
+      var l = (r.data || []).filter(function (e) { return e.kind === 'aiAsk'; });
+      return check(l[l.length - 1] || {}, l.length);
+    });
+  }
+
+  T('Lock screen: the morning brief in sentences, by your computer: written, kept, drawn, given up when the day changes', function (t) {
+    var had = {}, pic = {}, now = KOS.time.now(), today = now.getHours() < 12;
+    var day = U.ymd(new Date(now.getTime() + (today ? 0 : 86400000))), when = today ? 'This morning' : 'Tomorrow morning';
+    var LINE = 'A quiet day ahead, and the first thing in it is Dentist at 09:30.';
+    function line() { return X.rowSub('Write it now'); }
+    X.begin(t);
+    X.set(t, { clock24h: true, notify: { lock: false }, lockscreen: { enabled: true, style: 'tab', widget: 'none', qr: false, brief: true, briefAI: false, briefFrom: '07:00' } });
+    kvKeep(t, 'calendar', 'events', had);
+    kvKeep(t, 'todo', 'items', had);
+    kvSet(t, 'calendar', 'events', [{ id: 'st-b1', title: 'Dentist', date: day, time: '09:30' }, { id: 'st-b2', title: 'Lunch with the secret society', date: day, time: '13:00' }]);
+    kvSet(t, 'todo', 'items', [{ id: 'st-b3', text: 'Buy the secret present', due: day, done: false }]);
+    kvSet(t, 'ai', 'brief', {});
+    pcPair(t, 'on');
+    t.step('the lock screen with the plain line', function (done) { lockPixels(true, function (err, d) { pic.plain = d; done(err); }); });
+    X.openSettings(t, 'Lock screen')
+      .until(function () { return !!X.sw('In sentences'); }, 'the brief can be had in sentences')
+      .ok(function () { return !X.swOn('In sentences') && line() === null; }, 'off: nothing is written')
+      .tap('switch In sentences')
+      .setting('lockscreen.briefAI', function (v) { return v === true; })
+      .until(function () { return line() === 'No line yet: it is written while the Kindle is awake' || line(); }, 'no line yet, and when it will be written')
+      .see('The line stays on the Kindle')
+      .tap('Write it now')
+      .until(function () { return line() === when + ': “' + LINE + '”' || line(); }, 'the line it wrote, and the morning it is for', 20000);
+    pcAsked(t, function (a) {
+      var txt = String(a.text || '');
+      if (!/^You write the morning line/.test(a.system || '')) return 'it was asked: ' + JSON.stringify(a).slice(0, 200);
+      if (txt.indexOf('First event: 09:30 Dentist') < 0 || txt.indexOf('Other events that day: 1') < 0 || txt.indexOf('Tasks due: 1') < 0) return 'the facts: ' + txt;
+      return !/secret|Lunch|present/.test(txt) || 'more than the facts went to the computer: ' + txt;
+    });
+    t.api('GET', '/api/ai/brief', null, function (d) { return d.text === LINE && d.fits === true && d.day === day && d.on === true || JSON.stringify(d); });
+    // drawn in the card, in the plain line's place, clear of the outline
+    t.step('the line in words is drawn in the card', function (done) {
+      lockPixels(true, function (err, d) {
+        if (err) return done(err);
+        var top = d.height - 200, ink = darkIn(d, 100, 972, top + 16, top + 80), same = true, i, x, y;
+        for (y = top + 16; y < top + 80 && same; y++) for (x = 100; x < 972; x++) { i = y * d.width + x; if ((d.data[i] < 128) !== (pic.plain.data[i] < 128)) { same = false; break; } }
+        if (same) return done('the card still shows the plain line');
+        if (ink < 1500) return done('almost no text in the card (' + ink + ' dark pixels)');
+        if (darkIn(d, 100, 972, top + 6, top + 12) + darkIn(d, 100, 972, top + 84, top + 90) !== 0) return done('the text touches the outline');
+        // as much room left of its ink as right of it
+        var l = -1, r = -1;
+        for (x = 70; x < 1002; x++) if (darkIn(d, x, x + 1, top + 16, top + 80)) { if (l < 0) l = x; r = x; }
+        done(Math.abs((l - 0) - (d.width - 1 - r)) > 3 ? 'the line is not in the middle: its ink goes from ' + l + ' to ' + r + ' of ' + d.width : null);
+      });
+    });
+    // the day changes after it was written: the plain line is back, and the page says why
+    kvSet(t, 'calendar', 'events', [{ id: 'st-b0', title: 'Run', date: day, time: '08:00' }, { id: 'st-b1', title: 'Dentist', date: day, time: '09:30' }]);
+    t.api('GET', '/api/ai/brief', null, function (d) { return d.text === LINE && d.fits === false || JSON.stringify(d); })
+      .back().tap('Lock screen')
+      .until(function () { return line() === 'The day has changed since “' + LINE + '” was written' || line(); }, 'the page says that the day changed');
+    X.set(t, { lockscreen: { briefAI: false } }, 'in sentences off, for the plain picture');
+    t.step('the plain line of the new day', function (done) { lockPixels(true, function (err, d) { pic.plain = d; done(err); }); });
+    X.set(t, { lockscreen: { briefAI: true } }, 'and on again');
+    t.step('a line that is no longer true is not drawn', function (done) {
+      lockPixels(true, function (err, d) {
+        if (err) return done(err);
+        var top = d.height - 200, i, x, y;
+        for (y = top; y < top + 96; y++) for (x = 64; x < 1008; x++) { i = y * d.width + x; if ((d.data[i] < 128) !== (pic.plain.data[i] < 128)) return done('the card differs from the plain line’s at ' + x + ',' + y); }
+        done();
+      });
+    });
+    // a new one for the new day
+    t.back().tap('Lock screen').tap('Write it now')
+      .until(function () { return line() === when + ': “A quiet day ahead, and the first thing in it is Run at 08:00.”' || line(); }, 'a new line for the day as it is now', 20000);
+    // a model that makes numbers up: asked twice, then given up, in words
+    kvSet(t, 'calendar', 'events', [{ id: 'st-b0', title: 'Tidy the odd shelf', date: day, time: '08:00' }]);
+    var n0 = { n: 0 };
+    pcAsked(t, function (a, n) { n0.n = n; return true; });
+    t.tap('Write it now')
+      .until(function () { return line() === 'Its line couldn’t be used (the number 31 is not among the facts): the plain line is shown instead.' || line(); }, 'a made-up number: said, and the plain line stays', 20000);
+    pcAsked(t, function (a, n) { return n === n0.n + 2 || 'it was asked ' + (n - n0.n) + ' times, not twice'; });
+    t.api('GET', '/api/ai/brief', null, function (d) { return d.fits === false || JSON.stringify(d); });
+    // the computer is off
+    pcAI(t, 'away');
+    t.tap('Write it now')
+      .until(function () { return /^Your computer doesn’t answer/.test(line()) || line(); }, 'the computer is away: said', 30000);
+    // and off again
+    t.tap('switch In sentences')
+      .setting('lockscreen.briefAI', function (v) { return v === false; })
+      .until(function () { return line() === null; }, 'off: the row is gone')
+      .notSee('The line stays on the Kindle');
+    kvBack(t, 'calendar', 'events', had);
+    kvBack(t, 'todo', 'items', had);
+    kvSet(t, 'ai', 'brief', {});
+    pcGone(t);
+    t['do']('let the pictures go', function () { pic.plain = null; });
+    X.end(t);
+  }, { timeout: 240000 });
+
+  // "This morning" is the morning of the time zone chosen in Date & time. The
+  // row took the device's own day: with a zone a day away from it, this
+  // morning's line stood under "Tomorrow morning" (found by chance, when the
+  // whole self-test ran in the evening with Kathmandu's clock left on, 26 Dec 2026).
+  T('Lock screen: the brief in sentences names its morning by the time zone chosen, a day away from the device’s own', function (t) {
+    var had = {}, LINE = 'A quiet day ahead, and the first thing in it is Dentist at 09:30.';
+    var zone = '', day = '', when = '', was = 0, HOUR = 3600000;
+    function line() { return X.rowSub('Write it now'); }
+    // a zone whose day is another than the device's, and where the wrong day
+    // gives the wrong word: ahead and before noon, or behind and after it
+    function pick() {
+      var here = U.ymd(new Date());
+      for (var off = 14; off >= -12; off--) {
+        var there = new Date(Date.now() + off * HOUR), d = there.toISOString().slice(0, 10), h = there.getUTCHours();
+        if ((d > here && h < 12) || (d < here && h >= 12)) return 'Etc/GMT' + (off > 0 ? '-' : '+') + Math.abs(off);
+      }
+      return '';
+    }
+    X.begin(t);
+    X.set(t, { clock24h: true, lockscreen: { enabled: true, style: 'tab', widget: 'none', qr: false, brief: true, briefAI: true, briefFrom: '07:00' } });
+    kvKeep(t, 'calendar', 'events', had);
+    kvKeep(t, 'todo', 'items', had);
+    t.step('the clock goes to a zone a day away', function (done) {
+      zone = pick();
+      if (!zone) return done('no zone is a day away from this one');
+      was = KOS.time.offsetMs;
+      S.set('timezone', zone, function (e) { KOS.shell.syncClock(); done(e ? e.message : null); });
+    })
+      .until(function () { return KOS.time.offsetMs !== was; }, 'the clock moved')
+      .ok(function () {
+        var now = KOS.time.now(), today = now.getHours() < 12;
+        day = U.ymd(new Date(now.getTime() + (today ? 0 : 86400000)));
+        when = today ? 'This morning' : 'Tomorrow morning';
+        return U.ymd(now) !== U.ymd(new Date()) || 'the zone ' + zone + ' has the device’s day';
+      }, 'its day is another than the device’s')
+      .step('a dentist on the brief’s day', function (done) {
+        KOS.kv('calendar').put('events', [{ id: 'st-z1', title: 'Dentist', date: day, time: '09:30' }], function (e) {
+          KOS.kv('todo').put('items', [], function (e2) { KOS.kv('ai').put('brief', {}, function (e3) { done((e || e2 || e3 || {}).message || null); }); });
+        });
+      });
+    pcPair(t, 'on');
+    X.openSettings(t, 'Lock screen')
+      .tap('Write it now')
+      .until(function () { return line() === when + ': “' + LINE + '”' || line(); }, 'the line, and the morning it is for by the chosen zone’s day', 20000)
+      .api('GET', '/api/ai/brief', null, function (d) { return d.day === day && d.fits === true || JSON.stringify(d) + ', and the day is ' + day; })
+      // and read again when the page is opened afresh
+      .back().tap('Lock screen')
+      .until(function () { return line() === when + ': “' + LINE + '”' || line(); }, 'the same after coming back');
+    kvBack(t, 'calendar', 'events', had);
+    kvBack(t, 'todo', 'items', had);
+    kvSet(t, 'ai', 'brief', {});
+    pcAI(t, 'none');
+    t.api('POST', '/api/claude/unpair', {}, function () { return true; });
+    X.end(t);
+    t.step('the clock is back', function (done) { KOS.shell.syncClock(); setTimeout(done, 400); });
+  }, { timeout: 120000 });
+
   // ------------------------------------------------------------ device
 
   T('Display & refresh: scrolling, cleaning the screen (how often, with or without a flash), refresh now', function (t) {
@@ -1031,6 +1233,28 @@
       .api('GET', '/api/system', null, function (s) { return s.wifiOn === true || 'Wi-Fi is ' + s.wifiOn; });
   });
 
+  // The row was drawn once: with Wi-Fi turned off by the saver or from the
+  // quick settings, its switch stayed on (the first tap then did nothing),
+  // and turned on, its line said "Not connected" until the page was opened
+  // again (found beside Remote testing's switch, 26 Dec 2026).
+  T('Wi-Fi: the row follows the Kindle: turned off and on from elsewhere, its switch and its line change untouched, and one tap does what it shows', function (t) {
+    X.openSettings(t, 'Wi-Fi')
+      .until(function () { return X.swOn('Wi-Fi') && /^Connected to /.test(X.rowSub('Wi-Fi')); }, 'on and connected', 8000)
+      .api('POST', '/api/system/wifi', { on: false })
+      .until(function () { return !X.swOn('Wi-Fi') && X.rowSub('Wi-Fi') === 'Not connected'; }, 'off, untouched: the switch and the line', 8000)
+      .ok(function () { return X.rowSub('Share this Wi-Fi') !== 'Checking…'; }, 'the other rows stay as they were');
+    X.clearDevice(t)
+      .tap('switch Wi-Fi');
+    X.device(t, 'ONE tap turns Wi-Fi on', function (c) { return X.has(c, 'wifi true') && !X.has(c, 'wifi false'); })
+      .until(function () { return X.swOn('Wi-Fi') && /^Connected to /.test(X.rowSub('Wi-Fi')); }, 'the line says it is connected, by itself', 8000)
+      // closed, the page listens no more
+      ['do']('home', function () { KOS.shell.home(); })
+      .api('POST', '/api/system/wifi', { on: false })
+      .until(function () { return KOS.shell.status.wifiOn === false; }, 'off again, with the page closed', 8000)
+      .api('POST', '/api/system/wifi', { on: true })
+      .until(function () { return KOS.shell.status.wifiOn !== false && KOS.shell.status.online; }, 'and on', 8000);
+  });
+
   // ------------------------------------------------------------ apps
 
   T('AI assistants: Claude and Gemini, and the Gemini key never comes back', function (t) {
@@ -1059,6 +1283,162 @@
         KOS.api('PUT', '/api/secrets/gemini', { value: 'selftest-gemini-key' }, function (e) { done(e ? e.message : null); });
       });
   });
+
+  T('AI assistants: your computer in every state, “Only my computer”, and who is asked first', function (t) {
+    var OFF = 'Off: only your computer is asked', had = null;
+    function pcSub() { return X.rowSub('Local AI'); }
+    function again(t) { return t.back().tap('AI assistants'); }
+    function names() { var out = []; U.each(KOS.ask.ways(), function (w) { out.push(w.name); }); return out.join('|'); }
+    function seg() { var b = ST.layer().querySelectorAll('.seg > button'), out = []; U.each(b, function (x) { out.push(ST.norm(x.textContent) + (hasCls(x, 'on') ? '*' : '')); }); return out.join('|'); }
+    X.begin(t);
+    X.set(t, { ai: { only: false }, ask: { way: '' } });
+    t.api('GET', '/api/secrets/gemini', null, function (d) { had = d; return true; })
+      .api('PUT', '/api/secrets/gemini', { value: 'selftest-gemini-key' }, function (d) { return d.set === true; })
+      .api('POST', '/api/claude/unpair', {}, function () { return true; });
+    pcAI(t, 'none');
+    X.openSettings(t, 'AI assistants')
+      .until(function () { return pcSub() === 'Not connected yet' || pcSub(); }, 'no computer yet')
+      .until(function () { return X.rowSub('Asked this week') !== 'Checking…'; }, 'this week’s count is there')
+      .ok(function () { return seg() === ''; }, 'one to ask: no choice of who is first');
+    pcPair(t, 'none');
+    again(t).until(function () { return pcSub() === 'The local AI isn’t set up yet: open kosbridge on the computer' || pcSub(); }, 'connected, but no model there yet');
+    pcAI(t, 'off');
+    again(t).until(function () { return pcSub() === 'The local AI is switched off in kosbridge on the computer' || pcSub(); }, 'switched off on the computer');
+    pcAI(t, 'old');
+    again(t).until(function () { return pcSub() === 'Its kosbridge is an older one, without a local AI' || pcSub(); }, 'an older kosbridge');
+    pcAI(t, 'on');
+    again(t).until(function () { return pcSub() === 'Stand-in Small · sleeps until you ask' || pcSub(); }, 'ready: its model, asleep until asked')
+      .until(function () { return seg() === 'Local AI*|Gemini|Claude' || seg(); }, 'three to ask, the computer first')
+      .ok(function () { return names() === 'Local AI|Gemini|Claude' || names(); }, 'and so the panel asks');
+    pcAI(t, 'away');
+    again(t).until(function () { return pcSub() === 'Stand-in Small · it doesn’t answer just now' || pcSub(); }, 'away: what it was, and that it doesn’t answer', 15000);
+    pcAI(t, 'on');
+    // who is asked first
+    again(t).until(function () { return pcSub() === 'Stand-in Small · sleeps until you ask' || pcSub(); }, 'back again')
+      ;
+    X.tapSeg(t, 'Who is asked first', 'Claude')
+      .setting('ask.way', function (v) { return v === 'claude' || JSON.stringify(v); })
+      .ok(function () { return names() === 'Claude|Local AI|Gemini' || names(); }, 'Claude is asked first now');
+    again(t).until(function () { return seg() === 'Local AI|Gemini|Claude*' || seg(); }, 'and the page remembers it');
+    // only my computer: the two clouds are off, here and in the kernel
+    t.ok(function () { return !X.swOn('Only my computer') && X.rowSub('Only my computer') === 'Nothing is ever sent to Gemini or Claude'; }, 'off to begin with')
+      .tap('switch Only my computer')
+      .setting('ai.only', function (v) { return v === true; })
+      .until(function () { return X.rowSub('Claude') === OFF && X.rowSub('Gemini') === OFF || X.rowSub('Claude') + ' / ' + X.rowSub('Gemini'); }, 'Claude and Gemini say that they are off')
+      .until(function () { return names() === 'Local AI' || names(); }, 'only the computer is asked for marked words')
+      .until(function () { return seg() === ''; }, 'nothing left to choose')
+      .api('POST', '/api/ai/ask', { kind: 'chat', brain: 'gemini', text: 'Hello' }, function (d, st, err) { return /Only my computer/.test(err && err.message || '') || 'Gemini was asked: ' + JSON.stringify(d); })
+      .api('POST', '/api/ai/ask', { kind: 'chat', brain: 'claude', text: 'Hello' }, function (d, st, err) { return /Only my computer/.test(err && err.message || '') || 'Claude was asked: ' + JSON.stringify(d); })
+      .api('POST', '/api/ask', { way: 'gemini', kind: 'ask', text: 'lamp', q: 'What is it?' }, function (d, st, err) { return !!err || 'Ask went to Gemini: ' + JSON.stringify(d); })
+      .api('GET', '/api/ai', null, function (d) { return d.only === true || JSON.stringify(d); });
+    again(t).until(function () { return X.swOn('Only my computer') && X.rowSub('Gemini') === OFF; }, 'still so when the page opens again')
+      .tap('switch Only my computer')
+      .setting('ai.only', function (v) { return v === false; })
+      .until(function () { return X.rowSub('Gemini') === 'API key set (self…-key)' && /^Connected to kosbridge at /.test(X.rowSub('Claude')) || X.rowSub('Gemini'); }, 'on again, they say what they said')
+      .until(function () { return seg() === 'Local AI|Gemini|Claude*' || seg(); }, 'and can be chosen again')
+      .tap('Local AI')
+      .until(function () { return KOS.shell.current === 'computer'; }, 'its row opens the chat with it');
+    t.step('the Gemini key as it was', function (done) {
+      if (had && had.set) return done();
+      KOS.api('DELETE', '/api/secrets/gemini', null, function () { done(); });
+    });
+    pcGone(t);
+    X.end(t);
+    X.set(t, { ai: { only: false }, ask: { way: '' } });
+  }, { timeout: 240000 });
+
+  T('AI assistants: a test question and the time it took, its turn, Stop, a computer that is away, this week’s count, the brief in sentences', function (t) {
+    function q() { var s = X.rowSub('Stop'); return s === null ? X.rowSub('Ask it a test question') : s; } // (the row is "Stop" while it asks)
+    function title() { return X.rowSub('Stop') !== null ? 'Stop' : 'Ask it a test question'; }
+    var n0 = { n: 0, stops: 0 };
+    X.begin(t);
+    X.set(t, { ai: { only: false }, lockscreen: { brief: false, briefAI: false } });
+    kvSet(t, 'ai', 'week', {});
+    kvSet(t, 'ai', 'brief', {});
+    pcPair(t, 'on');
+    X.openSettings(t, 'AI assistants')
+      .until(function () { return X.rowSub('Asked this week') === 'Nothing yet' || X.rowSub('Asked this week'); }, 'nothing asked this week')
+      .ok(function () { return q() === 'How long your computer takes to answer' || q(); }, 'what the test question is for')
+      .tap('Ask it a test question')
+      .until(function () { return /^“Hello from your computer\.” · (in|first words after) [\d.]+ s/.test(q()) || q(); }, 'its answer, and the time it took', 20000)
+      .until(function () { return X.rowSub('Asked this week') === '1 question, 4 words written' || X.rowSub('Asked this week'); }, 'counted: one question, four words');
+    pcAsked(t, function (a, n) { n0.n = n; return /Say hello/.test(a.text || '') && a.turns === 1 || JSON.stringify(a).slice(0, 200); });
+    // its turn: others are before it, then the model wakes
+    pcAI(t, 'queue');
+    t.tap('Ask it a test question')
+      .until(function () { return q() === '2 questions are before this one…' || q(); }, 'two are before it', 15000)
+      .ok(function () { return title() === 'Stop'; }, 'the row stops it now')
+      .until(function () { return /^“Hello from your computer\.”/.test(q()) || q(); }, 'then its answer', 40000)
+      .ok(function () { return title() === 'Ask it a test question'; }, 'and the row asks again');
+    // Stop
+    pcAI(t, 'slow');
+    t.tap('Ask it a test question')
+      .until(function () { return title() === 'Stop'; }, 'asking')
+      .wait(1500)
+      .tap('Stop')
+      .until(function () { return q() === 'Stopped' && title() === 'Ask it a test question' || q(); }, 'stopped, said so')
+      .step('the computer was told to stop', function (done) {
+        var end = Date.now() + 8000;
+        (function look() {
+          ST.ask('kernel', { id: 'fixtures-log', args: {} }, function (r) {
+            var l = ((r && r.data) || []).filter(function (x) { return x.kind === 'aiStop'; });
+            if (l.length) return done();
+            if (Date.now() > end) return done('no stop reached the computer');
+            setTimeout(look, 300);
+          });
+        })();
+      });
+    // it goes wrong: away, off, an answer of nothing
+    pcAI(t, 'away');
+    t.tap('Ask it a test question').until(function () { return /^Your computer doesn’t answer/.test(q()) || q(); }, 'away: said', 30000);
+    pcAI(t, 'off');
+    t.tap('Ask it a test question').until(function () { return q() === 'The local AI is switched off in kosbridge on the computer.' || q(); }, 'switched off: said in kosbridge’s words', 20000);
+    pcAI(t, 'silent');
+    t.tap('Ask it a test question').until(function () { return /no answer/i.test(q()) || q(); }, 'no answer: said', 20000);
+    // leaving the page while it asks stops the question
+    pcAI(t, 'slow');
+    t.tap('Ask it a test question').until(function () { return title() === 'Stop'; }, 'asking again').wait(800).back()
+      .wait(1500)
+      .api('GET', '/api/ai', null, function (d) { return !d.computer.waiting || JSON.stringify(d.computer); });
+    // what can wait: kept while the computer is away, answered when it is back
+    pcAI(t, 'on');
+    t.tap('AI assistants').until(function () { return /written$/.test(X.rowSub('Asked this week')) || X.rowSub('Asked this week'); }, 'nothing waits');
+    pcAI(t, 'away');
+    t.api('POST', '/api/ai/later', { key: 'st.wait', kind: 'sentence', 'for': 'selftest', text: 'Say hello' }, function (d) { return d.ok === true && d.n === 1 || JSON.stringify(d); })
+      .api('POST', '/api/ai/later', { key: 'Not A Key', text: 'x' }, function (d, st) { return st === 400 || 'kept under a bad name'; })
+      .back().tap('AI assistants')
+      .until(function () { return /written · 1 waits for your computer$/.test(X.rowSub('Asked this week')) || X.rowSub('Asked this week'); }, 'one waits for the computer', 15000)
+      .api('GET', '/api/ai/later?key=st.wait', null, function (d) { return d.waiting === true && d.text === '' || JSON.stringify(d); });
+    // (the sandbox kernel runs no loops of its own: a round is asked for, as the loop does it
+    // each minute, when a question is kept and when the computer is reached again)
+    t.kernel('ai-later', {}, function (r) { return r.data === 0 && /doesn’t answer/.test(r.detail || '') || JSON.stringify(r); })
+      .api('GET', '/api/ai/later?key=st.wait', null, function (d) { return d.waiting === true || 'a round with the computer away dropped it: ' + JSON.stringify(d); });
+    pcAI(t, 'on');
+    t.kernel('ai-later', {}, function (r) { return r.data === 1 || JSON.stringify(r); })
+      .api('GET', '/api/ai/later?key=st.wait', null, function (d) { return d.waiting === false && d.text === 'Hello from your computer.' && d.model === 'Stand-in Small' || JSON.stringify(d); })
+      .back().tap('AI assistants')
+      .until(function () { return /written$/.test(X.rowSub('Asked this week')) || X.rowSub('Asked this week'); }, 'nothing waits any more')
+      .api('DELETE', '/api/ai/later?key=st.wait', null, function (d) { return d.ok === true && d.n === 0 || JSON.stringify(d); })
+      .api('GET', '/api/ai/later?key=st.wait', null, function (d) { return d.waiting === false && d.text === '' || JSON.stringify(d); })
+      .back();
+    // the brief in sentences, from here: both switches at once
+    t.tap('AI assistants')
+      .until(function () { return !!X.sw('In sentences'); }, 'the brief in sentences is offered here too')
+      .ok(function () { return !X.swOn('In sentences') && X.rowSub('Write it now') === null; }, 'off')
+      .tap('switch In sentences')
+      .setting('lockscreen.briefAI', function (v) { return v === true; })
+      .setting('lockscreen.brief', function (v) { return v === true || 'the morning brief itself stayed off'; })
+      .until(function () { return X.rowSub('Write it now') === 'No line yet: it is written while the Kindle is awake' || X.rowSub('Write it now'); }, 'no line yet')
+      .tap('Write it now')
+      .until(function () { return /^(This|Tomorrow) morning: “A quiet day ahead/.test(X.rowSub('Write it now')) || X.rowSub('Write it now'); }, 'written from here', 20000)
+      .tap('switch In sentences')
+      .setting('lockscreen.briefAI', function (v) { return v === false; })
+      .setting('lockscreen.brief', function (v) { return v === true || 'the morning brief went off with it'; })
+      .until(function () { return X.rowSub('Write it now') === null; }, 'off again: the row is gone');
+    kvSet(t, 'ai', 'brief', {});
+    pcGone(t);
+    X.end(t);
+  }, { timeout: 300000 });
 
   T('Kids profile: its entry says what is set up', function (t) {
     t.launch('settings')
@@ -1296,17 +1676,21 @@
       .tap('Memory')
       .until(all('Running'), 'every program runs')
       .see('MB free').see('Holds 106 MB')
-      .ok(function () { return !X.swOn('Stop Amazon’s Home'); }, 'off by default')
+      .ok(function () { return !X.swOn('Stop Amazon’s Home'); }, 'turned off, the switch says so (a new Kindle has it on: the kernel’s own test)')
+      .ok(function () { return !/beta/i.test(ST.textIn()) && !/in its reader/.test(ST.textIn()) || ST.textIn().slice(0, 400); }, 'no “beta”, and no word of a book in Amazon’s reader')
+      .see('they stay stopped for as long as KindleOS is open')
       .tap('switch Stop Amazon’s Home')
       .setting('freeMemory', function (v) { return v === true; })
       .until(all('Stopped'), 'all five stopped', 40000)
       .see('Freed 106 MB').see('169')
-      // a book for Amazon's reader: its side starts first, and the page says so
-      .api('POST', '/api/fs/write?path=documents/st-book.azw3', 'a book', null, { raw: true })
-      .api('POST', '/api/books/open', { path: 'documents/st-book.azw3' }, function (d) { return d && d.starting === true || JSON.stringify(d); })
-      .api('POST', '/api/fs/delete', { path: 'documents/st-book.azw3' })
-      ['do']('the page that waits', function () { KOS.shell.waitStock('Starting the Kindle’s reader'); })
-      .see('Starting the Kindle’s reader').see('about a minute')
+      // nothing in KindleOS starts them any more; only leaving it does: Amazon's side starts
+      // first, and the page says so
+      .api('POST', '/api/books/open', { path: 'documents/Self-test Guide.pdf' }, function (d, st) { return st === 404 || st + ' ' + JSON.stringify(d); })
+      .wait(1500)
+      .ok(all('Stopped'), 'asking for a book in Amazon’s reader starts nothing: there is no such way')
+      .api('POST', '/api/system/home', {}, function (d) { return d && d.starting === true || JSON.stringify(d); })
+      ['do']('the page that waits', function () { KOS.shell.waitStock('Starting the Kindle’s Home'); })
+      .see('Starting the Kindle’s Home').see('about a minute')
       .until(function () { return !KOS.ui.hasOverlay(); }, 'it goes away by itself', 20000)
       .until(all('Running'), 'they run again')
       ['do']('one that fails', function () { KOS.shell.waitStock('Starting the Kindle’s Home'); KOS.events.emit('stockReady', { error: 'start framework: no' }); })
@@ -1676,4 +2060,84 @@
       .tap('Cancel').noOverlay();
     X.end(t);
   }, { timeout: 180000 });
+  // Found on 27 Dec 2026 by the sweep at 100 % with larger targets: "Hide the Kindle's own status bar while
+  // KindleOS is op…", "…the Kindle's own Home (b…", "From the left: ba…". A larger switch leaves its
+  // explanation less room, and below the big text nothing let it take a second line. No test opened
+  // these pages at that size: every section that has a switch is opened here, in four looks.
+  T('Larger tap targets at the usual text and a little above: what explains a switch is read whole, in every section of Settings', function (t) {
+    var SECTIONS = ['advanced', 'access', 'display', 'night', 'keyboard', 'home', 'lockscreen', 'time', 'network', 'notify', 'suggestions', 'companion', 'ai', 'battery', 'backup', 'backuppush', 'mdsync', 'memory', 'kids'];
+    var seen = 0;
+    function cut() {
+      var r = ST.layer().querySelectorAll('.row'), n = 0;
+      for (var i = 0; i < r.length; i++) {
+        if (!r[i].querySelector('.switch') || !r[i].offsetWidth) continue;
+        n++;
+        var l = r[i].querySelectorAll('.r-title, .r-sub');
+        for (var j = 0; j < l.length; j++) if (l[j].offsetWidth && l[j].scrollWidth > l[j].clientWidth + 1) return '\u201c' + ST.norm(l[j].textContent) + '\u201d is ' + l[j].scrollWidth + ' px wide in a place of ' + l[j].clientWidth;
+      }
+      seen += n;
+      return true;
+    }
+    function looked(set, what) {
+      X.set(t, set, what);
+      U.each(SECTIONS, function (id) {
+        t.home().launch('settings', { section: id, only: true })
+          .until(function () { return KOS.shell.current === 'settings' && !!ST.layer().querySelector('.bar-t') && !!ST.layer().querySelector('.body') || KOS.shell.current; }, what + ', ' + id + ': its page', 8000)
+          .wait(300)
+          .ok(cut, what + ', ' + id + ': every switch says all of it');
+      });
+    }
+    X.begin(t);
+    looked({ textScale: 1, bigTargets: true, font: 'sans' }, 'the usual text, larger targets');
+    looked({ textScale: 1.15, bigTargets: true, font: 'sans' }, '115 %, larger targets');
+    looked({ textScale: 1, bigTargets: true, font: 'serif' }, 'a serif, larger targets');
+    looked({ textScale: 1, bigTargets: true, font: 'mono' }, 'Mono, larger targets');
+    t.ok(function () { return seen >= 120 || 'only ' + seen + ' switches were looked at'; }, 'switches enough were looked at');
+    X.end(t);
+  }, { timeout: 600000 });
+  // Found on 28 Dec 2026 by the sweep at 140 % in High contrast: "The book you're in: its cover and how
+  // far you / are." Four explanations in the OS were written straight onto their page, past the rule that
+  // keeps a sentence's last two words together (ui.lastTwo); none of them had a test at a size that wraps.
+  T('What a choice explains under it never ends in a word alone on its line: the lock screen\u2019s Book, Pet, Countdown and Word, and what Standby shows; at the biggest text in High contrast, in a serif and in Mono', function (t) {
+    // the words on the last line of a text that takes more than one
+    function lone(el) {
+      var w = [], n, r = document.createRange(), m, re, b, last = -1e9, first = 1e9, on = 0, i;
+      for (n = el.firstChild; n; n = n.nextSibling) {
+        if (n.nodeType !== 3) continue;
+        re = /[^\s\u00a0]+/g;
+        while ((m = re.exec(n.nodeValue))) { r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); b = r.getBoundingClientRect(); if (b.height) w.push({ t: b.top, s: m[0] }); }
+      }
+      for (i = 0; i < w.length; i++) { if (w[i].t > last) last = w[i].t; if (w[i].t < first) first = w[i].t; }
+      for (i = 0; i < w.length; i++) if (w[i].t > last - 3) on++;
+      if (w.length < 4) return 'only ' + w.length + ' words found in \u201c' + el.textContent + '\u201d';
+      return last - first < 3 || on > 1 || '\u201c' + w[w.length - 1].s + '\u201d stands alone on the last line of \u201c' + ST.norm(el.textContent) + '\u201d';
+    }
+    function says(re) {
+      var l = ST.layer().querySelectorAll('.small, .muted'), i;
+      for (i = 0; i < l.length; i++) if (l[i].offsetWidth && !l[i].children.length && re.test(ST.norm(l[i].textContent.replace(/\u00a0/g, ' ')))) return l[i];
+      return null;
+    }
+    function whole(t, what, re) {
+      return t.until(function () { return !!says(re) || 'no line like ' + re; }, what + ': its explanation is there', 8000)
+        .ok(function () { return lone(says(re)); }, what + ': its last line holds two words or more');
+    }
+    function looked(set, what) {
+      U.each([['reading', /^The book you.re in: its cover/], ['pet', /^Your Companion: a word in the morning/], ['countdown', /^Counts the days to that day/], ['word', /^A word of the day/]], function (c) {
+        X.set(t, U.extend({ lockscreen: { enabled: true, style: 'tab', widget: c[0] } }, set), what + ', ' + c[0]);
+        t.home().launch('settings', { section: 'lockscreen', only: true });
+        whole(t, what + ', the lock screen\u2019s ' + c[0], c[1]);
+      });
+      U.each([['clock', /^A big clock, the next event/], ['wall', /^The Wall app.s tiles, weather/]], function (c) {
+        X.set(t, U.extend({ standby: { on: true, show: c[0] } }, set), what + ', standby ' + c[0]);
+        t.home().launch('settings', { section: 'display', only: true });
+        whole(t, what + ', what Standby shows: ' + c[0], c[1]);
+      });
+    }
+    X.begin(t);
+    looked({ textScale: 1.4, bigTargets: true, font: 'sans', theme: 'contrast' }, '140 %, High contrast');
+    looked({ textScale: 1.4, bigTargets: true, font: 'serif', theme: 'paper' }, '140 %, a serif');
+    looked({ textScale: 1.4, bigTargets: true, font: 'mono', theme: 'paper' }, '140 %, Mono');
+    looked({ textScale: 1.15, bigTargets: false, font: 'mono', theme: 'paper' }, '115 %, Mono');
+    X.end(t);
+  }, { timeout: 400000 });
 })();

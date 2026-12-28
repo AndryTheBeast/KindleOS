@@ -1,0 +1,36 @@
+// The Companion as a helper: "focus 25", "add milk", "good night" and its sheet:
+// node tools/scene.js tools/scenes/pethelp.js --sample [--scale=1.4 --big --serif --theme=ink]
+// (The three jobs as Find offers them; the sheet with everything to change;
+// the same with an alarm set, quiet hours on and the pet asleep; with no pet.)
+var USE =
+  "window.pst=function(at,fn,then){KOS.api('POST','/api/pet/clock',{reset:true,at:at,feasts:false,tips:false,sky:'none'},function(e,c){KOS.get('/api/kv/pet/state',function(e2,v){if(v){fn(v,c.now);}KOS.api('PUT','/api/kv/pet/state',v,function(){KOS.pet.changed();KOS.pet.ask(function(){if(then){then();}});});});});};" +
+  "window.set=function(patch,then){KOS.settings.set(patch,function(){if(then){then();}});};" +
+  "window.find=function(){KOS.shell.home(true);setTimeout(function(){KOS.shell.openFind();},400);};" +
+  "window.ask=function(t){var q=document.querySelector('#view .page:last-child .search input');q.value=t;var e=document.createEvent('Event');e.initEvent('input',true,true);q.dispatchEvent(e);};";
+var WELL = "v.at=v.seen=v.touched=now;v.food=v.rest=v.clean=v.fun=v.close=90;v.mess=[];v.bed=0;v.sick='';v.well=0;v.grumpy=0;v.due=0;v.bath=0;v.did='';v.say='';delete v.found;delete v.where;";
+var SAID = "(function(){var p=document.querySelector('#view .page:last-child'),l=p.querySelector('.ask-says'),g=p.querySelectorAll('.find-res .section-title'),o=[],i;for(i=0;i<g.length;i++){o.push(g[i].textContent+' '+g[i].nextSibling.querySelectorAll('.row').length);}" +
+  "return (document.querySelector('#topbar')||document.body).textContent.replace(/\\s+/g,' ').slice(0,24)+' | '+(l&&l.offsetHeight?l.textContent:'(no line)')+' | '+o.join(', ');})()";
+// the sheet's rows: "title [on|off|-] sub"
+var SHEET = "(function(){var s=document.querySelector('.sheet');if(!s){return '(no sheet)';}var r=s.querySelectorAll('.row'),o=[],i,w;for(i=0;i<r.length;i++){w=r[i].querySelector('.switch');o.push(r[i].querySelector('.r-title').textContent+' ['+(w?(/\\bon\\b/.test(w.className)?'on':'off'):'-')+']');}var f=s.querySelector('.night-facts');return s.querySelector('h2').textContent+': '+o.join(', ')+' | '+(f?f.textContent:'(no facts)')+' | buttons '+(s.querySelector('.btn-row').getBoundingClientRect().bottom<=window.innerHeight?'in sight':'UNDER THE EDGE');})()";
+var TAP = "(function(){var r=document.querySelector('#view .page:last-child .find-res .row');if(r){r.click();}})();1";
+var SHUT = "KOS.ui.closeSheets();";
+function q(name, text, ms) { return { name: name, do: SHUT + "ask(" + JSON.stringify(text) + ");1", after: SAID, ms: ms || 1500 }; }
+module.exports = [
+  { name: 'Start 25 minutes', always: true, do: USE + "set({pet:{quiet:false,find:true},notify:{quiet:false}},function(){KOS.kv('pet').put('night',null);pst('21:30',function(v,now){" + WELL + "},function(){find();setTimeout(function(){ask('start 25 minutes');},900);});});1", after: SAID, ms: 5200 },
+  q('Focus for 45', 'focus 45'),
+  q('Add milk', 'add milk'),
+  q('Add stamps tomorrow to Work', 'add stamps to work tomorrow'),
+  q('Good night', 'good night'),
+  { name: 'Good night: what it would do', do: TAP, after: SHEET, ms: 2600 },
+  { name: 'Good night: an alarm waits, switched off', do: SHUT + "KOS.kv('clock').put('alarms',[{id:'a1',time:'07:00',days:[1,2,3,4,5],on:false,label:'Work',sunrise:20}],function(){ask('');ask('good night');setTimeout(function(){" + TAP.replace(/;1$/, ';') + "},700);});1", after: SHEET, ms: 3600 },
+  { name: 'Good night: all as it should be', do: SHUT + "KOS.kv('clock').put('alarms',[{id:'a1',time:'07:00',days:[0,1,2,3,4,5,6],on:true,label:'',sunrise:20}],function(){set({notify:{quiet:true}},function(){pst('23:40',function(v,now){" + WELL + "v.seen=v.touched=now-3*3600000;},function(){ask('');ask('bedtime');setTimeout(function(){" + TAP.replace(/;1$/, ';') + "},700);});});});1", after: SHEET, ms: 5200 },
+  { name: 'Good night: without a pet', do: SHUT + "set({pet:{quiet:true}},function(){ask('');ask('good night');setTimeout(function(){" + TAP.replace(/;1$/, ';') + "},900);});1", after: SHEET, ms: 3600 },
+  // its quiet suggestion on the empty Ask page (kernel/petsuggest.go): the test clock lets them through here
+  { name: 'A suggestion: a task that has waited', do: SHUT + "set({pet:{quiet:false,find:true,suggest:true,suggestKinds:{alarm:true,overdue:true,habit:true,book:true,journal:true,backup:true}}},function(){KOS.kv('todo').get('items',function(e,l){window.keptTasks=l||[];var d=new Date(Date.now()-12*86400000);KOS.kv('todo').put('items',[{id:'scene-tip',text:'Pay the rent',done:false,due:KOS.util.ymd(d),priority:0,list:'Personal',created:Date.now()}].concat(window.keptTasks),function(){KOS.kv('pet').put('tips',null,function(){pst('10:00',function(v,now){" + WELL + "},function(){KOS.api('POST','/api/pet/clock',{tips:true},function(){find();});});});});},[]);});1", after: SAID, ms: 4200 },
+  { name: 'A suggestion: tomorrow starts early', do: SHUT + "KOS.kv('calendar').get('events',function(e,l){window.keptEvents=l||[];var d=new Date(Date.now()-86400000);KOS.kv('calendar').put('events',[{id:'scene-tip',title:'Swimming with the children',date:KOS.util.ymd(d),time:'07:15',end:'08:00',repeat:'daily',location:'',notes:''}].concat(window.keptEvents),function(){KOS.kv('clock').put('alarms',[],function(){KOS.kv('pet').put('tips',null,function(){pst('16:00',function(v,now){" + WELL + "},function(){KOS.api('POST','/api/pet/clock',{tips:true},function(){find();});});});});});},[]);1", after: SAID, ms: 4200 },
+  { name: 'Not this kind again', do: "(function(){var r=document.querySelectorAll('#view .page:last-child .find-res .row');if(r[1]){r[1].click();}})();1", after: SAID + "+' | early days: '+KOS.settings.get('pet.suggestKinds.alarm',true)", ms: 1800 },
+  { name: 'Settings, Companion: Suggestions 5 of 6', do: "KOS.shell.home(true);setTimeout(function(){KOS.shell.launch('settings',{section:'companion',only:true});},400);1", after: "(function(){var r=document.querySelectorAll('#view .page:last-child .row'),o=[],i;for(i=0;i<r.length;i++){o.push(r[i].textContent.replace(/\\s+/g,' ').slice(0,60));}return o.join(' | ');})()", ms: 2600 },
+  { name: 'Settings, Suggestions', do: "KOS.shell.home(true);setTimeout(function(){KOS.shell.launch('settings',{section:'suggestions',only:true});},400);1", after: "(function(){var r=document.querySelectorAll('#view .page:last-child .row'),o=[],i,w;for(i=0;i<r.length;i++){w=r[i].querySelector('.switch');o.push(r[i].querySelector('.r-title').textContent+' ['+(w&&/\\bon\\b/.test(w.className)?'on':'off')+']');}return o.join(', ');})()", ms: 2600 },
+  { name: 'the things as they were', hidden: true, do: "KOS.kv('todo').put('items',window.keptTasks||[],function(){KOS.kv('calendar').put('events',window.keptEvents||[],function(){KOS.kv('pet').put('tips',null,function(){set({pet:{suggestKinds:{alarm:true}}});});});});1", after: "document.title", ms: 1500 },
+  { name: 'back as it was', do: SHUT + "KOS.kv('pet').put('night',null);set({notify:{quiet:false},pet:{quiet:false,today:true,focus:true,habits:true,journal:false,weather:true,find:true,reader:true,foot:false}},function(){pst('12:00',function(v,now){" + WELL + "},function(){KOS.shell.home(true);});});1", after: "document.title", ms: 2600, hidden: true }
+];

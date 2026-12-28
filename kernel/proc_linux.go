@@ -236,3 +236,7 @@ func crashShell() (int, error) {
 	}
 	return pid, syscall.Kill(pid, syscall.SIGSEGV)
 }
+
+// lowPriority puts this program behind the others (nice 10): the Kindle's
+// own AI thinks with what the page and the kernel leave.
+func lowPriority() { _ = syscall.Setpriority(syscall.PRIO_PROCESS, 0, 10) }

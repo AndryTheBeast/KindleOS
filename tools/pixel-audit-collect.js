@@ -62,6 +62,11 @@ function ownText(e) {
    is centred across too, 'y' if it only stands in the middle of the height */
 function boxed(el, r) {
   if (/^(svg|img|canvas|input|textarea|select|iframe|table|tr|tbody|body)$/i.test(el.tagName) || el.ownerSVGElement || r.height > 400) return '';
+  /* a scene (data-scene: a room drawn with what stands in it, and places to touch laid over it) is no
+     sign standing in a box: where its ink lies is the drawing's own business. Its places are controls and
+     are measured as such. (The pet's room with the lamp off was "a dark box with its content 19 px low"
+     once the biggest text made the room lower than 400: 27 Dec 2026.) A picture in a tile is still measured. */
+  if (el.getAttribute('data-scene') !== null) return '';
   for (var i = 0; i < taken.length; i++) if (taken[i].contains(el) || el.contains(taken[i])) return '';
   var cs = window.getComputedStyle(el), cell = cs.display === 'table-cell' && cs.verticalAlign === 'middle';
   var framed = px(cs.borderTopWidth) && px(cs.borderBottomWidth) && px(cs.borderLeftWidth) && px(cs.borderRightWidth);
@@ -123,7 +128,7 @@ for (var sr = 0; sr < srs.length; sr++) {
    against the middle of the capitals, from the page's own boxes */
 var ics = document.querySelectorAll('.ic');
 for (var a = 0; a < ics.length; a++) {
-  var ie = ics[a], ir = ie.getBoundingClientRect(), pe = ie.parentNode, tn = null;
+  var ie = ics[a], ir = drawingBox(ie), pe = ie.parentNode, tn = null;
   if (ir.width < 4 || ir.top < 0 || ir.bottom > out.h || !KOS.ui.inkOf) continue;
   var at = document.elementFromPoint((ir.left + ir.right) / 2, (ir.top + ir.bottom) / 2);
   if (!at || !(at === ie || ie.contains(at) || at.contains(ie))) continue;
@@ -273,6 +278,9 @@ for (var k = 0; k < KINDS.length; k++) {
     var bar = KINDS[k][0] === 'icon button' && el.parentNode.parentNode, line = bar && /^bar$/.test(bar.className) ? bar.getBoundingClientRect().bottom - px(window.getComputedStyle(bar).borderBottomWidth) : 0;
     if (line && line < r.bottom) r = { left: r.left, right: r.right, width: r.width, top: r.top + (r.bottom - line), bottom: line, height: r.height - 2 * (r.bottom - line) };
     if (taken.indexOf(el) >= 0) continue;
+    /* a kind of mode "none" is only taken: what stands in it is no sign to centre (the squares of a chess
+       board: the pieces stand on one floor, the letters in the corners; the app's own self-test looks at both) */
+    if (KINDS[k][2] === 'none') { taken.push(el); continue; }
     var alone = KINDS[k][0] === 'box' ? boxed(el, r) : 'xy';
     if (!alone) continue;
     taken.push(el);
@@ -338,7 +346,7 @@ for (var k = 0; k < KINDS.length; k++) {
     if (last && KOS.ui.inkOf && ownText(last)) {
       var lcs = window.getComputedStyle(last), tail = KOS.ui.inkOf(lcs.fontStyle + ' ' + lcs.fontWeight + ' ' + lcs.fontSize + ' ' + lcs.fontFamily, ownText(last));
       hang = tail && tail.below > 1 ? tail.below : 0;
-      var sq = el.querySelector('.ic').getBoundingClientRect();
+      var sq = drawingBox(el.querySelector('.ic')); /* (its square, not its shapes: on the Kindle a bowl's sign stood 9 px lower by its shapes than a drop's, 27 Dec 2026) */
       if (sq.bottom <= last.getBoundingClientRect().top + 3) first = (sq.top + sq.bottom) / 2 - sq.height * 10 / 24;
     }
     /* an icon alone: named by what holds it (an app's tile, a row) */
@@ -358,7 +366,7 @@ var sls = document.querySelectorAll('.slider');
 for (var sx = 0; sx < sls.length; sx++) {
   var sr = sls[sx].getBoundingClientRect(), fr = sls[sx].querySelector('.sl-f').getBoundingClientRect(), s2 = px(window.getComputedStyle(sls[sx]).borderTopWidth);
   if (sr.top < 0 || sr.bottom > out.h || cutOff(sls[sx], sr) || underToast(sr)) continue;
-  var sIn = { l: sr.left + s2, t: sr.top + s2, h: sr.height - 2 * s2 }, sic = sls[sx].querySelector('.ic').getBoundingClientRect(), sgr = sls[sx].querySelector('.sl-f i').getBoundingClientRect();
+  var sIn = { l: sr.left + s2, t: sr.top + s2, h: sr.height - 2 * s2 }, sic = drawingBox(sls[sx].querySelector('.ic')), sgr = sls[sx].querySelector('.sl-f i').getBoundingClientRect();
   var sName = (sls[sx].getAttribute('aria-label') || '') + ' ' + sls[sx].getAttribute('aria-valuetext');
   var side = 2 * ((sic.left + sic.right) / 2 - sIn.l), part = fr.width > 1 && fr.width < side;
   if (!part) out.items.push({ kind: 'slider icon', mode: 'xy', text: false, cap: 0, capH: 0, more: 0, ic: null, over: 0, on: false, label: sName, x: sIn.l, y: sIn.t, w: side, h: sIn.h, rad: 0, end: 0, b: [0, 0, 0, 0] });

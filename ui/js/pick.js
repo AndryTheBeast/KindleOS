@@ -3,6 +3,8 @@
  * redraws, a day in a month is one.
  *   ui.pickDate(title, {value: 'YYYY-MM-DD'|'', none: 'No date'}, cb(ymd))
  *   ui.pickTime(title, {value: 'HH:MM'|'', none: 'No end'}, cb(hm))
+ *   ui.pickDay(title, {value: 'MM-DD'|'', none: 'Forget it'}, cb(md))
+ *     a day of the year and no year (a birthday): a month and its days
  *   ui.pickField({kind: 'date'|'time', label, value, none, title}, onchange)
  *     → a field that opens one of them; el.get() and el.set(v)
  * none: a button that takes the date or the time away again (cb('')).
@@ -15,6 +17,9 @@
 
   function isYmd(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s || '') && U.ymd(U.parseYmd(s)) === s; }
   function isHm(s) { var m = /^(\d{2}):(\d{2})$/.exec(s || ''); return !!m && +m[1] < 24 && +m[2] < 60; }
+  // the days of each month, February with its 29th
+  var LAST = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  function isMd(s) { var m = /^(\d{2})-(\d{2})$/.exec(s || ''); return !!m && +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= LAST[+m[1] - 1]; }
 
   // with the year when it isn't this one
   T.day = function (ymd) {
@@ -64,6 +69,14 @@
   function squeeze(el, px) {
     if (px) U.each(el.querySelectorAll('.pk td'), function (td) { td.style.height = px + 'px'; });
   }
+  // After the cells gave up height the Kindle's rows stand a little taller than they were told (six rows
+  // of 69 px were 3 px more than six times 69, and the sheet's buttons stood 3 px under the screen's edge
+  // at the largest text: its whole run of 28 Dec 2026). So the fit is looked at once more, twice at most:
+  // tighter(el, cell, rows) is the cell's height that takes the rest off too, or cell itself when all fits.
+  function tighter(el, cell, rows) {
+    var sheet = el.parentNode, over = sheet.scrollHeight - sheet.parentNode.clientHeight * 0.97;
+    return cell > 24 && over > 0 ? Math.max(24, cell - Math.ceil(over / rows)) : cell;
+  }
   function centre(el) { ui.inkCentreKeys(el.querySelectorAll('.pk td > span')); }
   function foot(el, buttons) {
     el.appendChild(h('div', { cls: 'btn-row pk-foot' }, buttons.filter(function (b) { return !!b; })));
@@ -112,6 +125,53 @@
       paint();
       cell = cellHeight(el, 6);
       if (cell) paint();
+      for (var again = 0, less; cell && again < 2 && (less = tighter(el, cell, 6)) < cell; again++) { cell = less; paint(); }
+      // the twelve months take the days' room: the sheet never changes its height
+      grid.style.height = grid.firstChild.offsetHeight + 'px';
+    });
+  };
+
+  // A day of the year, and no year: a birthday. The month's days stand in
+  // rows of seven with no weekdays over them (a day of the year has none) and
+  // no year in the head: what is not kept is not shown. February has its 29th.
+  ui.pickDay = function (title, o, cb) {
+    var now = T.now(), today = U.pad(now.getMonth() + 1) + '-' + U.pad(now.getDate()), val = isMd(o.value) ? o.value : '';
+    var m = +(val || today).slice(0, 2) - 1, months = false, cell = 0;
+    return ui.sheet(title, function (el, close) {
+      U.addClass(el.parentNode, 'pk-sheet');
+      function done(v) { close(); cb(v); }
+      function step(n) { m = (m + n + 12) % 12; paint(); }
+      // a tap on the month's name shows the year's twelve
+      var top = head(['back', 'Earlier', function () { step(-1); }], ['forward', 'Later', function () { step(1); }], '', function () { months = !months; paint(); });
+      var grid = h('div', { cls: 'pk-grid' });
+      function paint() {
+        ui.clear(grid);
+        top.say(T.MONTHS[m]);
+        var cells = [], i, k;
+        if (months) {
+          for (i = 0; i < 12; i++) cells.push({ text: T.MONTHS[i].slice(0, 3), value: i, label: T.MONTHS[i], cls: 'mo mo5' + (i === m ? ' on' : '') });
+          grid.appendChild(table(cells, 3, function (v) { m = v; months = false; paint(); }));
+        } else {
+          // always five rows: the sheet keeps its height from month to month (what a month has not is a gap, and no key)
+          for (i = 1; i <= 35; i++) {
+            k = U.pad(m + 1) + '-' + U.pad(i);
+            cells.push(i > LAST[m] ? { text: '', value: '', cls: 'gap' } : { text: String(i), value: k, label: i + ' ' + T.MONTHS[m], cls: (k === val ? 'on' : '') + (k === today ? ' now' : '') });
+          }
+          grid.appendChild(table(cells, 7, function (v) { if (v) done(v); }));
+        }
+        if (cell) squeeze(grid, months ? Math.floor(cell * 5 / 4) : cell);
+        centre(grid);
+      }
+      el.appendChild(top);
+      el.appendChild(grid);
+      foot(el, [
+        o.none && h('button', { cls: 'btn', text: o.none, onclick: function () { done(''); } }),
+        h('button', { cls: 'btn', text: 'Today', onclick: function () { done(today); } })
+      ]);
+      paint();
+      cell = cellHeight(el, 5);
+      if (cell) paint();
+      for (var again = 0, less; cell && again < 2 && (less = tighter(el, cell, 5)) < cell; again++) { cell = less; paint(); }
       // the twelve months take the days' room: the sheet never changes its height
       grid.style.height = grid.firstChild.offsetHeight + 'px';
     });
@@ -154,7 +214,9 @@
         h('button', { cls: 'btn primary', text: 'Set', onclick: function () { done(hm()); } })
       ]);
       paint();
-      squeeze(el, cellHeight(el, 6));
+      var cell = cellHeight(el, 6);
+      squeeze(el, cell);
+      for (var again = 0, less; cell && again < 2 && (less = tighter(el, cell, 6)) < cell; again++) { cell = less; squeeze(el, cell); }
       centre(el);
     });
   };

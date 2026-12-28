@@ -1,12 +1,15 @@
 package main
 
-// Free memory: Amazon's side goes to sleep while KindleOS is open.
+// Free memory: Amazon's side stays closed while KindleOS is open.
 //
-// The Kindle 11th gen has 474 MB. Amazon's Home screen and its Java framework
-// hold about 155 MB of it with their swap (measured on the Kindle,
-// 2026-12-22), for a screen nobody sees while KindleOS is the home screen.
-// With "Free memory" on (setting freeMemory, off by default) kosd stops them,
-// and starts them again before anything of Amazon's is needed.
+// The Kindle 11th gen has 474 MB. Amazon's Home screen, its readers and its Java
+// framework hold about 240 MB of it with their swap (242 MB freed on the owner's
+// Kindle, 2026-12-28), for a screen nobody sees while KindleOS is the home screen.
+// With "Free memory" on (setting freeMemory; on unless the owner turns it off,
+// since 2026-12-28) kosd stops them, and they stay stopped for as long as
+// KindleOS works: nothing in KindleOS needs them any more. (Until then a book
+// of Amazon's library opened in Amazon's reader, which started all of them, over
+// a minute on the Kindle and slow from then on: that way is gone, files.go.)
 //
 // The rules:
 //   - A fixed list (stockParts), one program at a time. Each must be run by an
@@ -19,8 +22,10 @@ package main
 //   - What was stopped, and what stopped with it, is in cache/stock-stopped
 //     (lines "part job"), written before the job is stopped: a restarted
 //     kosd, bin/stop.sh and bin/start.sh can all start it again.
-//   - They start again when KindleOS doesn't answer for a minute, when the
-//     owner goes back to the Kindle, and when a book opens in Amazon's reader.
+//   - They start again only when KindleOS is left or isn't working: the owner
+//     goes back to the Kindle (Leave), KindleOS stops, another program has been
+//     in front for a while, or KindleOS doesn't answer for a minute. Back in
+//     KindleOS they are stopped again.
 //
 //	GET  /api/stock   the state (stockState)
 //	POST /api/stock   {on}: the choice, on or off
@@ -122,6 +127,8 @@ var (
 	stockScript  = 4 * time.Minute   // bin/start.sh and stop.sh wait for Amazon's Home at most this long
 	stockStep    = 250 * time.Millisecond
 	stockMaxFail = 3
+	stockLook    = time.Minute // how often the stopped ones are looked at: do they still not run?
+	stockBacks   = 3           // one that came back so often within an hour is left running
 )
 
 // stockView is what KindleOS and the Kindle look like at one moment.
@@ -152,20 +159,23 @@ type Stock struct {
 	step    string            // the part it is at
 	fault   string            // why Free memory was turned off by itself
 	fails   int
-	stopAt  time.Time // the last stop
-	hold    time.Time // nothing is stopped before this
-	trial   time.Time // until then a stop by the lab stands, though the choice is off
-	away    time.Time // the owner left KindleOS on purpose
-	left    bool      // ...and it was really gone from the front
-	frontAt time.Time // KindleOS in front since (zero: it isn't)
-	goneAt  time.Time // another app in front since (zero: KindleOS is)
+	stopAt  time.Time              // the last stop
+	hold    time.Time              // nothing is stopped before this
+	trial   time.Time              // until then a stop by the lab stands, though the choice is off
+	away    time.Time              // the owner left KindleOS on purpose
+	left    bool                   // ...and it was really gone from the front
+	frontAt time.Time              // KindleOS in front since (zero: it isn't)
+	goneAt  time.Time              // another app in front since (zero: KindleOS is)
+	lookAt  time.Time              // the stopped ones were last looked at (stayStopped)
+	again   map[string]bool        // stopped, and found running again: to be stopped once more
+	backs   map[string][]time.Time // when that was, for each part
 
 	// stockTick, stockFront, stockBetween and stockStay; short in the simulator
 	every, front, between, stay time.Duration
 }
 
 func NewStock(k *Kernel) *Stock {
-	s := &Stock{k: k, freed: map[string]int{}, bad: map[string]string{}}
+	s := &Stock{k: k, freed: map[string]int{}, bad: map[string]string{}, again: map[string]bool{}, backs: map[string][]time.Time{}}
 	if k.Sim {
 		s.os = newStockPretend(300 * time.Millisecond)
 		s.every, s.front, s.between, s.stay = 500*time.Millisecond, time.Second, 0, 100*time.Millisecond
@@ -186,7 +196,7 @@ func (s *Stock) look() stockView {
 	k.Lock.mu.Lock()
 	locked, power := k.Lock.saver, k.Lock.powerAt
 	k.Lock.mu.Unlock()
-	v := stockView{On: k.Settings.Bool("freeMemory", false), Locked: locked, Poll: poll, Power: power, Up: time.Hour, Front: true}
+	v := stockView{On: k.Settings.Bool("freeMemory", true), Locked: locked, Poll: poll, Power: power, Up: time.Hour, Front: true}
 	if !k.Sim {
 		v.Up = upTime()
 		if v.On || s.stopped() { // appmgrd is slow to ask: only when it matters
@@ -421,6 +431,13 @@ func (s *Stock) stopPart(p stockPart) error {
 	procs := s.os.Procs()
 	mine := named(procs, p.Procs)
 	if len(mine) == 0 {
+		s.mu.Lock()
+		was := s.again[p.ID]
+		delete(s.again, p.ID)
+		s.mu.Unlock()
+		if was {
+			return nil // it came back and went again by itself: stopped, as it was
+		}
 		return errStockAbsent
 	}
 	jobs, err := jobsFor(p, procs, list)
@@ -434,9 +451,12 @@ func (s *Stock) stopPart(p stockPart) error {
 	before := runningJobs(list)
 	s.mu.Lock()
 	for _, j := range jobs {
-		s.off = append(s.off, stockLine{p.ID, j})
+		s.addOff(p.ID, j)
 	}
-	s.freed[p.ID] = mb
+	if !s.again[p.ID] || mb > s.freed[p.ID] { // (one that came back hasn't grown to its size yet)
+		s.freed[p.ID] = mb
+	}
+	delete(s.again, p.ID)
 	s.save()
 	s.mu.Unlock()
 	for _, j := range jobs {
@@ -474,7 +494,7 @@ func (s *Stock) stopPart(p stockPart) error {
 	with := wentWith(before, runningJobs(list), jobs)
 	s.mu.Lock()
 	for _, j := range with {
-		s.off = append(s.off, stockLine{p.ID, j})
+		s.addOff(p.ID, j)
 	}
 	s.save()
 	s.stopAt = time.Now()
@@ -689,10 +709,11 @@ func (s *Stock) tick(now time.Time) string {
 		s.mu.Unlock()
 		return ""
 	}
+	s.stayStopped(now, v)
 	s.mu.Lock()
 	if len(s.off) > 0 && s.busy == "" {
 		if _, err := os.Stat(s.path()); os.IsNotExist(err) {
-			s.off, s.freed = nil, map[string]int{} // bin/stock.sh started them (an update, KUAL)
+			s.off, s.freed, s.again = nil, map[string]int{}, map[string]bool{} // bin/stock.sh started them (an update, KUAL)
 		}
 	}
 	if v.Front {
@@ -750,7 +771,7 @@ func (s *Stock) tick(now time.Time) string {
 	s.mu.Lock()
 	still := s.away.IsZero() // the owner may have left while we waited
 	s.mu.Unlock()
-	if !still || !s.k.Settings.Bool("freeMemory", false) {
+	if !still || !s.k.Settings.Bool("freeMemory", true) {
 		s.op.Unlock()
 		return ""
 	}
@@ -778,17 +799,70 @@ func latest(ts ...time.Time) (t time.Time) {
 	return t
 }
 
-// next is the first part still to stop.
+// next is the first part still to stop: one that runs, or runs again.
 func (s *Stock) next() *stockPart {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for i := range stockParts {
 		p := &stockParts[i]
-		if !s.partOff(p.ID) && s.bad[p.ID] == "" {
+		if (!s.partOff(p.ID) || s.again[p.ID]) && s.bad[p.ID] == "" {
 			return p
 		}
 	}
 	return nil
+}
+
+// stayStopped: what KindleOS stopped stays stopped for as long as KindleOS works (the owner's
+// wish, 28 Dec 2026). Once a minute the stopped parts are looked at. One whose program runs
+// again, though nothing here started it (Amazon's side did), is stopped once more by the next
+// rounds, one at a time and with every care of the first time. Its jobs stay in the note
+// meanwhile, so that nothing of Amazon's is forgotten when all of it starts again. One that
+// came back three times within an hour is left running, and Settings › Memory says why:
+// KindleOS doesn't wrestle with the Kindle.
+func (s *Stock) stayStopped(now time.Time, v stockView) {
+	s.mu.Lock()
+	if !v.On || !v.Front || v.Locked || s.busy != "" || len(s.off) == 0 || !s.away.IsZero() || now.Sub(s.lookAt).Abs() < stockLook {
+		s.mu.Unlock()
+		return
+	}
+	s.lookAt = now
+	s.mu.Unlock()
+	procs := s.os.Procs()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.busy != "" {
+		return
+	}
+	for _, p := range stockParts {
+		if !s.partOff(p.ID) || s.again[p.ID] || s.bad[p.ID] != "" || len(named(procs, p.Procs)) == 0 {
+			continue
+		}
+		var recent []time.Time
+		for _, t := range s.backs[p.ID] {
+			if now.Sub(t).Abs() < time.Hour {
+				recent = append(recent, t)
+			}
+		}
+		recent = append(recent, now)
+		s.backs[p.ID] = recent
+		if len(recent) >= stockBacks {
+			log.Printf("stock: %s started again by itself, %d times in an hour: it is left running", p.Name, len(recent))
+			s.bad[p.ID] = "it keeps starting again by itself"
+			continue
+		}
+		log.Printf("stock: %s runs again, and nothing here started it: it is stopped once more", p.Name)
+		s.again[p.ID] = true
+	}
+}
+
+// addOff notes a stopped job once; the caller holds mu.
+func (s *Stock) addOff(part, job string) {
+	for _, l := range s.off {
+		if l.Part == part && l.Job == job {
+			return
+		}
+	}
+	s.off = append(s.off, stockLine{part, job})
 }
 
 // failed: KindleOS went quiet with Amazon's programs stopped. They start
@@ -889,7 +963,7 @@ type stockState struct {
 
 func (s *Stock) State() stockState {
 	procs := s.os.Procs()
-	st := stockState{On: s.k.Settings.Bool("freeMemory", false)}
+	st := stockState{On: s.k.Settings.Bool("freeMemory", true)}
 	st.Avail, st.Total = s.os.Mem()
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -901,6 +975,8 @@ func (s *Stock) State() stockState {
 			ps.MB += q.MB + q.Swap
 		}
 		switch {
+		case s.partOff(p.ID) && len(mine) > 0 && s.bad[p.ID] != "":
+			ps.State, ps.Why = "stays", s.bad[p.ID] // it came back by itself, again and again
 		case s.partOff(p.ID):
 			ps.State, ps.MB = "stopped", s.freed[p.ID]
 			st.Freed += ps.MB
@@ -930,7 +1006,7 @@ func (s *Stock) SetOn(on bool) error {
 	s.mu.Lock()
 	s.fault, s.fails, s.hold = "", 0, time.Time{}
 	if on {
-		s.bad = map[string]string{} // try every part again
+		s.bad, s.again, s.backs = map[string]string{}, map[string]bool{}, map[string][]time.Time{} // try every part again
 		s.away, s.left = time.Time{}, false
 	}
 	s.mu.Unlock()

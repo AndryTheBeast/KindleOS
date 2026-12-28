@@ -17,6 +17,7 @@ import (
 	"os/signal"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -27,6 +28,9 @@ type server struct {
 	stop context.CancelFunc
 	lab  *labHub // the remote test lab (lab.go), made on first use
 	asks asks    // single questions (ask.go)
+
+	ai     *aiHub // the local AI (ai.go), made on first use
+	aiOnce sync.Once
 
 	asked atomic.Int64 // when somebody else on the network last asked who we are
 }
@@ -114,6 +118,12 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("POST /ask", s.auth(s.askNew)) // ask.go
 	mux.HandleFunc("GET /ask", s.auth(s.askGet))
 	mux.HandleFunc("POST /ask/stop", s.auth(s.askStop))
+	mux.HandleFunc("GET /ai", s.auth(s.aiInfo)) // ai.go
+	mux.HandleFunc("POST /ai/ask", s.auth(s.aiAsk))
+	mux.HandleFunc("GET /ai/ask", s.auth(s.aiGet))
+	mux.HandleFunc("POST /ai/ask/stop", s.auth(s.aiStop))
+	mux.HandleFunc("GET /admin/ai", s.auth(s.aiAdminGet))
+	mux.HandleFunc("POST /admin/ai", s.auth(s.aiAdminPost))
 	mux.HandleFunc("POST /away", s.auth(s.away))
 	mux.HandleFunc("POST /approve", s.auth(s.approve))
 	mux.HandleFunc("POST /delegate", s.auth(s.delegate))
@@ -136,6 +146,8 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("POST /lab/run", s.labRun)
 	mux.HandleFunc("POST /lab/await", s.labAwait)
 	mux.HandleFunc("POST /lab/stage", s.labStage)
+	mux.HandleFunc("POST /lab/pack", s.labPackStage)
+	mux.HandleFunc("GET /lab/pack/file", s.auth(s.labPackFile))
 	mux.HandleFunc("GET /lab/status", s.labStatus)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// The Kindle's browser may call from another origin; the token still guards everything.
@@ -503,6 +515,7 @@ func runServer() error {
 	err = hs.Serve(ln)
 	hub.stopChat()
 	srv.asks.stopAll()
+	srv.aiHub().close() // its program ends with us
 	hub.mu.Lock()
 	hub.dirty = true
 	hub.mu.Unlock()

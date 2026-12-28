@@ -73,9 +73,11 @@
       .until(function () { return X.title() === 'KOReader'; }, 'View is its page')
       .step('Open, from there', function (done) {
         var post = KOS.post, asked = '';
-        KOS.post = function (p, b, cb) { asked = p; KOS.post = post; cb(new Error('Not now')); };
+        // (only its own question is caught: a click also tells the kernel that somebody is here, at most once
+        // a minute, and on the Kindle, where a minute had passed, that was the first thing asked: 28 Dec 2026)
+        KOS.post = function (p, b, cb) { if (p !== '/api/koreader/open') return post.apply(KOS, arguments); asked = p; KOS.post = post; cb(new Error('Not now')); };
         seek('Open').click();
-        setTimeout(function () { KOS.post = post; done(asked === '/api/koreader/open' ? null : 'asked ' + asked); }, 400);
+        setTimeout(function () { KOS.post = post; done(asked === '/api/koreader/open' ? null : 'asked ' + (asked || 'nothing')); }, 400);
       })
       .see('KOReader didn’t open').tap('OK').home();
   });

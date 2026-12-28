@@ -17,6 +17,7 @@
 // apps/: back them up first). Prints the result, one line per failure.
 const { spawn, execFile } = require('child_process');
 const fs = require('fs');
+if (!process.env.SIM_PORT) require('./temp-clean.js')(); // (run alone: what an earlier run left in the temporary folder goes first; sim-parallel.js has done it for its workers)
 const path = require('path');
 const K = require('./kindle-font.js'), SMALL = !!process.env.SIM_SMALL, WIDTH = SMALL ? 536 : K.WIDTH, FULL = !SMALL && !process.env.SIM_FRAME, HEIGHT = SMALL ? 724 : K.HEIGHT + (FULL ? 200 : 0);
 // (the self-test's own strip takes 110 px at the top, 180 in the largest look: with it KindleOS stood in
@@ -184,6 +185,10 @@ async function main() {
     await sleep(2500);
     const t0 = Date.now();
     if (count) await js('window.KOS_COUNTED = true');
+    // SIM_TOUR=DIR: a run somebody watches, as the lab does on the Kindle (the suite "On show",
+    // ui/js/selftest/98-onshow.js): every screen it holds gets its picture in DIR, then goes on.
+    const TOUR = process.env.SIM_TOUR || '';
+    if (TOUR) { fs.mkdirSync(TOUR, { recursive: true }); await js('window.KOS_TOUR = true'); }
     // the tests' frame gets the Kindle's own size, whatever the strip above it takes
     if (FULL) await js(`new MutationObserver(function () { var f = document.querySelector('.stt-frame'); if (f && f.style.height !== '${K.HEIGHT}px') f.style.height = '${K.HEIGHT}px'; }).observe(document.body, { childList: true, subtree: true }); 1`);
     console.log('booted:', await js(`innerWidth + 'x' + innerHeight`), 'suites:', ONLY.join(', ') || 'all');
@@ -202,8 +207,20 @@ async function main() {
     }
     const done = process.env.SIM_AUDIT ? auditor(send, frames, process.env.SIM_AUDIT) : null;
     let v = null, last = '';
+    let shown = 0;
     while (Date.now() - t0 < LIMIT) {
-      await sleep(count ? 2000 : 5000);
+      await sleep(TOUR ? 700 : count ? 2000 : 5000);
+      if (TOUR) {
+        const held = await js("window.KOS_SHOW ? window.KOS_SHOW.name : ''");
+        if (held) {
+          const shot = await send('Page.captureScreenshot', { format: 'png' });
+          const file = String(++shown).padStart(2, '0') + '-' + held.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.png';
+          if (shot.result && shot.result.data) fs.writeFileSync(path.join(TOUR, file), Buffer.from(shot.result.data, 'base64'));
+          console.log('  held: ' + held);
+          await js('window.KOS_SHOW && window.KOS_SHOW.go()');
+          continue;
+        }
+      }
       if (count) await count.take([undefined, ...frames]);
       try { v = await get('/api/kv/selftest/' + (ONLY.length ? 'lastPartial' : 'last')); v = v.value || v; /* a whole run is kept as last */ } catch (e) { v = null; }
       if (v && v.at > t0 - 1000) break;

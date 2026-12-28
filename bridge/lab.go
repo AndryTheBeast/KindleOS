@@ -24,6 +24,9 @@ package main
 //	POST /lab/await  {id, timeout}: wait for a result that comes later (an
 //	                 install reports again after kosd restarts, as <id>.done)
 //	POST /lab/stage  {path}: a release zip or an unzipped kindleos folder
+//	POST /lab/pack   {path, as}: a model for the Kindle's own AI (a .ktm or
+//	                 .kte file); the Kindle then fetches it in pieces with
+//	GET  /lab/pack/file   (Range), into its kindleos/packs/ai and nowhere else
 //	GET  /lab/status whether the Kindle is asking, and what is staged
 
 import (
@@ -92,6 +95,7 @@ type labHub struct {
 	polling int
 	device  string
 	build   *labBuild
+	pack    *labPack // a model staged for the Kindle's own AI
 	seq     int
 }
 
@@ -486,6 +490,93 @@ func (s *server) labStage(w http.ResponseWriter, r *http.Request) {
 	l.build = b
 	l.mu.Unlock()
 	writeJSON(w, 200, map[string]any{"build": b.Build, "files": len(b.Files)})
+}
+
+// labPack is a model file staged for the Kindle: where it lies here, and
+// what the Kindle checks it against.
+type labPack struct {
+	Name string `json:"name"`
+	SHA  string `json:"sha"`
+	Size int64  `json:"size"`
+	path string
+}
+
+// packName: a model's name on the Kindle: letters, figures, dots and
+// dashes, ending in .ktm (it speaks) or .kte (it finds by meaning).
+func packName(n string) bool {
+	if len(n) < 5 || len(n) > 64 || n[0] == '.' || !strings.HasSuffix(n, ".ktm") && !strings.HasSuffix(n, ".kte") {
+		return false
+	}
+	for _, c := range n {
+		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '.' || c == '-' || c == '_') {
+			return false
+		}
+	}
+	return true
+}
+
+func (s *server) labPackStage(w http.ResponseWriter, r *http.Request) {
+	if !s.labLocal(w, r) {
+		return
+	}
+	var in struct{ Path, As string }
+	if !readJSON(w, r, &in) {
+		return
+	}
+	name := in.As
+	if name == "" {
+		name = filepath.Base(in.Path)
+	}
+	if !packName(name) {
+		fail(w, http.StatusUnprocessableEntity, "a model for the Kindle is a .ktm or .kte file with a plain name (letters, figures, dots, dashes)")
+		return
+	}
+	f, err := os.Open(in.Path)
+	if err != nil {
+		fail(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil || st.IsDir() || st.Size() == 0 || st.Size() > 1<<30 {
+		fail(w, http.StatusUnprocessableEntity, "that is no model file (empty, a folder, or more than 1 GB)")
+		return
+	}
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		fail(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	pk := &labPack{Name: name, SHA: hex.EncodeToString(h.Sum(nil)), Size: st.Size(), path: in.Path}
+	l := s.labHub()
+	l.mu.Lock()
+	l.pack = pk
+	l.mu.Unlock()
+	writeJSON(w, 200, pk)
+}
+
+func (s *server) labPackFile(w http.ResponseWriter, r *http.Request) {
+	l := s.labHub()
+	l.mu.Lock()
+	pk := l.pack
+	l.mu.Unlock()
+	if pk == nil {
+		fail(w, http.StatusNotFound, "no model is staged: kosbridge lab pack <file>")
+		return
+	}
+	f, err := os.Open(pk.path)
+	if err != nil {
+		fail(w, http.StatusNotFound, "the staged model is gone from the computer")
+		return
+	}
+	defer f.Close()
+	st, _ := f.Stat()
+	if st == nil || st.Size() != pk.Size {
+		fail(w, http.StatusConflict, "the staged model changed on the computer: stage it again")
+		return
+	}
+	w.Header().Set("Content-Type", "application/octet-stream")
+	http.ServeContent(w, r, "", time.Time{}, f) // (answers a Range with that part alone)
 }
 
 func (s *server) labStatus(w http.ResponseWriter, r *http.Request) {

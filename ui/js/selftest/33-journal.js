@@ -241,7 +241,11 @@
       .until(function () { return KOS.shell.current === 'journal'; }, 'Journal opened')
       .ok(function () { return D.bar() === KOS.time.dateShort(U.parseYmd(ago(0, 3))) + ' ' + ago(0, 3).slice(0, 4) && text() === 'ST a pangolin crossed the road'; }, 'on that day’s entry')
       .tap('Back')
-      .ok(function () { return D.bar() === 'Journal 1 entry'; }, 'Back goes to today’s page')
+      .until(function () { return KOS.shell.current === '__find' && D.bar() === 'Find' || KOS.shell.current + ': ' + D.bar(); }, 'Back is the results again, as from a task or an event (not today’s page of the Journal)')
+      .launch('journal', { date: ago(0, 3) })
+      .ok(function () { return text() === 'ST a pangolin crossed the road'; }, 'opened on a day from elsewhere: that day’s entry')
+      .tap('Back')
+      .ok(function () { return D.bar() === 'Journal 1 entry' || D.bar(); }, 'and there Back goes to today’s page')
       // a bad or future date just opens today
       .launch('journal', { date: '2026-02-30' })
       .ok(function () { return /^Journal/.test(D.bar()); }, 'a bad date opens today')

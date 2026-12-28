@@ -4,6 +4,7 @@
 // --packs: finished dictionaries (kosd dictpack), for the Dictionary's page.
 'use strict';
 const { spawn, execFileSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
+require('./temp-clean.js')(); // what an earlier run left in the computer's temporary folder goes first
 const args = process.argv.slice(2), OUT = args.find((a) => !/^--/.test(a)), more = args.filter((a) => /^--packs=/.test(a));
 const ONLY = (args.find((a) => /^--only=/.test(a)) || '').slice(7).split(',').filter(Boolean);
 if (!OUT) { console.error('node tools/readme-shots.js FOLDER [--packs=DIR]'); process.exit(2); }

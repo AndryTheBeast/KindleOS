@@ -154,6 +154,33 @@
     else lowAt[key] = ink;
     return ink;
   };
+  /**
+   * ui.boxOf(el): where an element stands on the page, an icon too. The Kindle's
+   * browser answers with an svg's drawing where it is asked for the svg's box, so
+   * a picture put on a row's middle by that answer was put there by its ink: the
+   * week's rain cloud and storm, whose drawing is not on the middle of its square,
+   * stood 1 to 2 px off the others (found by the Kindle's whole run, 28 Dec 2026).
+   * There a plain element of the same name and size takes the picture's place for
+   * the moment of the measure: the page's rules for it hold for that one as well.
+   */
+  ui.boxOf = function (el) {
+    if (!el || !/^svg$/i.test(el.nodeName) || !el.parentNode) return el.getBoundingClientRect();
+    if (ui.boxOf.lies === null || ui.boxOf.lies === undefined) {
+      var d = h('div', { style: 'position:absolute;left:0;top:0;visibility:hidden', html: '<svg width="24" height="24" viewBox="0 0 24 24" style="width:24px;height:24px"><path d="M6 6h4v4z"/></svg>' });
+      document.body.appendChild(d);
+      ui.boxOf.lies = Math.abs(d.firstChild.getBoundingClientRect().width - 24) > 1;
+      document.body.removeChild(d);
+    }
+    if (!ui.boxOf.lies) return el.getBoundingClientRect();
+    var cs = window.getComputedStyle(el), up = el.parentNode, e = document.createElement('svg'), r;
+    e.setAttribute('class', el.getAttribute('class') || '');
+    e.style.cssText = (el.getAttribute('style') || '') + ';width:' + cs.width + ';height:' + cs.height + ';display:' + (cs.display === 'inline' ? 'inline-block' : cs.display) + ';vertical-align:' + cs.verticalAlign;
+    up.replaceChild(e, el);
+    r = e.getBoundingClientRect();
+    up.replaceChild(el, e);
+    return r;
+  };
+  ui.boxOf.lies = null;
   /** Words of their own in a cell, on its middle by their ink (class mid). */
   ui.mid = function (text, bold) { return ui.h('span', { cls: 'mid' + (bold ? ' mid-b' : '') + figures(text), text: text }); };
   function figures(text) { return /^[\d\s.,:%\u00B0\u2212-]*\d[\d\s.,:%\u00B0\u2212-]*$/.test(text) ? ' mid-n' : ''; }
@@ -293,16 +320,46 @@
   // what was there before: “Add task” tapped twice opened the task below it,
   // + opened the menu in the same corner. On E-Ink nobody has even seen the new
   // page yet. (Clicks a program makes have no place on the screen: they count.)
-  var lastTap = null, movedAt = 0, TWICE = 400;
-  ui.moved = function () { movedAt = Date.now(); };
+  // The time counts while the page is at rest, not from when it began to move: the Kindle needs longer
+  // than those 400 ms to draw a list of forty rows, and the second tap, kept waiting meanwhile, arrived
+  // "late" and opened the row under the finger (its whole run of 28 Dec 2026: an app on Home, Add task,
+  // +). And a page isn't done in the turn that moved it: its rows are drawn, its words measured and the
+  // screen painted in the turns that follow, and a list that is asked of the kernel comes later still
+  // (a guard that counted from the first turn after the move let Add task's second tap through there,
+  // the same evening). So after a move a look is taken every 40 ms: one that comes when it was due
+  // found the page at rest (the Kindle's come 0 to 1 ms late then), one that comes late found it at
+  // work, and the rest begins anew. The guard ends when the page has been at rest for TWICE in one
+  // piece, or after LONGEST whatever happens: a page that never rests must not swallow taps for ever.
+  var lastTap = null, movedAt = 0, open = false, restSince = 0, beat = 0, seenTap = null, TWICE = 400, LATE = 60, LONGEST = 6000;
+  function watch(due) {
+    beat = setTimeout(function () {
+      var now = Date.now();
+      beat = 0;
+      if (now - due >= LATE) restSince = 0;
+      else if (!restSince) restSince = now;
+      // (a clock that was put back, or forward: over)
+      if ((restSince && now - restSince >= TWICE) || now - movedAt > LONGEST || now < movedAt) { open = false; return; }
+      watch(restSince ? Math.min(now + 40, restSince + TWICE) : now + 40);
+    }, Math.max(0, due - Date.now()));
+  }
+  ui.moved = function () {
+    movedAt = Date.now();
+    open = true;
+    restSince = 0;
+    if (!beat) watch(movedAt);
+  };
   ui.secondTap = function (e) {
-    return !!lastTap && !!(e.clientX || e.clientY) && movedAt >= lastTap.at && Date.now() - movedAt < TWICE &&
+    return !!lastTap && !!(e.clientX || e.clientY) && open && movedAt >= lastTap.at &&
       Math.abs(e.clientX - lastTap.x) < 40 && Math.abs(e.clientY - lastTap.y) < 40;
   };
+  /** What the guard knew when the last tap with a place came: for a test's words when one got through. */
+  ui.tapSeen = function () { return seenTap; };
   document.addEventListener('click', function (e) {
-    if (ui.secondTap(e)) { e.stopPropagation(); e.preventDefault(); return; }
+    var second = ui.secondTap(e), now = Date.now();
+    if (e.clientX || e.clientY) seenTap = { second: second, sinceTap: lastTap ? now - lastTap.at : -1, sinceMove: movedAt ? now - movedAt : -1, free: open && restSince ? now - restSince : open ? -1 : TWICE };
+    if (second) { e.stopPropagation(); e.preventDefault(); return; }
     // (something else tapped in between, if only by a program: no longer a pair)
-    lastTap = e.clientX || e.clientY ? { x: e.clientX, y: e.clientY, at: Date.now() } : null;
+    lastTap = e.clientX || e.clientY ? { x: e.clientX, y: e.clientY, at: now } : null;
   }, true);
 
   // A button's words in the middle by their ink: a "1" or an "F" has more room
@@ -359,7 +416,7 @@
     ui.fitBoxes(el);
     if (was === undefined || was === now) return;
     U.each(el.querySelectorAll('.btn, .chip'), ui.centreWords);
-    U.each(el.querySelectorAll('.seg, .st-w, .pk-said, .search'), function (x) { if (x.kosCentre) x.kosCentre(); });
+    U.each(el.querySelectorAll('.seg, .st-w, .pk-said, .search, .qs-tile'), function (x) { if (x.kosCentre) x.kosCentre(); });
   };
   function centreButtons() {
     var todo = [], list = toCentre;
@@ -512,7 +569,7 @@
    * (1.8) by itself, so doing it again drew codes twice scaled (blurred) and
    * took 3.2× the memory (Sketch's two screen-sized canvases): there it is 1.
    */
-  var canvasRatioV = 0;
+  var canvasRatioV = 0, canvasOwnV = 1;
   ui.canvasRatio = function () {
     if (canvasRatioV) return canvasRatioV;
     var dpr = window.devicePixelRatio || 1, own = 1;
@@ -521,10 +578,38 @@
       c.width = c.height = 10;
       own = Math.sqrt(c.getContext('2d').getImageData(0, 0, 10, 10).data.length / 400) || 1;
     } catch (e) {}
+    canvasOwnV = own;
     canvasRatioV = Math.max(1, dpr / own);
     if (Math.abs(canvasRatioV - 1) < 0.05) canvasRatioV = 1;
     return canvasRatioV;
   };
+  /** How many pixels a canvas keeps for each of its own by itself: 1 in Chrome, 1.8 in the Kindle's browser. */
+  ui.canvasOwn = function () { ui.canvasRatio(); return canvasOwnV; };
+  /**
+   * ui.wholeLayout(): whether this browser lays a page out in whole pixels. The Kindle's does: a
+   * box of 10.5 px is 10 wide there. And so it says a word in the middle of a line begins at the
+   * pixel under its true place (300 for 300.5) while it paints it at the next one (301): asked of
+   * the Kindle and measured on its own pictures, 28 Dec 2026.
+   */
+  var wholeLayoutV = null;
+  ui.wholeLayout = function () {
+    if (wholeLayoutV !== null) return wholeLayoutV;
+    if (!document.body) return false;
+    var e = h('div', { style: 'position:absolute;left:0;top:0;width:10.5px;height:1px;visibility:hidden' });
+    document.body.appendChild(e);
+    wholeLayoutV = e.getBoundingClientRect().width !== 10.5;
+    document.body.removeChild(e);
+    return wholeLayoutV;
+  };
+
+  /**
+   * ui.panelRatio(): how many of the panel's pixels one CSS pixel is. On the
+   * Kindle that is 1 (its page is 1072 wide, as its panel, whatever its
+   * devicePixelRatio of 1.8 says: measured on its own picture, 27 Dec 2026);
+   * in Chrome it is devicePixelRatio. A picture whose numbers are the panel's
+   * pixels (the pet's) is shown at its size divided by this.
+   */
+  ui.panelRatio = function () { return ui.canvasRatio(); };
 
   // A font's ink, measured once and kept (in memory and in localStorage:
   // measuring is the slow part on the Kindle). At 160% text the old
@@ -559,17 +644,25 @@
     }
     return inkOwn;
   }
-  function inkOf(font, sample) {
+  function inkOf(font, sample, again) { // again: measured anew and not kept (a check's)
     var key = font + '|' + sample;
-    if (inkCache[key]) return inkCache[key];
+    if (inkCache[key] && !again) return inkCache[key];
     var Z = 4 / ownScale(), m = /(\d+(\.\d+)?)px/.exec(font);
     var size = (m ? parseFloat(m[1]) : 20) * Z;
     var big = m ? font.replace(m[0], size + 'px') : font;
     var cv = document.createElement('canvas');
-    var W = Math.ceil(size * (sample.length + 1)), H = Math.ceil(size * 2.6), base = Math.round(size * 1.8);
-    cv.width = W; cv.height = H;
     var g = cv.getContext && cv.getContext('2d');
     if (!g) return null;
+    // No wider than its words, with half a letter's size at each end: a whole
+    // letter's size for every sign made ten of them at 100 px 17.5 MB of
+    // pixels on the Kindle, most of them white (27 Dec 2026). Never wider
+    // than it was, so every answer stays the one it was.
+    g.font = big;
+    var tw = g.measureText(sample).width;
+    var W = Math.ceil(size * (sample.length + 1)), H = Math.ceil(size * 2.6), base = Math.round(size * 1.8);
+    if (tw > 0 && tw + size < W) W = Math.ceil(tw + size);
+    cv.width = W; cv.height = H;
+    g = cv.getContext('2d');
     g.font = big;
     g.textBaseline = 'alphabetic';
     g.fillStyle = '#000';
@@ -584,8 +677,9 @@
     while (top < RH && !inkRow(top)) top++;
     if (top >= RH) return null;
     while (bot > top && !inkRow(bot)) bot--;
-    var s = Z * k;
-    inkCache[key] = { above: (base * k - top) / s, below: (bot + 1 - base * k) / s };
+    var s = Z * k, out = { above: (base * k - top) / s, below: (bot + 1 - base * k) / s };
+    if (again) return out;
+    inkCache[key] = out;
     // (saved a little later: the whole store for every new word was slow)
     inkDirty = true;
     clearTimeout(inkTimer);
@@ -687,6 +781,51 @@
     if (!text) return 0;
     var a = inkBox(font, text.charAt(0)), z = text.length > 1 ? inkBox(font, text.charAt(text.length - 1)) : a, R = ui.canvasRatio();
     return a && z ? Math.round((z.wide - z.right - a.left) / 2 * R) / R : 0;
+  };
+  /**
+   * Where the ink of an element's one line of words begins and ends on the page: the whole
+   * word drawn as the screen draws it, and the place the page has given it. For what must
+   * stand in a middle to the pixel: a letter's side room says how a word should lie, and was
+   * a pixel out for one word in five on the Kindle, where every place is a whole pixel and the
+   * page rounds on its own ("Wash" stood 54/52 in its tile with the move the letters asked
+   * for, and 53/53 without: its picture of 28 Dec 2026).
+   * Two things more are the Kindle's own, and both were a pixel in its pictures (28 Dec 2026, 04:30):
+   * its canvas keeps 1.8 pixels for each of the screen's, so a word drawn on it plainly has the
+   * letters of a size 1.8 times larger ("Wash" began 0.56 px in and was 62.2 wide there; on the
+   * screen it begins at 0 and is 63 wide): one pixel of the canvas is made one of the screen's
+   * first. And a word in the middle of its block with an odd number of pixels to spare is
+   * painted one pixel to the right of where the page says it begins (ui.wholeLayout).
+   */
+  var wordInk = {};
+  ui.inkSpan = function (el) {
+    var cs = window.getComputedStyle(el), s = String(el.textContent || '').replace(/^\s+|\s+$/g, ''), Z = ui.canvasRatio(), own = ui.canvasOwn(), size = parseFloat(cs.fontSize) * Z;
+    if (!s || !(size > 0)) return null;
+    var font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + size + 'px ' + cs.fontFamily, key = font + '|' + s, k = wordInk[key];
+    if (k === undefined) {
+      // (W, H, x0: in the screen's pixels; the canvas is as many of its own as hold them)
+      var c = document.createElement('canvas'), W = Math.ceil(size * (s.length + 2)), H = Math.ceil(size * 2.4), x0 = Math.round(size), g = c.getContext && c.getContext('2d'), id, d, x, y, l = -1, r = -1;
+      if (!g) return null;
+      c.width = Math.ceil(W / own); c.height = Math.ceil(H / own);
+      if (own !== 1) g.scale(1 / own, 1 / own);
+      g.font = font; g.textBaseline = 'alphabetic'; g.fillStyle = '#000';
+      g.fillText(s, x0, Math.round(size * 1.6));
+      id = ui.imageData(g, 0, 0, c.width, c.height, true); d = id.data;
+      // (more than half dark: what a picture of the screen counts as ink)
+      for (x = 0; x < id.width; x++) for (y = 0; y < id.height; y++) if (d[(y * id.width + x) * 4 + 3] > 127) { if (l < 0) l = x; r = x; break; }
+      c.width = c.height = 0;
+      k = wordInk[key] = l < 0 ? null : { from: (l - x0) / Z, to: (r + 1 - x0) / Z };
+    }
+    if (!k) return null;
+    var q = document.createRange(), at, left;
+    q.selectNodeContents(el);
+    at = q.getBoundingClientRect();
+    if (!at || !at.width) return null;
+    left = at.left;
+    if (ui.wholeLayout() && cs.textAlign === 'center' && /^(block|inline-block|table-cell|list-item)$/.test(cs.display)) {
+      var spare = el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) - at.width;
+      if (spare > 0 && Math.round(spare) % 2) left += 1;
+    }
+    return { left: left + k.from, right: left + k.to };
   };
   /** How far a sign that hangs below the line — ( ) [ ] @ — has to move up to stand as high as the digits do, in pixels. */
   ui.inkLift = function (font, sign) {
@@ -863,9 +1002,13 @@
     el.style.whiteSpace = 'nowrap';
     el.appendChild(probe);
     var base = probe.getBoundingClientRect().top;
+    // (its place measured while the words are one line too: a place that grows with
+    // three lines of them has its middle half a line lower than the one the baseline
+    // was taken in, and the pet's longest line in Mono at 140 % stood 38 px low, on
+    // what is under it: 27 Dec 2026)
+    var r = (within || el).getBoundingClientRect();
     el.removeChild(probe);
     el.style.whiteSpace = ws;
-    var r = (within || el).getBoundingClientRect();
     var nudge = (r.top + r.bottom) / 2 - (base - (ink.above - ink.below) / 2);
     nudge = Math.round(nudge * 100) / 100; // the browser snaps the text to device pixels
     el.style.top = nudge + 'px';
@@ -1764,8 +1907,12 @@
   // kosbridge and kosd keep their small letter: those are their names.
   ui.said = function (t) {
     t = String(t === undefined || t === null ? '' : t).replace(/([A-Za-z])'([a-z])/g, '$1\u2019$2');
-    return ui.lastTwo(ui.dots(/^[a-z][a-z\u2019]* /.test(t) && !/^kos/.test(t) ? t.charAt(0).toUpperCase() + t.slice(1) : t));
+    return ui.lastTwo(ui.counts(ui.dots(/^[a-z][a-z\u2019]* /.test(t) && !/^kos/.test(t) ? t.charAt(0).toUpperCase() + t.slice(1) : t)));
   };
+  // A number stays with the word it counts: "Pip isn\u2019t here. 4 / looks left."
+  // and "Well played, says Pip. 6 / misses to spare." left it at the end of the line
+  // before (Mono at 140 %, 27 Dec 2026). Sentences only: a line of facts has ui.facts.
+  ui.counts = function (t) { return String(t).replace(/(\d) (?=[A-Za-z\u00C0-\u024F])/g, '$1\u00A0'); };
   /** An address or a path as HTML that goes over to the next line after a "/",
    *  not in the middle of a word ("AndryTheBeast/Kin / dleOS", 24 Dec 2026).
    *  Short ones ("km/h", "24/12/2026") stay in one piece. */
@@ -1808,11 +1955,20 @@
     return list.filter(function (x) { return x; }).map(function (x) { x = String(x); return x.length > most ? x.replace(/(\d) (?=[^\s\d])/g, '$1\u00A0') : ui.glue(x); }).join('  \u00B7  ');
   };
   /** A search field's gray hint, or its shorter one where the whole one has no room (Mono at a large size; "…tasks, even" in the serif font, 25 Dec 2026). */
-  ui.hint = function (long, short) {
-    if (!U.hasClass(document.body, 'big-text')) return long;
-    var g = document.createElement('canvas').getContext('2d'), rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 38;
-    g.font = rem + 'px ' + window.getComputedStyle(document.body).fontFamily;
-    return g.measureText(long).width > document.documentElement.clientWidth - 6 * rem ? short : long;
+  // (measured at every size: at the usual text nothing was, and a companion's long name made
+  // "Ask …, or search everything" wider than its field; Mono needs less than that. 27 Dec 2026)
+  // `least`: what stands there when neither fits. `field`: the field itself, where it is on the
+  // page already: its own room and letters, not a guess at a field across the page.
+  var hintPen = null; // one canvas for them all
+  ui.hint = function (long, short, least, field) {
+    var all = least ? [long, short, least] : [long, short], cs = field && field.clientWidth ? window.getComputedStyle(field) : null;
+    var rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 38, room, i;
+    hintPen = hintPen || document.createElement('canvas').getContext('2d');
+    if (!hintPen) return all[all.length - 1];
+    hintPen.font = cs ? cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily : rem + 'px ' + window.getComputedStyle(document.body).fontFamily;
+    room = cs ? field.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) : document.documentElement.clientWidth - 6 * rem;
+    for (i = 0; i < all.length - 1; i++) if (hintPen.measureText(all[i]).width <= room) return all[i];
+    return all[all.length - 1];
   };
   /** The toast on the screen goes: something else has come up that says more. */
   ui.untoast = function () {
@@ -2010,7 +2166,7 @@
     return close;
   };
 
-  /** Action menu: items = [{icon, label, sub (a smaller line under it), onclick}] */
+  /** Action menu: items = [{icon, label, sub (a smaller line under it), kind (its data-kind: for one whose words change), onclick}] */
   // Items without an icon in a menu where others have one (a check on the
   // current choice) get an empty icon-sized gap, so every label lines up.
   ui.menu = function (title, items, opts) {
@@ -2020,10 +2176,10 @@
       U.each(items, function (it) {
         if (!it) return;
         el.appendChild(it.sub ? h('div', {
-          cls: 'menu-item two', html: (anyIcon ? '<span class="mi-ic">' + (it.icon ? KOS.icon(it.icon) : '') + '</span>' : '') + '<span><b>' + ui.times(it.label) + '</b><small>' + ui.times(ui.lastTwo(it.sub)) + '</small></span>',
+          cls: 'menu-item two', 'data-kind': it.kind, html: (anyIcon ? '<span class="mi-ic">' + (it.icon ? KOS.icon(it.icon) : '') + '</span>' : '') + '<span><b>' + ui.times(it.label) + '</b><small>' + ui.times(ui.lastTwo(it.sub)) + '</small></span>',
           onclick: function () { close(); if (it.onclick) it.onclick(); }
         }) : h('button', {
-          cls: 'menu-item' + (anyIcon ? ' hang' : ''), html: (it.icon ? KOS.icon(it.icon) : anyIcon ? '<span class="ic"></span>' : '') + ui.times(it.label),
+          cls: 'menu-item' + (anyIcon ? ' hang' : ''), 'data-kind': it.kind, html: (it.icon ? KOS.icon(it.icon) : anyIcon ? '<span class="ic"></span>' : '') + ui.times(it.label),
           onclick: function () { close(); if (it.onclick) it.onclick(); }
         }));
       });
@@ -2104,7 +2260,31 @@
     var b = row.lastChild, r = document.createRange(), edge = 0.45 * (parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16);
     r.selectNodeContents(b);
     // (words that just fit stood 7 px from the frame: "Add to note" in Mono)
-    if (row.childNodes.length === 2 && (b.scrollWidth > b.clientWidth || r.getBoundingClientRect().width > b.clientWidth - 2 * edge)) U.addClass(row, 'uneven');
+    if (row.childNodes.length !== 2 || !(b.scrollWidth > b.clientWidth || r.getBoundingClientRect().width > b.clientWidth - 2 * edge)) return;
+    U.addClass(row, 'uneven');
+    // Wider still than the larger share ("Stop following" at the largest text was 478 px in a place
+    // of 476 on the Kindle, whose letters are not the simulator's: 27 Dec 2026): it gets what its
+    // words need, as long as the other button keeps what its own word needs. Where both can't be
+    // had side by side, they stand one under the other, each as wide as the dialog.
+    if (b.scrollWidth <= b.clientWidth) return;
+    // (what a button needs: its words, the room beside them, its frame. By the words themselves:
+    // on the Kindle the two stood one under the other at the biggest Mono although both had room,
+    // 28 Dec 2026)
+    function need(el) {
+      var q = document.createRange(), cs = window.getComputedStyle(el);
+      q.selectNodeContents(el);
+      return Math.ceil(q.getBoundingClientRect().width + Math.max(2 * edge, (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0))) + (el.offsetWidth - el.clientWidth) + 1;
+    }
+    var a = row.firstChild, W = row.clientWidth, gap = Math.ceil(0.04 * W), want = need(b);
+    if (need(a) + gap + want <= W) {
+      b.style.width = want + 'px';
+      a.style.width = (W - gap - want) + 'px';
+      a.style.marginRight = gap + 'px';
+      if (a.scrollWidth <= a.clientWidth && b.scrollWidth <= b.clientWidth) return;
+      b.style.width = a.style.width = a.style.marginRight = '';
+    }
+    U.removeClass(row, 'uneven');
+    U.addClass(row, 'stacked');
   };
 
   /** Text input dialog. opts: {value, placeholder, multiline, ok, max (letters)} */
@@ -2288,7 +2468,8 @@
 
   /** Segmented control. options: [{value, label}] */
   // column: the choices stand under one another (beside a preview)
-  ui.seg = function (options, value, onchange, column) {
+  // most: no more than so many side by side; the rest on further lines, all as wide
+  ui.seg = function (options, value, onchange, column, most) {
     var el = h('div', { cls: column ? 'seg col' : 'seg' });
     var buttons = [];
     var w = column ? '100%' : (100 / Math.max(1, options.length)).toFixed(3) + '%';
@@ -2315,11 +2496,14 @@
         if (natural > b.getBoundingClientRect().width + 0.01) cut = true;
         need.push(natural); total += natural;
       });
-      if (!cut || !total) return;
+      // most: no more than so many to a line, whatever would fit (eight
+      // choices side by side are a crowd: the lock screen's cards)
+      var lines = most > 0 && buttons.length > most;
+      if ((!cut && !lines) || !total) return;
       var avail = el.clientWidth;
       // Too much for one line (the lock screen's styles at 140% ran off the
       // side): as few lines as hold every label whole, shared out evenly.
-      var per = buttons.length;
+      var per = lines ? most : buttons.length;
       function line(from) { var sum = 0; for (var i = from; i < Math.min(from + per, need.length); i++) sum += need[i]; return sum; }
       function fits() { for (var i = 0; i < need.length; i += per) if (line(i) > avail) return false; return true; }
       while (per > 1 && !fits()) per = Math.ceil(buttons.length / (Math.ceil(buttons.length / per) + 1));
@@ -2554,6 +2738,21 @@
 
   // a few facts side by side ("Book (PDF) \u00b7 8 MB \u00b7 Today 05:14") go on to a
   // second line at a large size: what was cut there was the time
+  // The facts of a line, each whole on it. And no last word alone on a line of
+  // its own: a last fact longer than a line keeps its last two words together
+  // ("off until you turn it / up"), a short last one stays with the fact before
+  // it ("Clock · Work · / Weekdays"; Good night's rows, Mono at 140 %, 27 Dec 2026).
+  function factsWhole(t, most) {
+    var f = t.split('\u00B7'), n = f.length, prev = 0;
+    return f.map(function (x, i) {
+      var m = /^(\s*)(.*?)(\s*)$/.exec(x), last = i === n - 1 && i > 0, before = prev;
+      prev = m[2].length;
+      if (m[2].length > most) return last ? m[1] + ui.lastTwo(m[2]) + m[3] : x;
+      // (only a fact that stood apart: the dot of "J\u00b7s" is a sign of the unit, with no space to keep)
+      if (last && m[1] && m[2].length <= 8 && !/\s/.test(m[2]) && before + 3 + m[2].length <= most) return '\u00A0' + m[2] + m[3];
+      return m[1] + ui.glue(m[2]) + m[3];
+    }).join('\u00B7');
+  }
   function factsIn(t) {
     var f = typeof t === 'string' && t.length < 80 ? t.split('\u00B7') : [];
     return f.length > 1 && !f.filter(function (x) { return x.length > 32; }).length;
@@ -2570,13 +2769,15 @@
     if (el.kosLine === t && el.kosWas === el.textContent) return; // nothing new: no redraw
     var facts = factsIn(t), most = factMost();
     // (each whole on its line: “6-day streak” and “Today 06:20” were broken in two)
-    var s = facts ? t.replace(/[^\u00B7]+/g, function (f) { var m = /^(\s*)(.*?)(\s*)$/.exec(f); return m[2].length > most ? f : m[1] + ui.glue(m[2]) + m[3]; }) : typeof t === 'string' ? ui.lastTwo(t) : String(t);
+    var s = facts ? factsWhole(t, most) : typeof t === 'string' ? ui.lastTwo(t) : String(t);
     ui.put(el, ui.dots(s));
-    // (a hyphen lets a line end too: “6-” over “day streak”)
+    // (a hyphen lets a line end too: “6-” over “day streak”. Fact by fact from what ui.dots made
+    // of the line: built from the plain words, the space before a dot could end a line, and
+    // Settings' card began one with “· KindleOS 0.3.0-dev”; 28 Dec 2026)
     if (facts && /\w-\w/.test(s)) {
       el.innerHTML = '';
-      U.each(s.split('\u00B7'), function (f, i) {
-        var m = /^(\s*)(.*?)(\s*)$/.exec(f);
+      U.each(ui.dots(s).split('\u00B7'), function (f, i) {
+        var m = /^([\s\u00A0]*)(.*?)(\s*)$/.exec(f);
         el.appendChild(document.createTextNode((i ? '\u00B7' : '') + m[1]));
         el.appendChild(h('span', { cls: m[2].length > most ? '' : 'nb', text: m[2] }));
         el.appendChild(document.createTextNode(m[3]));
@@ -2630,6 +2831,38 @@
     }
     if (opts.onclick) ui.tap(row, opts.onclick);
     return row;
+  };
+
+  /**
+   * A tile: a pictogram over one word, in a frame (Quick settings' tiles, the
+   * Companion's care). o = {icon, label, on, kind, onclick(tile)}. Tiles stand
+   * in a .qs-grid: four to a row (three at large text), or so many whatever the
+   * text size with .c3 or .c5.
+   */
+  ui.tile = function (o) {
+    var t = h('div', { cls: 'qs-tile' + (o.on ? ' on' : ''), role: 'button', 'aria-label': o.label, 'data-kind': o.kind }, [h('div', { html: KOS.icon(o.icon) + '<span>' + U.esc(o.label) + '</span>' })]);
+    ui.tap(t, function () { o.onclick(t); });
+    // Its word by its ink, as a row of choices has it: a letter's own side
+    // room isn't even ("Play" and "Heal" stood a pixel to the right of their
+    // tiles' middle on the Kindle, 27 Dec 2026). A word too long for its tile
+    // begins at the tile's edge, as before.
+    // By the word as it is drawn and where the page has put it, in whole pixels of the
+    // screen; half a pixel out stays (a move would only put it half a pixel out the other way).
+    var word = t.firstChild.lastChild;
+    t.kosCentre = function () {
+      if (!word.offsetWidth) return false;
+      word.style.left = '';
+      if (word.scrollWidth > word.clientWidth + 1) return true;
+      var k = ui.inkSpan(word), b = t.firstChild.getBoundingClientRect(), R = ui.canvasRatio();
+      if (!k) return true;
+      var off = ((k.left + k.right) - (b.left + b.right)) / 2 * R, move = off > 0 ? -Math.ceil(off - 0.5) : Math.ceil(-off - 0.5);
+      if (move) word.style.left = move / R + 'px';
+      return true;
+    };
+    // (a tile made before its page is on the screen has no place yet: looked at again)
+    var tries = [0, 250, 1000];
+    (function again() { setTimeout(function () { if (t.kosCentre() === false && tries.length) again(); }, tries.shift()); })();
+    return t;
   };
 
   /**
@@ -2921,6 +3154,7 @@
       closed = true;
       if (off) off();
       if (asking) asking();
+      if (meaning && o.looked) o.looked(text.replace(/\s+/g, ' '), meaning); // (what was marked last, and what it means)
       if (o.onclose) o.onclose();
       KOS.screen.changed(0.3);
     } });
@@ -3000,7 +3234,7 @@
     // the marked words over the panel, and beside them the button for more
     function heading() {
       var short = text.split(/\s+/).length <= 4 && text.length <= 48, more = s.wider ? s.wider() : '';
-      var el = h('div', { cls: 'wd-w' + (short ? '' : ' wd-long'), text: short ? text : '\u201C' + text.replace(/\s+/g, ' ') + '\u201D' });
+      var el = h('div', { cls: 'wd-w' + (short ? '' : ' wd-long'), text: short ? text : KOS.util.quote(text.replace(/\s+/g, ' ')) });
       if (!more) return el;
       return h('div', { cls: 'wd-head' }, [h('div', null, el), h('div', { cls: 'wd-more' }, h('button', { cls: 'btn small', text: more.charAt(0).toUpperCase() + more.slice(1), onclick: grow }))]);
     }
@@ -3112,7 +3346,7 @@
   ui.words.note = function (text, from, m) { makeNote(text, m || null, from); }; // (a highlight's own menu has it too)
   function makeNote(text, m, from) {
     var db = KOS.kv('notes'), id = U.uid(), now = Date.now(), one = text.replace(/\s+/g, ' ');
-    var body = '\u201C' + text + '\u201D' + (m ? '\n' + (m.w !== one ? m.w + ': ' : '') + m.g : '') + (from ? '\n\n\u2014 ' + from : '');
+    var body = KOS.util.quote(text) + (m ? '\n' + (m.w !== one ? m.w + ': ' : '') + m.g : '') + (from ? '\n\n\u2014 ' + from : '');
     db.get('items', function (err, l) {
       if (err) return ui.toast('Couldn\u2019t save the note');
       db.put('items', [{ id: id, title: one.length > 60 ? one.slice(0, 57) + '\u2026' : one, body: body, pinned: false, tags: [], created: now, updated: now }].concat(l || []), function (e2) {

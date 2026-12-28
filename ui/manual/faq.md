@@ -2,9 +2,13 @@
 
 **Can I still read books normally?** Yes. KindleOS's own reader opens EPUB, PDF, MOBI, AZW3, comics, Word documents and texts. Locked books bought from Amazon, and KFX, open in the Kindle's. Highlights and reading progress from both are in KindleOS.
 
-**Do I need an internet connection?** No. Most apps work offline. Wi-Fi is needed for the weather, the Store, calendar subscriptions, Receive, Beam, Claude and Gemini.
+**Do I need an internet connection?** No. Most apps work offline. Wi-Fi is needed for the weather, the Store, calendar subscriptions, Receive, Beam, Local AI, Claude and Gemini.
 
 **Do I need a Claude API key?** No. Claude works through Claude Code on your own computer, with your own Claude sign-in, through kosbridge. Gemini does need your own Gemini API key.
+
+**Is there an AI that works with the computer and Wi-Fi off?** Yes, a small one: see This Kindle's own AI. It understands a request written in Find without anything to download; finding by meaning and writing short answers each need a model on the Kindle.
+
+**Is there an AI that needs no account at all?** Yes: **Local AI**. kosbridge runs a small model on your computer's own processor, and nothing you ask leaves your home. **Settings → AI assistants → Only my computer** keeps Gemini and Claude out of everything.
 
 **Can Claude change my notes without asking?** No. Every change shows a dialog on the Kindle with exactly what will be written, and nothing happens until you tap the button. You can also turn the tools off in **Claude → ⋯**.
 

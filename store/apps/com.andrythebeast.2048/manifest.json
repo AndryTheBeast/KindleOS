@@ -2,7 +2,7 @@
   "id": "com.andrythebeast.2048",
   "name": "2048",
   "kind": "game",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "author": "AndryTheBeast",
   "entry": "index.html",
   "icon": "tiles",

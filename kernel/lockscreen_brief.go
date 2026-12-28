@@ -28,15 +28,25 @@ type lockBrief struct {
 	EvTitle string
 	Due     int  // open tasks due today or before
 	Tasks   bool // the To-Do part is shown (not locked)
+	// the day in a sentence or two, written by the computer's own model the
+	// evening before (aibrief.go); "" or too long for its place: the line above
+	Line string
 }
 
 // briefWindow is today's morning brief: from the first alarm that rings
 // before noon (or the set time) until noon. ok is false when it's off.
 func (l *Lockscreen) briefWindow(now time.Time) (from, to time.Time, ok bool) {
-	k := l.k
-	if !k.Settings.Bool("lockscreen.brief", false) {
+	if !l.k.Settings.Bool("lockscreen.brief", false) {
 		return
 	}
+	return l.morning(now)
+}
+
+// morning is the owner's morning of that day: from the first alarm that rings
+// before noon (or lockscreen.briefFrom, 07:00 unless set) until noon. The
+// brief's window, and the Companion's morning word (petaround.go).
+func (l *Lockscreen) morning(now time.Time) (from, to time.Time, ok bool) {
+	k := l.k
 	day := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 	start := hmMinutes(k.Settings.String("lockscreen.briefFrom"), 7*60)
 	if k.Alarms != nil {
@@ -74,8 +84,18 @@ func (l *Lockscreen) briefNow(now time.Time, always bool) *lockBrief {
 	if !always && (now.Before(from) || !now.Before(to)) {
 		return nil
 	}
+	b := l.dayAhead(now, true)
+	b.Line = l.briefLine(now, always)
+	return b
+}
+
+// dayAhead is the day of `at` from that moment on: the weather now (sky: only
+// of today is it known), the first event still to come or under way, and the
+// tasks due by that day. Nothing of an app behind the App lock.
+func (l *Lockscreen) dayAhead(now time.Time, sky bool) *lockBrief {
+	k := l.k
 	b := &lockBrief{}
-	if k.Weather != nil {
+	if sky && k.Weather != nil {
 		if f := k.Weather.Cached(); f != nil {
 			b.Icon, b.Night = f.Icon, !f.IsDay
 			b.Temp = degText(f.Temp)
@@ -183,6 +203,9 @@ func (b *lockBrief) parts() [][]string {
 // weather icon, then the runs. Too long, the sky goes first, then the
 // event's title is shortened.
 func (l *Lockscreen) drawBriefLine(c *canvas, cx, y, w int, size float64, u float64, b *lockBrief, fg, bg, mid uint8) {
+	if b.Line != "" && drawBriefSentence(c, cx, y, w, size, b.Line, fg) {
+		return
+	}
 	pf := func(v float64) float64 { return v * u }
 	icon, box := 0, float64(int(size*1.35+0.5))
 	if b.Icon != "" {
@@ -234,6 +257,43 @@ func (l *Lockscreen) drawBriefLine(c *canvas, cx, y, w int, size float64, u floa
 		c.text(r[0], x, y, r[1], size, g, "l")
 		x += c.width(r[0], r[1], size)
 	}
+}
+
+// drawBriefSentence draws the day's line in words where the plain line
+// stands: on one line when it fits (a little smaller if need be), else on
+// two lines of about the same length, around the same middle. false: it
+// needs more room than that (the plain line is drawn).
+func drawBriefSentence(c *canvas, cx, y, w int, size float64, line string, fg uint8) bool {
+	small := float64(int(size*0.82 + 0.5))
+	mid := float64(y) - size*0.36 // the middle of the one line's digits
+	for _, s := range []float64{size, small} {
+		if c.width(line, "regular", s) <= w {
+			c.text(line, cx, int(mid+s*0.36+0.5), "regular", s, fg, "c")
+			return true
+		}
+	}
+	// the most even of the breaks that fit: never one word alone on a line
+	words, best, a, b := strings.Fields(line), -1, "", ""
+	for i := 1; i < len(words); i++ {
+		l1, l2 := strings.Join(words[:i], " "), strings.Join(words[i:], " ")
+		w1, w2 := c.width(l1, "regular", small), c.width(l2, "regular", small)
+		if w1 > w || w2 > w {
+			continue
+		}
+		if d := max(w1-w2, w2-w1); best < 0 || d < best {
+			best, a, b = d, l1, l2
+		}
+	}
+	if best < 0 {
+		return false
+	}
+	// the two lines' ink (the capitals' top of the first to the foot of the
+	// second) around that middle
+	lead := float64(int(small*1.34 + 0.5))
+	y1 := mid - lead/2 + small*0.36
+	c.text(a, cx, int(y1+0.5), "regular", small, fg, "c")
+	c.text(b, cx, int(y1+lead+0.5), "regular", small, fg, "c")
+	return true
 }
 
 // degText is a temperature as it is written: 14°, −1° (a minus sign, not a

@@ -53,6 +53,9 @@ type Kernel struct {
 	Store        *AppStore
 	Weather      *Weather
 	AI           *AI
+	Door         *aiDoor    // the one door to an AI, for every feature (aidoor.go)
+	Tiny         *tinyAI    // the Kindle's own AI: understanding here, the rest in a helper (tinyai.go)
+	Pet          *petKeeper // the Companion: what the clock made of it since the last look (pet.go)
 	Events       *EventBus
 	Lock         *Lockscreen
 	Reading      *Reading       // books in progress, streaks, time to finish
@@ -117,6 +120,9 @@ func NewKernel(root string, sim bool) (*Kernel, error) {
 	k.Store = NewAppStore(k)
 	k.Weather = NewWeather(k)
 	k.AI = NewAI(k)
+	k.Door = newAIDoor(k, k.AI)
+	k.Tiny = newTinyAI(k)
+	k.Pet = newPet(k)
 	k.AI.modernise()
 	k.Lock = NewLockscreen(k)
 	k.Pusher = newBackupPusher(k)
@@ -197,6 +203,7 @@ func newToken() string {
 // map in the reading log did exactly that, 3 minutes after every start
 // (2026-12-17).
 func (k *Kernel) Start() {
+	go keep("library", k.forgetOtherBook)
 	go keep("lockscreen", k.Lock.Run)
 	go keep("reading", k.Reading.Run)
 	go keep("calendar feeds", k.Feeds.Run)
@@ -215,6 +222,7 @@ func (k *Kernel) Start() {
 	go keep("updates", k.Update.Run)
 	go keep("reports", k.Reports.Run)
 	go keep("free memory", k.Stock.Run)
+	go keep("what can wait", k.Door.waitLoop) // questions kept for the computer, and the morning line
 	go k.KO.Adopt()
 	go keep("boot count", k.bootWatch)
 	if !k.Sim {
@@ -284,6 +292,30 @@ func waitPower(key func() string, total, step time.Duration) bool {
 	return false
 }
 
+// statusSettles is when statusSoon looks again (a test shortens it).
+var statusSettles = []time.Duration{2 * time.Second, 4 * time.Second, 8 * time.Second}
+
+// statusSoon: a change somebody asked for (Wi-Fi off or on) is announced at
+// once, and again while the Kindle settles (joining a network takes its
+// seconds), instead of at pollSystem's next half-minute look: the bar and
+// Settings › Wi-Fi showed the old state until then, the switch still "on"
+// over a Wi-Fi that was off (26 Dec 2026).
+func (k *Kernel) statusSoon() {
+	s := k.Dev.Status()
+	k.Events.Publish("system", s)
+	last, _ := json.Marshal(s)
+	go func() {
+		for _, d := range statusSettles {
+			time.Sleep(d)
+			s := k.Dev.Status()
+			if b, _ := json.Marshal(s); string(b) != string(last) {
+				k.Events.Publish("system", s)
+				last = b
+			}
+		}
+	}()
+}
+
 // publishStatus sends the device status as a "system" event if it changed
 // since last (the JSON it returns).
 func (k *Kernel) publishStatus(last string) string {
@@ -327,6 +359,9 @@ func (k *Kernel) Routes() http.Handler {
 	k.Weather.Routes(mux)
 	k.AI.Routes(mux)
 	k.askRoutes(mux, k.AI)
+	k.Door.routes(mux)
+	k.Tiny.routes(mux)
+	k.Pet.routes(mux)
 	k.Reports.routes(mux)
 	k.claudeRoutes(mux)
 	k.fsRoutes(mux)

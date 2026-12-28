@@ -102,18 +102,25 @@ the app manager names an app in front. `boot.sh` counts its tries in
 three starts without that it leaves the Kindle alone. An empty file `NOBOOT` in
 the kindleos folder stops it too. `GET|POST /api/boot`.
 
-**Free memory** (`kernel/stock.go`, setting `freeMemory`, off by default): stops
-Amazon's Home and its Java framework (about 155 MB with their swap) while KindleOS
-is open. A fixed list, one program at a time, only with `initctl list`, `stop` and
+**Free memory** (`kernel/stock.go`, setting `freeMemory`, on unless the owner turns it
+off, since 28 Dec 2026): stops Amazon's Home, its readers and its Java framework (242 MB
+with their swap on the owner's Kindle) while KindleOS is open, and keeps them stopped. A fixed list, one program at a time, only with `initctl list`, `stop` and
 `start`, and only programs an Upstart job runs, since only a job can be started
 again. What was stopped is written to `cache/stock-stopped` before it is stopped (and what it held to `stock-freed.json`),
 so a restarted kosd, `stop.sh` and `start.sh` can all start it again. A job that
 stopped along with it starts again right after it; when that is one KindleOS needs
 (`stockKeep`: never stopped, always allowed to start) the program comes back at once
 and stays. They start
-when KindleOS doesn't answer for a minute, when the owner goes back to the Kindle,
-and when a book opens in Amazon's reader (the shell shows a still page meanwhile:
-`shell.waitStock`). Amazon's reader and dialogs live inside the framework, so kosd
+when KindleOS doesn't answer for a minute, when the owner goes back to the Kindle
+(the shell shows a still page meanwhile: `shell.waitStock`), when another program is
+in front for ten seconds, and when KindleOS stops. Nothing inside KindleOS starts
+them: the way to a book in Amazon's reader (`/api/books/open`) was taken out on 28 Dec
+2026, at the owner's wish (it took over a minute on the Kindle, and both sides in 474 MB
+were slow). **They stay stopped** (`stayStopped`): once a minute, with KindleOS in
+front and awake, the stopped parts are looked at; one whose program runs again though
+nothing here started it is stopped once more by the usual rounds, its jobs staying in
+the note meanwhile, and one that came back three times within an hour is left running
+(state `stays`, with the reason). Amazon's dialogs live inside the framework, so kosd
 then waits until the framework itself says it is up (`com.lab126.kaf
 frameworkStarted` = 1; 39 to 53 s on the Kindle 11th gen), not only until its program
 runs. `GET|POST /api/stock`, event `stock`. Tests: `stock_test.go`.
@@ -141,9 +148,11 @@ five parts stopped 70 s after switching it on, all started again in 16 s, a book
 Amazon's reader after 68 s instead of 5. By hand, one part at a time: `kosbridge lab
 stock op=stop id=…`, which stands for 30 minutes also with Free memory off.
 
-**A book's address for Amazon's reader** (`readerURI` in `files.go`) has its path
-percent-escaped: with a plain space in it the reader stops with "Application Error"
-(its log says `URI Syntax`).
+**The Library's books are KindleOS's own** (`libraryBooks`, `FileEntry.readable` in
+`files.go`): `/api/books` leaves out what is locked (DRM, a password) and Amazon's own
+kinds, `/api/books/others` says how many and which, the reading report and the pet's
+shelves leave them out too, and `forgetOtherBook` drops one of them as the book to go
+on with when kosd starts.
 
 ## Lockscreen
 
@@ -562,6 +571,7 @@ on every call and the kernel keeps no state:
 | `/api/store/catalog\|installed\|install\|uninstall` | store |
 | `POST /api/chess/play` | chess rules and engine for the Chess app: the position, legal moves, notation, status, the engine's move or a hint (see *Chess engine*) |
 | `/api/ai/chat`, `/api/ai/jobs/<id>?from=N`, `/api/ai/models` | Gemini streaming jobs |
+| `POST /api/ai/ask`, `GET /api/ai`, `/api/ai/brief`, `/api/ai/later` | The one door to an AI, the computer's own first: see "The computer's own AI" |
 | `GET /api/ask`, `POST /api/ask` | Translate and Ask: `{ways: [{id, name, to}], langs}`; one question `{way, kind: translate \| ask, text, lang, question, from}` → `{id}`, read at `/api/ai/jobs/<id>` (see *Held words*) |
 | `GET /api/report`, `POST /api/report/preview\|send\|take` | Support: `{can, why, next, waiting, sent, crashes}`; the very text that would go; send it `{id}`; take a waiting one back (see *Reports*) |
 | `/api/claude/status\|pair\|unpair`, `/api/claude/b/*` | pairing with kosbridge; authenticated proxy to it |
@@ -604,7 +614,7 @@ on every call and the kernel keeps no state:
 | `GET /api/alarm`, `POST /api/alarm/stop\|snooze\|try` | alarms: `{active, next}` (`active`: `{id, label, at, level, state: sunrise\|ring, try, snooze}`; `next`: `{id, label, at, start, snooze}`); stop (also cancels a snooze); snooze `{minutes}` (409 when nothing rings); try `{level}` |
 | `GET /api/applock`, `POST /api/applock/pin\|check\|apps\|off` | App lock: state `{apps, hasPin, wait}`; set the PIN `{pin, old}` (the old one when there is one); check `{pin}`; the locked apps `{pin, apps}`; off `{pin}` (forgets the PIN and the list). 403 wrong, 429 while resting, both with `wait` |
 | `GET /api/kids`, `POST /api/kids/pin\|start\|leave` | the Kids profile: state `{on, apps, hasPin, wait}`, set the PIN `{pin}`, start `{apps}`, leave `{pin}` (403 wrong, 429 while resting, both with `wait` in seconds) |
-| `/api/fs/*`, `/api/books`, `/api/books/open`, `/api/net/fetch` | files and network. `/api/fs/read?path=&limit=N` gives the first N bytes (never half a letter) and the file’s whole size in `X-Whole-Size`: a text of 500 MB opens with its beginning. `POST /api/fs/delete {path}` moves to `.trash/<time>/`; `GET /api/fs/trash` counts what is there (`{files, bytes}`); `POST /api/fs/erase {path}` deletes for good, and only `.trash` or something in it, however the path is written (refused in the Kids profile) |
+| `/api/fs/*`, `/api/books`, `/api/books/others`, `/api/net/fetch` | files and network. `/api/books` holds only the books KindleOS reads; `/api/books/others` is `{count, paths}` of the ones it leaves out. `/api/fs/read?path=&limit=N` gives the first N bytes (never half a letter) and the file’s whole size in `X-Whole-Size`: a text of 500 MB opens with its beginning. `POST /api/fs/delete {path}` moves to `.trash/<time>/`; `GET /api/fs/trash` counts what is there (`{files, bytes}`); `POST /api/fs/erase {path}` deletes for good, and only `.trash` or something in it, however the path is written (refused in the Kids profile) |
 | `GET /api/book/page?path=&n=&k=&x=&y=&w=&h=[&dark=1][&turn=1]` | a piece of a PDF's or a comic's page, drawn when the page is `k` dots wide |
 | `GET /api/book/search?path=&q=[&from=part]` | words in a book: `{hits: [{part, at, len, before, hit, after}], next}`; `next` is the part to ask from again, -1 at the end (400: under two letters; 404: no such part) |
 | `GET /api/book?path=`, `/api/book/part?path=&n=`, `/api/book/image?path=&f=` | the book reader: `{title, author, lang, parts: [bytes], toc: [{title, level, part, id}]}`; one part `{n, html}`; a picture in the book |
@@ -728,6 +738,188 @@ place: `-ldflags "-X main.updateKey=… -X main.updateFrom=http://…"`.
 - **Design credit.** This follows the bridge in philffm/kindle-palmos. The protocol
   is our own JSON protocol, and the bridge is a single Go binary for Windows, macOS
   and Linux.
+
+## The computer's own AI (item 76)
+
+```
+ Kindle                                          your computer
+ any feature ─► kosd POST /api/ai/ask ─► bridgeCall ──HTTP, pairing token──► kosbridge :8018 /ai/ask
+   (chat, Translate and Ask,      (the one door,                               │ one question at a time
+    the morning line, Settings)    kernel/aidoor.go)                           ▼
+                                                                   llama-server on 127.0.0.1:<free port>
+                                                                   (started when asked, stopped when idle)
+```
+
+A model that runs on the computer's processor alone: no account, no key, no server. The
+Kindle never talks to the model: it asks kosd, kosd asks kosbridge with the pairing token,
+and kosbridge asks a program that listens on 127.0.0.1 only.
+
+**On the computer** (`bridge/ai.go`, `ai_fetch.go`, `ai_host_*.go`):
+
+- **What it runs.** A pinned list (`aiBuiltin`): one build of llama.cpp's `llama-server`
+  for this kind of computer and three models, each with name, source, size and SHA-256. A
+  file is fetched only after a click in the window, with progress, Stop and Go on (HTTP
+  ranges), and is used only when its checksum is right. Everything lies in one folder
+  (`aiDir()`: next to kosbridge's settings; `--trial DIR` and the tests use their own).
+  An Ollama or LM Studio that already runs there is found (`aiProbes`) and can be chosen
+  instead; nothing of theirs is changed.
+- **The program.** Started for the first question (`aiEngine.ensure`): `--host 127.0.0.1`,
+  a free port, `--parallel 1`, `--offline --no-webui`, half the processor's threads; its
+  environment has no proxy, token or `HF_*` name of the owner's, and every proxy variable
+  points at a port where nobody listens (`aiChildEnv`). The idler stops it after 5 minutes
+  without a question (the window sets how many), so its memory is the computer's again. A
+  program left over from a kosbridge that died is ended by its pid file.
+- **Nothing goes out.** kosbridge's own client to the model dials 127.0.0.1 only
+  (`aiDial` refuses and counts anything else). `TestAINothingGoesOut` runs a whole
+  question with every proxy variable pointing at a listener that counts who comes: the
+  count is none. With `KOS_AI_REAL=<folder>` the same test runs the real program and model.
+- **For the Kindle** (token): `GET /ai` → `{ready, chosen, why, model, by, state: asleep |
+  starting | ready, waiting, speed}`; `POST /ai/ask {system, messages, text, max,
+  temperature, schema}` → 202 `{id}` (409 with words when it isn't set up or is switched
+  off, 429 when six wait already); `GET /ai/ask?id=&from=` → `{text, length, done, error,
+  state: waiting | loading | answering | done, ahead}`; `POST /ai/ask/stop {id}`. One
+  question at a time, in the order they came; a model's thinking (`<think>…</think>`) is
+  cut out of what is passed on. `chosen` says that a model was picked there even while it
+  is switched off or its file is missing: the Kindle then says so instead of taking the
+  words elsewhere.
+- **For the window**: `/admin/ai` (what is there, what can be fetched, fetch, stop, go on,
+  use, switch off, remove, a test question with its figures).
+
+**On the Kindle** (`kernel/aidoor.go`, `aidoor_tools.go`, `aibrief.go`, `ailater.go`):
+
+- **One door.** `POST /api/ai/ask {kind, for, brain, system, text, messages: [{role,
+  text}], shape, max, wait, cloud, tools, tool}` → `{id, brain, name, model}`; the answer
+  is read at `/api/ai/jobs/<id>?from=&wait=part&stage=` as every job is (a long poll that
+  returns when there is a sentence more, or when its stage or its place in the queue
+  changes). Kinds: `chat` (with today's date, and the Kindle's tools when allowed),
+  `text` (the asker's own instructions alone: Translate, Ask, the morning line),
+  `sentence`, `yesno` (→ `yes` / `no`), `json` (checked against `shape`, asked again once
+  with what was wrong, then an error), `summary` (a long text in parts, then a summary of
+  the summaries; the stage says `part 2 of 5`).
+- **Whole sentences.** The answer is passed to the page a sentence at a time
+  (`sentences`): a partial refresh for each, not for each word.
+- **Who answers** (`choose`): the brain that was asked for; without one, the computer
+  when one is connected, and Gemini **only** when none is and the asker said `cloud: true`
+  (the person agreed to it there). Nothing falls back to a cloud by itself: a computer
+  that is off, asleep or without its model gives its reason, not somebody else's answer.
+  With Settings › AI assistants › Only my computer (`ai.only`) a cloud is refused
+  everywhere, by the door and by `/api/ai/chat` and `/api/ask` alike. In the Kids profile
+  the door is shut.
+- **What the computer says** (`computer(ctx, fresh)`): `GET /ai` through `bridgeCall`,
+  kept for a few seconds; two who ask at once share one look (the second waits for the
+  first's answer, 27 Dec 2026: a page was told "not set up" while another look was on its
+  way). `stale()` asks again next time and keeps the last state; `forget()` (pairing
+  changed) drops it. `GET /api/ai[?fresh=1]` → `{computer: {paired, ready, chosen, why,
+  model, by, state, speed, away, old}, gemini, claude, only, week: {week, asked: {brain:
+  [questions, words]}}, waiting}`.
+- **Tools** (`aidoor_tools.go`): the nine tools Claude has. The model is given their
+  names and shapes and answers with one call as JSON; the page (`KOS.claudeTools`) runs a
+  read at once and shows the same confirm dialog for a change, then asks again with what
+  the tool gave. What it says about the owner's things carries where it was found (`from`).
+- **The morning line** (`aibrief.go`): with `lockscreen.brief` and `lockscreen.briefAI`,
+  the facts of the day (weather, first event, how many more, tasks due; nothing from a
+  locked app) go to the computer the evening before, and one sentence comes back.
+  `briefLineOK` takes it only when it is one line of 12 to 110 letters and every number in
+  it is one of the facts' numbers; it is asked for twice at most. Kept in KV `ai/brief`
+  with the facts' hash: shown only on its day, before the first timed event, while the
+  facts are still the same; otherwise the plain line. `GET/POST /api/ai/brief`.
+  `drawBriefSentence` (lockscreen_brief.go) draws it on one line, a smaller one, or two
+  even ones around the plain line's middle.
+- **What can wait** (`ailater.go`): `POST /api/ai/later {key, kind, system, text, shape,
+  max, for}` keeps a question (24 at most, the computer only, never a cloud); `GET` reads
+  its answer, `DELETE` drops it. `waitLoop` (one loop, started in `Kernel.Start`) asks
+  them when the computer answers: every 2 minutes while something waits, every 10 after
+  it was away, and at once when `bridgeCall` reaches it again. A computer that is off
+  costs no try; a question the model can't answer gets three rounds and then an answer
+  with its error. The loop does nothing while the Kindle is locked, unpaired, or in the
+  Kids profile; it also writes the morning line (a try every 30 minutes at most, while
+  the kept one isn't the day's or its facts have changed).
+- **The shell**: `KOS.ask.door(q, part, done, stage)` (ui/js/ask.js) asks the door and
+  reads the job; the app "Local AI" (id `computer`; named "Your computer" until 28 Dec 2026) is `KOS.aiChat` with `provider: 'computer'`.
+- **The stand-in** (`kernel/selftest_ai.go`): the self-test's kernel is paired with a
+  made-up kosbridge whose local AI can be `none`, `on`, `off`, `old`, `away`, `full`,
+  `queue`, `slow`, `gone`, `silent`, `nonsense` or `big` (tool `pc-ai`); `ai-later` runs
+  one round of what waits, since the sandbox runs no loops. `pc-ai {fresh: true}` also ends
+  what the stand-in still answers: a test's start says it, so a question that an earlier
+  test left there (a "slow" one never ends by itself) is not before this test's own.
+
+## The Kindle's own AI (item 77)
+
+```
+ Find, Settings, a page that names it
+      │
+      ▼
+ kosd ── understanding: two small models inside kosd itself (kernel/tiny/understand.go)
+      │
+      └─ tinyAI (kernel/tinyai.go) ──stdin/stdout, one line each──► kosd -ai   (the helper:
+           started when asked, gone a minute                          kernel/tiny/serve.go)
+           after its last answer                                        │ maps the model's file
+                                                                        ▼
+                                                     kindleos/packs/ai/*.kte (meanings)
+                                                                       *.ktm (speaking)
+```
+
+Three things, each smaller than the one after it, all on the Kindle's own two processors,
+with the computer and Wi-Fi off. All of it is pure Go in `kernel/tiny` (no C, no library).
+
+- **Understanding a request** (`understand.go`, `args.go`, `when.go`; trained by
+  `cmd/tinytrain` from made-up sentences in `tiny/gen`). Two hashed linear models that
+  live in kosd: one says which of 22 kinds of request a sentence is, the other marks its
+  parts (what, when, how long, where, which language, which list). Below 0.6 it says "not
+  sure" and Find searches as always. `POST /api/tiny/understand`; in the shell
+  `ui/js/understand.js` turns an answer into the same commands Find already had
+  (`ui/js/commands.js`), so a sentence can do nothing a command can't. Nothing is done
+  until the row is tapped.
+- **Finding by meaning** (`embed.go`, `kernel/tinyfind.go`). A static embedding (a table of
+  word rows, `.kte`): a text's meaning is the mean of its words' rows. Notes, tasks and
+  events are indexed once (`cache/tiny/meanings.json`, redone when they change) and a
+  search compares against them; `tinyNearEnough` is the least likeness shown. `POST
+  /api/tiny/find`. Needs a model in `packs/ai`; without one the group is not there.
+- **Speaking** (`llm.go`, `bpe.go`, `team.go`, `dot_arm.s`). A Llama-style decoder
+  (SmolLM2's shape: RMSNorm, rotary positions, SwiGLU, grouped keys) with weights of 8 bits
+  and a scale for each row (`.ktm`, made by `cmd/tinypack` from the makers'
+  `model.safetensors` and `tokenizer.json`). The file is mapped, never read into the
+  program's own memory; what was said is kept (`KV`), and a beginning that is always the
+  same (who it is) is kept on disk (`cache/tiny/begin-*.kts`). The sums are hand-written
+  NEON (`dot_arm.s`, tried in a program of its own first: `kosd -ai dot`), and both
+  processors work on every table (`team.go`: helpers that stay awake between pieces).
+  Asked only by name: the door's brain `"kindle"` (kinds chat, sentence, text).
+
+**The helper** is kosd itself, started as `kosd -ai CACHE` at a low priority, asked one
+JSON line at a time (`embed`, `say`, `stop`, `bench`, `mem`, `close`). Killed mid-way, kosd
+and the page go on, and the answer is a sentence that says so.
+
+**Memory, and what the Kindle taught (26 Dec 2026).**
+
+- `/mnt/us` is a file system in a program of Amazon's (`fsp`, FUSE) laid over
+  `/mnt/base-us`. A file read through `/mnt/us` is kept in memory twice. A model is
+  therefore opened from below (`under()` in `map_unix.go`; only read there), and gone
+  through once in order through its mapping (`warmMap`). With that the real model of 130 MB
+  opens in 7.5 s the first time and 0.2 s after, and the page stays quick meanwhile (its
+  slowest timer 7 ms late; read through `/mnt/us` it was 1.5 s late).
+- A speaking model is started only when its own size and `tinyTalkSpare` (60 MB) are free
+  (`tinyAI.talkRoom`); less, and the answer says so. Measured with memory held by another
+  program (`lab ai hog=`): 223 MB free, as always; 212, the first answer at a quarter of the
+  speed and one timer of the page 2 s late, then as always; 193 with the model in memory
+  already, as always. Read through `/mnt/us`, 190 MB were not enough for a model of 136:
+  the Kindle stood still for ten minutes.
+- Against that for good: the helper tells every two seconds that it is at it and ends
+  itself when it gets fewer than 8 steps done in 20 s (`tiny.StallAfter`, `StallLeast`;
+  130 when all is well); kosd ends a helper that says nothing for 45 s (`tinyStall`).
+  Either way the page gets `errTinySlow`. The helper also tells the system to end it
+  first, should memory run out (`oom_score_adj`).
+
+**Models come as packs** (`kernel/tinystore.go`): a list (`ai.catalog`, by default a file in
+the repo's branch `models`) with name, kind, size, SHA-256, source, licence and where to
+download; `GET /api/tiny/offers`, `GET|POST /api/tiny/get` (one at a time, into
+`.<file>.coming`, checked, then renamed), `POST /api/tiny/remove`. Settings › AI assistants ›
+This Kindle shows them. The Kids profile can use none of the changing ones (`kids.go`).
+
+**Measuring** (`lab ai …`, `tinyMeasure`): `shape=` a model of chance in a known shape
+(`tiny.Shapes`), or `model=` a file in `packs/ai`; `pieces=`, `rounds=` (so many answers
+more, for the battery), `hog=MB` (memory held meanwhile by a program of its own, which the
+system would end first), `where=1` (how the storage is laid out). `lab pack FILE` carries a
+model into `kindleos/packs/ai` and nowhere else; `lab packs [rm=]` lists and removes.
 
 ## Receive (Send to Kindle, locally)
 
@@ -933,6 +1125,15 @@ Store apps. Settings: `keyboard.on`, `.layout` (`qwerty` | `qwertz` | `azerty`),
 - **The caret** is a 2px div placed by measuring a mirror of the field
   (`KOSField.caretAt`), since a read-only field shows none. When an app writes in
   the field itself, the caret goes there too (`followText`, 0.4 s at the latest).
+- **A cursor is asked of a field that has the focus.** The Kindle's browser does not say
+  where the cursor of a field without the focus was (a writing box reads 0, a one-line
+  field an old place, and that one takes no `setSelectionRange` then), and a writing box
+  that was only given its text has its cursor at 0, not at its end (probed in its real
+  page, 28 Dec 2026; the table is in docs/DEVICE-REPORT.md). So `attach` decides on the
+  capital and the suggestions when the focus comes **and again in the next turn**, after
+  the page's own focus code has put the cursor where it belongs (Notes: `focus()`, then
+  the end): before, a note one went on writing had a capital on its keys until the
+  keyboard's next look at the field, up to 0.4 s later.
 - **Making room.** While shown: `body.kb-on` (the bottom bar hides), `#view`
   and `#overlay` end at the keyboard's top, a dialog that would reach under it
   moves up (`data-kb-top`/`-bottom` keep where it was), and the focused field
@@ -1150,7 +1351,10 @@ Currency was used once, and Wi‑Fi is never turned on for it. A hotel's sign-in
 nonsense is refused, not kept.
 
 A keypad's labels are centred by `ui.inkCentreKeys` (drawn ink, not boxes),
-tabs and keyboard keys across by `ui.inkShift(font, text)`, and so is every
+tabs, a tile's word and keyboard keys across by `ui.inkShift(font, text)` (whole
+pixels: the Kindle's page is 1072 wide, a pixel of the page is one of the screen, and
+its browser cuts the fraction off a `left` or a margin: 0.84 px is 0, 1.4 px is 1; only a
+transform is rounded: measured on its own picture, 27 Dec 2026), and so is every
 `.btn` without an icon (`ui.tap` queues it; two lines, each on its own;
 `ui.centreWords(btn)` again after its words change). A single line in the middle
 is moved by `ui.midInk(el)`, a value in its cell by `ui.midCell(word, cell)`, and a
@@ -1306,7 +1510,8 @@ and wasteful on the Kindle's FAT disk).
 place to another across elements, its drawn lines, the finger that stretches it, the
 same words elsewhere, and a text field's words (laid out in a hidden twin, since a
 field gives no places). The shell and Store apps load the same file. `ui.words(el, {lang,
-from, search, page, when, root, more})` in `ui.js` puts it on a page: the mark, its two
+from, search, page, when, root, more, looked})` in `ui.js` puts it on a page (`looked(word,
+meaning)` when a panel with a meaning closes: the reader's Companion keeps the word): the mark, its two
 handles, the panel. One call per page where text is read; text fields are covered by
 one listener for the whole shell (`fieldHeld`).
 
@@ -1322,7 +1527,21 @@ one listener for the whole shell (`fieldHeld`).
   shows the panel (`ui.words.remote`), so an app never sees the dictionaries.
 - `KOS.scroll(el, {sheet, end})` (`kos-sdk.js`) lets a list inside a Store app scroll by
   the finger or page by page, as Settings says, with a bar like the shell's; Chess's
-  list of moves is the example. (An `overflow: auto` box doesn't move on the Kindle.)
+  list of moves is the example. (An `overflow: auto` box doesn't move on the Kindle.) Its
+  bar stays at the box's top and is moved by a transform (`barAt`). The Kindle's browser
+  forgets how high a scrolling box is as soon as something placed in it changes, however
+  it is moved: the box's bottom padding is left out of what can be scrolled to, and a long
+  sheet's last line stood on its edge. `KOS.forgetsFoot()` finds that out once, and where
+  it is so the box's own size is changed by a pixel after each move of the bar, which has
+  it counted anew: the shell's own cure (`ui.wholeFoot`). So a box given to `KOS.scroll`
+  has no `min-height` of its own.
+- `KOS.low(font, sample)` and `KOS.middle(selector, font, sample)` (`lowOf`) measure where a
+  font's ink stands in its line, on a copy as large as 700 000 of the canvas's own pixels
+  allow (four times the size at most) and no wider than its words (`canvasScale()`: the
+  Kindle's canvas keeps 1.8 pixels for each one asked for). A copy four times the letter's size cost 15 MB and a quarter of a second for
+  one 110 px figure there. A measure that fails gives 0 and is made again the next time.
+- A held word in an app's own field (`kos-words.js`, `W.field`) is found on a copy of the
+  field laid over it: placed by the page's coordinates, so a scrolled page finds it too.
 - `KOS.sheet(panel)` (`kos-sdk.js`) fits a game's panel into the screen: closer lines
   first, then a list that scrolls; it fits it again when the text size changes.
 - `<body class="wait">` and `KOS.shown()`: a Store app shows once, when its saved state is
@@ -1741,6 +1960,456 @@ its notices but say only "A task is due" / "An event is coming up"
 for it say *Locked* (each widget names its `apps`), Today shows one *Locked*
 row for its section, and Find drops its results but still finds the app.
 
+## The companion pet (item 75)
+
+`kernel/pet.go` keeps it and answers for it, `kernel/petcare.go` is how it is looked after,
+`kernel/petdraw.go`, `petprops.go` and `petboxes.go` draw it, and `ui/js/apps/pet.js` is its
+room. Built so far: its look and room, and care and growing up. Its things, and its place in
+the rest of the OS, come on top of the same files.
+
+- **One state, reckoned by the clock.** `pet/state` in the store is everything it is: who it
+  is (`kind`, `name`, `egg`, `hatched`), its five needs as they stood at the moment `at`,
+  and what goes on (in bed since, in the tub since, ill since, what lies on the floor, when it
+  has to go), its tastes as far as they were found out, what was done with it how often, its
+  album and its growth marks. Nothing runs for it. `live()` works out at each look what the
+  clock did since `at`: the needs fall by the hour (slower asleep, energy rises), and what
+  happens by itself happens at its own moment in between (it wakes in the morning, dozes off
+  on the rug half an hour after bedtime, has a nap when its energy is at the floor, goes
+  where it stands when nobody took it in time). So it lives on while KindleOS is closed or
+  the Kindle sleeps. Never further back than 14 days: by then every need has come to rest.
+- **It never dies, and it never blames.** No need falls below 10 of 100; below 25 it says
+  what it would like. Being ill is a cold or a tummy ache, has a cause the owner can see (left
+  wet, too many treats), and passes by itself too. After a day or more away the first look is
+  a hello, however it stands.
+- **What it won't do is no error.** A full pet offered food, a sleeping one a ball: the
+  answer is the pet as it is, with a line that says so ("Pip is full."). A request fails
+  only when it makes no sense (a food nobody knows, no pet at all).
+- **One mood at a time,** picked in a fixed order (`mood`): in the tub, what it is doing
+  for a moment, a hello, glad, asleep, back from away, ill, what it needs, grumpy, its
+  birthday, a wish, bedtime, night, calm. What it does is seen for six seconds, and the line
+  about it ends at the same moment: a line about its tea never stands under the face of
+  something else. The page counts them from when it has drawn the answer (`next`).
+- **News waits for a look** (`news`, `heard`, petfriends.go). What happens while nobody need be
+  looking (a guest who comes or goes, its own way back from a friend's or from the garden) is
+  kept as a saying without an end, and gets its six seconds at the owner's next look into its
+  room (`/api/pet` with a size, or something done from there); around the OS it is not said.
+  Something done for the pet before that look is the newer thing, and the news gives way. A
+  guest that came and went unseen is one line ("Momo was here, and brought 5 leaves."). When
+  another Kindle's doing brings or takes a guest, the kernel says `{"door": true}` on the
+  "pet" events, and a room that is being looked at looks again at once (pet.js).
+- **`next`.** Every answer says in how many ms the look changes by itself (a level bar
+  moves a step of 5, a mood ends, the day changes its age, the window turns to night). The
+  page sets one timer for that and asks nothing in between; behind another page or a dialog
+  it doesn't ask at all, and asks once when it is in front again. A calm pet at noon costs a
+  request every twenty minutes or so, a sleeping one far fewer.
+- **A look into its room** (a request with `w` and `h`) is also what notes that the owner
+  was there: the hello after a day away, and the day's mark on the growth chart. A request
+  without a size, as another page's widget will make, notes neither. (The album's picture
+  of a new age is taken at any look: growing up needs nobody to watch.)
+- **The state is read value by value** (`petRead`). A value of the wrong kind in it (text
+  where a number belongs, after a restore from a damaged backup, or written by another hand)
+  costs that value, in a list that entry, and never the pet: the kernel used to take one such
+  value for "there is no pet" and offered the eggs again. `load` then brings the rest to
+  sense (needs within their range, times not in the future, an album whose pictures have a
+  number each, one growth mark a day).
+- **Bedtime** is the owner's quiet hours (Settings › Notifications), else the night light's
+  hours, else 21:00 to 07:00.
+- **Its own taste and its own shape.** What a pet loves and turns away from comes from its
+  kind and the moment its egg arrived (a hash): two of the same kind differ. The state keeps
+  only which foods were tried; what the larder says under each is worked out again on
+  loading, so it can never say "No thanks" under something the pet then eats. What it grows
+  up to be at ten and at thirty days comes from what was done with it most (`petShapeOf`).
+- **Routes.** `GET /api/pet?w=&h=` (the pet, its needs, the places in its room that can be
+  touched, and the room as a picture of that many of the panel's pixels),
+  `GET /api/pet/kinds?w=`, `/larder?w=`, `/album?w=` (each with pictures), `/growth`,
+  `POST /api/pet/do {what, …}` (the list stands at the top of `kernel/pet.go`), and
+  `POST /api/pet/clock {add, at, reset}`, which moves the pet's own clock for the tests: it
+  answers only in the simulator and in a self-test's sandbox, a real Kindle says 404. Each
+  change is an event `pet` for whoever else shows it.
+- **The places to touch** come with the picture (`spots`: its head, its tummy, the lamp,
+  what lies on the floor, each a box in the picture's pixels with what a tap does). The page
+  lays a button over each; the kernel sees to it that none lies over another. A finger held
+  on the pet picks it up; a finger moved over it in the tub rubs it.
+- **The picture is one description.** A pet is drawn in a box of 400 × 440 and comes out as
+  SVG text whose numbers are the panel's pixels. Every shape is written in those pixels:
+  nothing in the picture is moved or scaled by the browser (no `transform`, no group).
+  The Kindle's browser draws a tone's dots whole only so: inside a scaled group 19 % of a
+  face's pixels came out grey on the Kindle's own picture, against 0.7 % of the floor, which
+  stood unscaled (27 Dec 2026). The tones are four dot patterns (12, 25, 50 and 75 % ink)
+  of two pixels a dot. The page shows the picture at its size divided by
+  `ui.panelRatio()`: 1 on the Kindle, whose page is as wide as its panel whatever its
+  `devicePixelRatio` of 1.8 says, and `devicePixelRatio` in the simulator.
+- **A face says what is the matter.** The same unhappy face serves an ill pet, one that has
+  to go and one with a wish, and its brows rise towards the middle: it asks. Only a grumpy
+  one's fall there (`petInk.cross`). The owl and the ink drop, whose eyes are their own
+  drawing, do the same with their lids.
+- **What belongs to a mood stands beside the pet, never on it** (`marks`): the z of its
+  sleep, a wish in its round thought, the "!" of one that has to go, a thermometer, the
+  sparks of a glad one, dust. They are drawn round one point in the top right corner of the
+  box, and `petMarkAt` (in `petboxes.go`) says for each kind at each age how far that point
+  is moved so that six pixels of paper stay between a mark and the pet in any of its faces,
+  which way a wish's two small bubbles lead to its head (or that there is no room for them),
+  and where the dust and the marks of play stand. The table is measured, like the ink
+  boxes above it, by kosd's own drawer: `KOS_PET_BOXES=write go test -run TestPetBoxes .`
+  writes the file anew after a drawing changed, and a kind with no room at all fails the
+  test. That is why an owl is drawn at 0.92 of the others' size (`petKindSize`): its tufts
+  reach into the corner otherwise.
+- **A portrait stands in the middle by all its ink** (`petInkBox`): the pet's own and the
+  marks of its mood. An album's picture, which is a glad one with its sparks, stood 15 px
+  low in its tile while only a calm one was centred.
+- **Nothing that stands before the pet hides its face** (`petCoverOf`): its tub, its towel
+  and its blanket each have a full height and a least one. A kind whose face sits low (the
+  tortoise, the hedgehog, the ink drop) gets a lower one, a tub down to a basin, and where
+  even that would reach its eyes it sits up behind it. `eyesTo` notes, as a face is drawn,
+  how far down its eyes reach. The foam on the rim hangs before the tub where a face is low.
+  The place to touch goes up with a pet that sits up.
+- **The room takes what the screen leaves.** The page measures what stands under the room
+  and gives the room the rest, between 0.36 and 0.82 of its width, so the page is one screen
+  at every text size and never scrolls.
+- **Leaves are counted at a look, never by a program that runs for them**
+  (`kernel/petthings.go`). The pet's coins come from what its owner really did: a look into
+  its room, reading, habits kept, a focus session, the journal, flashcards (`petWays`: what
+  each gives, and how much a day at most), read from the same days the Habits app already
+  reads (`habitDays`). `earn` runs on a look with a size, goes up to 14 days back and never
+  before the day it hatched, and writes what it paid into `paid[day][way]`, so a day is paid
+  once however often it is looked at, and a way that grew later in the day is paid the
+  rest. Looking after it pays a leaf as it is done (`cared`), six a day. The look that paid
+  says so once, in the pet's line and only in a quiet moment (`found`, never kept). Leaves
+  end at 99 999 and are never taken away.
+- **Its things** are one table (`petGoods`: 36 of them in 8 places, each with its price, a
+  line, and the season it comes in, if any). `own` is what it has, `on` what is worn or put
+  where (one a place), `toys` how often each was played with. `load` leaves of all that only
+  what can be (`tidyThings`): a thing the shop knows, once; worn only what is its own, in its
+  own place; no debt. The season is the month's, turned round south of the equator
+  (`location.lat`). A toy is no thing to put on: it becomes a game in the Play menu, and
+  every pet has one favourite game of the five (from its name and kind, like its taste).
+- **A thing is one drawing in three places** (`kernel/petwear.go`): on the pet (drawn into
+  its box, so the portrait still stands in the middle by all its ink), in its room, and as a
+  tile of the shop. Hats, glasses and what goes round its neck are placed by each kind's own
+  head, eyes and neck at each age. `petWearing` says what of it shows: nothing in the tub,
+  and in bed only a nightcap. A wallpaper is a pattern of whole pixels under a name of its
+  own (two pictures on one page share their names: the second one's wall showed the first
+  one's pattern until each had its own).
+- **Seen before it is taken.** `GET /api/pet/try?thing=&w=&h=` draws the pet with a thing on,
+  or its room with it, or the pet at play with a toy, and changes nothing. `GET
+  /api/pet/things?w=` is the shop and the wardrobe in one (groups, each thing with `owned`,
+  `on`, `sold`, and its tile's picture when a width is given), `GET /api/pet/leaves` the list
+  of its leaves day by day (60 days kept) and what brings them. `do` knows `buy`, `use` and
+  `off` beside the care.
+- **Its home has five places** (`kernel/petplaces.go`): its own room, the kitchen, the
+  bathroom, the garden and the library. `where` in its state is where it was sent (nothing
+  for its own room); `place(doing)` says where it is *seen*: an egg and a sleeper in its own
+  room, in the tub, on the potty and at its teeth in the bathroom, eating in the kitchen, an
+  ill one never in the garden, and else where it was sent. So a meal or a bath changes
+  nothing that is kept, and afterwards it is back where it was. `do go {where}` sends it;
+  `GET /api/pet/places` is the list for the page (name, a word about each, `here`). Its own
+  things (wallpaper, rug, lamp, what stands on the shelf and at the window) are in its own
+  room only, and so is the lamp's place to touch.
+- **The garden's sky is the weather the Kindle already has**, never fetched for the pet:
+  `sky()` reads `Weather.Cached()` (clear, cloud, fog, rain, snow, storm; snow lies when it
+  snows or freezes in winter), and with none the garden shows its season and a sun or a
+  moon, and says nothing of the weather. Stars are drawn only on a night known to be clear.
+  In `-sim` and a sandbox the sky is what the test clock pins (`/api/pet/clock {sky, snowy}`),
+  so a test never depends on the day's weather.
+- **The library's shelves hold the owner's own books**: one spine for each file the Library
+  lists (`petBooks`, the newest first, 120 at most), as thick as the file is large, as high
+  and in a tone as its title makes it, so a book looks the same every day. The folder is
+  read when it walks in and when the list of places is asked for, and kept for 20 seconds: a
+  look at it reads no folder. Every third quiet line names one of the books.
+- **A place stands clear of the pet.** Everything a place draws beside the pet goes through
+  `p.side()`, and a test draws each place with and without its sides in ten shapes of room,
+  every season, sky and hour: no pixel of a side may lie on the pet's marks, on what stands
+  on the little table, or outside the picture (`TestPetPlacesStandClearOfThePet`).
+- **Its collection fills by living with it** (`kernel/petcollect.go`). Nothing is counted
+  twice: what it owns, tasted and played is read from what the state already keeps (`own`,
+  `tastes`, `toys`, its age), and only four short lists are added, `been`, `skies`,
+  `seasons` and `feasts`. `notes()` writes into them on a look (a `view` with a size, and an
+  action done from the room): the place it is seen in, the sky when it is in the garden and
+  the weather is known, the season, the day's feasts. `GET /api/pet/collection` gives two
+  groups and fifteen rows `{id, name, have, of, found}` (77 in all): the names of what was
+  found, and a count of the rest, never its names. `finds` and `findsOf` ride on every view.
+- **Feast days are days of the calendar** (`feasts(t)`): `yours` (the owner's birthday,
+  `do yours {day: "MM-DD"}`, kept as day and month only; 29 February is the 28th in a year
+  without one), `its` (the day it hatched, each later year), `days` (every hundredth day
+  together) and `newyear`. On one the face has `feast`, says the day's line whenever it
+  wants nothing (a need, an illness, the night and new leaves come first), and on a
+  birthday the scene's prop is a cake, in every place. `earn` pays the way `feast` (20)
+  once for the day; the owner's birthday alone pays once in 300 days, so calling another
+  day one's birthday brings nothing. `petKeeper.plain` puts the feast days aside: the
+  kernel's test kernels, and the self-tests, sweeps and scenes through
+  `/api/pet/clock {feasts: false}`, so nothing else depends on the day it runs on.
+- **In the Kids profile the pet is looked after, not given away** (`petOwners`): `goodbye`,
+  `name`, `unphoto` and `yours` answer 403 while the profile is on, and the page offers none
+  of them. The feast line there congratulates nobody ("It is Ada’s birthday today!").
+- **Goodbye** drops everything the app `pet` has in the store. The pet is in every backup
+  like any app's data.
+
+- **Around the OS it is a glance, never a visit** (`kernel/petaround.go`, `ui/js/petaround.js`).
+  `GET /api/pet/glance[?w=N]` → `{pet, quiet}`: its name, kind, age, mood, `word` ("Content",
+  "Hungry", "Asleep"), `line` (the sentence under its room), `days`, `together` ("Day 12
+  together"), `asleep`, `egg`, `plugged`, `low`, `next`, and its portrait `w` pixels wide only
+  when asked for. It reckons what the clock did meanwhile, as every look does, and that is all:
+  nobody is greeted, no leaves come, nothing goes into its book, `seen` stays. So a widget
+  can't keep a pet company by being on Home.
+- **The shell keeps the last glance** (`KOS.pet`): `peek()`, `here(place)` (the pet when it
+  has hatched and may speak there), `around(place)`, `watch(el, fn)` (at once, and again when
+  it says something else, as long as `el` is on the page), `ask(cb)`, `changed()` (its page
+  calls it on closing), `summary()` ("3 places", "Quiet"), `words.{focus, proud, habits, asks,
+  weather}`. It asks the kernel again when `next` has passed, when what it has is five minutes
+  old and somebody watches, or twenty seconds old and a page is drawn. Pages draw from what
+  is known at once. A failed glance keeps the last one.
+- **Where it may speak is settings**: `pet.quiet`, and `pet.today`, `pet.focus`, `pet.habits`,
+  `pet.weather`, `pet.find` and `pet.journal`, all on as it comes (the Journal's was off until
+  28 Dec 2026, when the owner said "it can speak everywhere"). Home is the widget list, the lock
+  screen is `lockscreen.widget = "pet"`. `KOS.pet.around()` is false for all of them in Quiet,
+  when the Companion is app-locked or hidden, and in a Kids profile it was not picked for.
+  A new place gets its switch in Settings › Companion and a line in `PLACES`. The watchers
+  are told on both ways a setting changes (the kernel's `settings` event and
+  `KOS.settings.onChange`): the App lock's PIN is known a moment after its list, and only
+  the second of the two comes then.
+- **Find's page is its page: "Ask <name>"** (`ui/js/petask.js`, `shell.openFind`). There is
+  one page, not two: with `KOS.pet.here('find')` its title, its field's hint and the empty
+  page are the pet's, and a line of the pet's (`.ask-says`, its portrait at 2.4 rem beside
+  it) stands between the field and the rows. Without a pet nothing of this is drawn and
+  Find is as it was. What the pet adds is in `KOS.petask`, all of it rules, none of it a
+  model:
+  - `parse(text, now, weekStart, name)` → a question about the owner's own things, or
+    `null`: `{kinds, from, to, label, words, who, agenda, due, done}`. Kinds are Find's group
+    names; a day is one of some twenty ways of saying it (`time()`), read as the one that
+    has been when the question looks back ("did I", "last", or a kind that is written,
+    marked or read) and as the next one otherwise. A sentence that begins like a job
+    ("remind", "add", "set", "start"…) is no question. Plain words are no question either:
+    they are Find's.
+  - `look(q, add, finders)` → `{kind: count}`. Events, tasks, notes, the journal,
+    highlights and the books read are looked through here, by day (an event on each day it
+    happens, `calendarUtil.eventsOn`; a task by its due day, a done one by `doneAt`; a note
+    by the day it was written or changed); the other kinds go through Find's own finders,
+    filtered by group. At most `MOST` (20) rows a kind, the count is of all. `add` returns
+    `false` for a row the App lock or the Kids profile keeps back, and such a kind counts 0.
+  - `subject(text, name)` → `{kind: 'define' | 'about', what}`; `answer(sub, again)` asks
+    the dictionaries of this Kindle (`KOS.dict.look(…, true)`: never Wiktionary) or its
+    Wikipedia pack (`/api/wiki/search?offline=1`), keeps the last 24, and returns `undefined`
+    while it waits: the page is drawn once, when the answer is there. `more(sub)` is the row
+    that opens the Dictionary, which may go online.
+  - `talk(text, glance)` → what it says to "hello", "how are you" and the like; asleep it
+    says so, and the looking goes on. `says(o)` → its line for everything else.
+  - `elsewhere(text, name)` → the rows "Search the web" (with Wi-Fi) and "Shall I ask
+    Claude?" (with a way in `KOS.ask.ways()`), group `Elsewhere`. They are rows to tap and
+    nothing more: the assistants' chats take `params.draft` and write it into their field,
+    unsent. Not under a command, not under a question about the owner's own things, never
+    in a Kids profile.
+  The order in `run()`: a command that is certain wins; then talk; then a question; then a
+  subject; then plain words, with the dictionary asked quietly for a single word that found
+  nothing at all. The Kindle's own model (`KOS.understand`) still offers its Do row, except
+  the deeds that would only repeat the question (agenda, tasks, find, define, wiki) or add
+  something nobody asked for.
+- **Find's rows are made in one place** (`KOS.find.row.{task, note, sketch, event,
+  journal}`, `KOS.find.dayOf`, `.around`), so that an answer of the pet's and a plain search
+  show a thing the same way. Each of the five opens its thing alone (`only: true`): one Back
+  is the results again.
+- **Its card on the lock screen** (`lockPet`, `drawPetCard`): the bottom card's place, 160
+  high instead of 96 (`cardLift` moves what stands above it), its portrait at the left drawn
+  by `svgRasterTones` (a `<pattern>` fill becomes its own 2 × 2 dots, pixel for pixel, never
+  a flat grey: E-Ink has no grey to give), two lines beside it. Asleep at night; by day it
+  keeps the place in the book in progress (`nowReading`), else a line of watching; an egg
+  says so. Never a wish: its mood is drawn calm there. Nil (an empty card) with no pet, in
+  Quiet, with the Companion app-locked, and whenever an alert, the morning brief or the found
+  card has the place. It is drawn in `render`, with the clock's own wake-up. The other
+  styles write its line where the quote stands.
+- **The two ends of the day on that card** (`petDayEnds`, `dayAhead`, `dayDone`, `petWake`;
+  settings `pet.morning`, `pet.evening`, both on). In the owner's morning (`morning()`: the
+  first alarm before noon or `lockscreen.briefFrom`, until noon) its line is "Good morning!"
+  with the weather when one is known, and the line under it the day ahead as the morning
+  brief would say it (`lockBrief.ahead()`: "09:30 Dentist · 3 due"). From 20:00 to 04:00 the
+  line is the day by its weekday's name with what was done (`dayDone`: tasks ticked by
+  `doneAt`, minutes of `focus/log`, reading, habits, a journal page), and under it the day to
+  come. By the weekday's name, not "today", because a card drawn at eight is still on the
+  glass after midnight. Asleep it says only that, and the lower line stands. A day with
+  nothing is "a quiet day"; with every app it could tell of behind the App lock it claims
+  nothing and the card is as ever. `lockPet.fits()` drops whole facts from the end until the
+  line fits, never half a word; the one-line styles use `single()`, which adds the day
+  ahead after the morning word when both fit. With the morning brief on, the morning is
+  the brief's. Wake-ups: with the live clock on, none of its own; with it off `wakeSeconds`
+  takes `petWake` beside `briefWake`, so at most three a day (the morning's start, noon,
+  20:00), and none when the card isn't shown (another card, Quiet, app-locked, an egg, both
+  switches off). `GET /api/pet/card` gives the two lines as they would be drawn, for the
+  Self-test.
+- **It helps by small jobs, and every change is shown first** (`ui/js/commands.js`,
+  `ui/js/pethelp.js`). "focus 25", "add milk" and "good night" are commands like the others
+  (`KOS.commands.match`), each with a `says` that the pet speaks over its Do row; nothing
+  runs before the tap. A command a child's Kindle doesn't offer is filtered out before the
+  pet's line is made (`offered` in `shell.openFind`), so it never says "Shall I?" over
+  nothing. "good night" opens `KOS.pethelp.goodNight()`: `night(cb)` gathers
+  `{changes, facts}` from `/api/alarm`, `clock/alarms`, quiet hours, the pet's glance and the
+  light, and the sheet (`ui.sheet`, class `tall`) shows each change as a row with a switch
+  and the facts as sentences. An alarm and quiet hours start switched off: lasting things
+  are never switched on by default. The yes runs what is ticked, in order, the lock last,
+  and keeps how the switches were left (`pet/night`).
+- **Its suggestions are rules, one a day, each once** (`kernel/petsuggest.go`; routes
+  `GET /api/pet/tip`, `POST /api/pet/tip {what: "show" | "done", id}`). Six kinds
+  (`petTipKinds`: an early day without an alarm, a task three days past its day, a habit a
+  day short of a week, the book in hand left lying, a kept journal a week without a page,
+  no backup for two weeks with the daily one off), each with one place it opens
+  (`petTipPlaces`; the Self-test opens every one). `tip(show)` gives the day's: the first
+  in order that was never shown, not of yesterday's kind where another kind has something
+  (an early day is exempt), and the same one all day. What was shown is kept in `pet/tips`
+  (`{day, id, kind, done, shown}`), at most 200 ids, the oldest forgotten; it leaves with
+  the pet. None from an egg, asleep, in Quiet, app-locked, of a locked app, or of an app a
+  Kids profile doesn't have. The only place it is shown is the empty "Ask <name>" page
+  (`shell.openFind`: asked once a page, drawn once, in place of the empty state, with the
+  row "Not this kind again", which sets `pet.suggestKinds.<kind>` false). Settings ›
+  Companion › Suggestions has `pet.suggest` and a switch a kind. The test clock holds them
+  back (`/api/pet/clock {tips: false}`, which `ST.pet.given` sends), so a test of something
+  else finds the Ask page the same every day.
+- **The charger and the battery are words only** (`powerNow`, `powerLine`): on the Kindle
+  from `/sys/class/power_supply` (no powerd asked: a look would cost three programs), kept
+  30 s; in the simulator the simulated ones; a test pins them (`/api/pet/clock {power:
+  "plugged" | "low" | "fine" | "none"}`). Said only in a quiet moment (`Said % 3 == 1`),
+  after its needs, its feast and its place. Low is 15 % and under, off the charger.
+- **It reads along** (`kernel/petread.go`, `bookwho.go`, `bookquiz.go`; `ui/js/apps/reader.js`
+  › "the Companion reads along"; `ui/js/petaround.js`: `read`, `keepWord`, `round`,
+  `words.chapter`). Nothing runs for it: the reader says what was read, and the rest is
+  reckoned when it is looked at. `petState.Read` (`petReading`) holds pages, minutes, the
+  minutes of the last 120 days, the level, the book in hand, the finished books with a note
+  each (200 at most) and the words (300).
+  - *Counting.* `walked()` in the reader counts a page where the pace took it for reading
+    (150 to 5000 letters a minute, under 1.7 pages at a step, under five minutes): flowing
+    text by letters, a book of pages by its place on the page (`pageWalked`: a PDF page that
+    is two screens high is half a page a screen). `POST /api/pet/read {path, title, author,
+    pages, minutes, percent, left}` at ten pages, when the book closes and once on its last
+    page; at most 60 pages and 180 minutes a report. It is sent for every hatched pet, also
+    in Quiet and behind the PIN. `GET /api/pet/read[?skip=N]` is the page: `now`, `streak
+    {days, forgiven, today}`, `week`, `pages`, `minutes`, `level {name, next, to}`,
+    `finished`, `words`, `quizzes`, `next` (its idea from the Library, when nothing is in
+    hand or the book in hand is at 90 % and more).
+  - *The streak* (`petStreak`) forgives one day in seven when the day before it was read.
+    Days read in the Kindle's own reader or in KOReader count through the reading log
+    (`reading.go`); the simulator's made-up history counts for nobody.
+  - *Who is who* (`GET /api/pet/who?path=&part=&u=`): names by rules from the text **up to
+    the place and no further** (`part`, and `u` letters into it in UTF-16, −1 for the whole
+    part; the reader's `readTo()` gives the last whole line on the screen). A tally of what
+    was read is kept for the open book (`whoKeep`) and goes on from where it was; a long
+    book answers `{next, of}` after `whoTime` and is asked again. A name counts when it
+    stood three times, twice inside a sentence, or twice with a title. Somebody has a title,
+    speaks or does what only somebody does (`whoSaid`), or has a first name that also stands
+    alone; two capitals with a place's word (`whoPlaceFirst`, `whoPlaceLast`: "Port Erin",
+    "Baker Street") are a place. Each has `n`, `first`, `last` (the sentence, its part and
+    place) and `with`.
+  - *Questions* (`?quiz=1&from=&seed=`): up to five from the chapter's own sentences, of
+    three kinds (`who`: a name left out; `word`: a word left out; `first`: which of two
+    sentences came first), with `where` to read it. A line that comes again and again in
+    the chapter, word for word or all but a word, is not asked about (`quizAlike`: seven
+    of ten words the same): of a refrain, neither came first. `POST /api/pet/who {right, of}` books
+    the round: 3 leaves for the first of a day (way "quiz").
+  - *Words* (`/api/pet/words`): `{add: {w, g, from}}` from `ui.words`' new `looked` option
+    (only where "Reading along" is on); `?ask=1&seed=` gives a round of five with three
+    meanings each; `{asked: [{w, right}]}` books it (known at three right); `{forget}`,
+    `{forgetAll}`, `{cards, deck}` after the shell has written the Flashcards deck.
+  - *The round of questions* is one part for both (`KOS.pet.round(page, {asks, where,
+    done, again, leave})`): the answers in a boxed list with a mark's cell (`endCls:
+    'chev'`), "Right." or "Not this time.", Next only after an answer.
+  - *Under the page* (`pet.foot`, on as it comes since 28 Dec 2026): `seatIt()` asks one portrait for the seat's width
+    when the pet's look changes, never one a page; `footLeft()` writes the way back, the
+    Companion's word at a chapter's end (`footWord`: the long one, the short one, or the
+    chapter's name: never cut) or the name, in the room the right side leaves.
+  - *Settings*: `pet.reader` (on), `pet.foot` (on, only with `pet.reader`). The kernel's
+    `settings` event reaches the shell's watchers at once.
+- **Its games are played in the page, and kept by the kernel** (`ui/js/petgames.js`,
+  `kernel/petgames.go`; item 75, part 7). Eight games with turns, each a page of its own
+  in the pet's app (`KOS.petgames.open(ctx)`, from Play's last row): rock paper scissors,
+  noughts and crosses, pairs, catch, guess the word, hide and seek, fetch, the riddle of
+  the day. The page holds a game's turns and nothing else; the kernel is asked twice, for
+  what may be played (`GET /api/pet/games`: `can` and `lively` are its sentences when it is
+  asleep or too tired to run, `level` 0–4 from its age, each game with its record, today's
+  riddle, where it hides) and when a game is over (`POST /api/pet/games {game, result,
+  score}`: `won`, `lost` or `draw` from the owner's side). The answer's `say` is the only
+  word about the result, the kernel's: it never gloats and never blames.
+  - *Nothing moves and nothing waits on a timer.* A tap changes a key or a line; two cards
+    that are no pair and the throws to remember stay until the next tap ("Go on", "Ready").
+  - *How well it plays is its age* (`petLevel`): a baby by chance, a wise one by the whole
+    game (noughts and crosses is searched to the end, each position's worth kept;
+    its first nought needs no search). In pairs its memory is the share of the cards it has
+    seen that it still knows. Chance is `Math.random`; a test lays the next numbers down
+    with `KOS.petgames.rig([…])` and reads a game's hidden side with `peek()`.
+  - *A game is worth a leaf*, three a day at most (the way `games` in `petthings.go`), and
+    does what play does: fun, closeness, a little rest. A score has a top the kernel knows
+    (`Most`); anything above it is refused, so a page cannot write itself a record.
+  - *Hide and seek is a state, not a page* (`hide {app, clue, since, looks}`): it hides in
+    one of the apps its owner may open (never a locked one, and only where it has a clue;
+    the clue never names the app), the shell tells the kernel each app that is opened
+    (`KOS.petgames.looked(id)` in `openApp`), and a message says whether it was there. Its
+    room is empty meanwhile (`petScene.Away`), care is refused with its own sentence, the
+    fifth wrong look or "Call out" ends the game, and after 30 minutes it is simply back
+    (`endHide`), nothing counted. No timer runs for it: the half hour is reckoned when
+    somebody looks.
+  - *The riddle is the calendar's*: one a day from a list of old ones, three answers, the
+    same on every Kindle that day; `riddle` and `riddlePick` keep the day's answer.
+  - *The Store's games ask through the SDK* (`KOS.pet.who`, `KOS.pet.played` in
+    `ui/sdk/kos-sdk.js`; `store/README.md`): Chess plays it as the first opponent at
+    `[1, 1, 2, 3, 4][level]` of the kernel's engine, 2048 and Sudoku have it look on
+    (a word for a new biggest tile from 64, a number finished) and give a hint in its name
+    that fills nothing by itself. A game counts once, whatever is taken back afterwards.
+    Without a pet, and in a KindleOS without `KOS.pet`, each game is as it was.
+  - *A boxed line stands by its ink* (`boxLine`, `across`): the count in a game's box, the
+    letters of the word and the clue are `ui.mid` spans, moved across with `ui.midAcross`
+    once they are on the page, as every lone line in a box in the OS.
+- **Its diary is read off its saves, and a day is written once** (`kernel/petdiary.go`;
+  `GET /api/pet/diary[?before=]`, `POST {tear}`; item 75, part 8). Nothing is noted while
+  it happens: `load()` keeps what the state looked like (`petWas`), `save()` compares
+  (`diaryNote`) and adds to the day's note in the state itself (`s.Today`: counts and up
+  to 24 things told apart), so the diary costs no write of its own. The first save of
+  another day writes the day before down (`diaryClose` → kv `pet/diary`, 400 pages at the
+  most), and a page never changes after that. Sentences are rules with a few wordings
+  each (`diaryText`, `petDiaryPick`: never the same one two days running), four to a day
+  and one to end it; a Sunday's page ends with a letter. "On this day" is the page of a
+  week, a month and a year ago. A torn page is remembered as torn (`s.TornDay`, 60 days),
+  so that day is not written again. A child reads and tears nothing.
+- **What it knows about its owner is one page** (`kernel/petknows.go`; `/api/pet/knows`).
+  Three kinds of line: what Settings say (name, quiet hours, the place of the forecast),
+  what it noticed by counting (`noticed`, in `save()`), and up to 40 sentences its owner
+  told it, kept word for word (kv `pet/knows`). Struck out means not used any more
+  (`p.struck(kind)` is asked wherever such a thing would be used), and a told sentence or
+  a birthday is gone for good. `?q=` finds told sentences by a shared word, for the Ask
+  page (`ui/js/petask.js`: "remember that …", "what do you know about …"). The page is
+  the owner's: 403 in a Kids profile.
+- **Its voice is a row to tap, and never a cloud** (`kernel/petsay.go`; `GET
+  /api/pet/voice`, `POST /api/pet/say`; `KOS.ask.pet` in `ui/js/ask.js`, the Ask page in
+  `shell.js`). The setting `pet.voice` is `rules` (as it comes), `kindle` or `computer`;
+  a model that is not there, a sleeping pet and a Kids profile fall back to the rules,
+  with the reason in `why`. `say` builds a card of the pet (name, kind, age, mood, the
+  day and the hour) as the system text and asks the AI door (`aiAsk{Kind: "pet"}`): the
+  answer is a job like every other (`/api/ai/jobs/<id>`), shown whole sentences at a
+  time with who wrote it. What its owner told it goes only into the Kindle's own
+  model's card, never the computer's, and nothing of notes, books or the calendar goes
+  to either.
+- **A visit goes through the known Kindles' door** (`kernel/petfriends.go`;
+  `/api/pet/friends`, `/api/pet/cards`; `/peer/pet` on the listener of `peers.go`, so
+  each call carries the key the two agreed on when they paired). `visitGo` asks the other
+  Kindle (`{what: "visit", name, look}`, 8 s) and only then sets `s.Visit`; over there
+  `guestCome` sets `s.Guest`, gives 5 leaves and posts a notification. Only a name and a
+  look cross (`petWire`: kind, age, shape, what it wears), and what comes in is checked
+  against what this Kindle can draw (`clean`). No timer runs: `endVisits` in `live()`
+  brings it home when somebody looks after the hour, needs don't fall meanwhile, care is
+  refused with its own sentence, and its room is empty (`petScene.Away`, as when it
+  hides). Each side keeps a postcard (kv `pet/cards`, 40; `petPair` draws the two, their
+  ink centred on whole pixels) and a line for the diary. Once a day (`s.VisitDay`).
+  The self-test's second Kindle has a pet of its own (`peer` tool: `pet`, `petstate`,
+  `petclock`, `petvisit`, `pethome`).
+- **A goodbye keeps it for 30 days** (`kernel/petaway.go`; `goodbye {sure, keep}`,
+  `callback {who}`, `/api/pet/away`). With `keep`, every key of the app `pet` is copied
+  into kv `petaway/list` before the app is dropped (twelve at the most, the newest
+  first); `callback` writes them back when nobody lives here, and the pet comes home well
+  (needs at 80 or as they were, no illness, no mess, at home), says so, and its diary
+  notes the days (`home:<n>`). Whoever is past 30 days is dropped the next time the list
+  is read: nothing runs for it. `{forget}` lets one go at once and is the owner's (403
+  in a Kids profile); a child may call one back. Without `keep` a goodbye is for good,
+  which is what the tests' own goodbyes are. `petaway` is a kv app like any other, so a
+  backup takes it along.
+  Two pages show the list, with one set of words (`KOS.pet.garden` in
+  `ui/js/petaround.js`: `list`, `back`, `stay`, `ago`, `left`, `count`, `name`): the
+  Companion's first page and Settings › Recently deleted, where it has its own heading
+  under the bin's apps, is left out of Empty, and is hidden behind the App lock.
+
 ## What this Kindle has
 
 `kernel/can.go`: `Status.Can` in `GET /api/system` says `{light, warm, sensor, pen, buttons,
@@ -1816,7 +2485,13 @@ simulator every device check is skipped with the reason.
 
 **On the computer.** Everything below runs on throwaway copies, each with a port of its
 own (`tools/free-port.js`, which writes down what it hands out: two copies with one port
-photographed each other's pages):
+photographed each other's pages). Each copy and each browser's profile is a folder in the
+computer's temporary folder that its tool removes at its end; a browser that is still
+closing holds it, and the folder stays. So every such tool first calls
+`tools/temp-clean.js`, which removes what an earlier run left: only folders these tools
+make (by the beginning of their names), only what nothing touched for three hours. Six days
+without it had left 1165 folders, about 40 GB (28 Dec 2026). By hand: `node
+tools/temp-clean.js [hours] [--dry]`.
 
 - `tools/sim-parallel.js "Suite" "Suite 1/3" "~words"`: suites side by side, a suite in
   parts, or the tests whose name matches.
@@ -1832,7 +2507,10 @@ photographed each other's pages):
   with a dot or a space, the system's own words cut with "…", a word broken in the middle
   over two lines, a time whose colon isn't lifted and a field's gray hint that is cut. Before each screen everything the
   last tap changed or added is put back (what comes from the network stays). `scene.js` takes
-  pictures of a scripted place (`--all` prints every gap it measured; `tools/scenes/` holds
+  pictures of a scripted place (`--all` prints every gap it measured; a scene with `weigh:
+  true` takes none but cleans the page's memory and counts what is left, and `--kept` adds
+  what is held without being on the page, by its top part: "2 x div.page.home (245 in it)"
+  says who to look for; `tools/scenes/` holds
   the places the sweep can't get to by tapping: locked apps with the PIN page, the running
   Kids profile), `contact-sheet.js`
   puts them on sheets to be looked at (`--changed=DIR`: only the screens that differ from an
@@ -1921,6 +2599,14 @@ photographed each other's pages):
   a throwaway copy dressed by `tools/kindle-font.js` (the fonts' place in their line,
   and no caret in text that can't be selected, as on the Kindle). Standing rule: the simulator is not proof;
   centring is proved on the Kindle's own pictures.
+  What it had to learn on 27 and 28 Dec 2026, each first measured on the picture by hand: centred
+  words on several lines are judged line by line, by the middle one of them (a line that ends in a
+  comma has its ink to one side, and the widest line on the left need not be the widest on the
+  right); a letter that ends on the last column of a frameless block is a letter, not a border; a
+  label's baseline is looked for up to 6 rows above the reckoned one where it holds a degree sign
+  (Mono's bold ° is drawn lower at the page's size than it is measured), and the row of the round
+  letters' overshoot under the feet is passed over. A flag of the audit is a claim to check on the
+  picture: four of this night's nine were its own.
 
 ## Shell APIs shared between apps
 
@@ -1930,9 +2616,19 @@ photographed each other's pages):
 | `ui.toast(msg, {action, onaction, ms})` | A toast with one action button (*Undo*): 5 seconds, the button hides it and runs `onaction`; a new toast replaces it. `ui.toast(msg, ms)` as before. A plain one leaves with the next tap (0.9 s after it came at the earliest). |
 | `ctx.show(page)`, Back | The page under it keeps its place: when it is back, the shell puts its scroller where it was, also when the page draws itself again on `onShow` or a little later (up to four seconds, until a finger touches the screen). Nothing to do in an app; what scrolls is `page.scroller`, not `page.body`. |
 | `page.form()` | A page made with `ui.page` that has fields and a button that keeps them: `ctx.show(p.form())`. The shell notes what is in it as it opens (`begin`) and asks *Leave without saving?* when it is left by hand with something else in it (`unsaved`). `ctx.back()` (saved, deleted) and `{sure: true}` don't ask. An update waits for it, 10 minutes at most. |
-| `ui.moved()`, `ui.secondTap(e)` | The double-tap guard: something else has just come up; is this tap the second of a double tap, on a place that changed under it? The kit, the shell and the keyboard call them. |
+| `ui.moved()`, `ui.secondTap(e)`, `ui.tapSeen()` | The double-tap guard: something else has just come up; is this tap the second of a double tap, on a place that changed under it? The kit, the shell and the keyboard call them. The 400 ms count only while the page is at rest, not from the move itself: the Kindle draws a list of forty rows for longer than that, in the turn of the move and in the turns after it (rows, measured words, the paint; a list asked of the kernel comes later still), and the second tap, kept waiting, opened the row under the finger (28 Dec 2026, twice: the first mend counted from the first turn after the move). After a move a look is taken every 40 ms: one that comes when it was due found the page at rest (the Kindle's come 0 to 1 ms late then), one that comes 60 ms late or more found it at work and the rest begins anew; the guard ends when the page has rested for 400 ms in one piece, or after six seconds whatever happens. `ui.tapSeen()` says what the guard knew at the last tap with a place: a test's words when one got through. |
 | `KOS.like(value, def)` | The value if it is of the kind the default is, else the default; lists lose what isn't one of theirs. `kv.get/peek` and `settings.get` do it with their default, so a list of an older version never stops a page. The kernel's half is `sameKind`. |
 | `KOS.saving()` | Is anything still on its way to the kernel? |
+| `KOS.events` and the ten seconds | The Kindle's browser ends a script that runs for about ten seconds, in the middle and without a word (no `catch`, no `finally`; asked of the Kindle on 28 Dec 2026: a loop of 8 s came back, one of 12 s did not). So the page asks the kernel for its next events *before* it handles the ones that came (`poll` in `kos.js`): a handler ended that way no longer leaves the page deaf. `KOS.events.watch()` runs every 20 s and takes a line up again that has been quiet for a minute and a half, from where it was; an older line's late answer is passed over, so nothing is heard twice. `KOS.events.asking()` and `.lose()` are for the test (Storage, "The page's line to the kernel"). |
+| Next turn first | Whatever repeats sets its next turn before it does its work, so that work which throws, or which the Kindle's browser ends after ten seconds, doesn't stop it for good: the page's line to the kernel (`KOS.events`), a clock told every minute (`KOS.time.everyMinute`; a clock put right tells each listener for itself), the Clock's seconds, the Claude page's and the chat's questions for the next part of an answer. Tests: Storage, "The page's line to the kernel" and "A clock told every minute goes on after its listener threw". |
+| A Home tile fits itself when it is on the page | `KOS.widgets.fill` can't measure a tile that isn't on the page yet; `renderHome` asks every tile for `box.kosFit()` in the turn Home is put there. Fitted a turn later (until 28 Dec 2026), the screen could be drawn in between with a word broken in two. Test: Widgets, "A word of ten letters". |
+| Where a word is on the Kindle's screen | `ui.inkSpan(el)`: the ink of an element's one line of words, as the screen paints it. The Kindle's canvas keeps 1.8 pixels for each of the screen's (`ui.canvasOwn()`), and its pages are laid out in whole pixels (`ui.wholeLayout()`): see `docs/DESIGN.md`, "centred across by its ink". The judge is the Kindle's own picture: `tools/pixel-audit.js` looks at a tile's word by itself. |
+| The bar and the sheet follow the status | `drawStatus` (`ui/js/shell.js`) runs for every word of the Kindle about itself (the kernel's "system" event, twice a minute and at once after a switch). It fits the bottom bar's favourites anew when the status changed its width (the battery's figures or the Wi-Fi sign: `sb.fitLen`), and `qsFollow` writes an open Quick settings sheet's second line and its Wi-Fi tile's sign (`data-ic`) again. The tile's black is the switch and stays the finger's. |
+| An icon's box | `ui.boxOf(el)` (`ui/js/ui.js`): where an element stands on the page, an svg too. The Kindle's browser answers with an svg's drawing where it is asked for the svg's box (`getBoundingClientRect`), so a page that puts a picture on a row's middle by that answer puts it there by its ink. There a plain element of the same name, class and size takes the picture's place for the moment of the measure. Weather's `level()` (the week's pictures, bars and arrows between their row's two lines) asks it; the self-test's `ST.icBox` is the same for the tests. `ui.boxOf.lies` is what the browser was found to do (null: ask again). Found 28 Dec 2026: the rain cloud and the storm stood 1 to 2 px off the other days' pictures on the Kindle. |
+| A line of facts | `ui.line(el, text)`: facts with " · " between them, each whole on its line (`factsWhole`), the dot kept with the fact before it by a space that doesn't break (`ui.dots`), a time's colon lifted (`ui.put`). A line with a hyphen in it is built fact by fact (a hyphen lets a line end too), **from what `ui.dots` made of it**: built from the plain words it began a line with its dot (Settings' card, 28 Dec 2026). |
+| A step's time in one turn | The self-test's runner (`ui/js/selftest/00-runner.js`, `next`) times each step's own work: one the Kindle's browser ended is a failure by its name ("was ended by the browser in the middle"), one that came back late (over 6 s on the Kindle, over 400 ms on a computer) is named in the test's notes. A step measures one font or one number; a loop over many is a step each. |
+| A new look, drawn once | A change of theme, font, icon style, text size, larger targets or one-hand mode sets the page's classes and its letter size at once, and draws once in the same moment's next turn, however often it changed (`lookSoon` in `shell.js`): the whole-pixel shapes and the colon's place measured, the open page's pager or Home, the bottom bar. Each change used to do all of it at once: 2.6 s on the Kindle for a font it hadn't measured, and five in one turn were ended by the browser's ten seconds. `shell.looks` counts the draws (test: Storage, "Quick settings changes"). |
+| `KOS.exact(json)` | What a page sends arrives letter for letter. The Kindle's browser rewrites a request's body into composed letters (NFC): "o" and the accent U+0301 left as U+00F3, so the path of a file named with such a sign arrived as another, and the file "wasn't there": no delete, no rename, no beam, and what was kept under its path was kept under another (asked of the Kindle itself, 28 Dec 2026: sent `6f 301`, the kernel got `f3`; a path in the address is left alone; of 18,000 characters sent one by one it changed 565, each into what Unicode's NFC makes of it, and no other: `_lab/helpers/probe-rewrite.js`). `KOS.api` passes every JSON body through it: the combining signs, the letters of scripts that join (Indic, Hangul's single letters), the few signs the browser swaps (Å, Ω, Greek with oxia, the CJK doubles) and everything outside the first plane go as JSON's own `\uXXXX`, plain ASCII that nothing rewrites; é, ã, Greek, Cyrillic, CJK and kana stay as they are. The SDK has the same. A body of plain text (a file's content) is sent as it is. Test: Storage, "What a page sends arrives letter for letter". |
 | `KOS.sendLeft()`, `kv.again(key)` | What the kernel couldn't take (away for a moment, a full disk) is noted in localStorage (`kos.kv.~left`, `kos.settings.left`), stays in the cache, and is sent again before that key is next read and when the service is back. |
 | `kv.get` while a write is on its way | Gives what was written, not what the kernel answers: it may have answered from before it (a task ticked, To-Do left and opened again at once: the tick was gone, 24 December 2026). `KOS.storage.get` in the SDK does the same. |
 | A Store app closed while it writes | The SDK sends one write per key at a time and names each to the shell (`save`, `saved`; up to 200,000 characters). What isn't written when the frame goes, the shell writes itself (`finish` in shell.js), and the app opened again at once waits for it. (A game's move, then Home at once on a busy machine: the move waited behind another write and went with its page, 24 December 2026.) |
@@ -1946,6 +2642,8 @@ photographed each other's pages):
 | `ui.dots(text)` | The space before each " · " becomes one that doesn't break, so no line begins with the dot. `ui.h`'s `text` does it by itself; text set with `textContent` calls it. Comparing in a test: `ST.norm`. |
 | Pictures that don't come | A listener for `error` on the whole page: an `img` without an `onerror` of its own gets the puzzle icon (in an app's box) or class `nopic` (a thin frame). The Browser and News put the picture's words there (`span.nopic-w`). |
 | `KOS.reader.open(ctx, path, title, opts)` | Opens a book in KindleOS's reader. `opts.file`: opened by its file's name (Files), so the book's own title takes its place, and Recent books too. |
+| `KOS.util.quote(text)` | The text between “ and ”, with the marks inside it turned into single ones. For every text of a book that is quoted (a highlight, a sentence, a marked passage). The kernel's twin is `quoted` (lock screen, a highlight sent). |
+| `KOS.pet.read(report, cb)`, `.keepWord(w, meaning, from)`, `.round(page, opts)`, `.words.chapter(g, n, end, short)` | The reading companion's shared parts (`ui/js/petaround.js`): what was read goes to the pet; a word looked up is kept where "Reading along" is on; one round of questions with answers to choose from; its word at a chapter's end, long and short. |
 | `KOS.util.undoList(before, after)` | → `fn(current)`: the current list of `{id}` items with one change taken back (added items go, removed ones return in place, changed fields, nested objects too, go back) while other changes made meanwhile stay. |
 | `KOS.todoUtil.ticked(before, r, redraw)`, `KOS.habitsUtil.ticked(before, after, habit, on, redraw, day)` | The toast after a tick by hand (To-Do, Today, the Wall, Habits): *Done*, *Done. Next: Fri*, *Not done*, *Checked in [for 12 Dec]*, *Check-in removed*, each with Undo, which saves the list put back and calls `redraw(items)`. Claude's ticks have no Undo (they were approved). |
 | `KOS.kvForget()` | Drops every cached kv value (call it after the kernel's data was replaced, like a restore, before reloading). |
@@ -1954,10 +2652,14 @@ photographed each other's pages):
 | `KOS.shell.morningToday()` | True when *Start with Today* is on, Today is installed and it's before noon. Checked at boot and when the Kindle unlocks on Home. |
 | `KOS.commands` | Find's *Do* row (`ui/js/commands.js`): `match(text)` → at most one `{icon, title, sub, app, run(done)}` for "timer 10", "dark"/"light"/"high contrast", "task … friday !", "note …", "light 8"/"light off", "wifi on/off", "lock", "refresh" and sums ("(3+4)/2", parsed, never `eval`). `run(done)` calls `done(message)` to toast and clear the box, or opens the app stacked (Back returns to Find). `parseDuration`, `parseDue`, `calc` for the self-test. The Kids profile gets only commands for its own apps; a locked app's command still shows (it only adds). |
 | `KOS.find.register(fn)` | Adds a Find provider: `fn(term, add)`, with `add({group, icon, title, sub, app, params})`. |
+| `KOS.find.row.task(t)`, `.note(n, term)`, `.sketch(s)`, `.event(e, day)`, `.journal(day, entry)`, `KOS.find.dayOf(ymd)` | Find's own rows for the owner's things, and its way of saying a day ("Today", "Tomorrow", "Yesterday", "Sun 27 Dec"). Use them instead of building a row for a task or a note again. |
+| `KOS.pethelp.goodNight()`, `.night(cb)` | The helper's "Good night" (`ui/js/pethelp.js`): `night` gathers `{changes: [{id, icon, title, sub, on, run}], facts}`; `goodNight` shows them in a sheet and does only what is still switched on at the yes. A new thing for the night is one more entry in `night`. |
+| `KOS.petask.parse(text, now, weekStart, name)`, `.look(q, add, finders)`, `.says(o)` | "Ask <name>" (`ui/js/petask.js`): a question about the owner's things read by rules, looked up, and said in a line. A new kind of thing becomes askable by its Find group's name in `KINDS`. |
 | `KOS.cats` | Home's categories as the user has them (setting `homeCats`, a LIST: settings merge objects): `list()`, `apps(id)`, `of(app)`, `put(app, id)`, `add`, `rename`, `remove`, `move`, `reset`, `ask(cb)`. |
 | `ui.slider(value, {min, max, step, icon, label, format}, onchange)`, `ui.level(title, value, opts, onchange)` | A level to slide; the same under its name, with the level in words. `el.put(v)` moves it without telling anybody. |
 | `ui.soon(box, icon, title)` | "Opening…" on a page whose text is on its way, only when it takes longer than a moment. |
 | `ui.pour(box, parts, done)` | A long text without the wait: the first screens at once, the rest behind them. → `{all(), stop()}`. |
+| `KOS.pet.here(place)`, `.watch(el, fn)`, `.words`, `.around(place)` | The pet outside its room (`ui/js/petaround.js`): one line where it has to do with what the page is about, drawn from the last glance. Ask `here('yourplace')` and show nothing when it is null: Quiet, a locked Companion, an egg and nobody are all in that. Never a dialog, never a timer of its own. |
 | `KOS.forecast.at(f)`, `.now()`, `.watch(el, fn)`, `.sky(code)` | The saved forecast read for this hour (`ui/js/forecast.js`). Never show `kv weather/last` as it is: it says what was true when it came. `at` drops the hours and days that have passed (by the place's own clock, `f.offset`), turns the units into those of Settings, and from an hour on takes every figure from the hour's forecast (`f.old`: one kept by a KindleOS before 25 Dec 2026, which knew the wind, the humidity and "feels like" only for the moment it came); null when it says nothing about now. `watch` calls back at once, when the hour turns and when a newer one comes, for as long as `el` is on the page. |
 | `KOS.forecast.day(f, date)` | One day of it by the hour, from midnight, in the units of Settings: `{date, now, today, units, day, hours}`. An hour has `temp`, `code`, `rain` (%), and, in a forecast since 25 Dec 2026, `feels`, `wet` (mm or inches), `wind`, `gust`, `from` (degrees) and `hum`. |
 | `KOS.time.of(ms)` | A moment that was kept, as the clock on the screen tells it. (`new Date(ms)` goes by the Kindle's zone, not the one in Settings.) |
@@ -1992,7 +2694,7 @@ photographed each other's pages):
 | `KOS.ui.midAcross(list)`, `KOS.ui.hint(long, short)` | Words in a row of cells centred across by their own ink (Weather's hours: a ° fills less of its room); a search field's gray hint, or its short one where the whole one, measured in the page's own letters, has no room. |
 | `KOS.ui.mid(text, bold)`, `KOS.ui.tableRule(where, pad, family)` | Words of their own in a cell, on its middle by their ink (class `mid`, `mid-b` for bold ones): one rule a font, nothing measured word by word. The second is the rule for the cells of a table in a font of its own (a book's), as text for a style. |
 | `KOS.ui.rowsOf(font, sample)` | The rows of pixels a text fills at its own size, `{up, down}` from its line: what `inkOf` measures to a fraction, as the screen really shows it. The bar's battery takes its height from it. The Kindle draws no letter under 20 px on a canvas, so the canvas is made smaller, never the letters. |
-| `KOS.ui.inkCentre(el, sample)`, `KOS.ui.inkOf(font, sample)` | Optical centring: measures where a font's glyphs really draw (on a canvas at 4 px per CSS px, every other column read, each font kept in localStorage `kos.ink`: measured once, 53 ms after the first on the Kindle) and nudges `el` with `top` so its ink, not its line box, sits on the middle. Descenders and Q/J's tails are left out of the sample: titles centre on capitals and x-height. The bar's clock and battery %, tab titles use it; see `tools/ink-measure` for checking screenshots. Figures beside letters are left out too (serif ones hang). `ui.inkAcross(el, within)` does it from left to right. |
+| `KOS.ui.inkCentre(el, sample)`, `KOS.ui.inkOf(font, sample)` | Optical centring: measures where a font's glyphs really draw (on a canvas at 4 px per CSS px and no wider than its words, every other column read, each font kept in localStorage `kos.ink`: measured once, 53 ms after the first on the Kindle; a third argument `true` measures anew and keeps nothing, for a check) and nudges `el` with `top` so its ink, not its line box, sits on the middle. Descenders and Q/J's tails are left out of the sample: titles centre on capitals and x-height. The bar's clock and battery %, tab titles use it; see `tools/ink-measure` for checking screenshots. Figures beside letters are left out too (serif ones hang). `ui.inkAcross(el, within)` does it from left to right. |
 
 **Note history.** When a note's editor closes, the note is kept as a version
 in kv `notes/hist-<id>` (`{at, title, body}`, oldest first, the last 20), unless
@@ -2050,6 +2752,40 @@ and ticking another in one reply lost the new task).
 Apps that write another app's data (Today ticks tasks and habits) re-read the
 list with `peek` right before changing one item, then `put` the whole list, so
 edits made elsewhere are never lost.
+
+**Its own log has an end.** `logs/kosd.log` is written by the shell that starts
+the kernel (`>>`), and nothing made it shorter: 17.5 MB on the Kindle after nine
+days of the lab. `kernel/logcap.go` cuts every `logs/*.log` over 2 MB to its
+newest megabyte, from a whole line on, with a first line that says so; when the
+kernel starts and once an hour. The file is made shorter in place, never
+replaced: the shell holds it open to append, so the next line lands at the new
+end.
+
+**A range of text that has no box.** The Kindle's browser answers `null` from
+`Range.getBoundingClientRect()` for a space where a line ends, a text between
+two paragraphs or a range of nothing; every other browser answers a box of
+nothing. `kos.js` puts `KOS.boxed` over it once (and `kos-sdk.js` does the same
+inside a Store app), so `range.getBoundingClientRect().width` is a number
+everywhere. `getClientRects()` was never the matter: it answers an empty list.
+
+**An answer says which question it belongs to.** A page that asks by itself (a
+timer, an hour that turns) and also draws the answer to a tap has two questions
+on their way at times, and the kernel may answer the newer one first. The older
+answer must not be drawn over it. Each such page counts what was done (`acts` in
+the pet's room and on the Wall), or notes the thing the answer is for (Chess: the
+game; the chats: `turn`), and an answer of before is dropped and asked anew;
+where one question at a time is the rule, the newer one is kept and asked next
+(`again` in Weather, `stale` in the pet's glance). Each has a self-test that
+holds an answer back, does the newer thing, and lets the old answer arrive.
+
+**What is tapped while something is on its way.** In the pet's room one thing is
+done at a time (`act` in `ui/js/apps/pet.js`), and a tap that comes meanwhile
+waits its turn (`waiting`, six at the most, in their order): on the Kindle an
+answer takes most of a second, and a second stroke did nothing. A rub does not
+wait (there is one for every thumb's width), nor what a sheet does and waits
+for; an error or the room left empties the line. What is asked for less than a
+third of a second after the thing before it, while something is on its way, is
+the same touch (two fingers, a palm, one touch told twice): one thing is done.
 
 ## Design language: "Tab"
 

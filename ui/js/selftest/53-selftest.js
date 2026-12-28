@@ -289,6 +289,77 @@
       ['do']('the bridge as it was', function () { KOS.settings.apply({ claude: { bridge: bridge } }); })
       .api('POST', '/api/settings', { claude: { bridge: bridge } }, function () { return true; });
   }, { timeout: 180000 });
+
+  // The four hours end with nobody near. Both pages were drawn once and never
+  // looked again: the switch stayed on, so the first tap "turned off" what was
+  // off already and only the second asked (the owner, 26 Dec 2026: "I have to
+  // turn it off and on each time").
+  T('Remote testing ends by itself: the row and its switch go off untouched, on both pages, and one tap asks again', function (t) {
+    var bridge = KOS.settings.get('claude.bridge', '');
+    var OFF = 'Claude tests this Kindle from your computer', OFF2 = 'Turns itself off after 4 hours';
+    function sub() { return X.rowSub('Remote testing') || ''; }
+    function isOn() { return /^On until \d/.test(sub()) && X.swOn('Remote testing'); }
+    function turnOn(why) {
+      return t.tap('switch Remote testing')
+        .see('Turn on remote testing?')
+        .tap('Turn on')
+        .until(isOn, why)
+        .until(mark, 'the antenna by the clock');
+    }
+    function ends() { return t.kernel('lab-ends', { 'in': 300 }); }
+    t.api('POST', '/api/lab', { on: false })
+      .api('POST', '/api/claude/pair', { address: ST.fixtures, code: '246810' }, function (d, st) { return st === 200 || st; })
+      ['do']('the shell knows the bridge', function () { KOS.settings.apply({ claude: { bridge: ST.fixtures } }); })
+      .launch('selftest')
+      .ok(function () { return sub() === OFF && !X.swOn('Remote testing'); }, 'off to begin with');
+    // on the Self-test page
+    turnOn('on, from the Self-test page');
+    ends()
+      .until(function () { return sub() === OFF; }, 'the row says it is off, untouched', 9000)
+      .ok(function () { return !X.swOn('Remote testing'); }, 'its switch went off by itself')
+      .until(function () { return !mark(); }, 'the antenna went')
+      .api('GET', '/api/lab', null, function (d) { return d.on === false && d.until === 0 || JSON.stringify(d); })
+      .ok(function () { return X.title() === 'Self-test' && !KOS.ui.hasOverlay(); }, 'nothing else moved');
+    // ONE tap asks: before, it only turned the stale switch off
+    turnOn('one tap asked, and it is on again');
+    // the Kindle slept through the kernel's word: the page's own copy runs
+    // out, and the minute brings it
+    t['do']('the page’s copy ends in a moment, with no word from the kernel', function () { KOS.settings.apply({ lab: { on: true, until: Date.now() + 300 } }); })
+      .ok(isOn, 'still on: it has not ended yet')
+      .wait(500)
+      ['do']('the minute comes round', function () { var o = KOS.time.offsetMs; KOS.time.set(o + 60000); KOS.time.set(o); })
+      .until(function () { return sub() === OFF && !X.swOn('Remote testing'); }, 'off at the next minute, untouched')
+      .until(function () { return !mark(); }, 'the antenna went too');
+    turnOn('one tap asked again');
+    // a second "on" while it is on moves the end: the line follows
+    t['do']('its end moves', function () { KOS.settings.apply({ lab: { on: true, until: new Date(2031, 0, 1, 7, 5).getTime() - KOS.time.offsetMs } }); })
+      .until(function () { return sub() === 'On until ' + KOS.time.clock(new Date(2031, 0, 1, 7, 5)); }, 'the row shows the new end')
+      // (and the kernel's own word puts the true end back)
+      .api('POST', '/api/lab', { on: true }, function (d) { return d.on === true || JSON.stringify(d); })
+      .until(function () { return sub() === 'On until ' + KOS.time.clock(KOS.time.of(+KOS.settings.get('lab.until', 0))) && +KOS.settings.get('lab.until', 0) < Date.now() + 4 * 3600000 + 1000; }, 'the true end again')
+      // on the Remote testing page
+      .tap('Remote testing')
+      .until(function () { return X.title() === 'Remote testing'; }, 'its page opens')
+      .until(isOn, 'on, on its own page');
+    ends()
+      .until(function () { return sub() === OFF2; }, 'the row says it is off, untouched', 9000)
+      .ok(function () { return !X.swOn('Remote testing'); }, 'its switch went off by itself')
+      .until(function () { return X.rowSub(ST.fixtures.replace(/^https?:\/\//, '')) === 'Paired'; }, 'the bridge: paired, no longer waiting')
+      .until(function () { return !mark(); }, 'the antenna went');
+    turnOn('one tap asked, on its own page');
+    // back on the Self-test page while it ends: that page was under the other
+    ends()
+      .until(function () { return sub() === OFF2 && !X.swOn('Remote testing'); }, 'off again, untouched', 9000)
+      .back()
+      .until(function () { return X.title() === 'Self-test'; }, 'back')
+      .ok(function () { return sub() === OFF && !X.swOn('Remote testing'); }, 'the Self-test page says it is off')
+      // closed, it listens no more (nothing left behind by the page)
+      ['do']('home', function () { KOS.shell.home(); })
+      .api('POST', '/api/lab', { on: false })
+      .api('POST', '/api/claude/unpair', {})
+      ['do']('the bridge as it was', function () { KOS.settings.apply({ claude: { bridge: bridge } }); })
+      .api('POST', '/api/settings', { claude: { bridge: bridge } }, function () { return true; });
+  }, { timeout: 120000 });
   T('A long run: each list shows its first 20 tests, then “Show all”', function (t) {
     var tests = [], i, at = Date.now() - 60000;
     for (i = 1; i <= 23; i++) tests.push({ suite: 'Gamma', name: 'Broken ' + i, state: 'fail', detail: i === 2 ? new Array(400).join('never tested, ') : 'no ' + i });
@@ -316,5 +387,58 @@
       .ok(function () { return rows('Skipped or not run').length === 45; }, 'all 45 not run')
       .back();
     forget(t);
+  });
+  // (The Kindle's errors carry no line and no stack. Its browser measured a space at a
+  // line's end as null, the look at a screen threw at it, and nothing said in which of
+  // its checks: two evenings, 27 Dec 2026. The fault itself is mended in kos.js.)
+  T('The look at a screen that throws says which of its checks was at work: played with the Kindle’s own null for a space where a line ends', function (t) {
+    var real = Range.prototype.getBoundingClientRect, thrown = '', part = '';
+    // one look at a line that breaks at its dot; the line is taken away again whatever happens
+    function look(asKindle) {
+      var box = document.createElement('div');
+      box.style.cssText = 'position:absolute;left:0;top:40px;width:60px;font-size:16px';
+      box.innerHTML = '<span>aaaaaaaa \u00B7 bbbbbbbbbbbb</span>';
+      document.body.appendChild(box);
+      thrown = '';
+      if (asKindle) Range.prototype.getBoundingClientRect = function () { var b = real.call(this); return b && b.width ? b : null; };
+      try { window.KOS_REACH(); } catch (e) { thrown = e.message || String(e); } finally {
+        Range.prototype.getBoundingClientRect = real;
+        document.body.removeChild(box);
+      }
+      part = window.KOS_REACH.part;
+    }
+    t.home()
+      ['do']('a line that breaks at its dot, in a browser that measures as the Kindle’s did', function () { look(true); })
+      .ok(function () { return !!thrown || 'the look did not throw: this test no longer plays the fault'; }, 'such a browser makes the look throw')
+      .ok(function () { return part === 'the dots' || 'it says “' + part + '”'; }, 'and it says it was looking at the dots')
+      ['do']('the same line as KindleOS measures it', function () { look(false); })
+      .ok(function () { return !thrown || thrown; }, 'with the mend it throws nothing')
+      .ok(function () { return part === '' || 'it still says “' + part + '”'; }, 'and no check is named after a look that ended');
+  });
+
+  // The Kindle's whole run of 28 Dec 2026: 28 tests were ended at their limit in the middle of their
+  // work. Four tests are run inside this one. Their times are long enough for the Kindle, where a step
+  // costs a second and more of looking at the screen before it begins (with limits of 400 ms this
+  // very test fell there the first time: not one step had ended when the limit came).
+  T('A test’s time limit: one that is slow but getting on is given more, one that stands still fails, and none goes on for ever', function (t) {
+    var slow = null, stuck = null, hung = null, endless = null;
+    function steps(n, ms) { return function (x) { for (var i = 0; i < n; i++) x.wait(ms); }; }
+    t.step('six steps of a second, with four seconds to do them in', function (done) {
+      ST.runInside('slow', steps(6, 1000), { timeout: 4000 }, function (r) { slow = r; done(); });
+    }).ok(function () { return slow.state === 'pass' || slow.state + ': ' + slow.detail; }, 'it is not ended in the middle')
+      .ok(function () { return /^took \d+ s, more than its 4 s, and never stood still/.test(slow.detail) || slow.detail || 'no note'; }, 'and its notes say that it needed more')
+      .step('one that does a little and then waits for something that never comes', function (done) {
+        ST.runInside('stuck', function (x) { x.wait(50).wait(50).step('the step that never ends', function () {}); }, { timeout: 4000 }, function (r) { stuck = r; done(); });
+      })
+      .ok(function () { return stuck.state === 'fail' && /^stood still for 4 s, after 4 s of work, at: the step that never ends/.test(stuck.detail) || stuck.state + ': ' + stuck.detail; }, 'it fails, with the step it stood at')
+      .ok(function () { return stuck.ms < 13000 || stuck.ms + ' ms'; }, 'one more look later, not five')
+      .step('one that never moves at all', function (done) {
+        ST.runInside('hung', function (x) { x.step('the first step, which never ends', function () {}); }, { timeout: 1000 }, function (r) { hung = r; done(); });
+      })
+      .ok(function () { return hung.state === 'fail' && /^took longer than 1 s, at: the first step, which never ends/.test(hung.detail) && hung.ms < 5000 || hung.state + ': ' + hung.detail + ' (' + hung.ms + ' ms)'; }, 'it fails at its limit, as it always did')
+      .step('and one that gets on for ever', function (done) {
+        ST.runInside('endless', steps(300, 100), { timeout: 2000 }, function (r) { endless = r; done(); });
+      })
+      .ok(function () { return endless.state === 'fail' && /^took longer than 10 s and was still getting on, at: wait 100/.test(endless.detail) || endless.state + ': ' + endless.detail; }, 'five times its limit is the end');
   });
 })();

@@ -54,6 +54,26 @@
     return svg.querySelector('g').getAttribute('fill') === '#fff' ? 'W' : 'B';
   }
 
+  // The letters and digits in the corners of the edge squares stand inside whatever frame their square has
+  // (the "b" of a selected b1 ran into its frame, black on black: 27 Dec 2026). must: there is such a square.
+  function letters(must) {
+    return function (d) {
+      var cos = d.querySelectorAll('#board .co'), w = d.defaultView, n = 0;
+      for (var i = 0; i < cos.length; i++) {
+        var fr = cos[i].parentNode.querySelectorAll('.sel, .last, .hint'), c = cos[i].getBoundingClientRect();
+        for (var j = 0; j < fr.length; j++) {
+          var f = fr[j].getBoundingClientRect(), b = parseFloat(w.getComputedStyle(fr[j]).borderTopWidth) || 0;
+          n++;
+          if (c.left < f.left + b - 0.5 || c.top < f.top + b - 0.5 || c.right > f.right - b + 0.5 || c.bottom > f.bottom - b + 0.5) {
+            return 'the “' + cos[i].textContent + '” stands on the frame of its square (' + fr[j].className + ', ' + b + ' px): ' +
+              [Math.round(c.left - f.left), Math.round(c.top - f.top), Math.round(f.right - c.right), Math.round(f.bottom - c.bottom)].join(', ') + ' from its edges';
+          }
+        }
+      }
+      return n >= (must || 0) || 'only ' + n + ' framed squares with a letter, ' + must + ' expected';
+    };
+  }
+
   T('A first start asks for a colour and an opponent; the title bar', function (t) {
     t.seed(ID, 'game', null).seed(ID, 'side', null)
       .openApp(ID, loaded)
@@ -90,6 +110,7 @@
       .fok(function (d) { return d.querySelector(cell('e3') + ' .dot') && d.querySelector(cell('e4') + ' .dot') && d.querySelectorAll('#board .dot').length === 2; }, 'its two moves are dotted')
       .ftap(cell('e2')).fok(function (d) { return !d.querySelector('#board .sel') && !d.querySelector('#board .dot'); }, 'a second tap deselects')
       .ftap(cell('g1')).fok(function (d) { return d.querySelectorAll('#board .dot').length === 2; }, 'the knight has two moves')
+      .fok(letters(1), 'the g of the selected g1 stands inside its frame')
       .ftap(cell('e2')).fok(has(cell('e2'), '.sel'), 'tapping another own piece selects it')
       .ftap(cell('e5')).fok(function (d) { return !d.querySelector('#board .sel') && !d.querySelector('#board .dot'); }, 'a square it can’t reach drops the selection')
       .ftap(cell('e2')).ftap(cell('e4'))
@@ -107,6 +128,7 @@
       .toast('Looking for a good move…')
       .toast(/^Try \S+/, 9000)
       .funtil(function (d) { return d.querySelectorAll('#board .hint').length === 2 && d.querySelectorAll('#board .sel').length === 1; }, 'the hint’s squares are marked and its piece selected')
+      .fok(letters(0), 'no corner letter stands on a frame of the hint')
       .fdo('find the hint’s target', function (d) {
         var hs = d.querySelectorAll('#board .hint');
         for (var i = 0; i < hs.length; i++) if (!hs[i].parentNode.querySelector('.sel')) hintTo = hs[i].parentNode;
@@ -162,7 +184,7 @@
         var h = d.defaultView.innerHeight, r = d.getElementById('list-close').getBoundingClientRect(), s = d.getElementById('list-close').parentNode.getBoundingClientRect();
         return r.bottom < h && Math.abs(s.top - (h - s.bottom)) <= 2 || 'the button ends at ' + r.bottom + ' of ' + h + ', the box stands ' + s.top + ' from the top and ' + (h - s.bottom) + ' from the foot';
       }, 'the way back is on the screen, the box as far from the top as from the foot')
-      .fok(function (d) { var b = d.querySelector('#list-body .kos-bar'); return b && b.offsetHeight > 20 && b.offsetTop > 50 || 'no bar'; }, 'a bar says how far down it is');
+      .fok(function (d) { var b = d.querySelector('#list-body .kos-bar'); return b && b.offsetHeight > 20 && b.getBoundingClientRect().top - b.parentNode.getBoundingClientRect().top > 20 || 'no bar' + (b ? ': ' + b.offsetHeight + ' px long, ' + Math.round(b.getBoundingClientRect().top - b.parentNode.getBoundingClientRect().top) + ' px down' : ''); }, 'a bar says how far down it is');
     pull('the finger pulls it down to the beginning', true, 6);
     t.fok(function (d) { return rowSeen(d, 0); }, 'the first move')
       .ftap('#list-close').fok(hidden('list'), 'closed');
@@ -365,6 +387,19 @@
       .fok(function (d) { return piece(d, 'e1') === 'W' && piece(d, 'e5') === 'B' && d.querySelectorAll('#board svg.pc').length === 2 ? true : 'e1 ' + piece(d, 'e1') + ' e5 ' + piece(d, 'e5') + ' pieces ' + d.querySelectorAll('#board svg.pc').length + ' side ' + SK.text('#side') + ' at ' + (function () { var a = [], tds = d.querySelectorAll('#board td'); for (var i = 0; i < tds.length; i++) if (tds[i].querySelector('svg.pc')) a.push(i); return a.join(','); })() + ' title ' + SK.text('#p-title') + ' status ' + SK.text('#status'); }, 'the two kings are drawn');
   }, { timeout: 120000 });
 
+  T('The corner letters stand inside every frame: of the last move, of a selected square', function (t) {
+    t.seed(ID, 'side', 'w').seed(ID, 'game', game(['e2e4', 'e7e5', 'g1f3', 'a7a6']))
+      .openApp(ID, loaded)
+      .until(status('Your move'), 'your move')
+      .fok(function (d) { return has(cell('a7'), '.last')(d) && has(cell('a6'), '.last')(d) && SK.text(cell('a7')) === '7' && SK.text(cell('a6')) === '6'; }, 'the last move is marked on a7 and a6, squares with a digit')
+      .fok(letters(2), 'the 7 and the 6 stand inside the dashed frames')
+      .ftap(cell('a2')).fok(has(cell('a2'), '.sel'), 'a2 is selected')
+      .fok(letters(3), 'the 2 stands inside the frame of the selected a2')
+      .ftap(cell('h1')).fok(has(cell('h1'), '.sel'), 'h1 is selected')
+      .fok(letters(3), 'the h stands inside the frame of the selected h1')
+      .ftap(cell('h1')).fok(function (d) { return !d.querySelector('#board .sel'); }, 'and put down again');
+  });
+
   T('The game is kept after closing; a broken save asks for a new game', function (t) {
     var line = '';
     t.seed(ID, 'game', game([])).seed(ID, 'side', 'w')
@@ -391,6 +426,160 @@
       .ftap('#p-levels [data-l="1"]')
       .until(status('Your move'), 'a fresh game');
   }, { timeout: 120000 });
+
+  // (New and a level can be tapped while the engine thinks: its answer came
+  // after the new game's board and was drawn over it, with the old game's
+  // moves, and kept. Found by looking for the class of the Companion's late
+  // look, 27 Dec 2026.)
+  T('A new game begun while the engine still thinks: its late answer is not put on the new board, the new game is what is kept, and it goes on', function (t) {
+    var held = null, real = null;
+    t.seed(ID, 'game', null).seed(ID, 'side', null)
+      .openApp(ID, loaded)
+      .ftap('#p-side td[data-s=w]').ftap('#p-levels [data-l="1"]')
+      .funtil(hidden('panel'), 'the panel closed')
+      .until(status('Your move'), 'your move')
+      .fok(function (d) {
+        var w = d.defaultView;
+        real = w.KOS.chess;
+        w.KOS.chess = function (body, cb) {
+          if (!body.think || held) return real.apply(w.KOS, arguments);
+          return real.call(w.KOS, body, function (err, res) { held = function () { cb(err, res); }; });
+        };
+        return true;
+      }, 'the engine\u2019s next answer is kept back on its way')
+      .ftap(cell('e2')).ftap(cell('e4'))
+      .until(function () { return !!held || 'it still thinks'; }, 'the engine has answered e4, and its answer has not arrived', 20000)
+      .fok(function (d) { return piece(d, 'e4') === 'W' && piece(d, 'e2') === '.'; }, 'the pawn stands on e4')
+      // another game meanwhile
+      .ftap('#tools td[data-t=new]').funtil(shown('panel'), 'the panel for a new game')
+      .ftap('#p-levels [data-l="2"]')
+      .funtil(hidden('panel'), 'the panel closed')
+      .until(function () { return SK.titled('Chess', 'Casual'); }, 'the title is Chess \u00B7 Casual')
+      .funtil(function (d) { return piece(d, 'e2') === 'W' && piece(d, 'e4') === '.' || 'e2 ' + piece(d, 'e2') + ', e4 ' + piece(d, 'e4'); }, 'the new board: every piece at home')
+      .kv(ID, 'game', function (v) { return v && v.level === 2 && v.moves.length === 0 || JSON.stringify(v); })
+      // the old game's answer arrives now
+      .fok(function (d) { d.defaultView.KOS.chess = real; held(); return true; }, 'the old game\u2019s answer arrives')
+      .wait(600)
+      .fok(function (d) { return piece(d, 'e2') === 'W' && piece(d, 'e4') === '.' && piece(d, 'e7') === 'B' && piece(d, 'e5') === '.' || 'e2 ' + piece(d, 'e2') + ', e4 ' + piece(d, 'e4') + ', e7 ' + piece(d, 'e7') + ', e5 ' + piece(d, 'e5'); }, 'the board is still the new game\u2019s')
+      .kv(ID, 'game', function (v) { return v && v.level === 2 && v.moves.length === 0 || 'kept: ' + JSON.stringify(v); })
+      .until(status('Your move'), 'and it is your move, not \u201cthinking\u201d')
+      .fsee('#lvl', 'Casual').fsee('#moves', 'No moves yet')
+      .fok(on('t-hint'), 'Hint is on again')
+      // and the new game goes on
+      .ftap(cell('d2')).ftap(cell('d4'))
+      .until(function () { return SK.text('#status') === 'Your move' && SK.text('#moves') !== 'No moves yet' || SK.text('#status') + ': ' + SK.text('#moves'); }, 'a move in the new game, and its reply', 30000)
+      .kv(ID, 'game', function (v) { return v && v.level === 2 && v.moves.length === 2 && v.moves[0] === 'd2d4' || 'kept: ' + JSON.stringify(v); });
+    return t;
+  }, { timeout: 120000 });
+
+  T('A move made right after Undo, before the board of the undo has come: that older board is not drawn over the move, and the engine replies', function (t) {
+    var held = null, real = null;
+    t.seed(ID, 'game', game(['e2e4', 'e7e5'])).seed(ID, 'side', 'w')
+      .openApp(ID, loaded)
+      .until(status('Your move'), 'your move')
+      .fok(function (d) { return piece(d, 'e4') === 'W' && piece(d, 'e5') === 'B'; }, 'the kept game: e4, e5')
+      .fok(function (d) {
+        var w = d.defaultView;
+        real = w.KOS.chess;
+        w.KOS.chess = function (body, cb) {
+          if (body.think || held) return real.apply(w.KOS, arguments);
+          return real.call(w.KOS, body, function (err, res) { held = function () { cb(err, res); }; });
+        };
+        return true;
+      }, 'the next board is kept back on its way')
+      .ftap('#tools td[data-t=undo]')
+      .until(function () { return !!held || 'not asked'; }, 'the board of the undo has been answered, and has not arrived', 10000)
+      .ftap(cell('d2')).ftap(cell('d4'))
+      .until(function () { return SK.text('#status') === 'Your move' && /d4/.test(SK.text('#moves')) || SK.text('#status') + ': ' + SK.text('#moves'); }, 'the move, and the engine\u2019s reply', 30000)
+      .fok(function (d) { d.defaultView.KOS.chess = real; held(); return true; }, 'the older board arrives now')
+      .wait(600)
+      .fok(function (d) { return piece(d, 'd4') === 'W' && piece(d, 'd2') === '.' || 'd2 ' + piece(d, 'd2') + ', d4 ' + piece(d, 'd4'); }, 'the pawn still stands on d4')
+      .until(status('Your move'), 'your move')
+      .kv(ID, 'game', function (v) { return v && v.moves.length === 2 && v.moves[0] === 'd2d4' || 'kept: ' + JSON.stringify(v); })
+      // and it goes on
+      .ftap(cell('g1')).ftap(cell('f3'))
+      .until(function () { return SK.text('#status') === 'Your move' && /Nf3/.test(SK.text('#moves')) || SK.text('#status') + ': ' + SK.text('#moves'); }, 'the next move and its reply', 30000)
+      .kv(ID, 'game', function (v) { return v && v.moves.length === 4 || 'kept: ' + JSON.stringify(v); });
+    return t;
+  }, { timeout: 120000 });
+
+  T('With a Companion: it is the first opponent and plays at the strength of its age, a hint is its whisper, it has a word at the end and keeps the score once; asleep it says so; without one, four levels', function (t) {
+    var P = ST.pet;
+    function pet(d) { return d.getElementById('p-pet'); }
+    function row(want) { return function (d) { return SK.visible(pet(d)) && SK.text('#p-pet') === want || SK.text('#p-pet'); }; }
+    function score(want) {
+      return function (d) {
+        var g = null;
+        for (var i = 0; i < (d.store || []).length; i++) if (d.store[i].id === 'chess') g = d.store[i];
+        return JSON.stringify([g && g.played || 0, g && g.won || 0, g && g.lost || 0]) === JSON.stringify(want) || JSON.stringify(g);
+      };
+    }
+    P.given(t, { kind: 'fox', name: 'Pip', out: true, days: 1, at: '10:00' });
+    t.seed(ID, 'game', null).seed(ID, 'side', 'w')
+      .openApp(ID, loaded)
+      .funtil(row('Pip \u00B7 still learning the moves'), 'Pip is among the opponents, with how a baby plays', 6000)
+      .fok(function (d) { return d.querySelector('#p-levels [data-l]') === pet(d) && d.querySelectorAll('#p-levels [data-l]').length === 5; }, 'the first of five')
+      .fok(function (d) { var s = d.querySelector('#panel .sheet'), r = s.getBoundingClientRect(); return r.bottom <= d.documentElement.clientHeight + 1 || 'the sheet ends at ' + r.bottom; }, 'the sheet is whole on the screen')
+      .ftap('#p-pet')
+      .funtil(hidden('panel'), 'the game began')
+      .fsee('#lvl', 'Pip')
+      .kv(ID, 'game', function (v) { return v && v.pet === 'Pip' && v.level === 1 && v.you === 'w' || JSON.stringify(v); })
+      .until(status('Your move'), 'your move')
+      .ftap('#tools td[data-t=hint]')
+      .toast(/^Pip whispers: try [A-Za-z]/, 15000)
+      // Scholar's mate against it: its word, and the score
+      .seed(ID, 'game', game(['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6', 'h5f7'], { pet: 'Pip' }))
+      .reopen(ID, loaded)
+      .funtil(shown('panel'), 'the panel')
+      .fsee('#p-title', 'Checkmate. You win!').fsee('#p-text', /^(You win! Pip claps\.|Well played, says Pip\.|Pip bows: that one was yours\.)$/)
+      .kv(ID, 'game', function (v) { return v && v.counted === true && v.shown === 7; })
+      .api('GET', '/api/pet/games', null, score([1, 1, 0]))
+      .reopen(ID, loaded)
+      .until(status('You win'), 'still won after reopening')
+      .fok(hidden('panel'), 'the panel isn\u2019t shown twice')
+      .api('GET', '/api/pet/games', null, score([1, 1, 0]))
+      // Fool's mate: it wins, and is kind about it; taking back doesn't count the game again
+      .seed(ID, 'game', game(['f2f3', 'e7e5', 'g2g4', 'd8h4'], { pet: 'Pip' }))
+      .reopen(ID, loaded)
+      .funtil(shown('panel'), 'the panel')
+      .fsee('#p-title', /^Checkmate$/)
+      .fsee('#p-text', /^(Pip wins this one, and is glad you played\.|Pip got that one\. Again\?|This one goes to Pip\. A close thing\.) Undo to try another way, or start again\.$/)
+      .api('GET', '/api/pet/games', null, score([2, 1, 1]))
+      .ftap('#p-close')
+      .ftap('#tools td[data-t=undo]')
+      .until(status('Your move'), 'your move again after Undo')
+      .kv(ID, 'game', function (v) { return v && v.counted === true && v.pet === 'Pip' && v.moves.length === 2 || JSON.stringify(v); })
+      // a game against a level is not the Companion's
+      .seed(ID, 'game', game(['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6', 'h5f7']))
+      .reopen(ID, loaded)
+      .funtil(shown('panel'), 'the panel')
+      .fsee('#p-text', 'Well played against Beginner.')
+      .api('GET', '/api/pet/games', null, score([2, 1, 1]));
+    // wise: it thinks for four seconds
+    t.home();
+    P.shape(t, 'it is wise: out of its egg two hundred days ago', function (v, now) { P.well(v, now); v.hatched = now - 200 * P.DAY; v.egg = v.hatched - 3600000; });
+    t.seed(ID, 'game', null)
+      .reopen(ID, loaded)
+      .funtil(row('Pip \u00B7 thinks for 4 seconds'), 'a wise one thinks for four seconds', 6000)
+      .ftap('#p-pet')
+      .funtil(hidden('panel'), 'the game began')
+      .kv(ID, 'game', function (v) { return v && v.pet === 'Pip' && v.level === 4 || JSON.stringify(v); });
+    // asleep: it is on the list, and says why not
+    t.home();
+    P.shape(t, 'asleep', function (v, now) { P.well(v, now); v.bed = now - 600000; v.tucked = true; }, '23:30');
+    t.seed(ID, 'game', null)
+      .reopen(ID, loaded)
+      .funtil(row('Pip \u00B7 is asleep'), 'asleep, the list says so', 6000)
+      .ftap('#p-pet')
+      .toast('Pip is asleep.')
+      .fok(shown('panel'), 'and the choice stays open')
+      .kv(ID, 'game', function (v) { return v === null || v === undefined; });
+    // nobody: the four levels
+    P.tidy(t);
+    t.reopen(ID, loaded)
+      .wait(700)
+      .fok(function (d) { return !SK.visible(pet(d)) && SK.visible(d.querySelector('#p-levels [data-l="1"]')); }, 'no Companion: the list begins with Beginner');
+  }, { timeout: 180000 });
 
   SK.coverageTest(SUITE, ID);
 })();

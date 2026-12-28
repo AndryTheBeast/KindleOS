@@ -37,6 +37,7 @@ html.f-serif .btn { padding-top: 0.49rem; padding-bottom: 0.61rem; }
 html.f-serif .btn.small { padding-top: 0.3rem; padding-bottom: 0.4rem; }
 html.f-serif .chip { padding-top: 0.1rem; padding-bottom: 0.2rem; }
 html.f-serif .tools td { padding: 0 0 0.1rem 0; }
+html.f-serif .bar td { padding-top: 0.13rem; padding-bottom: 0.27rem; } /* a game's line over its board (each app: .bar td, 0.2rem): its words stood 2.5 px low */
 html.f-serif .choice td { padding-top: 0.49rem; padding-bottom: 0.61rem; }
 html.f-serif .tools td svg { top: 0; }
 

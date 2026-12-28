@@ -291,7 +291,9 @@
           KOS.screen.changed(0);
           clearTimeout(sendTarget[id]);
           sendTarget[id] = setTimeout(function () {
+            acts++;
             KOS.post('/api/ha/climate', { id: id, target: v }, function (err, ne) {
+              acts++;
               if (wanted[id] !== v) { if (!err) states[id] = ne; return; } // (tapped again meanwhile: that answer is on its way)
               delete wanted[id];
               if (err) ui.toast(err.message); // and the degrees it really has
@@ -356,7 +358,9 @@
         if (e.toggle) {
           el.setAttribute('role', 'button');
           ui.tap(el, function () {
+            acts++;
             KOS.post('/api/ha/toggle', { id: id }, function (err, ne) {
+              acts++;
               if (err) return ui.toast(err.message);
               states[id] = ne;
               if (ne.domain === 'scene' || ne.domain === 'script') ui.toast(ne.name + ': done');
@@ -458,11 +462,20 @@
 
       // ---------------------------------------------------------------- data
 
+      // A look and a tap can be on their way together: the wall asks for its
+      // tiles every five minutes, and that takes Home Assistant a moment. A
+      // tile tapped meanwhile was answered first; then the older look arrived
+      // and the light that had just been switched on stood there as off, until
+      // the next look (the class of the Companion's late look, 27 Dec 2026).
+      // A look during which something was switched is not kept: it asks again.
+      var acts = 0;
       function load(cb) {
         if (!cfg.tiles.length) { updated = KOS.time.now(); paintFoot(); return cb && cb(); }
+        var was = acts;
         KOS.get('/api/ha/config', function (e0, c) {
           demo = !!(c && c.demo);
           KOS.get('/api/ha/states?ids=' + encodeURIComponent(cfg.tiles.join(',')), function (err, list) {
+            if (was !== acts) return load(cb);
             haErr = err ? err.message : null;
             if (!err) U.each(list || [], function (e) { states[e.id] = e; });
             // then each number sensor's day (the kernel keeps it 10 minutes)
@@ -488,19 +501,20 @@
 
       // ---------------------------------------------------------------- timers
 
-      var stopClock = null, poll = null, awake = null, hour = -1;
+      var stopClock = null, poll = null, awake = null, hour = '';
+      // (the hour with its day: a wall that slept a whole day woke at the same hour, and kept yesterday's lists; as Weather, 28 Dec 2026)
+      function hourNow() { var n = KOS.time.now(); return U.ymd(n) + 'T' + n.getHours(); }
       function keepAwake(on) { KOS.post('/api/wall/awake', { on: on }); }
       function start() {
         stop();
         keepAwake(true);
         awake = setInterval(function () { keepAwake(true); }, 5 * 60000);
         poll = setInterval(function () { load(); }, 5 * 60000);
-        hour = KOS.time.now().getHours();
+        hour = hourNow();
         stopClock = KOS.time.everyMinute(function () {
-          var n = KOS.time.now();
-          if (n.getHours() !== hour) {
+          if (hourNow() !== hour) {
             // the day's lists may have changed, and the hour's full refresh
-            hour = n.getHours();
+            hour = hourNow();
             render();
             load();
             KOS.screen.clean();

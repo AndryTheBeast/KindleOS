@@ -366,7 +366,9 @@
     f.lay = function () {
       if (gone) return;
       var r = el.getBoundingClientRect(), side = (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
-      m.style.left = r.left + 'px'; m.style.top = r.top + 'px';
+      // (where it is on the page, not in the window: with the page scrolled the copy stood that much too
+      // high, the finger found no word under it, and a hold marked nothing; on the Kindle, 27 Dec 2026)
+      m.style.left = (r.left + (window.pageXOffset || 0)) + 'px'; m.style.top = (r.top + (window.pageYOffset || 0)) + 'px';
       m.style.width = (many ? el.clientWidth + side : r.width) + 'px'; // its own scroll bar takes room from its lines
       m.style.height = r.height + 'px';
       m.style.lineHeight = many ? cs.lineHeight : (el.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0)) + 'px';

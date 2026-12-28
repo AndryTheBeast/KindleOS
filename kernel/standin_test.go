@@ -27,6 +27,11 @@ func TestMain(m *testing.M) {
 	if dir := os.Getenv("KOS_STANDIN"); dir != "" && slices.Contains(standInPrograms, name) {
 		os.Exit(standInRun(dir, name, os.Args[1:]))
 	}
+	// the Kindle's own AI is this same program, started with -ai (tinyai.go)
+	if len(os.Args) > 1 && os.Args[1] == "-ai" {
+		tinyHelperMain(os.Args[2:])
+		os.Exit(0)
+	}
 	code := m.Run()
 	if standInBin != "" {
 		_ = os.RemoveAll(standInBin)

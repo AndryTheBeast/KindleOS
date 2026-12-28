@@ -162,7 +162,8 @@
       .wait(1500);
     openFind(t)
       .type(FIELD, 'self-test')
-      .until(function () { return row('Books', 'Self-test Book') && row('Books', 'Self-test Story') && row('Books', 'Self-test Guide'); }, 'the books are found')
+      .until(function () { return row('Books', 'Self-test Book') && row('Books', 'Self-test Story'); }, 'the books are found')
+      .ok(function () { return !row('Books', 'Self-test Guide') || 'the locked PDF is found'; }, 'but not the locked one: KindleOS doesn’t read it, so it isn’t offered')
       .ok(function () { return !!row('Books', 'Self-test Book').el.querySelector('.r-ic svg'); }, 'with a book icon');
     A.tapEl(t, 'the book result', function () { return row('Books', 'Self-test Book').el; })
       .until(function () { return KOS.shell.current === 'library'; }, 'the Library opens')

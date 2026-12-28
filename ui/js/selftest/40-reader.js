@@ -298,6 +298,81 @@
     return { x: 0, y: 0 };
   }
 
+  // (Found with the Companion's pages, 27 Dec 2026: off the screen the browser
+  // forgets how far a page was scrolled, and the book stood at the top of the
+  // chapter when the page over it was closed. No test had gone Back from one.)
+  T('By finger: another page over the book, and Back: the book is where it was', function (t) {
+    var was = 0;
+    fresh(t, 'finger');
+    openIt(t)
+      .until(function () { return R().scrolls() && R().ready(1) || 'not laid out yet'; }, 'it scrolls, and the next part lies under it', 15000)
+      ['do']('two screens down', function () { R().clip.scrollTop = Math.round(R().height() * 2.3); })
+      .wait(600)
+      ['do']('where', function () { was = R().clip.scrollTop; })
+      .ok(function () { return was > R().height() || 'only at ' + was; }, 'well into the chapter');
+    tapPage(t, 0.5, 0.05, 'the menu')
+      .tap('Contents')
+      .until(function () { return !!seek('Chapter 5'); }, 'the contents, over the book', 8000)
+      .back()
+      .until(function () { return !!el().parentNode && Math.abs(R().clip.scrollTop - was) <= 1 || 'at ' + R().clip.scrollTop + ', it was at ' + was; }, 'Back: the same lines on the screen', 6000)
+      .wait(700)
+      .ok(function () { return Math.abs(R().clip.scrollTop - was) <= 1 || 'it moved afterwards, to ' + R().clip.scrollTop; }, 'and they stay');
+    tapPage(t, 0.5, 0.05, 'the menu')
+      .tap('Contents').tap('Bookmarks')
+      .back()
+      .until(function () { return !!el().parentNode && Math.abs(R().clip.scrollTop - was) <= 1 || 'at ' + R().clip.scrollTop + ', it was at ' + was; }, 'and from another tab of it too', 6000);
+    fresh(t);
+  });
+
+  // (Found with the Companion's pages, 27 Dec 2026: the chapter fetched ahead
+  // arrived while another page lay over the book, was measured there, where
+  // nothing has a size, and was one empty page afterwards.)
+  T('A chapter that arrives while another page lies over the book is laid out when the book is back', function (t) {
+    fresh(t);
+    openIt(t);
+    ST.kit.fake(t, '/api/book/part', null, undefined, 1500);
+    t['do']('to the third chapter', function () { R().go(2, function () { return 0; }); })
+      .until(function () { return at().part === 2 && at().pages > 0 || JSON.stringify(at()); }, 'there', 15000);
+    tapPage(t, 0.5, 0.05, 'the menu')
+      .tap('Contents')
+      .until(function () { return !!seek('Chapter 5'); }, 'the contents, over the book', 8000)
+      .ok(function () { return !R().ready(3) || 'the next chapter was there already: nothing was tried'; }, 'the next chapter is still on its way')
+      .wait(2600)
+      .back()
+      .until(function () { return !!el().parentNode && R().ready(3) || 'not laid out'; }, 'back in the book, the next chapter is laid out', 8000);
+    ST.kit.unfake(t);
+    t['do']('into the next chapter', function () { R().go(3, function () { return 0; }); })
+      .until(function () { return at().part === 3 && at().pages > 0 || JSON.stringify(at()); }, 'there', 15000)
+      .ok(function () { var f = R().flow(); return f.m.lines.length > 5 && f.pages.length >= 1 && f.el.offsetHeight > 100 || f.m.lines.length + ' lines, ' + f.el.offsetHeight + ' high'; }, 'with all its lines')
+      .ok(breaks, 'and cut into pages as ever');
+    fresh(t);
+  });
+
+  T('By finger: the chapters before and after arrive while another page lies over the book; back, the same lines are on the screen', function (t) {
+    var was = 0;
+    fresh(t, 'finger');
+    openIt(t);
+    ST.kit.fake(t, '/api/book/part', null, undefined, 2500);
+    t['do']('to the fourth chapter', function () { R().go(3, function () { return 0; }); })
+      .until(function () { return at().part === 3 && at().pages > 0 || JSON.stringify(at()); }, 'there', 15000)
+      ['do']('a screen and a half down', function () { R().clip.scrollTop += Math.round(R().height() * 1.5); })
+      .wait(500)
+      ['do']('where', function () { was = R().into(); })
+      .ok(function () { return was > R().height() && at().part === 3 || was + ' in part ' + at().part; }, 'well into it');
+    tapPage(t, 0.5, 0.05, 'the menu')
+      .tap('Contents')
+      .until(function () { return !!seek('Chapter 5'); }, 'the contents, over the book', 8000)
+      .ok(function () { return !R().ready(2) && !R().ready(4) || 'the chapters beside it were there already: nothing was tried'; }, 'the chapters beside it are still on their way')
+      .wait(4200)
+      .back()
+      .until(function () { return !!el().parentNode && R().ready(2) && R().ready(4) || 'not laid out: ' + R().ready(2) + ' ' + R().ready(4); }, 'back in the book, both are laid out', 8000)
+      .wait(900)
+      .ok(function () { return at().part === 3 && Math.abs(R().into() - was) <= 2 || 'part ' + at().part + ', ' + R().into() + ' into it; it was ' + was; }, 'the same lines on the screen: the chapter laid above did not move the page')
+      .ok(function () { var f = R().flow(); return f.y > 100 || 'the chapter before is not above this one (y ' + f.y + ')'; }, 'and the chapter before lies above it');
+    ST.kit.unfake(t);
+    fresh(t);
+  });
+
   T('Following the finger: from one chapter into the next, and the place kept', function (t) {
     fresh(t, 'finger');
     openIt(t);
@@ -613,7 +688,10 @@
       .back()
       .ok(function () { return / left · \d+%$/.test(line()) || line(); }, 'and it stands under the page');
     // reading a page takes its time: turning pages quickly says nothing about it
-    t['do']('two pages turned over', function () { R().turn(1); R().turn(1); })
+    // (the page that stood open while this test worked the menu is turned first, and the pace set anew: on
+    // the Kindle those taps took long enough for that page to count as read, "the pace is as it was: 901.9",
+    // 28 Dec 2026. What is asked is that two pages turned at once teach it nothing.)
+    t['do']('the page that stood open is turned, then two pages are turned over at once', function () { R().turn(1); R().pace(600); R().turn(1); R().turn(1); })
       .ok(function () { return R().pace() === 600 || String(R().pace()); }, 'the pace is as it was')
       .back()
       .kv('library', 'pace', function (v) { return v === 600 || JSON.stringify(v); });

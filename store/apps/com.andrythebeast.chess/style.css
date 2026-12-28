@@ -19,8 +19,11 @@ body { padding: 0.6rem 1.1rem; }
 #board .chk { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: #000; }
 #board .chk + svg.pc { position: relative; }
 #board .co { position: absolute; font-size: 0.6rem; font-weight: bold; line-height: 1; color: #000; }
-#board .co.f { right: 3px; bottom: 2px; }
-#board .co.r { left: 3px; top: 2px; }
+/* (inside every frame a square can get: 4 px when it is selected, 2 + 2 for the last move, 2 + 3 for a hint.
+   At 3 px the "b" of a selected b1 ran into its frame, black on black: 27 Dec 2026. The letters a little higher
+   than the digits are low, for the tail of the g.) */
+#board .co.f { right: 6px; bottom: 7px; }
+#board .co.r { left: 6px; top: 6px; }
 #board td.dk .co { color: #000; }
 #board .chk ~ .co { color: #fff; }
 #board td svg.pc + .co, #board .co { z-index: 1; }
@@ -46,6 +49,7 @@ body { padding: 0.6rem 1.1rem; }
 .list-body table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .list-body td { padding: 0.3rem 0; border-bottom: 1px dotted #777; }
 .list-body td.n { width: 3rem; color: #444; }
+html.f-serif .list-body td { padding: 0.24rem 0 0.36rem; }   /* Bookerly stands lower in its line: a move was 2 px nearer the dotted line under it than the one above */
 
 html.t-ink #board { border-color: #fff; }
 html.t-ink .sheet, html.t-ink .tools td, html.t-ink .choice, html.t-ink .choice td { border-color: #fff; }

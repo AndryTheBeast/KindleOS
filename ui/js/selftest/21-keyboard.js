@@ -407,7 +407,25 @@
         return bar.offsetHeight <= k.offsetHeight;
       }, 'the suggestion bar (every cell, empty ones too) is never taller than a key')
       .ok(even, 'the keys still sit evenly');
+    // a long suggestion in a third of the bar: smaller letters, never an ellipsis
+    // ("weekend" and "weekday" were cut at the largest text: seen in a picture of Find, 27 Dec 2026)
+    keys(t, 'week');
+    t.until(function () { var w = sugWords().join(', ').toLowerCase(); return /weekend/.test(w) && /weekday/.test(w) || w; }, '\u201cweekend\u201d and \u201cweekday\u201d are offered for \u201cweek\u201d (with a capital, at a sentence\u2019s start)', 3000)
+      .ok(function () {
+        var c = kbd().querySelectorAll('.kb-w'), i, r, range, w, sizes = {};
+        for (i = 0; i < c.length; i++) sizes[window.getComputedStyle(c[i]).fontSize] = 1;
+        if (Object.keys(sizes).length > 1) return 'the three stand in letters of ' + Object.keys(sizes).join(' and ');
+        for (i = 0; i < c.length; i++) {
+          if (!ST.norm(c[i].textContent)) continue;
+          if (c[i].scrollWidth > c[i].clientWidth) return '\u201c' + c[i].textContent + '\u201d is ' + c[i].scrollWidth + ' wide in ' + c[i].clientWidth + ': cut';
+          range = document.createRange(); range.selectNodeContents(c[i]); w = range.getBoundingClientRect(); r = rect(c[i]);
+          if (Math.abs((w.left - r.left) - (r.right - w.right)) > 2) return '\u201c' + c[i].textContent + '\u201d stands ' + Math.round(w.left - r.left) + ' from the left and ' + Math.round(r.right - w.right) + ' from the right';
+          if (parseFloat(window.getComputedStyle(c[i]).fontSize) < 0.6 * parseFloat(window.getComputedStyle(document.documentElement).fontSize)) return '\u201c' + c[i].textContent + '\u201d is too small to read';
+        }
+        return true;
+      }, 'each is whole, in the middle of its cell, all three in letters of one size, and still large enough to read');
     key(t, 'Hide the keyboard');
+    t['do']('the try field is empty again', function () { var f = field(TRY); if (f) f.value = ''; });
     X.end(t);
   });
 

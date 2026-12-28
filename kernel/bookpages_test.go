@@ -7,7 +7,10 @@ import (
 	"github.com/AndryTheBeast/KindleOS/kernel/pdf"
 	"image/png"
 	"math/rand"
+	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"regexp"
 	"runtime"
 	"strings"
@@ -193,6 +196,46 @@ func TestPDFBook(t *testing.T) {
 	k.BookMetas.Mark(l)
 	if !l[0].Locked || l[0].Opens || l[1].Locked || !l[1].Opens || l[2].Kind != "" || l[3].Opens {
 		t.Errorf("%+v", l)
+	}
+	// The Library's list is what KindleOS reads: the locked one is left out and counted, with
+	// one of Amazon's own kind beside it; and nothing opens a book in Amazon's reader any more
+	// (that started Amazon's programs: over a minute on the Kindle, and slow from then on).
+	if err := os.WriteFile(filepath.Join(k.userRoot(), "documents", "n.kfx"), []byte("\xeaDRMION\xee and more"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	own, left := k.libraryBooks()
+	others := len(left)
+	names := ""
+	for _, e := range own {
+		names += e.Name + " "
+	}
+	if strings.Contains(names, "shop.pdf") || strings.Contains(names, "n.kfx") || !strings.Contains(names, "m.pdf") || others < 2 {
+		t.Errorf("the list: %s; %d left out", names, others)
+	}
+	mux := newRouteMux()
+	k.fsRoutes(mux)
+	ask := func(method, u, body string) (int, string) {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest(method, u, strings.NewReader(body)))
+		return w.Code, w.Body.String()
+	}
+	if code, s := ask("GET", "/api/books", ""); code != 200 || strings.Contains(s, "shop.pdf") || strings.Contains(s, "n.kfx") || !strings.Contains(s, "m.pdf") {
+		t.Errorf("/api/books: %d %s", code, s)
+	}
+	if code, s := ask("GET", "/api/books/others", ""); code != 200 || !strings.Contains(s, fmt.Sprintf(`"count":%d`, others)) || !strings.Contains(s, `"documents/shop.pdf"`) || !strings.Contains(s, `"documents/n.kfx"`) || strings.Contains(s, "m.pdf") {
+		t.Errorf("/api/books/others: %d %s; %d", code, s, others)
+	}
+	// the book to go on with: one of those is forgotten when kosd starts, one of its own is kept
+	for p, kept := range map[string]bool{"documents/n.kfx": false, "documents/shop.pdf": false, "documents/m.pdf": true, "documents/gone.epub": true} {
+		_ = k.KV.Put("library", "lastBook", json.RawMessage(fmt.Sprintf(`{"title":"x","path":%q,"at":1}`, p)))
+		k.forgetOtherBook()
+		raw, _ := k.KV.Get("library", "lastBook")
+		if is := strings.Contains(string(raw), p); is != kept {
+			t.Errorf("%s: %s", p, raw)
+		}
+	}
+	if code, s := ask("POST", "/api/books/open", `{"path":"documents/n.kfx"}`); code != 404 {
+		t.Errorf("a book for Amazon's reader: %d %s", code, s)
 	}
 }
 

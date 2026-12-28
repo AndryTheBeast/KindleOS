@@ -74,7 +74,10 @@
       // until: opened in the second the minute turns, the line follows it
       // (it was drawn once and stayed: failed in a full run, 2026-12-21)
       .until(function () { return ST.textIn(sheet()).indexOf(KOS.time.clock() + ' · ' + KOS.time.dateShort()) >= 0; }, 'the time and date', 5000)
-      .ok(function () { return ST.textIn(sheet()).indexOf(st.battery + '% battery') >= 0; }, 'the battery')
+      // (the page's own figure, asked for anew: on the charger the Kindle went from 99 to 100 %
+      // between this test's question and the page's last, and the sheet was "wrong": 28 Dec 2026)
+      ['do']('the status is asked for anew', function () { KOS.shell.refreshStatus(); })
+      .until(function () { var b = KOS.shell.status.battery; return Math.abs(b - st.battery) <= 1 && ST.textIn(sheet()).indexOf(b + '% battery') >= 0 || 'the Kindle says ' + st.battery + ', the page ' + b; }, 'the battery', 6000)
       .ok(function () { return ST.textIn(sheet()).indexOf(st.ssid) >= 0; }, 'the Wi-Fi network (' + 'its name)')
       .ok(function () { return A.same(labels(), TILES); }, 'the twelve tiles in order')
       .ok(function () {
@@ -110,6 +113,67 @@
       .tap('$#overlay .scrim')
       .noOverlay();
   });
+
+  // A tile's word by its ink: "Play" and "Heal" stood a pixel to the right of
+  // their tiles' middle on the Kindle (a P has more room at its left than a y
+  // at its right; measured on its own picture of the Companion's room, 27 Dec
+  // 2026). Every word a tile has, in the three fonts and at the largest text.
+  T('A tile\u2019s word stands in the middle of its tile by its ink: Quick settings\u2019 and the Companion\u2019s care, in every font and at the largest text', function (t) {
+    var K = ST.kit, ui = KOS.ui, WORDS = TILES.concat(['Feed', 'Wash', 'Play', 'Heal', 'Sleep', 'Wake', 'Rinse', 'Dry', 'Soap', 'Call out', 'Games']), box = null;
+    K.save(t, [], ['font', 'textScale', 'bigTargets']);
+    U.each([['sans', 1, false], ['serif', 1, false], ['mono', 1, false], ['sans', 1.4, true], ['serif', 1.4, true], ['mono', 1.4, true]], function (l) {
+      var name = l[0] + (l[1] > 1 ? ' at 140 % with larger targets' : '');
+      K.set(t, { font: l[0], textScale: l[1], bigTargets: l[2] });
+      t.wait(300).step(name + ': a sheet of tiles', function (done) {
+        box = ui.h('div', { cls: 'qs-grid', style: 'position:absolute;left:0;top:0;width:100%;background:#fff;z-index:50' });
+        U.each(WORDS, function (w) { box.appendChild(ui.tile({ icon: 'moon', label: w, onclick: function () {} })); });
+        document.body.appendChild(box);
+        setTimeout(function () { done(); }, 120);
+      }).step(name + ': each word in its tile\u2019s middle', function (done) {
+        var bad = [], ts = box.querySelectorAll('.qs-tile > div'), i, sp, b, k, off;
+        for (i = 0; i < ts.length; i++) {
+          sp = ts[i].querySelector('span'); b = ts[i].getBoundingClientRect(); k = ST.inkSides(sp);
+          if (sp.scrollWidth > sp.clientWidth + 1) continue; // (cut short: it begins at the tile's edge)
+          if (!k) { bad.push(WORDS[i] + ': no ink found'); continue; }
+          off = ((k.left + k.right) - (b.left + b.right)) / 2;
+          // (half a pixel of the screen: words move by whole ones. Until 28 Dec 2026 a whole pixel passed
+          // here, and "Wash" stood 54/52 on the Kindle, a pixel out, with this test content)
+          if (Math.abs(off) > 0.5 / ui.canvasRatio() + 0.1) bad.push(WORDS[i] + ' ' + Math.round(off * 100) / 100 + ' px');
+        }
+        document.body.removeChild(box); box = null;
+        done(bad.length ? 'off the middle (to the right): ' + bad.join(', ') : null);
+      });
+    });
+    K.restore(t);
+  }, { timeout: 120000 });
+
+  // The sheet's second line and the Wi-Fi tile's sign were written when it opened and stayed:
+  // a Kindle on its charger said 99 % there and 100 % in the bar under it, and a Wi-Fi switched
+  // on again kept its crossed-out sign (the night's run and the sweep of 28 Dec 2026).
+  T('An open sheet follows the Kindle: its battery and network line, and the Wi-Fi tile’s sign', function (t) {
+    var real = null;
+    function line() { var s = sheet(); return s ? ST.norm(ST.textIn(s)) : ''; }
+    function sign() { var x = tile('Wi-Fi'); return x ? x.getAttribute('data-ic') : 'no tile'; }
+    t.home();
+    open(t)
+      ['do']('remember what the Kindle said', function () { real = U.clone(KOS.shell.status); })
+      ['do']('the Kindle says: 41 %, charging, another network, not joined yet', function () {
+        KOS.events.emit('system', U.extend(U.clone(real), { battery: 41, charging: true, ssid: 'Net of the test', online: false }));
+      })
+      .until(function () { return line().indexOf('41% battery, charging') >= 0 || line().slice(0, 90); }, 'the sheet says 41 %, charging', 4000)
+      .ok(function () { return line().indexOf('Net of the test') >= 0 || line().slice(0, 90); }, 'and names the other network')
+      .ok(function () { return sign() === 'wifiOff' || 'its sign is ' + sign(); }, 'the Wi-Fi tile has the crossed-out sign')
+      .ok(function () { return isOn('Wi-Fi') === (real.wifiOn !== false); }, 'and is still on or off as the switch is')
+      ['do']('the Kindle says: joined', function () {
+        KOS.events.emit('system', U.extend(U.clone(real), { battery: 41, charging: false, ssid: 'Net of the test', online: true }));
+      })
+      .until(function () { return sign() === 'wifi' || 'its sign is ' + sign(); }, 'the tile has the plain sign', 4000)
+      .ok(function () { return line().indexOf('41% battery') >= 0 && line().indexOf('charging') < 0 || line().slice(0, 90); }, 'and “charging” is gone')
+      ['do']('the Kindle says how it really is', function () { KOS.events.emit('system', real); })
+      .until(function () { return line().indexOf(real.battery + '% battery' + (real.charging ? ', charging' : '')) >= 0 && line().indexOf('Net of the test') < 0 || line().slice(0, 90); }, 'the sheet says the real figure again', 4000)
+      .ok(function () { return sign() === (real.online ? 'wifi' : 'wifiOff') || 'its sign is ' + sign(); }, 'and the tile its real sign')
+      .tap('$#overlay .scrim').noOverlay();
+  }, { after: function () { KOS.shell.refreshStatus(); } });
 
   T('Wi-Fi tile: turns Wi-Fi off and on', function (t) {
     t.home();

@@ -45,7 +45,7 @@
       known.appendChild(h('div', { cls: 'caps section-title', text: 'Known Kindles' }));
       var list = h('div', { cls: 'list' });
       KOS.util.each(l, function (k) {
-        list.appendChild(ui.row({ icon: share ? 'share' : 'send', title: k.name, sub: share ? 'Share with one tap, no PIN' : 'Send with one tap, no PIN', chevron: true, onclick: function () {
+        list.appendChild(ui.row({ icon: share ? 'share' : 'send', title: k.name, titleWrap: true, sub: share ? 'Share with one tap, no PIN' : 'Send with one tap, no PIN', chevron: true, onclick: function () {
           if (busy) return;
           busy = true;
           go.disabled = true;

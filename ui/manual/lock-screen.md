@@ -73,6 +73,7 @@ Choose what fills the card at the bottom:
 - **Book**: The book you read last: its cover, how far you are and a progress bar. Hidden while Library is locked with App lock.
 - **Habits**: Your habits.
 - **Word**: The word of the day.
+- **Pet**: Your Companion: its picture and a line. Asleep at night; by day it keeps your place in the book you are reading, or waits for you. Empty with no pet, in Quiet, and while the Companion is locked with App lock.
 - **None**: Nothing.
 
 An event about to start (or a timer that finished) takes the bottom card's place when **Settings → Notifications → Show alerts** is on.
@@ -85,6 +86,8 @@ Turn on **Morning brief** and, every morning until noon, the bottom card shows t
 - The Kindle wakes when it starts and at noon, so the card is right even with **Live clock** off.
 - An alert, or the **Return QR code**, still comes first.
 - A locked app (App lock) adds nothing to it: no events while Calendar is locked, no tasks while To-Do is.
+- **In sentences** has your computer's own AI write the line in words ("Partly cloudy, up to 15°. The dentist is at 09:30, and 2 tasks are due."). It is written the evening before, while the Kindle is awake and the computer is on, and kept on the Kindle: in the morning it needs neither the computer nor Wi-Fi. Only the day's forecast, its first event, how many more there are and how many tasks are due go to your computer, and no further. **Write it now** shows what the lock screen will say.
+- A line in words is checked before it is kept: every number in it must be one of the day's own. If the day changes afterwards (a new event, another forecast), or its first event has begun, the plain line stands there again.
 - Find: "morning brief".
 
 What is in an app locked with App lock (its tasks, events, habits or highlights) is never drawn on the lock screen.

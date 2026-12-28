@@ -25,6 +25,7 @@
 'use strict';
 const { spawn, spawnSync, execFile } = require('child_process'), { WIDTH, HEIGHT, dress, misses } = require('./kindle-font.js');
 const fs = require('fs'), os = require('os'), path = require('path'), net = require('net');
+require('./temp-clean.js')(); // what an earlier run left in the computer's temporary folder goes first
 const ROOT = path.join(__dirname, '..');
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const opt = {}; process.argv.slice(2).forEach((a) => { const m = /^--([a-z]+)(?:=(.*))?$/.exec(a); if (m) opt[m[1]] = m[2] === undefined ? true : m[2]; });
@@ -106,11 +107,17 @@ const HELP = `(function () {
       });
       [].forEach.call(document.querySelectorAll('body *'), function (e) {
         var r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.top >= innerHeight) return;
-        var x = Math.min(Math.max((r.left + r.right) / 2, 1), W - 2), y = Math.min(Math.max((r.top + r.bottom) / 2, 1), innerHeight - 2), t = document.elementFromPoint(x, y); if (!t || !(e === t || e.contains(t) || t.contains(e))) return;
+        var x = Math.min(Math.max((r.left + r.right) / 2, 1), W - 2), y = Math.min(Math.max((r.top + r.bottom) / 2, 1), innerHeight - 2), t = document.elementFromPoint(x, y);
+        // (what no finger meets, a writing box's hint over its field, is looked at too when its own box is what lies there:
+        // "Message your compute…" at 140 % Mono went unseen, 27 Dec 2026)
+        if (!t || !(e === t || e.contains(t) || t.contains(e) || getComputedStyle(e).pointerEvents === 'none' && e.parentNode.contains(t))) return;
         var cs = getComputedStyle(e), own = ''; for (var n = e.firstChild; n; n = n.nextSibling) if (n.nodeType === 3) own += n.nodeValue; own = own.trim();
+        // (what is not drawn is behind nothing: the reader lays the next chapter out ahead, hidden, where this one stands, and its
+        // lines were said to lie under this one's wherever its middle met white paper. 27 Dec 2026)
+        if (cs.visibility === 'hidden') return;
         if ((r.right > W + 1 || r.left < -1) && !e.closest('svg') && !e.closest('.h-scroll') && !e.closest('[data-piece]') && own && !(function (u) { for (; u && u.nodeType === 1; u = u.parentNode) if (getComputedStyle(u).textOverflow === 'ellipsis') return true; return false; })(e)) bad.push('past the side: "' + own.slice(0, 40) + '" ' + Math.round(r.left) + '..' + Math.round(r.right));
         // words with their beginning or end behind something else
-        if (own && !e.closest('svg')) { var wr = document.createRange(); wr.selectNodeContents(e); var wl = wr.getClientRects(), wt = {}; for (var wi = 0; wi < wl.length && wi < 40; wi++) { var wb = wl[wi]; if (wt[Math.round(wb.top)]) continue; wt[Math.round(wb.top)] = 1; for (var cb = e, cl = r.left, cr = r.right, ct = 0, cd = innerHeight, my = (wb.top + wb.bottom) / 2; cb && cb !== document.body; cb = cb.parentNode) if (getComputedStyle(cb).overflowX !== 'visible') { var cq = cb.getBoundingClientRect(); cl = Math.max(cl, cq.left); cr = Math.min(cr, cq.right); ct = Math.max(ct, cq.top); cd = Math.min(cd, cq.bottom); } if (wb.width > 8 && wb.top > 0 && wb.bottom < innerHeight && my > ct + 2 && my < cd - 2) [Math.max(wb.left, cl) + 3, Math.min(wb.right, cr) - 3].forEach(function (px) { var q = document.elementFromPoint(px, my); if (q && px > 0 && px < W && q !== e && !e.contains(q) && !q.contains(e) && !q.closest('.pager') && !(q.closest('.toast,#toast,#overlay') && !e.closest('#overlay,#toast')) && !moved(q, e)) bad.push('behind something: "' + own.slice(0, 40) + '" is under ' + (q.className || q.tagName)); }); } }
+        if (own && !e.closest('svg') && cs.pointerEvents !== 'none') { var wr = document.createRange(); wr.selectNodeContents(e); var wl = wr.getClientRects(), wt = {}; for (var wi = 0; wi < wl.length && wi < 40; wi++) { var wb = wl[wi]; if (wt[Math.round(wb.top)]) continue; wt[Math.round(wb.top)] = 1; for (var cb = e, cl = r.left, cr = r.right, ct = 0, cd = innerHeight, my = (wb.top + wb.bottom) / 2; cb && cb !== document.body; cb = cb.parentNode) if (getComputedStyle(cb).overflowX !== 'visible') { var cq = cb.getBoundingClientRect(); cl = Math.max(cl, cq.left); cr = Math.min(cr, cq.right); ct = Math.max(ct, cq.top); cd = Math.min(cd, cq.bottom); } if (wb.width > 8 && wb.top > 0 && wb.bottom < innerHeight && my > ct + 2 && my < cd - 2) [Math.max(wb.left, cl) + 3, Math.min(wb.right, cr) - 3].forEach(function (px) { var q = document.elementFromPoint(px, my); if (q && px > 0 && px < W && q !== e && !e.contains(q) && !q.contains(e) && !q.closest('.pager') && !(q.closest('.toast,#toast,#overlay') && !e.closest('#overlay,#toast')) && !(q.closest('.rd-foot,.rd-hide') && e.closest('.rd-clip')) /* (a book's own menu lies over its page: reader.js cover()) */ && !moved(q, e)) bad.push('behind something: "' + own.slice(0, 40) + '" is under ' + (q.className || q.tagName)); }); } }
         if (own && cs.overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 1 + Math.max(0, -parseFloat(cs.textIndent) || 0) /* (ui.leftInk's shift: Chrome counts it as width) */ && cs.textOverflow !== 'ellipsis' && !/INPUT|TEXTAREA/.test(e.tagName) && !/auto|scroll/.test(cs.overflowX)) bad.push('cut at the side: "' + own.slice(0, 40) + '" ' + e.scrollWidth + ' in ' + e.clientWidth);
         // a line that begins with the dot between two things
         if (own && own.indexOf('\u00B7') > 0) for (var dn = e.firstChild; dn; dn = dn.nextSibling) if (dn.nodeType === 3) for (var di = dn.nodeValue.indexOf('\u00B7', 1); di > 0; di = dn.nodeValue.indexOf('\u00B7', di + 1)) {
@@ -174,7 +181,7 @@ const HELP = `(function () {
           for (var u = n.parentNode; u !== e && !(parseFloat(getComputedStyle(u).borderLeftWidth) > 0) && getComputedStyle(u).position !== 'absolute'; ) u = u.parentNode; if (u !== e) continue;
           var g = document.createRange(); g.selectNodeContents(n); var q = g.getClientRects(); for (var k = 0; k < q.length && k < 20; k++) { if (q[k].width < 2 || getComputedStyle(n.parentNode).textOverflow === 'ellipsis' && n.parentNode.scrollWidth > n.parentNode.clientWidth || cs.textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth) continue; var near = Math.min(q[k].left - r.left, r.right - q[k].right) - parseFloat(cs.borderLeftWidth); if (near < em * 0.2 && near > -em * 3) { bad.push('close to its frame: "' + n.nodeValue.trim().slice(0, 30) + '" ' + Math.round(near * 10) / 10 + ' px'); return; } } }
       });
-      for (var i = 0; i < c.length; i++) for (var j = i + 1; j < c.length; j++) { var a = c[i], b = c[j]; if (a[0].closest('.pager') || b[0].closest('.pager')) continue; if (a[0].contains(b[0]) || b[0].contains(a[0]) || !!a[0].closest('#silk,.bar,.foot') !== !!b[0].closest('#silk,.bar,.foot')) continue; var w = Math.min(a[1].right, b[1].right) - Math.max(a[1].left, b[1].left), hh = Math.min(a[1].bottom, b[1].bottom) - Math.max(a[1].top, b[1].top); if (w > 12 && hh <= 1.5 && hh > -4 && /\\bbtn\\b/.test(a[0].className) && /\\bbtn\\b/.test(b[0].className) && !a[0].closest('.seg,.keys')) bad.push('two buttons touch: "' + name(a[0]) + '" and "' + name(b[0]) + '", ' + Math.round(-hh) + ' px apart'); if (w > 1.5 && hh > 1.5) bad.push('one over another: "' + name(a[0]) + '" and "' + name(b[0]) + '" by ' + Math.round(w) + 'x' + Math.round(hh)); }
+      for (var i = 0; i < c.length; i++) for (var j = i + 1; j < c.length; j++) { var a = c[i], b = c[j]; if (a[0].closest('.pager') || b[0].closest('.pager')) continue; if (a[0].contains(b[0]) || b[0].contains(a[0]) || !!a[0].closest('#silk,.bar,.foot') !== !!b[0].closest('#silk,.bar,.foot') || !!a[0].closest('#toast') !== !!b[0].closest('#toast')) continue; var w = Math.min(a[1].right, b[1].right) - Math.max(a[1].left, b[1].left), hh = Math.min(a[1].bottom, b[1].bottom) - Math.max(a[1].top, b[1].top); if (w > 12 && hh <= 1.5 && hh > -4 && /\\bbtn\\b/.test(a[0].className) && /\\bbtn\\b/.test(b[0].className) && !a[0].closest('.seg,.keys')) bad.push('two buttons touch: "' + name(a[0]) + '" and "' + name(b[0]) + '", ' + Math.round(-hh) + ' px apart'); if (w > 1.5 && hh > 1.5) bad.push('one over another: "' + name(a[0]) + '" and "' + name(b[0]) + '" by ' + Math.round(w) + 'x' + Math.round(hh)); }
       return bad; }
   }; return true; })()`.replace('@reach@', () => fs.readFileSync(path.join(__dirname, '../ui/js/selftest/00-reach.js'), 'utf8'));
 
@@ -188,10 +195,14 @@ const site = require('./web-pages.js')();
 // everything as it is now, copied once: editing the shell while this runs
 // changes nothing here
 const BASE = fs.mkdtempSync(path.join(os.tmpdir(), 'kindleos-sweep-base-')), KV = {};
+// (nothing writes into it again, and temp-clean.js takes a folder nobody touched for hours for left behind:
+// a sweep that long says every ten minutes that this one is in use)
+setInterval(() => { try { const n = new Date(); fs.utimesSync(BASE, n, n); } catch (e) {} }, 600000).unref();
 const SETTINGS = () => Object.assign({
   setupDone: true, deviceName: DATA === 'long' ? 'The Kindle in the living room beside the lamp' : 'Kindle', textScale: +(opt.scale || 1), bigTargets: !!opt.big, font: opt.serif ? 'serif' : 'sans', theme: opt.theme || 'paper',
   location: { lat: 37.98, lon: 23.73, name: 'Athens' }, homeWidgetIds: ['weather', 'agenda', 'tasks'],
-  store: { registry: 'file://' + path.join(BASE, 'store/registry.json').replace(/\\/g, '/') }, dict: { catalog: 'file://' + path.join(BASE, 'packs/dict/dictionaries.json').replace(/\\/g, '/') }
+  store: { registry: 'file://' + path.join(BASE, 'store/registry.json').replace(/\\/g, '/') }, dict: { catalog: 'file://' + path.join(BASE, 'packs/dict/dictionaries.json').replace(/\\/g, '/') },
+  ai: { catalog: 'file://' + path.join(BASE, 'packs/ai-offers/models.json').replace(/\\/g, '/') }
 }, SET);
 async function prepare() {
   const s = await site, at = (t, p) => ({ title: t, url: s.url + p });
@@ -204,6 +215,8 @@ async function prepare() {
     sets.news(BASE, DATA, s.url);
     // the self-test's small dictionaries, and the list that offers them
     spawnSync(path.join(ROOT, 'kernel/kosd.exe'), ['dictpack', '-type', 'sample', '-out', path.join(BASE, 'packs/dict')], { stdio: 'inherit' });
+    // a made-up model of meanings on the Kindle, and the list that offers more
+    spawnSync(path.join(ROOT, 'kernel/kosd.exe'), ['-ai', 'sample', BASE], { stdio: 'inherit' });
   }
   for (const app of fs.readdirSync(path.join(BASE, 'data'))) for (const f of fs.readdirSync(path.join(BASE, 'data', app))) KV[app + '/' + f.replace(/\.json$/, '')] = JSON.parse(fs.readFileSync(path.join(BASE, 'data', app, f), 'utf8'));
   // the Store as it is here, not as it was published
@@ -249,7 +262,9 @@ async function worker(n) {
   const edge = spawn(EDGE, ['--headless=new', '--remote-debugging-port=' + dbg, '--user-data-dir=' + path.join(dir, 'edge'), '--no-first-run', '--disable-extensions', '--hide-scrollbars', '--window-size=' + WIDTH + ',' + HEIGHT, 'about:blank'], { stdio: 'ignore' });
   try {
     let tabs = null;
-    for (let i = 0; i < 80 && !tabs; i++) { try { tabs = await (await fetch('http://127.0.0.1:' + dbg + '/json')).json(); } catch (e) { await sleep(200); } }
+    // (a busy computer: four sweeps side by side had the browser take longer than 16 s to answer)
+    for (let i = 0; i < 300 && !tabs; i++) { try { tabs = await (await fetch('http://127.0.0.1:' + dbg + '/json')).json(); } catch (e) { await sleep(200); } }
+    if (!tabs) throw new Error('the browser of job ' + n + ' did not answer within a minute');
     const ws = new WebSocket(tabs.find((t) => t.type === 'page').webSocketDebuggerUrl);
     await new Promise((r) => ws.addEventListener('open', r));
     let id = 0; const wait = new Map(), errors = [];
@@ -270,6 +285,8 @@ async function worker(n) {
       // (a page whose text is still on its way is waited for: blank ones were measured and kept)
       for (let i = 0; i < 25 && (await js(WAITS)); i++) await sleep(250); };
     await boot();
+    // (the pet's own clock at noon, whatever the hour of the sweep: see sweep-data.js)
+    await js("fetch('/api/pet/clock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reset: true, at: '12:00', feasts: false }) }).then(function (r) { return r.status; })");
     const kept = JSON.stringify(await js("fetch('/api/settings').then(function (r) { return r.json(); }).then(function (v) { return v.settings || v; })"));
     const look = async (app, where, more) => {
       const next = [], had = {}, rec = { where, pics: 0, controls: 0, faults: [] }; (list[app] = list[app] || []).push(rec);
@@ -312,7 +329,8 @@ async function worker(n) {
     };
     // of a long list, three rows that differ only by their number
     const alike = {}, enough = (steps, t) => { const m = steps.map((x) => x.n).join('>') + '>' + t.c + '>' + String(t.n).replace(/\d+/g, '#'); return /\d/.test(t.n) && (alike[m] = (alike[m] || 0) + 1) > 3; };
-    const OPEN = { home: '1', quick: 'KOS.shell.quickSettings(); 1', find: 'KOS.shell.openFind(); 1' };
+    // (aikindle: the page of the Kindle's own AI lies three taps deep in Settings: it gets a start of its own)
+    const OPEN = { home: '1', quick: 'KOS.shell.quickSettings(); 1', find: 'KOS.shell.openFind(); 1', aikindle: "KOS.shell.launch('settings', { section: 'aikindle', only: true }); 1", aiset: "KOS.shell.launch('settings', { section: 'ai', only: true }); 1" };
     while (true) {
       const job = queue.shift();
       if (!job) { if (!busy) break; await sleep(100); continue; } // the others may still find more
@@ -356,7 +374,7 @@ async function worker(n) {
   } finally { spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F']); sim.kill(); await sleep(800); try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch (e) { console.log('(left behind: ' + dir + ')'); } }
 }
 (async () => {
-  const apps = opt.apps ? opt.apps.split(',') : ['home', 'quick', 'find', 'settings', 'claude', 'store', 'notes', 'clock', 'todo', 'calendar', 'cook', 'wallet', 'cards', 'journal', 'wall', 'habits', 'files', 'sketch', 'weather', 'library', 'highlights', 'gemini', 'wiki', 'dict', 'web', 'news', 'receive', 'today', 'focus', 'calculator', 'selftest', 'welcome'];
+  const apps = opt.apps ? opt.apps.split(',') : ['home', 'quick', 'find', 'settings', 'claude', 'store', 'notes', 'clock', 'todo', 'calendar', 'cook', 'wallet', 'cards', 'journal', 'wall', 'habits', 'files', 'sketch', 'weather', 'library', 'highlights', 'gemini', 'wiki', 'dict', 'web', 'news', 'receive', 'today', 'focus', 'calculator', 'pet', 'selftest', 'welcome'];
   const jobs = +(opt.jobs || 5), t0 = Date.now(); await prepare();
   for (const a of apps) queue.push([a, []]);
   await Promise.all(Array.from({ length: jobs }, (_, i) => sleep(i * 150).then(() => worker(i))));

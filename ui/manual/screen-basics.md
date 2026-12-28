@@ -32,7 +32,7 @@ If you leave a page that has a button to save it (a new event, a task, a recipe,
 
 ### Quick settings
 
-Tap the clock area of the bottom bar, or swipe down from the top edge. A sheet opens with the time, the date, the battery level and the Wi-Fi network at the top. If there are notifications, a **bell button** with their number sits at the top right; tap it to open the Notifications page.
+Tap the clock area of the bottom bar, or swipe down from the top edge. A sheet opens with the time, the date, the battery level and the Wi-Fi network at the top; they go on with the Kindle while the sheet is open, and so does the sign on the Wi-Fi tile (crossed out until the Kindle has joined a network). If there are notifications, a **bell button** with their number sits at the top right; tap it to open the Notifications page.
 
 The tiles:
 
@@ -91,11 +91,11 @@ A tap beside the panel closes it.
 
 **In a text field** (a note you are writing, a task, the search) hold a word too: **Copy**, **Cut**, **Paste**, **Mark all**, and the Dictionary and Wikipedia. Hold an empty field to paste.
 
-**Translate** asks once which language you want; **Language** changes it. A word that a dictionary on the Kindle explains in that language is translated there, without Wi-Fi. Everything else is translated by Gemini (your own free key) or by Claude on your computer: whichever you connected, and a button for the other one when you have both. **Copy**, **Add note** and **Add card** keep the translation.
+**Translate** asks once which language you want; **Language** changes it. A word that a dictionary on the Kindle explains in that language is translated there, without Wi-Fi. Everything else is translated by your computer's own AI, by Gemini (your own free key) or by Claude on your computer: whichever you set up, and a button beside the answer that asks the next one. **Copy**, **Add note** and **Add card** keep the translation.
 
-**Ask** has three ready questions (**What does this mean?**, **Explain simply**, **Who is this?**) and a line for your own. The answer comes as it is written; **Stop** ends it. Then **Copy**, **Keep as a note**, or go on with it as a chat in Gemini or Claude.
+**Ask** has three ready questions (**What does this mean?**, **Explain simply**, **Who is this?**) and a line for your own. The answer comes as it is written; **Stop** ends it. Then **Copy**, **Keep as a note**, or go on with it as a chat in Local AI, Gemini or Claude.
 
-The marked words stay on the Kindle until you tap **Translate** or ask a question, and both say who gets them: Google, or your computer and from there Anthropic. **Settings → AI assistants** has the language and who is asked first. The Kids profile has neither.
+The marked words stay on the Kindle until you tap **Translate** or ask a question, and both say who gets them: your computer and no further (its own AI), Google, or your computer and from there Anthropic. **Settings → AI assistants** has the language, who is asked first, and **Only my computer**. The Kids profile has neither.
 
 ### E-Ink refresh
 

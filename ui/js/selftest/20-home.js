@@ -181,6 +181,41 @@
       .kv('system', 'recent', function (v) { return v && v[0] === apps[apps.length - 1].id && v.length <= 8 || 'recent is ' + JSON.stringify(v); });
   }, { timeout: 240000 });
 
+  // (the owner, 28 Dec 2026: “I think the icon is smaller than the rest or has less area”. It was: a
+  // laptop 19 units wide and 13.5 high, with a screen of 14 by 10, among icons of 17 by 17. An icon
+  // is drawn on a square of 24; what is drawn is asked of the picture itself.)
+  T('No app’s icon is small: each of KindleOS’s own is drawn at least 15 of its square’s 24 one way and 12 the other, and Local AI’s at least 17 both ways, as the Clock’s', function (t) {
+    A.defaults(t);
+    t.home().ok(function () {
+      var a = document.querySelectorAll('#view .page.home .home-apps .app'), small = [], is = {}, own = {}, seen = 0, i;
+      U.each(KOS.apps.list(), function (x) { if (String(x.id).indexOf('.') < 0) own[x.name] = true; }); // (an installed app brings its own picture)
+      for (i = 0; i < a.length; i++) {
+        var svg = a[i].querySelector('.a-ic svg'), n = a[i].querySelector('.a-name'), name = n ? n.textContent : '', b;
+        if (!svg || !own[name]) continue;
+        // Each part of the drawing is asked, and the answers are put together here: the Kindle's browser
+        // leaves a straight line out of a whole drawing's box (a box of no height “isn't there”), and said
+        // of Highlights, whose third part is the line under the pen, “14 by 14” for 16 by 17 (28 Dec 2026).
+        try {
+          var parts = svg.querySelectorAll('path, rect, circle, ellipse, line, polyline, polygon'), x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+          for (var p = 0; p < parts.length; p++) {
+            var pb = parts[p].getBBox();
+            x0 = Math.min(x0, pb.x); y0 = Math.min(y0, pb.y); x1 = Math.max(x1, pb.x + pb.width); y1 = Math.max(y1, pb.y + pb.height);
+          }
+          if (!parts.length) throw new Error('no parts');
+          b = { width: x1 - x0, height: y1 - y0 };
+        } catch (e) { return 'the icon of ' + name + ' can’t be asked for its drawing'; }
+        is[name] = b;
+        seen++;
+        if (Math.max(b.width, b.height) < 15 || Math.min(b.width, b.height) < 12) small.push(name + ' ' + Math.round(b.width * 10) / 10 + ' by ' + Math.round(b.height * 10) / 10);
+      }
+      if (seen < 20) return 'only ' + seen + ' tiles of its own on Home';
+      if (small.length) return 'small: ' + small.join(', ');
+      var l = is['Local AI'];
+      if (!l) return 'no tile of Local AI';
+      return l.width >= 17 && l.height >= 17 || 'Local AI is drawn ' + l.width + ' by ' + l.height;
+    }, 'every drawing fills its square');
+  });
+
   T('Category picker: every category lists its apps and is remembered', function (t) {
     A.defaults(t);
     t.home();
@@ -435,7 +470,12 @@
       }, 'at 140% a long name ends before the clock and leaves its triangle');
     A.set(t, 'textScale', 1);
     // every app out of a built-in one: the picker doesn't offer it, All has them all
-    t['do']('AI empty', function () { KOS.cats.put(KOS.apps.get('claude'), 'none'); KOS.cats.put(KOS.apps.get('gemini'), 'tools'); KOS.settings.set('homeCategory', 'ai'); KOS.shell.home(); })
+    t['do']('AI empty', function () {
+      var n = 0; // every app that is in it (three now, with Local AI), into two other places
+      U.each(KOS.apps.list(), function (a) { if (a.category === 'ai' && !a.hidden) KOS.cats.put(a, n++ % 2 ? 'tools' : 'none'); });
+      KOS.settings.set('homeCategory', 'ai');
+      KOS.shell.home();
+    })
       .see('Nothing here');
     A.tapEl(t, 'the category picker', function () { return A.home().querySelector('.popup-trigger'); })
       .ok(function () { return A.menuItems().indexOf('AI') < 0 && A.menuItems().indexOf(MARKS) > 0 || A.menuItems(); }, 'AI isn’t offered, the one with marks is')
@@ -660,4 +700,32 @@
       })
       .until(function () { return !KOS.kv('calendar').peek('feedEvents', []).length; }, 'the subscription’s events are gone', 10000);
   });
+  // Found on 28 Dec 2026 by the sweep in the serif font: "Your compu…" under its icon. No test looked at
+  // the names on Home in a serif at the usual text: here every font, at the usual text, with larger
+  // targets and at the biggest, with three and four apps in a row (more than four is the owner's choice).
+  T('Every app\u2019s name is whole under its icon: in sans, a serif and Mono, at the usual text, with larger targets and at the biggest text, three and four in a row', function (t) {
+    var K = ST.kit, seen = 0, all = [], now = '';
+    function cut() {
+      var l = document.querySelectorAll('#view .page.home .home-apps .apps .app .a-name'), bad = [], i;
+      for (i = 0; i < l.length; i++) if (l[i].scrollWidth > l[i].clientWidth + 1) bad.push('\u201c' + l[i].textContent + '\u201d is ' + l[i].scrollWidth + ' px wide in a place of ' + l[i].clientWidth + ' (its letters ' + window.getComputedStyle(l[i]).fontSize + (l[i].style.fontSize ? ', fitted' : ', as they come') + ')');
+      seen += l.length;
+      if (bad.length) all.push(now + ': ' + bad.join('; '));
+      return l.length < 12 ? 'only ' + l.length + ' apps on Home' : true;
+    }
+    K.save(t, [], ['textScale', 'bigTargets', 'font', 'homeColumns', 'homeCategory', 'homeLayout']);
+    U.each(['sans', 'serif', 'mono'], function (font) {
+      U.each([[1, false], [1, true], [1.15, false], [1.4, true]], function (size) {
+        U.each([4, 3], function (cols) {
+          var what = font + ', ' + Math.round(size[0] * 100) + ' %' + (size[1] ? ', larger targets' : '') + ', ' + cols + ' in a row';
+          K.set(t, { font: font, textScale: size[0], bigTargets: size[1], homeColumns: cols, homeCategory: 'all', homeLayout: 'grid' });
+          t.home().until(function () { return !!A.home() && A.homeTiles().length > 0 || 'no Home'; }, what + ': Home', 8000)
+            .wait(250)['do']('which look', function () { now = what; })
+            .ok(cut, what + ': its names are looked at');
+        });
+      });
+    });
+    t.ok(function () { return seen > 300 || 'only ' + seen + ' names were looked at'; }, 'names enough were looked at')
+      .ok(function () { return !all.length || all.join(' | '); }, 'every name is whole, in every look');
+    return K.restore(t);
+  }, { timeout: 300000 });
 })();

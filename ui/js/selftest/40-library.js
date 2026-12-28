@@ -247,12 +247,15 @@
   var T = function (name, fn, o) { ST.test('Library', name, fn, o); };
   var BOOK = 'documents/Self-test Book.epub', STORY = 'documents/Self-test Story.txt', GUIDE = 'documents/Self-test Guide.pdf';
   var HUB = ['The Left Hand of Darkness', 'Meditations', 'A Brief History of Time', 'The Hobbit'];
-  var TYPES = ['EPUB', 'AZW', 'MOBI', 'PDF', 'TXT', 'KFX'];
+  var TYPES = ['EPUB', 'AZW', 'MOBI', 'PDF', 'TXT']; // (no KFX: what KindleOS doesn't read is not listed)
+  // the line under the list about the books it leaves out
+  function leftOut() { var el = ST.layer().querySelector('.lib-left'); return el ? ST.norm(el.textContent) : ''; }
+  var ONE_LEFT = 'One more book here is locked, or of a kind KindleOS doesn’t read. It is in the Kindle’s own Library, outside KindleOS.';
 
   // one row per book is one control; so are the Reading hub's books
   ST.alike('library', /^(The Left Hand of Darkness|Meditations|A Brief History of Time|The Hobbit)$/, 'a book in the Reading hub');
   ST.alike('library', /^Continue reading/, 'the Continue reading card');
-  ST.alike('library', /^(?!(Back|Receive from your phone|Sort|Refresh|More|Less|Text size|Read|Read in the Kindle’s reader|Beam to another Kindle|About this book|Delete|Move to trash|Options|Recently added|Title \(A–Z\)|Reading|Try again|OK|Cancel|Previous page|Next page|(All|EPUB|AZW|MOBI|PDF|TXT|KFX) #|field .*|hold .*|\(no label.*)$)/, 'a book');
+  ST.alike('library', /^(?!(Back|Receive from your phone|Sort|Refresh|More|Less|Text size|Read|Beam to another Kindle|About this book|Delete|Move to trash|Options|Recently added|Title \(A–Z\)|Reading|Try again|OK|Cancel|Previous page|Next page|(All|EPUB|AZW|MOBI|PDF|TXT) #|field .*|hold .*|\(no label.*)$)/, 'a book');
 
   function freshPrefs(t) {
     // a book another suite opened in our own reader counts as being read
@@ -265,13 +268,14 @@
   T('Every book on the Kindle is listed with its type and size', function (t) {
     var books = null;
     freshPrefs(t);
-    t.api('GET', '/api/books', null, function (d) { books = d; return d && d.length >= 3 ? true : 'books: ' + JSON.stringify(d); })
+    t.api('GET', '/api/books', null, function (d) { books = d; return d && d.length >= 2 ? true : 'books: ' + JSON.stringify(d); })
       .launch('library')
-      .see('Self-test Book').see('Self-test Story').see('Self-test Guide')
+      .see('Self-test Book').see('Self-test Story')
       .until(function () { return bookRows().length === books.length; }, 'one row per book from /api/books')
+      .ok(function () { return bookRows().indexOf('Self-test Guide') < 0 || bookRows().join(' | '); }, 'the locked PDF is in no row: KindleOS doesn’t read it')
+      .until(function () { return leftOut() === ONE_LEFT || leftOut(); }, 'one line under the list says that a book is left out, and where it is')
       .ok(function () { return ST.daily.barIs('Library ' + books.length + (books.length === 1 ? ' book' : ' books') + ' · Recent'); }, 'the title counts the books, sorted by Recent')
       .ok(function () { return MF.rowSub('Self-test Book') === 'KindleOS · EPUB' || MF.rowSub('Self-test Book'); }, 'the EPUB row says who wrote it, and EPUB')
-      .ok(function () { return MF.rowSub('Self-test Guide') === 'PDF · Locked · in the Kindle’s reader' || MF.rowSub('Self-test Guide'); }, 'the row of a locked PDF says so, and where it opens')
       .ok(function () { return /^TXT( · \d+%)?$/.test(MF.rowSub('Self-test Story')) || MF.rowSub('Self-test Story'); }, 'the text row says TXT, and how far it is read')
       .ok(function () {
         var f = JSON.parse(localStorage.getItem('kos.libFind') || '[]'), ok = false;
@@ -288,12 +292,15 @@
     var CODES = [['Selftest Code-cdeKey_A0B1C2D3E4F5061728394A5B6C7D8E9F.pdf', 'Selftest Code', 'PDF'],
       ['Selftest Life - Grace Hopper_FEDCBA9876543210FEDCBA9876543210.pdf', 'Selftest Life', 'Grace Hopper · PDF'],
       ['Selftest Robo\u0301tica-cdeKey_0F1E2D3C4B5A69788796A5B4C3D2E1F0.pdf', 'Selftest Rob\u00F3tica', 'PDF'], // (an accent as a sign of its own)
-      ['Selftest Store_B000000000.azw3', 'Selftest Store', 'AZW'], ['Selftest Shop.kfx', 'Selftest Shop', 'KFX · in the Kindle’s reader']];
+      ['Selftest Store_B000000000.azw3', 'Selftest Store', 'AZW']];
     U.each(CODES, function (c) { t.api('POST', '/api/fs/write?path=' + MF.enc('documents/' + c[0]), 'x', null, { raw: true }); });
     t.tap('Refresh').see('Selftest Store');
     U.each(CODES, function (c) { t.ok(function () { return bookRows().indexOf(c[1]) > -1 && MF.rowSub(c[1]) === c[2] || bookRows().join(' | ') + ' / ' + MF.rowSub(c[1]); }, '“' + c[1] + '”, without its code'); });
     t.type('Search titles, authors', 'rob\u00F3tica').until(function () { return bookRows().join() === 'Selftest Rob\u00F3tica' || bookRows().join(' | '); }, 'found by the letter one types').type('Search titles, authors', '');
     U.each(CODES, function (c) { MF.remove(t, 'documents/' + c[0]); });
+    // (really gone: on the Kindle the one with the accent of its own stayed, and spoilt the next
+    // test's order. Its browser had rewritten the path in the request; 28 Dec 2026, KOS.exact)
+    U.each(CODES, function (c) { MF.exists(t, 'documents/' + c[0], false); });
     t.tap('Back')
       .until(function () { return !KOS.shell.current; }, 'Back leaves the Library for Home');
   });
@@ -311,13 +318,14 @@
       .type('Search titles, authors', 'no book is called this')
       .see('No matches').see('Try a different search or type filter.')
       .type('Search titles, authors', '')
-      .until(function () { return bookRows().length >= 4; }, 'every book again');
+      .until(function () { return bookRows().length >= 3; }, 'every book again');
     MF.remove(t, 'documents/Selftest Search - Grace Hopper.txt');
   });
 
   T('Sort by title or by date; kept after reopening', function (t) {
     var mod = {};
     freshPrefs(t);
+    MF.write(t, 'documents/Selftest Atlas.pdf', 'x'); // (three to put in order)
     t.api('GET', '/api/books', null, function (d) { U.each(d, function (b) { mod[b.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').replace(/ - .*$/, '')] = b.modified; }); return true; })
       .launch('library')
       .see('Self-test Book')
@@ -347,10 +355,11 @@
         return r.length >= 3;
       }, 'the newest books come first')
       .kv('library', 'prefs', function (v) { return v && v.sort === 'recent'; });
+    MF.remove(t, 'documents/Selftest Atlas.pdf');
   });
 
   T('A filter for each kind of book; kept after reopening', function (t) {
-    var extra = ['documents/Selftest Filter.azw3', 'documents/Selftest Filter.mobi', 'documents/Selftest Filter.kfx'];
+    var extra = ['documents/Selftest Filter.azw3', 'documents/Selftest Filter.mobi', 'documents/Selftest Filter.pdf', 'documents/Selftest Filter.kfx'];
     freshPrefs(t);
     U.each(extra, function (p) { MF.write(t, p, 'x'); });
     t.launch('library')
@@ -358,6 +367,8 @@
     MF.markToasts(t);
     t.tap('Refresh');
     MF.toast(t, /^\d+ books$/);
+    t.until(function () { return /^2 more books here are locked, or of a kind KindleOS doesn’t read\. They are in the Kindle’s own Library, outside KindleOS\.$/.test(leftOut()) || leftOut(); }, 'the KFX is left out beside the locked PDF, and the line counts both')
+      .ok(function () { var c = ST.layer().querySelectorAll('.lib-chips .chip'), s = ''; for (var i = 0; i < c.length; i++) s += c[i].textContent + ' | '; return !/KFX/.test(s) || s; }, 'no filter for a kind that isn’t listed');
     U.each(TYPES, function (ty) {
       t.tap(new RegExp('^' + ty + ' \\d+$'))
         .until(function () {
@@ -367,13 +378,14 @@
           return true;
         }, 'only ' + ty + ' books')
         .ok(function () { var on = ST.layer().querySelector('.lib-chips .chip.on'); return on && on.textContent.indexOf(ty + ' ') === 0; }, 'the ' + ty + ' chip is on')
+        .ok(function () { return !leftOut() || leftOut(); }, 'the line about the others is not part of one kind’s list')
         .kv('library', 'prefs', function (v) { return v && v.type === ty; });
     });
     t.home()
       .launch('library')
-      .until(function () { var on = ST.layer().querySelector('.lib-chips .chip.on'); return on && /^KFX /.test(on.textContent) && bookRows().length === 1; }, 'still KFX only after reopening')
+      .until(function () { var on = ST.layer().querySelector('.lib-chips .chip.on'); return on && /^TXT /.test(on.textContent) && bookRows().length === 1 || (on ? on.textContent : 'no chip') + ', ' + bookRows().join(' | '); }, 'still TXT only after reopening')
       .tap(/^All \d+$/)
-      .until(function () { return bookRows().length >= 6; }, 'every book again')
+      .until(function () { return bookRows().length >= 5 && bookRows().indexOf('Selftest Filter') > -1 && !!leftOut(); }, 'every book again, and the line with them')
       .kv('library', 'prefs', function (v) { return v && v.type === ''; });
     U.each(extra, function (p) { MF.remove(t, p); });
   });
@@ -402,11 +414,7 @@
     dots('The Selftest Tale');
     t.see('Read').see('Beam to another Kindle').see('Delete')
       .tap('About this book')
-      .until(function () { return fact('Author') === 'Ada Lovelace' && fact('Kind') === 'MOBI, opens in KindleOS' && fact('Read') === 'Not begun' && fact('File') === 'The_Selftest_Tale - Ada Lovelace.mobi' && /^\w{3} \d+ \w{3}/.test(fact('Added')) || ST.norm(ST.layer().textContent); }, 'author, kind, how far, when it came, its file')
-      .tap('$.scrim').noOverlay();
-    dots('Self-test Guide');
-    t.see('Read in the Kindle’s reader').tap('About this book')
-      .until(function () { return fact('Kind') === 'PDF, locked (DRM or a password), opens in the Kindle’s reader' || fact('Kind'); }, 'a locked one says so here too')
+      .until(function () { return fact('Author') === 'Ada Lovelace' && fact('Kind') === 'MOBI' && fact('Read') === 'Not begun' && fact('File') === 'The_Selftest_Tale - Ada Lovelace.mobi' && /^\w{3} \d+ \w{3}/.test(fact('Added')) || ST.norm(ST.layer().textContent); }, 'author, kind, how far, when it came, its file')
       .tap('$.scrim').noOverlay();
     dots('Self-test Book');
     t.tap('Read')
@@ -424,27 +432,57 @@
     MF.exists(t, P, false);
   });
 
-  T('A locked book goes to the Kindle’s reader; it becomes Continue reading', function (t) {
-    var OPEN = /^\/api\/books\/open$/;
+  // The owner's wish, 28 Dec 2026: a book of Amazon's library opened Amazon's reader from here,
+  // which started all of Amazon's programs: over a minute, and the Kindle slow from then on.
+  T('What KindleOS doesn’t read is not listed, not found, not gone on with and not opened: nothing asks for Amazon’s reader', function (t) {
+    var OPEN = /^\/api\/books\/open$/, KFX = 'documents/Selftest Shop.kfx';
+    function card() { return ST.layer().querySelector('.card.action'); }
+    function found(path) { var f = JSON.parse(localStorage.getItem('kos.libFind') || '[]'), n = 0; U.each(f, function (b) { if (b.p === path) n++; }); return n; }
     freshPrefs(t);
-    MF.kvDel(t, 'library', 'lastBook');
-    t.launch('library')
-      .see('Self-test Book');
-    MF.markToasts(t);
+    MF.write(t, KFX, 'x');
+    // (as a KindleOS of before left it: the locked guide was the book to go on with)
+    MF.kvPut(t, 'library', 'lastBook', { title: 'Self-test Guide', path: GUIDE, at: Date.now() });
     MF.mark(t, 'open', 'POST', OPEN);
-    t.tap('Self-test Guide');
-    MF.toast(t, 'Opening Self-test Guide…');
-    MF.toast(t, 'Simulator: the Kindle’s reader would open Self-test Guide');
-    t.ok(function () { return MF.last('POST', OPEN).body.path === GUIDE; }, 'the reader was asked for documents/Self-test Guide.pdf')
-      .kv('library', 'lastBook', function (v) { return v && v.path === GUIDE && v.title === 'Self-test Guide' && Date.now() - v.at < 60000; })
-      .until(function () { var c = ST.layer().querySelector('.card.action'); return c && /Continue reading\s*Self-test Guide/.test(c.textContent) && /Opened today at \d/.test(ST.norm(c.textContent)); }, 'Continue reading shows the book, opened today');
-    MF.mark(t, 'open2', 'POST', OPEN);
-    t.tap(/^Continue reading/);
-    MF.more(t, 'open2', 'POST', OPEN, 'Continue reading opens it again');
-    t.ok(function () { return MF.last('POST', OPEN).body.path === GUIDE; }, 'the same book')
+    t.launch('library')
+      .see('Self-test Book')
+      .until(function () { return /^2 more books here are locked/.test(leftOut()) || leftOut(); }, 'both are counted under the list')
+      .ok(function () { var r = bookRows(); return r.indexOf('Self-test Guide') < 0 && r.indexOf('Selftest Shop') < 0 || r.join(' | '); }, 'neither has a row')
+      .until(function () { return !card() || !/Self-test Guide/.test(card().textContent) || ST.norm(card().textContent); }, 'the locked one is no book to go on with any more')
+      .kv('library', 'lastBook', function (v) { return !v || v.path !== GUIDE; })
+      .ok(function () { return found(GUIDE) + found(KFX) === 0 && found(BOOK) === 1 || localStorage.getItem('kos.libFind'); }, 'Find’s list holds neither, and the EPUB once')
+      .type('Search titles, authors', 'shop')
+      .see('No matches')
+      .ok(function () { return !leftOut() || leftOut(); }, 'the line is not part of a search')
+      .type('Search titles, authors', '')
+      .until(function () { return !!leftOut() && bookRows().length >= 2; }, 'and back with the whole list');
+    // asked for by its path (an old link, a highlight made in Amazon's reader): said, nothing started
+    MF.markToasts(t);
+    t.launch('library', { open: { path: KFX, title: 'Selftest Shop' } });
+    MF.toast(t, 'KindleOS doesn’t read this book');
+    t.until(function () { return /^Library/.test(MF.title()) || MF.title(); }, 'the list stays')
+      .kv('library', 'lastBook', function (v) { return !v || v.path !== KFX; });
+    MF.markToasts(t);
+    t.launch('library', { open: { path: KFX, title: 'Selftest Shop' }, only: true });
+    MF.toast(t, 'KindleOS doesn’t read this book');
+    t.until(function () { return /^Library/.test(MF.title()) || MF.title(); }, 'asked for alone: the list all the same, not an empty page')
+      // the locked one, by its path: its lock is told, with the way back
+      .launch('library', { open: { path: GUIDE, title: 'Self-test Guide' } })
+      .see('This book is locked')
+      .ok(function () { return !ST['find']('Open it there') && !/Kindle’s own reader/.test(ST.textIn()) || ST.textIn().slice(0, 300); }, 'no other reader is offered')
+      .tap('Go back')
+      .until(function () { return /^Library/.test(MF.title()) || MF.title(); }, 'Go back: the Library')
+      .kv('library', 'lastBook', function (v) { return !v || v.path !== GUIDE; });
+    MF.noMore(t, 'open', 'POST', OPEN, 'nothing asked the kernel for Amazon’s reader');
+    t.api('POST', '/api/books/open', { path: GUIDE }, function (d, st) { return st === 404 || st + ' ' + JSON.stringify(d); });
+    MF.remove(t, KFX);
+    // one's own book is still the one to go on with, also after reopening
+    t.launch('library').tap('Self-test Story')
+      .until(function () { return /^Self-test Story/.test(MF.title()) || MF.title(); }, 'the Story opens')
+      .back()
+      .until(function () { return card() && /Continue reading\s*Self-test Story/.test(card().textContent) || (card() ? ST.norm(card().textContent) : 'no card'); }, 'Continue reading shows the Story')
       .home()
       .launch('library')
-      .until(function () { var c = ST.layer().querySelector('.card.action'); return c && /Self-test Guide/.test(c.textContent); }, 'Continue reading is kept after reopening');
+      .until(function () { return card() && /Self-test Story/.test(card().textContent) && leftOut() === ONE_LEFT || leftOut(); }, 'kept after reopening; one book is left out again');
   });
 
   T('The text reader follows the finger too: how far, and the place kept', function (t) {
@@ -639,14 +677,12 @@
     MF.toast(t, /^\d+ books$/);
     t['do']('the next book list is empty', function () { MF.answer('GET', /^\/api\/books$/, []); })
       .tap('Refresh')
-      .see('No books yet').see('Copy EPUB, PDF, MOBI, AZW3, Word, FB2, RTF, CBZ or TXT files into the documents folder')
+      .see('No books yet').see('Copy EPUB, PDF, MOBI, AZW3, Word, FB2, RTF, CBZ or TXT files into the documents folder over USB.')
+      .ok(function () { return !/Kindle store/.test(ST.textIn()) || ST.textIn().slice(0, 300); }, 'nothing sends the owner to Amazon’s store')
+      .until(function () { return leftOut() === ONE_LEFT || leftOut(); }, 'with no book of its own, the line still says that one lies there')
       .ok(function () { return !ST.layer().querySelector('.lib-chips .chip'); }, 'no type filters without books')
       .tap('Refresh')
       .see('Self-test Book')
-      ['do']('the reader fails to start', function () { MF.fail('POST', /^\/api\/books\/open$/, 'The Kindle reader didn’t start'); })
-      .tap('Self-test Guide')
-      .see('This book didn’t open').see('The Kindle reader didn’t start')
-      .tap('OK').noOverlay()
       // a text that isn't there
       .launch('library', { open: { path: 'documents/Self-test Missing.txt', title: 'Self-test Missing' } })
       .see('This text didn’t open');
@@ -671,15 +707,9 @@
   });
 
   T('Opened for Receive or Find: a book goes to the reader, a text to the text reader', function (t) {
-    var OPEN = /^\/api\/books\/open$/;
     freshPrefs(t);
     MF.kvPut(t, 'library', 'pos', {});
-    MF.mark(t, 'open', 'POST', OPEN);
-    t.launch('library', { open: { path: GUIDE, title: 'Self-test Guide' } });
-    MF.more(t, 'open', 'POST', OPEN, 'the PDF was sent to the Kindle reader');
-    t.ok(function () { return MF.last('POST', OPEN).body.path === GUIDE; }, 'the right book')
-      .kv('library', 'lastBook', function (v) { return v && v.path === GUIDE; })
-      .launch('library', { open: { path: BOOK, title: 'Self-test Book' } })
+    t.launch('library', { open: { path: BOOK, title: 'Self-test Book' } })
       .until(function () { return /^Self-test Book/.test(MF.title()) && KOS.reader.page && KOS.reader.page.reader.at().pages > 0; }, 'an EPUB opens in our own reader')
       .kv('library', 'lastBook', function (v) { return v && v.path === BOOK; })
       .launch('library', { open: { path: STORY, title: 'Self-test Story' } })

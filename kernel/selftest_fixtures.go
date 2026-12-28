@@ -57,11 +57,15 @@ type fixtures struct {
 	chatSeq        int
 	asks, askPolls int // questions for Claude (bridgeAsk)
 	askText        string
-	calls          []map[string]any
-	answers        map[string]map[string]any
-	approved       []map[string]any
-	tasks          []map[string]any
-	pending        []map[string]any // approvals
+	// its local AI (selftest_ai.go)
+	aiHow    atomic.Value
+	aiJobs   map[string]*fixAIJob
+	aiSeq    int
+	calls    []map[string]any
+	answers  map[string]map[string]any
+	approved []map[string]any
+	tasks    []map[string]any
+	pending  []map[string]any // approvals
 
 	// the remote test lab: jobs queued by the "lab-job" tool
 	labJobs []labJob
@@ -73,6 +77,7 @@ type fixtures struct {
 	// the made-up site's feed: it stops answering, it has one article more
 	newsDown, newsMore atomic.Bool
 	dict               *dictStandIn
+	models             *tinyStandIn // the Kindle's own models to download (selftest_ai.go)
 	releases           *releaseStandIn
 	// the exchange rates: "" both answer, "ecb" only the second, "down"
 	// neither, "rubbish" neither says anything useful
@@ -93,6 +98,7 @@ func startFixtures(k *Kernel) (*fixtures, error) {
 	f.resetBridge()
 	f.wiki = &wikiStandIn{note: f.note}
 	f.dict, f.releases = &dictStandIn{}, newReleaseStandIn()
+	f.models = &tinyStandIn{}
 	f.srv = &http.Server{Handler: f.routes(), ReadHeaderTimeout: 10 * time.Second}
 	go func() { _ = f.srv.Serve(ln) }()
 	return f, nil
@@ -146,6 +152,7 @@ func (f *fixtures) routes() http.Handler {
 		f.note("askStop", nil)
 		fixJSON(w, 200, map[string]bool{"ok": true})
 	}))
+	f.aiRoutes(mux)
 	mux.HandleFunc("/away", f.bridgeAuth(f.bridgeAway))
 	mux.HandleFunc("/approve", f.bridgeAuth(f.bridgeApprove))
 	mux.HandleFunc("/delegate", f.bridgeAuth(f.bridgeDelegate))
@@ -196,6 +203,7 @@ func (f *fixtures) routes() http.Handler {
 	mux.HandleFunc("/ratesecb/stats/eurofxref/eurofxref-daily.xml", f.ratesECB)
 	// ---- dictionaries to download, and Wiktionary (dict_fixture.go)
 	mux.Handle("/dict/", f.dict)
+	mux.Handle("/models/", f.models)
 	mux.Handle("/releases/", f.releases)
 	// ---- web content for Receive and Calendar
 	mux.HandleFunc("/feed.ics", f.feed)

@@ -789,6 +789,10 @@ func (l *Lockscreen) drawTab(c *canvas, W, H int, now time.Time, u float64, extr
 		if b := l.nowReading(); b != nil {
 			l.drawReadingCard(c, m, wy, inner, wh, b, u, fg, mid)
 		}
+	case "pet":
+		if l.petCard != nil {
+			l.drawPetCard(c, m, wy, inner, l.petCard, u, fg, mid)
+		}
 	case "quote", "":
 		if hl := l.quoteHighlight(); hl != nil {
 			drawHighlightCard(c, W, m, wy, inner, hl, u, fg, mid)

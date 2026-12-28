@@ -149,10 +149,16 @@
     return t['do']('the kernel answers again', function () { fakes = []; KOS.get = realGet; });
   };
   // the icon an element shows (compared as the browser draws it)
+  // (a picture moved by a pixel to its row's middle is still that picture: the week's get a style
+  // of their own for it, and “day 3 should show rain” said nothing about what was wrong, 28 Dec 2026)
   K.iconIs = function (el, name) {
-    var d = document.createElement('div');
+    var d = document.createElement('div'), c;
     d.innerHTML = KOS.icon(name);
-    return !!el && el.innerHTML === d.innerHTML;
+    if (!el) return false;
+    if (el.innerHTML === d.innerHTML) return true;
+    c = el.cloneNode(true);
+    U.each(c.querySelectorAll('svg'), function (s) { s.removeAttribute('style'); });
+    return c.innerHTML === d.innerHTML;
   };
   K.ymd = function (days) { var d = KOS.time.now(); d.setDate(d.getDate() + (days || 0)); return U.ymd(d); };
   K.hm = function (d) { return U.pad(d.getHours()) + ':' + U.pad(d.getMinutes()); };
@@ -485,6 +491,48 @@
         box.parentNode.removeChild(box);
         done(bad.length ? bad.slice(0, 3).join('; ') : null);
       });
+    K.restore(t);
+  });
+
+  // Settings' card at 140 % with larger targets: "… · FW 5.17.1.0.3" and under it "· KindleOS
+  // 0.3.0-dev" (28 Dec 2026). A line of facts with a hyphen in it was built fact by fact, past
+  // what keeps a dot with the fact before it and past what lifts a time's colon.
+  T('A line of facts with a hyphen in it: no line begins with its dot, and a time in it keeps its colon', function (t) {
+    K.save(t, [], ['textScale', 'bigTargets', 'font']);
+    U.each(['sans', 'serif', 'mono'], function (font) {
+      t['do'](font + ' at the largest text', function () { KOS.settings.set('textScale', 1.4); KOS.settings.set('bigTargets', true); KOS.settings.set('font', font); });
+      t.launch('today')['do']('the text as large as on the whole screen', ST.fullText)
+        .step(font + ': three facts in a narrow place, at every width', function (done) {
+          var box = document.createElement('div'), bad = [], w, i, n, at, r, dot, prev, sub;
+          ST.layer().appendChild(box);
+          box.appendChild(KOS.ui.row({ title: 'ST', sub: 'Today 20:05  \u00b7  about 22 days left  \u00b7  6-day streak' }));
+          sub = box.querySelector('.r-sub');
+          if (/ \u00b7/.test(sub.textContent)) bad.push('a space that may end a line stands before a dot');
+          if (sub.querySelectorAll('.tc').length !== 1) bad.push(sub.querySelectorAll('.tc').length + ' lifted colons in \u201cToday 20:05\u201d');
+          if (sub.querySelectorAll('.nb').length !== 3) bad.push(sub.querySelectorAll('.nb').length + ' facts');
+          // (from the width where the longest fact has room with its dot: narrower than that, one of the two goes)
+          var most = 0, from, nb = sub.querySelectorAll('.nb');
+          box.style.width = '700px';
+          for (i = 0; i < nb.length; i++) most = Math.max(most, nb[i].getBoundingClientRect().width);
+          // (the space and the dot are each as wide as an m in Mono: 1.2 of the letters' size)
+          from = Math.ceil(most + (700 - sub.getBoundingClientRect().width) + 1.4 * parseFloat(window.getComputedStyle(sub).fontSize));
+          for (w = from; w <= from + 420 && bad.length < 3; w += 10) {
+            box.style.width = w + 'px';
+            for (i = 0; i < sub.childNodes.length; i++) {
+              n = sub.childNodes[i]; at = n.nodeType === 3 ? n.nodeValue.indexOf('\u00b7') : -1;
+              if (at < 0) continue;
+              r = document.createRange(); r.setStart(n, at); r.setEnd(n, at + 1);
+              dot = r.getBoundingClientRect();
+              prev = n.previousSibling; while (prev && prev.nodeType !== 1) prev = prev.previousSibling;
+              if (!prev) { bad.push('a dot with no fact before it'); continue; }
+              prev = prev.getBoundingClientRect();
+              if (dot.top > prev.bottom - 2 || dot.left < prev.right - 1) bad.push(font + ', ' + w + ' px wide: a line begins with the dot (the dot at ' + Math.round(dot.left) + ', ' + Math.round(dot.top) + '; the fact before it ends at ' + Math.round(prev.right) + ', ' + Math.round(prev.bottom) + ')');
+            }
+          }
+          box.parentNode.removeChild(box);
+          done(bad.length ? bad.slice(0, 3).join('; ') : null);
+        });
+    });
     K.restore(t);
   });
 

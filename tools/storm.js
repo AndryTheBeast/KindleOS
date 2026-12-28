@@ -15,6 +15,7 @@
 'use strict';
 const { spawn } = require('child_process'), { WIDTH, HEIGHT } = require('./kindle-font.js');
 const fs = require('fs'), os = require('os'), path = require('path');
+require('./temp-clean.js')(); // what an earlier run left in the computer's temporary folder goes first
 const ROOT = path.join(__dirname, '..'), EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', freePort = require('./free-port.js');
 const opt = {}; process.argv.slice(2).forEach((a) => { const m = /^--(runs|seconds|seed|app|data|set|out)=([\s\S]+)$/.exec(a); if (a === '--leaks') { opt.leaks = true; return; } if (!m) { console.error(fs.readFileSync(__filename, 'utf8').split("'use strict'")[0]); process.exit(2); } opt[m[1]] = m[2]; });
 const RUNS = +(opt.runs || 4), SECONDS = +(opt.seconds || 45), SEED = +(opt.seed || Date.now() % 100000), OUT = path.resolve(opt.out || path.join(os.tmpdir(), 'kindleos-storm'));

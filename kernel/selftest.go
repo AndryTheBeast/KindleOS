@@ -375,6 +375,7 @@ func (sb *sandbox) seed(main *Kernel) error {
 	files := map[string][]byte{
 		"documents/Self-test Book.epub":                 selftestBook(),
 		"documents/.selftest/Plain.epub":                plainBook(), // hidden: in no list of books
+		"documents/.selftest/Story.epub":                storyBook(), // … a story with people in it (selftest_story.go)
 		"documents/Self-test Story.txt":                 []byte(story.String()),
 		"documents/Self-test Guide.pdf":                 []byte("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\n3 0 obj<</Filter/ShopLock/V 1>>endobj\ntrailer<</Root 1 0 R/Encrypt 3 0 R>>\n"), // locked by a shop
 		"documents/screenshots/Self-test picture 1.png": pic(200),
@@ -774,6 +775,9 @@ func (sb *sandbox) seedStore(main *Kernel) error {
 		return err
 	}
 	sb.k.Settings.Merge(map[string]any{"store": map[string]any{"registry": fileURL(rp), "sources": []any{}}})
+	// (Amazon's programs run in the sandbox's pretend Kindle until a test stops them: Settings
+	// › Memory turns the choice on, and looks at what a Kindle is like with it, as it is from the start)
+	sb.k.Settings.Merge(map[string]any{"freeMemory": false})
 	// the tests in another look (tools/sim-parallel.js, SIM_LOOK), the simulator only
 	if look := map[string]any{}; sb.k.Sim && json.Unmarshal([]byte(os.Getenv("SIM_LOOK")), &look) == nil {
 		sb.k.Settings.Merge(look)
@@ -781,6 +785,8 @@ func (sb *sandbox) seedStore(main *Kernel) error {
 	// and the stand-in's list of dictionaries
 	if sb.fix != nil {
 		sb.k.Settings.Merge(map[string]any{"dict": map[string]any{"catalog": sb.fix.url + "/dict/dictionaries.json"}})
+		// and of the Kindle's own models (selftest_ai.go)
+		sb.k.Settings.Merge(map[string]any{"ai": map[string]any{"catalog": sb.fix.url + "/models/models.json"}})
 	}
 	return nil
 }

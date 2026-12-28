@@ -1,0 +1,198 @@
+# Requests as a person would type them, written by hand: none comes from the
+# maker of training sentences (gen/). The models are measured on these.
+# intent | text | part=words …   (a part is checked only where it is given)
+task | remind me to call the dentist tomorrow morning | what=call the dentist | when=tomorrow morning
+task | don't let me forget the parcel on friday
+task | i need to send the tax form by Monday
+task | add toothpaste to the shopping list | what=toothpaste | list=shopping list
+task | remind me in 20 minutes to take the bread out | what=take the bread out | when=in 20 minutes
+task | must renew the car insurance next week | when=next week
+task | buy flowers for mum on saturday | when=on saturday
+task | put washing-up liquid on the groceries | list=groceries
+task | remember to water the tomatoes tonight | what=water the tomatoes | when=tonight
+task | todo: fix the garden gate | what=fix the garden gate
+event | dentist appointment thursday at 3pm | what=dentist appointment | when=thursday at 3pm
+event | lunch with Carla on the 14th at 1 | what=lunch with Carla | when=on the 14th at 1
+event | add a meeting with the accountant on monday at 9:30 | when=on monday at 9:30
+event | book club next tuesday evening | what=book club
+event | I have a flight to Madrid on 3 March at 7:15 | when=on 3 March at 7:15
+event | schedule the car service for friday morning | what=the car service
+event | Sofia's recital is on sunday at 5 | what=Sofia's recital | when=on sunday at 5
+event | put the school meeting in my calendar for wednesday at 6pm | what=the school meeting
+note | note that the gas meter reading was 4521 | what=the gas meter reading was 4521
+note | write down: the neighbours are away until the 20th | what=the neighbours are away until the 20th
+note | make a note, the blue folder is in the top drawer | what=the blue folder is in the top drawer
+note | jot this down - Miguel prefers tea
+note | remember that the router is behind the tv | what=the router is behind the tv
+timer | set a timer for 12 minutes | dur=12 minutes
+timer | 3 minute timer for the tea | what=the tea
+timer | timer 45 min | dur=45 min
+timer | count down 90 seconds | dur=90 seconds
+timer | start a 25 minute timer
+alarm | wake me up at 6:45 tomorrow | when=at 6:45 tomorrow
+alarm | set an alarm for 7am | when=7am
+alarm | alarm at half past six | when=at half past six
+alarm | i need to be up at 5 on saturday | when=at 5 on saturday
+agenda | what's on my calendar tomorrow? | when=tomorrow
+agenda | do i have anything on friday afternoon
+agenda | am i free on the 12th? | when=on the 12th
+agenda | what's my schedule for today | when=today
+agenda | when is my next appointment
+tasks | what do i still need to do today?
+tasks | show me my to-do list
+tasks | what's on the shopping list? | list=shopping list
+tasks | anything overdue?
+tasks | which tasks are due this week
+weather | will it rain tomorrow? | when=tomorrow
+weather | what's the weather like in Porto this weekend | place=Porto
+weather | do i need a jacket today
+weather | how warm will it get on sunday | when=on sunday
+weather | weather forecast for London | place=London
+define | what does 'ubiquitous' mean? | what=ubiquitous
+define | define procrastinate | what=procrastinate
+define | meaning of the word solace | what=solace
+define | what is a synonym for happy | what=happy
+wiki | who was Florbela Espanca? | what=Florbela Espanca
+wiki | tell me about the Carnation Revolution | what=the Carnation Revolution
+wiki | look up the Douro river on wikipedia | what=the Douro river
+wiki | what is a neutron star | what=a neutron star
+calc | how much is 17 times 23 | what=17 times 23
+calc | what's 20% of 85? | what=20% of 85
+calc | convert 10 miles to km | what=10 miles to km
+calc | how many grams are 8 ounces | what=grams are 8 ounces
+calc | 250 divided by 4 | what=250 divided by 4
+find | where's my note about the dishwasher warranty | what=the dishwasher warranty
+find | find the note where I wrote about the paint
+find | search my notes for the wifi password | what=the wifi password
+find | which book had the line about the sea
+find | did I write anything about the holiday budget? | what=the holiday budget
+open | open the calculator | what=the calculator
+open | go to settings | what=settings
+open | launch the dictionary | what=the dictionary
+open | take me to my notes | what=my notes
+light | make the screen a bit brighter
+light | turn the brightness down
+light | set brightness to 40% | what=40%
+light | switch off the light
+light | it's too dim in here, more light
+theme | switch to dark mode
+theme | go back to the light theme
+theme | can you turn on high contrast
+wifi | turn off the wifi
+wifi | switch wi-fi on please
+wifi | go offline
+read | continue reading my book
+read | take me back to where I was in my book
+read | open Jane Eyre | what=Jane Eyre
+focus | start a 25 minute focus session
+focus | i need to concentrate for an hour | dur=an hour
+focus | pomodoro please
+translate | how do you say 'good afternoon' in Portuguese? | what=good afternoon | lang=Portuguese
+translate | translate obrigado into English | what=obrigado | lang=English
+translate | what is cheese in french | what=cheese | lang=french
+lock | lock the kindle
+lock | go to sleep now
+habit | I meditated this morning
+habit | mark reading as done for today | what=reading
+habit | just finished my run
+chat | what do you think I should read after this?
+chat | I'm feeling a bit down today
+chat | tell me something funny
+chat | why do we dream?
+chat | thanks, that's all
+chat | can you explain how vaccines work
+task | lembra-me de ligar ao dentista amanhã de manhã | what=ligar ao dentista | when=amanhã de manhã
+task | não me deixes esquecer de pagar o IMI até sexta
+task | tenho de entregar o IRS na segunda | what=entregar o IRS | when=na segunda
+task | acrescenta pasta de dentes à lista das compras | what=pasta de dentes | list=lista das compras
+task | lembra-me daqui a 20 minutos de tirar o pão do forno | what=tirar o pão do forno | when=daqui a 20 minutos
+task | preciso de renovar o seguro do carro para a semana | when=para a semana
+task | comprar flores para a mãe no sábado | when=no sábado
+task | põe detergente da loiça na lista de compras | list=lista de compras
+task | nao esquecer de regar os tomates logo à noite
+task | tarefa: arranjar o portão do jardim | what=arranjar o portão do jardim
+event | consulta no dentista quinta às 15h | what=consulta no dentista | when=quinta às 15h
+event | almoço com a Carla dia 14 às 13h | what=almoço com a Carla | when=dia 14 às 13h
+event | marca reunião com o contabilista segunda às 9:30 | what=reunião com o contabilista | when=segunda às 9:30
+event | clube de leitura na próxima terça à noite | what=clube de leitura
+event | tenho voo para Madrid a 3 de março às 7:15 | when=a 3 de março às 7:15
+event | o recital da Sofia é no domingo às 5 | when=no domingo às 5
+event | põe a reunião da escola no calendário para quarta às 18h | what=a reunião da escola
+note | aponta que a leitura do gás foi 4521 | what=a leitura do gás foi 4521
+note | toma nota: os vizinhos estão fora até dia 20 | what=os vizinhos estão fora até dia 20
+note | anota aí que a pasta azul está na gaveta de cima | what=a pasta azul está na gaveta de cima
+note | escreve que o Miguel prefere chá | what=o Miguel prefere chá
+note | lembra-te que o router está atrás da televisão | what=o router está atrás da televisão
+timer | põe um temporizador de 12 minutos | dur=12 minutos
+timer | temporizador de 3 minutos para o chá | dur=3 minutos | what=o chá
+timer | conta 90 segundos | dur=90 segundos
+timer | timer 45 min | dur=45 min
+alarm | acorda-me às 6:45 amanhã | when=às 6:45 amanhã
+alarm | põe o despertador para as 7h | when=as 7h
+alarm | alarme às seis e meia | when=às seis e meia
+alarm | tenho de me levantar às 5 no sábado | when=às 5 no sábado
+agenda | o que tenho no calendário amanhã? | when=amanhã
+agenda | tenho alguma coisa na sexta à tarde | when=na sexta à tarde
+agenda | estou livre no dia 12? | when=no dia 12
+agenda | qual é a minha agenda para hoje | when=hoje
+agenda | quando é a minha próxima consulta
+tasks | o que ainda tenho de fazer hoje?
+tasks | mostra-me a lista de tarefas
+tasks | o que está na lista de compras? | list=lista de compras
+tasks | há alguma coisa em atraso?
+weather | vai chover amanhã? | when=amanhã
+weather | como vai estar o tempo no Porto este fim de semana | place=Porto
+weather | preciso de casaco hoje
+weather | previsão do tempo para Londres | place=Londres
+weather | que temperatura vai estar no domingo | when=no domingo
+define | o que significa 'ubíquo'? | what=ubíquo
+define | define procrastinar | what=procrastinar
+define | significado da palavra alento | what=alento
+define | qual é um sinónimo de feliz | what=feliz
+wiki | quem foi Florbela Espanca? | what=Florbela Espanca
+wiki | fala-me da Revolução dos Cravos
+wiki | procura o rio Douro na wikipédia | what=o rio Douro
+wiki | o que é uma estrela de neutrões | what=uma estrela de neutrões
+calc | quanto é 17 vezes 23 | what=17 vezes 23
+calc | quanto é 20% de 85? | what=20% de 85
+calc | converte 10 milhas para km | what=10 milhas para km
+calc | quantas gramas são 8 onças
+calc | 250 a dividir por 4 | what=250 a dividir por 4
+find | onde está a minha nota sobre a garantia da máquina de lavar | what=a garantia da máquina de lavar
+find | procura nas minhas notas a senha do wifi | what=a senha do wifi
+find | em que livro estava a frase sobre o mar
+find | escrevi alguma coisa sobre o orçamento das férias? | what=o orçamento das férias
+open | abre a calculadora | what=a calculadora
+open | vai para as definições | what=as definições
+open | abre o dicionário | what=o dicionário
+open | leva-me às minhas notas
+light | põe o ecrã um bocadinho mais claro
+light | baixa o brilho
+light | põe o brilho a 40% | what=40%
+light | apaga a luz
+theme | muda para o modo escuro
+theme | volta ao tema claro
+theme | liga o alto contraste
+wifi | desliga o wifi
+wifi | liga o wi-fi por favor
+wifi | fica offline
+read | continua a ler o meu livro
+read | leva-me de volta ao sítio onde ia no livro
+read | abre Os Maias | what=Os Maias
+focus | começa uma sessão de foco de 25 minutos | dur=25 minutos
+focus | preciso de me concentrar durante uma hora | dur=uma hora
+focus | pomodoro por favor
+translate | como se diz 'boa tarde' em inglês? | what=boa tarde | lang=inglês
+translate | traduz thank you para português | what=thank you | lang=português
+translate | o que é queijo em francês | what=queijo | lang=francês
+lock | bloqueia o kindle
+lock | vai dormir agora
+habit | meditei hoje de manhã
+habit | marca a leitura como feita hoje
+habit | acabei de correr
+chat | o que achas que devo ler depois deste?
+chat | hoje sinto-me um bocado em baixo
+chat | conta-me uma coisa engraçada
+chat | porque é que sonhamos?
+chat | obrigado, é tudo
+chat | podes explicar como funcionam as vacinas

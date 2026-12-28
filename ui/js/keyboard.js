@@ -434,6 +434,7 @@
 
   // ------------------------------------------------------------ suggestions
 
+  var SMALLER = [0.9, 0.8, 0.72, 0.65];
   function paintSug(force) {
     var words = [];
     if (target && target.kind.suggest && conf('suggest', true)) words = kb.suggest(wordBefore(target.before()));
@@ -441,9 +442,16 @@
     sugWords = words;
     U.each(sugCells, function (c, i) {
       c.textContent = words[i] || '';
+      c.style.fontSize = '';
       U.toggleClass(c, 'kb-none', !words[i]);
       c.setAttribute('aria-label', words[i] ? 'Suggestion ' + words[i] : 'Suggestion ' + (i + 1));
     });
+    // a word too long for its third of the bar ("weekend" at the largest text): smaller
+    // letters before it is cut (an ellipsis in a suggestion hides what a tap would write),
+    // and all three in the same ones, so that the bar stays one line of one size
+    function cut(c) { return c.scrollWidth > c.clientWidth; }
+    function size(rem) { U.each(sugCells, function (c) { c.style.fontSize = rem; }); }
+    for (var s = 0; s < SMALLER.length && sugCells.some(cut); s++) size(SMALLER[s] + 'rem');
   }
 
   function autoCaps() {
@@ -508,6 +516,12 @@
     if (!el) return;
     U.removeClass(el, 'down');
     if (!held && counts(el, pt)) activate(el);
+    // The click the browser makes after a press is that press's for half a second (makeKey), counted
+    // from when the key's own work is done, not from the lift: a field that searches as it is typed in
+    // can take a Kindle longer than that, and the letter would be typed twice (found by reading the
+    // guard after the Kindle's double taps, 28 Dec 2026; "the same with a letter whose own work takes
+    // the page longer" in the Fingers suite).
+    lastPointer = Date.now();
   }
   function onHold() {
     var el = pressed;
@@ -808,8 +822,11 @@
     }
     autoCaps();
     paintSug();
-    // after the app's own focus code has run (Notes sets the caret then)
-    setTimeout(function () { if (target === t) { drawCaret(); keepInView(); } }, 0);
+    // after the app's own focus code has run (Notes sets the caret then). The capital and the
+    // suggestions are looked at again there: on the Kindle a writing box that was given its text has
+    // its cursor at 0 when the focus comes, so a note one goes on writing got a capital on its keys
+    // until the next look at the field, up to 0.4 s later (28 Dec 2026)
+    setTimeout(function () { if (target === t) { drawCaret(); keepInView(); autoCaps(); paintSug(); } }, 0);
   }
 
   /** Opens the keyboard on a field (the focus listener does this). */

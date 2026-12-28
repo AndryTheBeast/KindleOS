@@ -4,9 +4,12 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"image"
 	"image/png"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -414,3 +417,133 @@ func TestLabSelftestHelp(t *testing.T) {
 }
 
 func labJSONs(v any) string { b, _ := json.Marshal(v); return string(b) }
+
+// A model for the Kindle's own AI: staged from this computer only, served
+// to the Kindle in the parts it asks for.
+func TestLabStagesAModel(t *testing.T) {
+	s, ts, _ := labServer(t)
+	h := s.routes()
+	dir := t.TempDir()
+	model := make([]byte, 300_000)
+	for i := range model {
+		model[i] = byte(i * 13)
+	}
+	path := filepath.Join(dir, "words-8m.kte")
+	_ = os.WriteFile(path, model, 0o644)
+	_ = os.WriteFile(filepath.Join(dir, "empty.kte"), nil, 0o644)
+	_ = os.WriteFile(filepath.Join(dir, "notes.txt"), []byte("hello"), 0o644)
+	stage := func(body, tok, remote string) (int, map[string]any) {
+		req := httptest.NewRequest("POST", "/lab/pack", strings.NewReader(body))
+		req.Header.Set("X-Bridge-Token", tok)
+		req.RemoteAddr = remote
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		var m map[string]any
+		_ = json.Unmarshal(w.Body.Bytes(), &m)
+		return w.Code, m
+	}
+	get := func(rng string) (*http.Response, []byte) {
+		req, _ := http.NewRequest("GET", ts.URL+"/lab/pack/file", nil)
+		req.Header.Set("X-Bridge-Token", "tok")
+		if rng != "" {
+			req.Header.Set("Range", rng)
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		b, _ := io.ReadAll(resp.Body)
+		return resp, b
+	}
+	body := func(p, as string) string {
+		b, _ := json.Marshal(map[string]string{"path": p, "as": as})
+		return string(b)
+	}
+	// nothing staged yet
+	if resp, _ := get(""); resp.StatusCode != 404 {
+		t.Errorf("nothing staged: %d", resp.StatusCode)
+	}
+	// only this computer stages, and only a model
+	if code, _ := stage(body(path, ""), "tok", "127.0.0.1:4000"); code != 403 {
+		t.Errorf("staged with the Kindle's token: %d", code)
+	}
+	if code, _ := stage(body(path, ""), "hook", "192.168.1.5:4000"); code != 403 {
+		t.Errorf("staged from another computer: %d", code)
+	}
+	for _, bad := range [][2]string{
+		{filepath.Join(dir, "notes.txt"), ""},        // no model
+		{path, "../../bin/kosd"},                     // a name that would land elsewhere
+		{path, "kosd"},                               //
+		{path, "x y.ktm"},                            //
+		{path, ".kte"},                               //
+		{filepath.Join(dir, "empty.kte"), ""},        // nothing in it
+		{filepath.Join(dir, "no-such-file.ktm"), ""}, //
+		{dir, "folder.ktm"},                          // a folder
+	} {
+		if code, m := stage(body(bad[0], bad[1]), "hook", "127.0.0.1:4000"); code != 422 {
+			t.Errorf("%v was staged: %d %v", bad, code, m)
+		}
+	}
+	code, m := stage(body(path, "words.kte"), "hook", "127.0.0.1:4000")
+	sum := sha256.Sum256(model)
+	if code != 200 || m["name"] != "words.kte" || m["size"] != float64(len(model)) || m["sha"] != hex.EncodeToString(sum[:]) || m["path"] != nil {
+		t.Fatalf("staged: %d %v", code, m)
+	}
+	// the Kindle needs its token; it gets the part it asks for, or all of it
+	req, _ := http.NewRequest("GET", ts.URL+"/lab/pack/file", nil)
+	if resp, err := http.DefaultClient.Do(req); err != nil || resp.StatusCode != 401 {
+		t.Errorf("without the token: %v", resp.StatusCode)
+	}
+	resp, b := get("bytes=1000-1999")
+	if resp.StatusCode != 206 || !bytes.Equal(b, model[1000:2000]) {
+		t.Errorf("a part: %d, %d bytes", resp.StatusCode, len(b))
+	}
+	if resp, b := get("bytes=299000-299999"); resp.StatusCode != 206 || !bytes.Equal(b, model[299000:]) {
+		t.Errorf("the last part: %d, %d bytes", resp.StatusCode, len(b))
+	}
+	if resp, b := get(""); resp.StatusCode != 200 || !bytes.Equal(b, model) {
+		t.Errorf("all of it: %d, %d bytes", resp.StatusCode, len(b))
+	}
+	if resp, _ := get("bytes=400000-400010"); resp.StatusCode != 416 {
+		t.Errorf("a part past its end: %d", resp.StatusCode)
+	}
+	// changed on the computer since: the Kindle is told, not handed the other one
+	_ = os.WriteFile(path, model[:1000], 0o644)
+	if resp, b := get("bytes=0-99"); resp.StatusCode != 409 || !strings.Contains(string(b), "stage it again") {
+		t.Errorf("a changed model: %d %s", resp.StatusCode, b)
+	}
+	_ = os.Remove(path)
+	if resp, _ := get("bytes=0-99"); resp.StatusCode != 404 {
+		t.Errorf("a model gone from the computer: %d", resp.StatusCode)
+	}
+}
+
+// "kosbridge lab pack": staged, fetched by the Kindle, its answer printed.
+func TestLabPackFromTheCommandLine(t *testing.T) {
+	_, ts, _ := labServer(t)
+	path := filepath.Join(t.TempDir(), "talk.ktm")
+	_ = os.WriteFile(path, []byte("KTM1 and so on"), 0o644)
+	var asked labJob
+	stop := fakeKindle(t, ts, func(j labJob) labResult {
+		asked = j
+		return labResult{ID: j.ID, OK: true, Data: json.RawMessage(`{"name":"talk.ktm","mb":0.1,"seconds":1}`)}
+	})
+	defer stop()
+	var out bytes.Buffer
+	if err := cmdLab([]string{"pack", path}, &out); err != nil {
+		t.Fatal(err, out.String())
+	}
+	if asked.Cmd != "pack" || asked.Args["name"] != "talk.ktm" || asked.Args["size"] != float64(14) || len(asked.Args["sha"].(string)) != 64 {
+		t.Errorf("the Kindle was asked %+v", asked)
+	}
+	if !strings.Contains(out.String(), "Staged talk.ktm") || !strings.Contains(out.String(), `"name": "talk.ktm"`) {
+		t.Errorf("it printed:\n%s", out.String())
+	}
+	if err := cmdLab([]string{"pack"}, &out); err == nil {
+		t.Error("pack without a file went through")
+	}
+	if err := cmdLab([]string{"pack", filepath.Join(t.TempDir(), "x.txt")}, &out); err == nil {
+		t.Error("a text file was packed")
+	}
+}

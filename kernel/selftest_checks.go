@@ -6,6 +6,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -63,8 +64,13 @@ func kernelChecks() []kernelCheck {
 		{"computers", "(tool) computers on the Wi-Fi with kosbridge open: n of them, slow to answer, shut (the first shows no code)", nil},
 		{"dict-net", "(tool) the stand-in's dictionaries and Wiktionary: down (no answer), slow (a download to stop), newer (updates in the list)", nil},
 		{"lock-pixels", "(tool) the lock screen as drawn now, measured: its grays, bands and the clock card", nil},
-		{"peer", "(tool) a second Kindle for shared lists: start, todo, add, tick, share, stop, close", nil},
+		{"peer", "(tool) a second Kindle for shared lists and the Companion's visits: start, todo, add, tick, share, stop, close; pet, petstate, petclock, petvisit, pethome", nil},
 		{"lab-job", "(tool) the stand-in kosbridge gives Remote testing a command {cmd, args}", nil},
+		{"pc-ai", "(tool) the stand-in computer's local AI {how}: none (not set up), on, off, old, away, full, queue, slow, gone, silent, nonsense, big; {fresh: true} ends what it still answers", nil},
+		{"ai-later", "(tool) one round of what waits for the computer; data: how many were answered", nil},
+		{"tiny-net", "(tool) the stand-in for the list of the Kindle's models {how}: \"\" it answers, slow (a download to stop), down (no answer), none (no list there)", nil},
+		{"tiny-ai", "(tool) the Kindle's own models, made up for the test {how}: none, words (finds by meaning), talk (speaks), both, half (a fetch that never ended), broken; data: what lies in packs/ai", nil},
+		{"lab-ends", "(tool) Remote testing's four hours are over in {in} ms: the kernel then turns it off by itself, as it does with nobody near", nil},
 	}
 }
 
@@ -142,6 +148,41 @@ func (sb *sandbox) runKernelCheck(main *Kernel, id string, args map[string]any) 
 			}
 		}
 		return checkResult{ID: id, State: "pass", Data: on}
+	case "event": // {word}: the sandbox's kernel says it to its page (12-storage.js: the page's line to the kernel)
+		word, _ := args["word"].(string)
+		sb.k.Events.Publish("selftest", map[string]any{"word": word})
+		return checkResult{ID: id, State: "pass"}
+	case "pc-ai": // {how, fresh}: selftest_ai.go
+		how, _ := args["how"].(string)
+		sb.fix.aiHow.Store(how)
+		if fresh, _ := args["fresh"].(bool); fresh { // a test begins: nothing of an earlier one is before its question
+			sb.fix.aiDrop()
+		}
+		if how == "away" { // it went to sleep: what it last said is still known
+			sb.k.Door.stale()
+		} else {
+			sb.k.Door.forget()
+		}
+		return checkResult{ID: id, State: "pass"}
+	case "tiny-ai": // {how}: made-up models in the sandbox's packs/ai (tinyfind.go, tinyai.go)
+		how, _ := args["how"].(string)
+		if err := sb.k.Tiny.madeUp(how); err != nil {
+			return checkResult{ID: id, State: "fail", Detail: err.Error()}
+		}
+		return checkResult{ID: id, State: "pass", Data: sb.k.Tiny.status()}
+	case "tiny-net": // {how}: the server of the models' list: "" answers, slow (a download to stop), down, none (no list was published)
+		how, _ := args["how"].(string)
+		sb.fix.models.how.Store(how)
+		_, err := sb.k.Tiny.offers(true)
+		return checkResult{ID: id, State: "pass", Data: map[string]any{"how": how, "list": fmt.Sprint(err)}}
+	case "ai-later": // one round of what waits for the computer, as the kernel's loop does it (ailater.go)
+		ctx, end := context.WithTimeout(context.Background(), 40*time.Second)
+		defer end()
+		n, err := sb.k.Door.laterRun(ctx)
+		if err != nil {
+			return checkResult{ID: id, State: "pass", Data: n, Detail: err.Error()}
+		}
+		return checkResult{ID: id, State: "pass", Data: n}
 	case "computers": // {n, slow, shut}: how many have kosbridge open; shut: the first shows no code
 		n, _ := args["n"].(float64)
 		slow, _ := args["slow"].(bool)
@@ -182,6 +223,17 @@ func (sb *sandbox) runKernelCheck(main *Kernel, id string, args map[string]any) 
 		cmd, _ := args["cmd"].(string)
 		a, _ := args["args"].(map[string]any)
 		return checkResult{ID: id, State: "pass", Data: sb.fix.labQueue(cmd, a)}
+	case "lab-ends":
+		// only the end is moved, and nobody is told: time passing says nothing either
+		if sb.k.Lab.until() == 0 {
+			return checkResult{ID: id, State: "fail", Detail: "Remote testing is off"}
+		}
+		in, _ := args["in"].(float64)
+		until := time.Now().UnixMilli() + int64(in)
+		if err := sb.k.Settings.Merge(map[string]any{"lab": map[string]any{"until": until}}); err != nil {
+			return checkResult{ID: id, State: "fail", Detail: err.Error()}
+		}
+		return checkResult{ID: id, State: "pass", Data: until}
 	case "peer":
 		data, err := sb.peerTool(args)
 		if err != nil {
@@ -327,6 +379,18 @@ func checkLockStyles(sb *sandbox, _ *Kernel, _ map[string]any) (string, error) {
 		n++
 		return nil
 	}
+	// (a pet lives in the sandbox for this, hatched: its card is drawn with it)
+	if k.Pet != nil {
+		if _, err := k.Pet.do(petAsk{What: "choose", Kind: "fox", Name: "Pip"}); err != nil {
+			return "", fmt.Errorf("a pet for its card: %v", err)
+		}
+		for i := 0; i < 6; i++ {
+			if _, err := k.Pet.do(petAsk{What: "stroke"}); err != nil {
+				return "", fmt.Errorf("a pet for its card: %v", err)
+			}
+		}
+		defer func() { _, _ = k.Pet.do(petAsk{What: "goodbye", Sure: true}) }()
+	}
 	styles := []string{"tab", "classic", "minimal", "big", "ink", "word"}
 	for _, style := range styles {
 		for _, s := range sizes { // every style at every screen size, everything on
@@ -337,7 +401,7 @@ func checkLockStyles(sb *sandbox, _ *Kernel, _ map[string]any) (string, error) {
 		if err := draw(style, "none", false, false, sizes[0]); err != nil { // and with nothing on
 			return "", err
 		}
-		for _, widget := range []string{"quote", "text", "countdown", "habits", "word", "none"} {
+		for _, widget := range []string{"quote", "text", "countdown", "habits", "word", "pet", "none"} {
 			for _, qr := range []bool{false, true} { // every card, with and without the QR
 				if err := draw(style, widget, qr, true, sizes[0]); err != nil {
 					return "", err
@@ -724,6 +788,14 @@ func checkDropPhone(sb *sandbox, _ *Kernel, _ map[string]any) (string, error) {
 //	share {list, addr, pin}  it shares its list with the sandbox (Beam)
 //	stop                  it stops sharing every list
 //	close                 it goes away
+//
+// and for the Companion's visits (petfriends.go), a pet that lives there:
+//
+//	pet {kind, name}      one is hatched there, its clock at noon
+//	petstate              how it is: {name, line, leaves, visiting, guest, cards, got}
+//	petclock {add, at}    its clock: so many ms on, or an hour of the day
+//	petvisit              it visits the sandbox's pet
+//	pethome               it is called home
 func (sb *sandbox) peerTool(args map[string]any) (any, error) {
 	do, _ := args["do"].(string)
 	str := func(k string) string { s, _ := args[k].(string); return s }
@@ -794,8 +866,65 @@ func (sb *sandbox) peerTool(args map[string]any) (any, error) {
 	case "close":
 		sb.closePeerLocked()
 		return true, nil
+	case "pet":
+		pk.Pet.plain = true
+		_, _ = pk.Pet.clock(0, "12:00", false)
+		if s := pk.Pet.load(); s != nil {
+			if _, err := pk.Pet.do(petAsk{What: "goodbye", Sure: true}); err != nil {
+				return nil, err
+			}
+		}
+		if _, err := pk.Pet.do(petAsk{What: "choose", Kind: str("kind"), Name: str("name")}); err != nil {
+			return nil, err
+		}
+		for i := 0; i < petWarmth; i++ {
+			if _, err := pk.Pet.do(petAsk{What: "stroke"}); err != nil {
+				return nil, err
+			}
+		}
+		_, _ = pk.Pet.clock(int64((petHatching+petHello)/time.Millisecond)+50, "", false)
+		return peerPetState(pk), nil
+	case "petstate":
+		return peerPetState(pk), nil
+	case "petclock":
+		add, _ := args["add"].(float64)
+		_, _ = pk.Pet.clock(int64(add), str("at"), false)
+		return peerPetState(pk), nil
+	case "petvisit":
+		l := pk.Peers.List()
+		if len(l) == 0 {
+			return nil, errors.New("it knows no other Kindle")
+		}
+		if err := pk.Pet.visitGo(l[0].ID); err != nil {
+			return map[string]any{"error": err.Error()}, nil
+		}
+		return peerPetState(pk), nil
+	case "pethome":
+		if err := pk.Pet.visitHome(); err != nil {
+			return map[string]any{"error": err.Error()}, nil
+		}
+		return peerPetState(pk), nil
 	}
 	return nil, fmt.Errorf("peer: no such thing to do: %q", do)
+}
+
+// peerPetState is the second Kindle's pet as a test reads it.
+func peerPetState(pk *Kernel) map[string]any {
+	v := pk.Pet.view(0, 0)
+	out := map[string]any{"cards": len(pk.Pet.cardList())}
+	if v.Pet == nil {
+		return out
+	}
+	out["name"], out["line"], out["leaves"], out["visiting"], out["guest"], out["asleep"] = v.Pet.Name, v.Pet.Line, v.Pet.Leaves, v.Pet.Visiting, v.Pet.Guest, v.Pet.Asleep
+	if s := pk.Pet.load(); s != nil {
+		if s.Today != nil {
+			out["got"] = s.Today.Got
+		}
+		if s.newsWaits() { // (what it will say at its owner's next look into its room: nobody looks in over there)
+			out["waits"] = s.Say
+		}
+	}
+	return out
 }
 
 func (sb *sandbox) closePeer() {

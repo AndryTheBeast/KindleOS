@@ -85,6 +85,40 @@
     var id = [cs.fontStyle, cs.fontWeight, cs.fontFamily, sign].join('|');
     return inks[id] = inks[id] || inkNow(cs, sign);
   };
+  // Where the ink of an element's own words begins and ends from side to
+  // side on the screen. (Words stand in the middle by their ink: a P has more
+  // room at its left than a y at its right.) Drawn once more at the screen's
+  // own size, where its letters are fitted to whole pixels as on the page:
+  // letter by letter at a large size it was up to a pixel elsewhere.
+  // What the Kindle's own pictures taught (28 Dec 2026: this said "in the middle" there while
+  // "Wash" stood 59 left and 57 right in its tile): the Kindle's canvas keeps 1.8 pixels for
+  // each of the screen's, so its scale is taken out first and the letters are the screen's own;
+  // and a page laid out in whole pixels says a word in the middle of its block begins at the
+  // pixel under its true place and paints it at the next, where an odd number is to spare.
+  ST.inkSides = function (el) {
+    var cs = window.getComputedStyle(el), s = norm(el.textContent), Z = ui.canvasRatio(), size = parseFloat(cs.fontSize) * Z;
+    var c = document.createElement('canvas'), W = Math.ceil(size * (s.length + 2)), H = Math.ceil(size * 2.4), x0 = Math.round(size), g, id, d, x, y, l = -1, r = -1, rg, q, own, at, room, half;
+    if (!s) return null;
+    c.width = c.height = 10; g = c.getContext('2d');
+    own = Math.sqrt(g.getImageData(0, 0, 10, 10).data.length / 400) || 1;
+    c.width = Math.ceil(W / own); c.height = Math.ceil(H / own); g = c.getContext('2d');
+    if (own !== 1) g.scale(1 / own, 1 / own);
+    g.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + size + 'px ' + cs.fontFamily;
+    g.fillText(s, x0, Math.round(size * 1.6));
+    id = ui.imageData(g, 0, 0, c.width, c.height, true); d = id.data;
+    for (x = 0; x < id.width; x++) for (y = 0; y < id.height; y++) if (d[(y * id.width + x) * 4 + 3] > 127) { if (l < 0) l = x; r = x; break; }
+    c.width = c.height = 0;
+    if (l < 0) return null;
+    rg = document.createRange(); rg.selectNodeContents(el); q = rg.getBoundingClientRect(); at = q.left;
+    half = document.createElement('div'); half.style.cssText = 'position:absolute;left:0;top:0;width:10.5px;height:1px;visibility:hidden';
+    document.body.appendChild(half);
+    if (half.getBoundingClientRect().width !== 10.5 && cs.textAlign === 'center' && cs.display !== 'inline') {
+      room = el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) - q.width;
+      if (room > 0 && Math.round(room) % 2) at += 1;
+    }
+    document.body.removeChild(half);
+    return { left: at + (l - x0) / Z, right: at + (r + 1 - x0) / Z };
+  };
   function inkNow(cs, sign) {
     // (400 real pixels high: at 200 the desk clock's figures were read 2 px out)
     var S = ui.canvasRatio() > 1.2 ? 230 : 400, c = document.createElement('canvas'), g, d, W, x, y, a = null, b = 0, l = 1e9, r = -1, R;
@@ -103,6 +137,15 @@
     return text === g + ', ' + owner || KOS.settings.get('textScale') > 1 && (text === g || text === '');
   };
   ST.dateLong = function (d) { return norm(KOS.time.dateLong(d)); };
+  // How many pixels this frame is shorter than a Kindle's screen of its width: 0 in the simulator,
+  // whose window is tall enough for the Self-test's strip and whose frame is a screen exactly
+  // (apps/selftest.js); 110 and more on a Kindle that tests itself. There the letters are smaller
+  // by the height that is missing, but what goes by the page's WIDTH (a square picture, the pet's
+  // room) is not: such a page is taller for its frame than it is for the screen. A check of "all on
+  // one screen" allows for these pixels, and so decides nothing on the Kindle: it is proved in the
+  // simulator, at the Kindle's own size. (Its larder and its room at the biggest text "scrolled"
+  // on the Kindle by 37 and 5 px: its runs of 27 and 28 Dec 2026.)
+  ST.lack = function () { return Math.max(0, Math.round(window.innerWidth * 1448 / 1072) - window.innerHeight); };
   // The run's frame is shorter than the Kindle's screen, so its 140% is smaller
   // than the real one: what only shows at the real size is looked at in that
   // size (shell.js sizeRoot, with the height a 1072 x 1448 screen this wide
@@ -138,7 +181,7 @@
     if (book) scope = 'reader';
     // quick settings are the same sheet whichever app it was opened over
     var sheet = up(el, 'sheet');
-    if (up(el, 'qs-tile') || (sheet && sheet.querySelector('.qs-grid'))) scope = 'quick';
+    if (sheet && sheet.querySelector('.qs-grid')) scope = 'quick';
     var l = book && /(^| )rd-view( |$)/.test(el.className) ? 'the page' : shape(labelOf(el));
     // Store apps' Home tiles (or rows) come and go with installs: one is enough
     if (scope === 'home') {
@@ -299,7 +342,20 @@
       delete waiting[d.rid];
       fn(d.res);
     }
+    // while a screen is held for its picture (ST.show), the Self-test app may have this page
+    // measured: the lab's own collector of what stands where, which is not part of the OS
+    if (d.type === 'measure' && ST.showing) {
+      var got;
+      try { got = String(new Function(d.js)()); } catch (x) { got = 'error: ' + (x && x.message); }
+      tell({ type: 'measured', res: got });
+    }
   }, false);
+  // ST.show(name, done): this screen stays as it is until the Self-test app says go (the lab
+  // has taken its picture), or for two minutes. Only for the suite "On show", in a run the lab said it is watching (ST.tour).
+  ST.show = function (name, done) {
+    ST.showing = true;
+    ST.ask('show', { name: name }, function () { ST.showing = false; done(); });
+  };
   // ask the Self-test app (outside the sandbox) to call the real kernel
   ST.ask = function (what, args, cb) {
     var rid = 'r' + (++seq);
@@ -723,7 +779,35 @@
       if (KOS.shell.current !== 'welcome' || KOS.settings.get('setupDone')) KOS.shell.home(true);
       setTimeout(cb, 250);
     };
-    if (res && res.state === 'fail') leaveKids(go); else go();
+    // and one that changed the place: the time zone and the home city are
+    // those the run began with. (Weather's "Make this my home city" took the
+    // clock to Kathmandu, the test put the city back and not the clock, and
+    // every test after it ran 5 h 45 ahead: nobody saw it by day, and in the
+    // evening, a day ahead of the kernel's fixtures, 14 tests failed: the
+    // whole self-test of 26 Dec 2026.)
+    var place = state.place, here = placeNow(), moved = place && KOS.settings.get('setupDone') && JSON.stringify(here) !== JSON.stringify(place);
+    var then = !moved ? go : function () {
+      var was = KOS.time.offsetMs, tries = 0;
+      KOS.settings.set({ timezone: place.timezone, location: place.location }, function () {
+        if (place.timezone === here.timezone) return go();
+        KOS.shell.syncClock();
+        // the clock has followed (or the two zones tell the same time now)
+        (function wait() { if (KOS.time.offsetMs !== was || ++tries > 8) go(); else setTimeout(wait, 100); })();
+      });
+    };
+    if (res && res.state === 'fail') leaveKids(function () { leftBehind(then); }); else then();
+  }
+  function placeNow() { return { timezone: KOS.settings.get('timezone', 'system'), location: KOS.settings.get('location', null) }; }
+  // What a test that failed halfway may have left in the kernel, and that
+  // the next suites trip over: the stand-in computer paired and answering
+  // (the Markdown folder's "Sync now" then said something else than "Pair
+  // with kosbridge first", 26 Dec 2026).
+  function leftBehind(cb) {
+    var gone = false, go = function () { if (!gone) { gone = true; cb(); } };
+    setTimeout(go, 4000); // (a Self-test app that doesn't answer doesn't stop the run)
+    ST.ask('kernel', { id: 'pc-ai', args: { how: 'none' } }, function () {
+      KOS.post('/api/claude/unpair', {}, go);
+    });
   }
 
   // Text cut off at the bottom of its box, on any screen a test shows: the
@@ -771,6 +855,17 @@
     }
   }
 
+  // where an error was thrown: the file and line (the Kindle's browser gives
+  // them as sourceURL and line), and the first lines of its stack where it has one
+  function where(e) {
+    var out = '';
+    try {
+      if (e.sourceURL) out += ' (' + String(e.sourceURL).replace(/^.*\//, '').replace(/\?.*/, '') + ':' + e.line + ')';
+      if (e.stack) out += ' [' + String(e.stack).split('\n').slice(0, 5).join(' < ').replace(/https?:\/\/[^\/]+\//g, '').replace(/\s+/g, ' ').slice(0, 400) + ']';
+    } catch (x) {}
+    return out;
+  }
+
   function runOne(t, cb) {
     var ctx = new Ctx(t);
     ST.current = t.suite + ': ' + t.name;
@@ -781,11 +876,26 @@
     }
     if (ctx.skipped) return cb({ suite: t.suite, name: t.name, state: 'skip', detail: ctx.skipped, ms: 0 });
     var i = 0, finished = false;
-    var limit = setTimeout(function () { finish('took longer than ' + Math.round((t.opts.timeout || 120000) / 1000) + ' s, at: ' + (ctx.q[i - 1] ? ctx.q[i - 1].label : '?')); }, t.opts.timeout || 120000);
+    // A test that is still getting on is not one that hangs. The Kindle does the same work several
+    // times slower than a computer, and 28 tests of its whole run of 28 Dec 2026 (most of them in the
+    // Odd suites, which had never run there) were ended at their limit in the middle of their work, and
+    // said nothing about what they test. So at its limit a test is asked whether a step of it has
+    // ended since the last time: if so it gets the same time once more, four times at the most; if
+    // not, it stood still, which is the failure the limit was made for. A test that passed with more
+    // than its time says so in its notes.
+    var allowed = t.opts.timeout || 120000, more = 0, stoodAt = 1, limit;
+    function late() {
+      var at = ', at: ' + (ctx.q[i - 1] ? ctx.q[i - 1].label : '?'), secs = Math.round(allowed / 100) / 10;
+      if (i > stoodAt && more < 4) { stoodAt = i; more++; limit = setTimeout(late, allowed); return; }
+      if (i > stoodAt) return finish('took longer than ' + secs * (more + 1) + ' s and was still getting on' + at);
+      finish((more ? 'stood still for ' + secs + ' s, after ' + secs * more + ' s of work' : 'took longer than ' + secs + ' s') + at);
+    }
+    limit = setTimeout(late, allowed);
     function finish(err) {
       if (finished) return;
       finished = true;
       clearTimeout(limit);
+      if (!err && more) ctx.notes.unshift('took ' + Math.round((Date.now() - started) / 1000) + ' s, more than its ' + Math.round(allowed / 1000) + ' s, and never stood still');
       // what stood in for the kernel goes: a test that failed halfway left it
       // there, and the ones after it failed too (25 Dec 2026)
       KOS.util.each(['api', 'get', 'post', 'put', 'del'], function (k) { if (KOS[k] !== own[k]) KOS[k] = own[k]; });
@@ -803,10 +913,36 @@
       if (i >= ctx.q.length) return finish(null);
       var s = ctx.q[i++];
       stepNow = s.label;
-      sweep(); sweepFields(); sweepCut();
-      try { s.fn(function (e) { setTimeout(function () { next(e); }, 30); }); } catch (e) { finish(s.label + ': ' + e.message + (e.sourceURL ? ' (' + String(e.sourceURL).replace(/^.*\//, '').replace(/\?.*/, '') + ':' + e.line + ')' : '')); }
+      // What every screen is asked before a step: something in it that throws
+      // fails the test with where it was thrown. (On the Kindle such a throw
+      // came out as the next step's own, "wait 250: 'null' is not an object",
+      // with no place: three Settings tests, 27 Dec 2026.)
+      var part = 'the controls';
+      try { sweep(); part = 'the fields'; sweepFields(); part = 'the screen'; sweepCut(); } catch (e0) {
+        var check = part === 'the screen' && window.KOS_REACH && window.KOS_REACH.part;
+        return finish('looking at ' + part + (check ? ' (' + check + ')' : '') + ' before “' + s.label + '” broke: ' + e0.message + where(e0));
+      }
+      // A step that neither came back nor threw: the Kindle's browser ends a script after about
+      // ten seconds, in the middle and without a word (no catch, no finally). Nothing else can
+      // leave "inside" set when a timer runs. Said at once and by its name: it used to come out
+      // as "took longer than 120 s", two minutes later (the Storage suite there, 28 Dec 2026).
+      var inside = s.label, began = Date.now();
+      setTimeout(function () {
+        if (inside && !finished) finish('“' + inside + '” was ended by the browser in the middle, after ' + Math.round((Date.now() - began) / 100) / 10 + ' s: a script may run for about ten seconds on the Kindle');
+      }, 0);
+      try { s.fn(function (e) { setTimeout(function () { next(e); }, 30); }); } catch (e) { finish(s.label + ': ' + e.message + where(e)); }
+      inside = null;
+      // And a step that came back, but late: the next slower day ends it. Named with its time in
+      // the test's notes, not a failure: over six seconds on the Kindle, and over 400 ms on a
+      // computer, which does the same work some twenty times faster. (Three tests were ended in
+      // the night's run of 28 Dec 2026 that nothing had named before.)
+      var took = Date.now() - began;
+      if (took > (ui.wholeLayout && ui.wholeLayout() ? 6000 : 400) && ctx.notes.length < 6) ctx.notes.push('“' + String(s.label).slice(0, 60) + '” ran ' + (took / 1000).toFixed(1) + ' s in one turn');
     })();
   }
+
+  // (for the test of the time limit itself, in 53-selftest.js: one test, run inside another)
+  ST.runInside = function (name, fn, opts, cb) { runOne({ suite: 'Self-test', name: name, fn: fn, opts: opts || {} }, cb); };
 
   // tests every part of a suite begins with: Claude's first one pairs
   ST.first = { Claude: 1 };
@@ -875,6 +1011,8 @@
         return;
       }
       var t = ST.tests[state.idx];
+      // the place the run goes on in (cleanup): the one its first test outside the Welcome begins with
+      if (!state.place && t.suite !== 'Welcome' && KOS.settings.get('setupDone')) state.place = placeNow();
       tell({ type: 'test', i: state.idx, total: ST.tests.length, suite: t.suite, name: t.name });
       // a test that reloads the page continues from the next one
       state.idx++;
@@ -939,6 +1077,6 @@
   window.addEventListener('message', function (e) {
     var d = e.data;
     if (typeof d === 'string') { try { d = JSON.parse(d); } catch (x) { return; } }
-    if (d && d.st && d.type === 'start') { ST.only = d.only || null; ST.skip = d.skip || null; ST.counted = !!d.counted; ST.start(); }
+    if (d && d.st && d.type === 'start') { ST.only = d.only || null; ST.skip = d.skip || null; ST.counted = !!d.counted; ST.tour = !!d.tour; ST.start(); }
   }, false);
 })();

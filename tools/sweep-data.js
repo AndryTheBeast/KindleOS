@@ -28,7 +28,7 @@ function some() {
       { id: 't3', text: 'Renew passport', done: false, due: ymd(1), priority: 1, list: 'Errands', note: 'Two photos, the old one, and the form.', created: now - 9 * DAY },
       { id: 't5', text: 'Call the plumber', done: false, due: ymd(6), priority: 0, list: 'Personal', created: now - DAY },
       { id: 't6', text: 'Clean the bicycle', done: false, due: '', priority: 0, list: 'Personal', created: now - DAY },
-      { id: 't4', text: 'Buy coffee beans', done: true, doneAt: now - 3600000, due: '', priority: 0, list: 'Errands', created: now - 9 * DAY }],
+      { id: 't4', text: 'Buy coffee beans', done: true, doneAt: ymd(0), due: '', priority: 0, list: 'Errands', created: now - 9 * DAY }],
     'calendar/events': [
       { id: 'e1', title: 'Team standup', date: ymd(0), time: '09:30', end: '10:00', repeat: 'weekly' },
       { id: 'e2', title: 'Dinner with Maria', date: ymd(0), time: '20:00', end: '22:00', location: 'The old harbour', notes: 'She brings the photographs of the summer.', repeat: 'none' },
@@ -50,6 +50,7 @@ function some() {
       { id: 'h2', name: 'Walk', icon: 'sun', target: 5, log: log('1101101110110111011'), created: now - 30 * DAY },
       { id: 'h3', name: 'Water', icon: 'drop', target: 7, log: log('1111011111111011111'), created: now - 30 * DAY }],
     'journal/entries': journal,
+    'pet/state': pet(noon(), 12, 2),
     'focus/log': [0, 0, 1, 2, 2, 4, 5].map((n) => ({ date: ymd(-n), minutes: 25 })),
     'clock/cities': [{ id: 'tk', name: 'Tokyo', tz: 'Asia/Tokyo', off: 540, dst: '' }, { id: 'ny', name: 'New York', tz: 'America/New_York', off: -300, dst: 'us' }],
     'clock/alarms': [{ id: 'a1', time: '07:00', days: [1, 2, 3, 4, 5], on: true, sunrise: 20, level: 12, label: 'Work' }, { id: 'a2', time: '09:30', days: [], on: false, sunrise: 0, level: 24, label: '' }],
@@ -67,6 +68,65 @@ function some() {
     'wall/config': { tiles: ['light.kitchen', 'sensor.living_room_temperature', 'lock.front_door', 'scene.movie_night', 'climate.living_room'] }
   };
 }
+// The Companion's pet as the kernel keeps it (kernel/pet.go): a fox of so many
+// days, up and looked after a moment ago (so it is awake at whatever hour the
+// sweep runs), with what it has grown through in its album, `own` pictures of
+// its owner's, and a mark on its chart for every day.
+// The sample pet is stamped at the next noon: page-sweep.js sets the pet's own
+// clock to 12:00, so a sweep in the middle of the night sees it awake, as fed
+// and as dusty as written here, and not a sleeper that takes no food (which
+// kept the larder and the games out of every sweep run after 21:00).
+function noon() { const d = new Date(); d.setHours(12, 0, 0, 0); if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1); return d.getTime(); }
+const EGG = Date.UTC(2025, 0, 1, 9, 30);
+// Its things (kernel/petthings.go): what it has got, what of that it wears and
+// what stands in its room, its leaves, and where they came from. Every way of
+// the last days is written as paid in full, so a sweep's first look finds no
+// new leaves whatever the sample data of the other apps says of those days
+// (the line of a find is a scene of its own, tools/scenes/pet.js).
+const GOODS = ['cap', 'party', 'nightcap', 'flower', 'straw', 'beanie', 'tophat', 'wizard', 'crown', 'square', 'winged', 'halfmoon', 'monocle', 'bell', 'kerchief', 'key', 'scarf', 'garland',
+  'stripes', 'dots', 'checks', 'stars', 'waves', 'rugstripes', 'rugdots', 'rugstar', 'cactus', 'globe', 'clock', 'cup', 'curtains', 'box', 'lights', 'blocks', 'kite', 'teddy'];
+function dayKey(ms) { const d = new Date(ms), two = (n) => (n < 10 ? '0' : '') + n; return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()); }
+function things(now, days, all) {
+  const paid = {};
+  for (let i = 0; i <= Math.min(days, all ? 58 : 14); i++) paid[dayKey(now - i * DAY)] = { visit: 2, care: 6, reading: 6, habits: 8, focus: 4, journal: 3, cards: 3 };
+  // (its collection, kernel/petcollect.go: where it has been, the skies and seasons it has seen, the feast days kept; and its owner's birthday)
+  return all
+    ? { leaves: 99999, earned: 99999, own: GOODS.slice(), on: { hat: 'wizard', glasses: 'halfmoon', neck: 'scarf', wall: 'stars', rug: 'rugstar', shelf: 'cup', window: 'lights' }, toys: { ball: 40, peekaboo: 31, blocks: 9, kite: 30, teddy: 12 }, paid,
+      been: ['room', 'kitchen', 'bath', 'garden', 'library'], skies: ['clear', 'cloud', 'fog', 'rain', 'snow', 'storm'], seasons: ['spring', 'summer', 'autumn', 'winter'], feasts: ['yours', 'its', 'days', 'newyear'], yours: '02-29' }
+    : { leaves: 74, earned: 329, own: ['cap', 'square', 'bell', 'rugdots', 'cactus', 'curtains', 'kite'], on: { hat: 'cap', neck: 'bell', rug: 'rugdots', shelf: 'cactus', window: 'curtains' }, toys: { ball: 6, kite: 2 }, paid,
+      been: ['room', 'kitchen', 'garden'], skies: ['clear', 'rain'], seasons: ['autumn', 'winter'], feasts: [], yours: '03-14' };
+}
+function reading(now, days, all) {
+  const mins = {};
+  for (let k = 0; k < Math.min(days, all ? 100 : 9); k++) if (k !== 3) mins[dayKey(now - k * DAY)] = 18 + (k * 7) % 40;
+  const from = 'The Keeper of the Light';
+  const words = [['quay', 'a wall by the water where boats are tied up', 3, 3], ['lantern', 'a lamp with a case that keeps the wind from its flame', 2, 1],
+    ['shutter', 'a cover of wood for a window, which swings on hinges and is closed against wind and weather', 0, 0]]
+    .concat(all ? Array.from({ length: 41 }, (_, i) => ['word' + (i + 1), i % 5 ? 'what the ' + (i + 1) + 'th word means, in a few words' : 'a meaning that goes on for much longer than a line has room for, as some entries of a dictionary do when they say everything at once', i % 4, i % 3]) : []);
+  const books = [{ path: 'documents/Walden.epub', title: 'Walden', author: 'Henry David Thoreau', at: now - 9 * DAY, days: 21, note: 'Ada and I finished \u201cWalden\u201d by Henry David Thoreau. 21 days from the first page to the last. I kept the best sentence for myself.' }]
+    .concat(all ? Array.from({ length: 14 }, (_, i) => ({ path: 'documents/Book ' + (i + 1) + '.epub', title: i % 4 ? 'Book number ' + (i + 1) : 'A book whose title goes on for much longer than one line of a list has room for, number ' + (i + 1), author: i % 3 ? 'An Author' : '', at: now - (20 + i * 9) * DAY, days: 3 + i, note: 'Ada and I finished it in ' + (3 + i) + ' days.' })) : []);
+  return { pages: all ? 3460 : 214, minutes: all ? 9120 : 508, days: mins, level: all ? 5 : 2, quizzes: all ? 40 : 3, right: all ? 151 : 9, asked: all ? 190 : 13, books,
+    words: words.map((w, i) => ({ w: w[0], g: w[1], from, at: now - (i + 1) * 3600000, asked: w[2], right: Math.min(w[2], w[3]) })) };
+}
+function pet(now, days, own, all) {
+  const hatched = now - days * DAY - 3600000, f = (d) => 0.3 + 0.7 * (1 - Math.exp(-d / 12));
+  const size = (d) => ({ g: Math.round(5000 * Math.pow(f(d), 2.2)), mm: Math.round(400 * f(d)) });
+  const ages = [['baby', 0], ['child', 3], ['young', 10], ['grown', 30], ['wise', 120]].filter((a) => a[1] <= days);
+  const shape = (d) => (d >= 10 ? 'sporty' : undefined);
+  const album = ages.map((a, i) => Object.assign({ id: i + 1, at: hatched + a[1] * DAY, age: a[0], mood: 'glad', shape: shape(a[1]), days: a[1] }, size(a[1])));
+  for (let i = 0; i < own; i++) { const d = Math.round((i + 1) * days / (own + 1)); album.push(Object.assign({ id: album.length + 1, at: hatched + d * DAY + 3600000, age: ages.filter((a) => a[1] <= d).pop()[0], mood: i % 3 ? 'calm' : 'glad', shape: shape(d), days: d, own: true }, size(d))); }
+  return Object.assign(things(now, days, all), {
+    // (the egg's moment is what its tastes come from: a fixed one, so the larder reads the same on every day's sweep)
+    kind: 'fox', name: 'Pip', egg: EGG, warm: 6, hatched, strokes: 3, said: 3, at: now, touched: now, seen: now,
+    food: 62, rest: 71, clean: 38, fun: 55, close: 80, mess: ['crumbs'], meals: 20, trained: 2,
+    tastes: { berries: 2, porridge: 1, apple: 1, cheese: -1 }, care: { fed: 20, washed: 2, played: 22, cuddled: 30 },
+    shape: shape(days), aged: ages[ages.length - 1][0], album, photos: album.length,
+    // (what it read with its owner, kernel/petread.go: a streak with a rest day in it, a finished book and its note, words looked up; an old one has many)
+    read: reading(now, days, all),
+    marks: Array.from({ length: Math.min(days + 1, 400) }, (_, i) => { const d = days + 1 > 400 ? Math.round(i * days / 399) : i; return Object.assign({ d }, size(d)); })
+  });
+}
+
 // names and texts a person writes: these get long, or many
 const NAMES = /^(title|text|name|note|location|front|back|label|desc|m|w|preview)$/;
 function lengthen(v, k, app) {
@@ -97,13 +157,51 @@ function zip(files) {
 }
 function book() {
   const page = (t, body) => `<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>${t}</title></head><body>${body}</body></html>`;
-  const para = (n, s) => Array.from({ length: n }, (_, i) => `<p>${s} The keeper counted the steps, ${i + 1} and one more, and looked over the water where the lamps of the boats went by.</p>`).join('');
-  const ch = ['The Harbour', 'The Storm', 'The Morning After'];
+  // What happens at a lighthouse, each line said once in a chapter. (One line
+  // over and over, "The keeper counted the steps, 4 and one more…", left the
+  // Companion nothing to ask about: a refrain is no question, kernel/bookquiz.go.)
+  const LINES = ['The keeper counted the steps to the gallery and looked over the water where the boats went by.',
+    'A grey cat slept on the coil of rope beside the stove and would not be moved.',
+    'Rain ran down the long windows, and the brass of the lamp shone like a small sun.',
+    'Far out, a bell buoy rang whenever the swell lifted it from its sleep.',
+    'The logbook lay open at the day\u2019s page, with the hour of each passing ship set down in ink.',
+    'Bread was baking below, and its smell climbed the tower faster than anyone could.',
+    'Somebody had left a pair of wet boots on the third landing to dry.',
+    'The tide turned at four, and the fishing fleet came home in a ragged line behind the gulls.',
+    'Every hour the great lens was wound again, a hundred turns of the iron handle.',
+    'Salt had eaten the green paint from the door, so it stood half open in any weather.',
+    'A letter from the mainland waited on the shelf, unopened since the supply boat called.',
+    'The kettle sang on the stove while fog came creeping across the harbour mouth.',
+    'Children from the village brought mussels in a bucket and asked to climb the stairs.',
+    'Old charts were pinned to the wall, their corners curled by forty damp winters.',
+    'When the fog thickened, the horn spoke twice a minute, and the windows hummed with it.',
+    'A lost gull walked the gallery rail as if it owned the whole grey sea.',
+    'The telescope stood on its tripod, pointed at the reef where the wreck showed at low water.',
+    'Supper was fish soup and yesterday\u2019s loaf, eaten by the light of a single candle.',
+    'Before dawn the wind dropped, and the sea lay as flat as a slate roof.',
+    'The barometer on the stair had fallen since noon, and nobody liked the look of it.',
+    'Two candles and a box of matches were kept in the drawer under the chart table.',
+    'A fisherman\u2019s wife waved a white cloth from the pier, as she did every evening.',
+    'The clock in the watch room lost three minutes a week and was forgiven for it.',
+    'Seaweed lay in black heaps along the shingle after the high water of the night.',
+    'From the gallery the whole coast could be seen, as far as the chalk headland.',
+    'The spare wicks were trimmed every seventh day and laid in a row on a clean towel.',
+    'A drift net hung drying between two posts, mended in a dozen places with red twine.',
+    'At midnight the beam swept over the roofs, and the dogs of the village barked at it.'];
+  // n paragraphs from the from-th on, of one line and of two by turns; each chapter (k) begins elsewhere in the list
+  const para = (from, n, k) => Array.from({ length: n }, (_, i) => { const j = from + i, a = j + (j >> 1) + k * 9; return `<p>${LINES[a % LINES.length]}${j % 2 ? ' ' + LINES[(a + 1) % LINES.length] : ''}</p>`; }).join('');
+  const ch = ['The Harbour', 'The Storm', 'The Morning After', 'Afterword'];
+  // (the last one is two sentences long: too little for the Companion to ask about)
+  const SHORT = '<p>The lamp was lit again that evening, and it has been lit every evening since.</p><p>Nobody in Port Erin spoke of the storm for long.</p>';
+  // people, for the Companion's "Who is who" and its questions (kernel/bookwho.go): each chapter brings somebody
+  const who = ['<p>Marta Hale kept the lamp that winter. \u201CThe oil is low,\u201D said Marta, and Mr Tolland nodded.</p><p>Nobody asked Mr Tolland why he had come to Port Erin, and Marta did not ask either.</p><p>In the evening Marta walked down to the quay, and Marta counted the boats twice.</p>',
+    '<p>The storm came from the north. \u201CClose the shutters,\u201D said Marta, and Jonas ran to the stair.</p><p>When the glass broke, Jonas held the frame until Mr Tolland came with the boards.</p><p>All night Jonas watched the lamp, and Marta watched Jonas.</p>',
+    '<p>In the morning Port Erin lay white with salt, and Jonas made the tea.</p><p>\u201CWe lost two panes,\u201D said Mr Tolland. Marta laughed, and Jonas laughed with her.</p>'];
   return zip([['mimetype', 'application/epub+zip'],
     ['META-INF/container.xml', '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="c.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'],
     ['c.opf', '<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="i"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="i">sweep</dc:identifier><dc:title>The Keeper of the Light</dc:title><dc:creator>Ada Finch</dc:creator><dc:language>en</dc:language></metadata><manifest><item id="n" href="n.xhtml" media-type="application/xhtml+xml" properties="nav"/>' + ch.map((_, i) => `<item id="c${i}" href="c${i}.xhtml" media-type="application/xhtml+xml"/>`).join('') + '</manifest><spine>' + ch.map((_, i) => `<itemref idref="c${i}"/>`).join('') + '</spine></package>'],
     ['n.xhtml', page('Contents', '<nav xmlns:epub="http://www.idpf.org/2007/ops" epub:type="toc"><ol>' + ch.map((c, i) => `<li><a href="c${i}.xhtml">${c}</a></li>`).join('') + '</ol></nav>')]
-  ].concat(ch.map((c, i) => [`c${i}.xhtml`, page(c, `<h1>${c}</h1>${para(9, 'It was late.')}<h2>A part of it</h2>${para(4, 'Nobody spoke.')}<blockquote><p>The sea gives back what it is given.</p></blockquote>` + (i ? '' : '<p>He had a rule<a href="#f1">1</a> for such nights.</p><ul><li>Bread</li><li>Rope</li></ul>') + para(6, 'The wind turned.') + (i ? '' : '<p id="f1">1. Never leave the lamp.</p>'))])));
+  ].concat(ch.map((c, i) => [`c${i}.xhtml`, i === 3 ? page(c, `<h1>${c}</h1>${SHORT}`) : page(c, `<h1>${c}</h1>${who[i]}${para(0, 9, i)}<h2>A part of it</h2>${para(9, 4, i)}<blockquote><p>The sea gives back what it is given.</p></blockquote>` + (i ? '' : '<p>He had a rule<a href="#f1">1</a> for such nights.</p><ul><li>Bread</li><li>Rope</li></ul>') + para(13, 6, i) + (i ? '' : '<p id="f1">1. Never leave the lamp.</p>'))])));
 }
 
 // News: two sites and their articles, as the kernel keeps them (kernel/news.go).
@@ -140,6 +238,7 @@ exports.write = (dir, kind, epub) => {
     let v = all[key]; const app = key.split('/')[0];
     if (kind === 'long') v = lengthen(v, '', app);
     if (kind === 'lots' && !/^(bin|wall|focus)\//.test(key)) v = multiply(v);
+    if (kind === 'lots' && key === 'pet/state') v = pet(noon(), 500, 24, true); // an old one: a full album, a chart of more days than it has bars, every thing the shop has
     const f = path.join(data, key + '.json'); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(v));
   }
   const body = 'A Winter Story\n\n' + Array.from({ length: 80 }, (_, i) => 'Paragraph ' + (i + 1) + '. The snow came early that year, and the lamps along the harbour burned through the afternoon.').join('\n\n');

@@ -53,13 +53,33 @@ type askWay struct {
 	To   string `json:"to"` // who gets the words, as the page says it
 }
 
-func (k *Kernel) askWays() []askWay {
-	out := []askWay{}
-	if key, _ := k.Secrets.Get("gemini").(string); key != "" {
+// askWays: who can be asked (the page puts the one of the setting ask.way
+// first). With "Only my computer" on, the computer's own model is the only one.
+func (k *Kernel) askWays(ctx context.Context) []askWay {
+	out, only := []askWay{}, k.Settings.Bool("ai.only", false)
+	// (also while its AI is switched off or its model is missing: Translate
+	// then says so, with the others a tap away. Words that were meant for the
+	// person's own computer don't go to a cloud because it was asleep.)
+	if pc := k.Door.computer(ctx, false); pc.Ready || pc.Chosen {
+		out = append(out, askWay{aiComputer, "Local AI", "your computer, and no further"})
+	}
+	if key, _ := k.Secrets.Get("gemini").(string); key != "" && !only {
 		out = append(out, askWay{"gemini", "Gemini", "Google"})
 	}
-	if tok, _ := k.Secrets.Get(bridgeSecret).(string); tok != "" && k.bridgeURL() != "" {
+	if tok, _ := k.Secrets.Get(bridgeSecret).(string); tok != "" && k.bridgeURL() != "" && !only {
 		out = append(out, askWay{"claude", "Claude", "your computer, and from there to Anthropic"})
+	}
+	return out
+}
+
+// drawWays: who can draw a background. The computer's own small model can't:
+// a drawing is some thousand exact numbers.
+func (k *Kernel) drawWays(ctx context.Context) []askWay {
+	out := []askWay{}
+	for _, w := range k.askWays(ctx) {
+		if w.ID != aiComputer {
+			out = append(out, w)
+		}
 	}
 	return out
 }
@@ -120,7 +140,7 @@ func askRequest(in askIn) (ChatRequest, error) {
 func (k *Kernel) askRoutes(mux *routeMux, a *AI) {
 	mux.HandleFunc("/api/ask", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
-			writeJSON(w, map[string]any{"ways": k.askWays(), "langs": askLangs})
+			writeJSON(w, map[string]any{"ways": k.askWays(r.Context()), "langs": askLangs})
 			return
 		}
 		var in askIn
@@ -133,7 +153,12 @@ func (k *Kernel) askRoutes(mux *routeMux, a *AI) {
 			writeErr(w, 400, err)
 			return
 		}
-		j, err := a.start(req)
+		var j *Job
+		if in.Way == aiComputer { // the computer's own model: through the one door
+			j, _, err = k.Door.ask(aiAsk{Kind: "text", For: "ask", Brain: aiComputer, System: req.System, Messages: req.Messages, Max: 500})
+		} else {
+			j, err = a.start(req)
+		}
 		if err != nil {
 			writeErr(w, 400, err)
 			return
@@ -144,50 +169,63 @@ func (k *Kernel) askRoutes(mux *routeMux, a *AI) {
 
 var errOldBridge = errors.New("The kosbridge on your computer is an older one: get the new one there")
 
+var errPCAway = errors.New("Your computer doesn’t answer: is it awake, with kosbridge open, on this Wi-Fi?")
+
+// bridgeCall asks kosbridge one thing, with this Kindle's key. quiet: nobody
+// waits for it, so a computer that doesn't answer isn't looked for.
+func (a *AI) bridgeCall(ctx context.Context, method, path string, in, out any, quiet bool) error {
+	var body io.Reader
+	if in != nil {
+		b, _ := json.Marshal(in)
+		body = bytes.NewReader(b)
+	}
+	hr, err := http.NewRequestWithContext(ctx, method, a.k.bridgeURL()+path, body)
+	if err != nil {
+		return err
+	}
+	tok, _ := a.k.Secrets.Get(bridgeSecret).(string)
+	hr.Header.Set("X-Bridge-Token", tok)
+	hr.Header.Set("Content-Type", "application/json")
+	resp, err := bridgeClient.Do(hr)
+	if err != nil {
+		if ctx.Err() == nil || quiet {
+			if !quiet {
+				a.k.bridgeFailed()
+			}
+			err = errPCAway
+		}
+		return err
+	}
+	defer resp.Body.Close()
+	a.k.bridgeOK()
+	if a.k.Door != nil {
+		a.k.Door.reached()
+	}
+	b, err := readAnswer(resp, 1<<20)
+	if err != nil {
+		return err
+	}
+	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
+		return errors.New("kosbridge no longer accepts this Kindle: pair again in Claude")
+	}
+	if resp.StatusCode >= 300 {
+		var e struct{ Error string }
+		if json.Unmarshal(b, &e) != nil || e.Error == "" {
+			return errOldBridge // (no such page there)
+		}
+		return errors.New(sentenceCase(strings.TrimPrefix(e.Error, "busy: ")))
+	}
+	if json.Unmarshal(b, out) != nil {
+		return errOdd
+	}
+	return nil
+}
+
 // runClaude asks the bridge, and passes the answer on as it is written.
 func (a *AI) runClaude(ctx context.Context, req ChatRequest, j *Job) {
-	base, stop := a.k.bridgeURL(), func() {}
+	stop := func() {}
 	call := func(ctx context.Context, method, path string, in, out any) error {
-		var body io.Reader
-		if in != nil {
-			b, _ := json.Marshal(in)
-			body = bytes.NewReader(b)
-		}
-		hr, err := http.NewRequestWithContext(ctx, method, base+path, body)
-		if err != nil {
-			return err
-		}
-		tok, _ := a.k.Secrets.Get(bridgeSecret).(string)
-		hr.Header.Set("X-Bridge-Token", tok)
-		hr.Header.Set("Content-Type", "application/json")
-		resp, err := bridgeClient.Do(hr)
-		if err != nil {
-			if ctx.Err() == nil {
-				a.k.bridgeFailed()
-				err = errors.New("Your computer doesn’t answer: is it awake, with kosbridge open, on this Wi-Fi?")
-			}
-			return err
-		}
-		defer resp.Body.Close()
-		a.k.bridgeOK()
-		b, err := readAnswer(resp, 1<<20)
-		if err != nil {
-			return err
-		}
-		if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-			return errors.New("kosbridge no longer accepts this Kindle: pair again in Claude")
-		}
-		if resp.StatusCode >= 300 {
-			var e struct{ Error string }
-			if json.Unmarshal(b, &e) != nil || e.Error == "" {
-				return errOldBridge // (no such page there)
-			}
-			return errors.New(strings.TrimPrefix(e.Error, "busy: "))
-		}
-		if json.Unmarshal(b, out) != nil {
-			return errOdd
-		}
-		return nil
+		return a.bridgeCall(ctx, method, path, in, out, false)
 	}
 	defer func() { stop() }()
 	text := ""

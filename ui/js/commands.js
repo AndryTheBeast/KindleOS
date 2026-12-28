@@ -4,7 +4,7 @@
  * "12*7" or "lock"
  * puts a "Do" row at the top of the results; tapping it does it.
  *
- * KOS.commands.match(text) → [{ icon, title, sub, app, run(done) }]
+ * KOS.commands.match(text) → [{ icon, title, sub, app, run(done), soft? }]
  *   text is what was typed (any case). Each command is one regular expression
  *   and a builder; the first that matches wins, so the list stays short.
  * KOS.commands.parseDuration("1h 30") → ms, parseDue("friday") → {due, rest},
@@ -209,6 +209,36 @@
           });
         } };
     },
+    // focus 25 · start 25 minutes · focus for 45 min · start a focus session · pomodoro
+    function (t) {
+      if (!KOS.apps.get('focus')) return null;
+      var m = /^(?:focus|pomodoro)\s+(?:for\s+)?(.+)$/i.exec(t) ||
+        /^start\s+(?:an?\s+|my\s+)?(?:focus|pomodoro)(?:\s+session)?(?:\s+(?:of|for)\s+(.+))?$/i.exec(t) ||
+        /^start\s+(.+?)(?:\s+(?:of\s+)?(?:focus|work))?$/i.exec(t) || (/^pomodoro$/i.test(t) ? [t, ''] : null);
+      if (!m) return null;
+      var prefs = KOS.kv('focus').peek('prefs', null) || {}, ms = m[1] ? parseDuration(m[1]) : (+prefs.work || 25) * MIN;
+      if (!ms || ms < MIN || ms > 180 * MIN || ms % MIN) return null;
+      var cur = KOS.kv('focus').peek('state', null), running = cur && cur.running && cur.endAt > Date.now();
+      var left = running ? Math.ceil((cur.endAt - Date.now()) / MIN) : 0, what = running ? (cur.mode === 'work' ? 'session' : 'break') : '';
+      return { icon: 'focus', app: 'focus', title: 'Start ' + minutes(ms / MIN) + ' of Focus',
+        sub: running ? 'Focus \u00B7 replaces the ' + what + ' running (' + left + ' min left)' : 'Focus \u00B7 ends at ' + KOS.time.clock(new Date(KOS.time.now().getTime() + ms)),
+        says: 'Shall I? One tap, and I work beside you.',
+        run: function (done) {
+          // the kernel's copy first, so that its count of sessions is kept
+          KOS.kv('focus').get('state', function (err, st) {
+            KOS.kv('focus').put('state', { mode: 'work', running: true, endAt: Date.now() + ms, remaining: ms, length: ms, cycle: st && +st.cycle || 0 }, function () {
+              KOS.shell.launch('focus', {}, { stack: true });
+              done();
+            });
+          }, null);
+        } };
+    },
+    // good night · bedtime · going to bed: what it would change is shown first (pethelp.js)
+    function (t) {
+      if (!KOS.pethelp || !/^(good ?night|night night|nighty night|bed ?time|time for bed|(i am|i'm|im)? ?(going|off) to (bed|sleep))$/i.test(t.replace(/[\u2018\u2019]/g, '\'').replace(/[.!]+$/, ''))) return null;
+      return { icon: 'moon', title: 'Good night', sub: 'Shown first, done on your yes', says: 'Good night! First I show you what I would do.',
+        run: function (done) { done(); KOS.pethelp.goodNight(); } };
+    },
     // dark · light · paper · high contrast
     function (t) {
       var want = THEME_WORDS[t.toLowerCase().replace(/^(switch to|theme|use)\s+/, '')];
@@ -233,7 +263,10 @@
       text = cap(d.rest);
       var when = d.due ? (KOS.todoUtil ? KOS.todoUtil.dueWords(d.due) : d.due) : 'no date';
       if (/^(Today|Tomorrow)$/.test(when)) when = when.toLowerCase();
-      return { icon: 'todo', app: 'todo', title: 'Add the task “' + text + '”',
+      // soft: a sentence more than a command ("remind me to call the dentist
+      // tomorrow at 9"): where the Kindle's own model is sure of its day and
+      // hour, Find takes its reading (understand.js); else this one
+      return { icon: 'todo', app: 'todo', soft: /^remind me to\b/i.test(t), title: 'Add the task “' + text + '”',
         sub: 'To-Do · ' + (d.due ? 'due ' + when : when) + (pr ? ' · ' + (pr === 2 ? 'urgent' : 'high priority') : ''),
         run: function (done) {
           var it = { id: U.uid(), text: text, done: false, due: d.due, priority: pr, list: 'Personal', created: Date.now() };
@@ -287,7 +320,9 @@
       var m = /^(?:note|new note|write)\s+(.+)$/i.exec(t);
       if (!m) return null;
       var body = trim(m[1]);
-      return { icon: 'notes', app: 'notes', title: 'New note “' + (body.length > 40 ? body.slice(0, 39) + '…' : body) + '”',
+      // soft: "note that the meter reads 4521", "write down: back on the 20th"
+      // are sentences, and their first words no part of the note (understand.js)
+      return { icon: 'notes', app: 'notes', soft: /^(note that|write down)\b/i.test(t), title: 'New note “' + (body.length > 40 ? body.slice(0, 39) + '…' : body) + '”',
         sub: 'Notes · opens it to go on writing',
         run: function (done) {
           var n = { id: U.uid(), title: '', body: body, pinned: false, tags: [], created: Date.now(), updated: Date.now() };
@@ -314,7 +349,8 @@
       if (level > max) return null;
       var pct = Math.round(level / max * 100) + '%'; // as Quick settings says it
       return { icon: 'light', title: level ? 'Front light to ' + pct : 'Front light off', sub: 'Light · 0 to ' + max + ', or in %',
-        run: function (done) { KOS.post('/api/system/frontlight', { level: level }, function (e) { done(e ? e.message : (level ? 'Front light: ' + pct : 'Front light off')); }); } };
+        // (the shell is told: the status bar, quick settings and a second "brighter" go on from the new level)
+        run: function (done) { KOS.post('/api/system/frontlight', { level: level }, function (e) { if (!e) KOS.shell.refreshStatus(); done(e ? e.message : (level ? 'Front light: ' + pct : 'Front light off')); }); } };
     },
     // wifi on · wifi off
     function (t) {
@@ -322,7 +358,48 @@
       if (!m) return null;
       var on = m[1].toLowerCase() === 'on';
       return { icon: 'wifi', title: 'Turn Wi-Fi ' + (on ? 'on' : 'off'), sub: on ? 'Wi-Fi · connects to a known network' : 'Wi-Fi · saves battery; nothing syncs while it’s off',
-        run: function (done) { KOS.post('/api/system/wifi', { on: on }, function (e) { done(e ? e.message : 'Wi-Fi ' + (on ? 'on' : 'off')); }); } };
+        run: function (done) { KOS.post('/api/system/wifi', { on: on }, function (e) { if (!e) KOS.shell.refreshStatus(); done(e ? e.message : 'Wi-Fi ' + (on ? 'on' : 'off')); }); } };
+    },
+    // add milk · add milk to shopping · put eggs on the shopping list · add stamps tomorrow
+    function (t) {
+      var m = /^(?:add|put)\s+(.+)$/i.exec(t);
+      if (!m || !KOS.apps.get('todo')) return null;
+      var text = trim(m[1]), lists = KOS.kv('todo').peek('lists', null), list = '', named = false, i;
+      if (!(lists instanceof Array) || !lists.length) lists = ['Personal', 'Work'];
+      // (not a sum, and not one of the things that have a word of their own: "add event …", "add a note …")
+      if (/^[\d\s.,+*\/()-]+(?:(?:and|to|plus)\s+[\d\s.,]+)?$/i.test(text)) return null;
+      if (/^(?:an?\s+|the\s+|new\s+|another\s+)?(?:task|todo|to-do|event|note|alarm|habit|timer|reminder|appointment|meeting|city|feed|widget|bookmark|list|deck|card|recipe|book|highlight|sketch|pass)\b/i.test(text)) return null;
+      function known(name) {
+        name = trim(name).toLowerCase().replace(/^(?:the|my)\s+/, '').replace(/\s+list$/, '');
+        for (var j = 0; j < lists.length; j++) if (String(lists[j]).toLowerCase().replace(/\s+list$/, '') === name) return lists[j];
+        return '';
+      }
+      // "… to shopping", "… on the shopping list": only a list there is
+      // (the day may stand before the list or after it: "add stamps tomorrow to work", "add stamps to work tomorrow")
+      var d = parseDue(text), to = /^(.+?)\s+(?:to|on|onto|in|into)\s+(.+)$/i.exec(d.rest || '');
+      if (to && known(to[2])) { text = trim(to[1]); list = known(to[2]); named = true; }
+      // "… to the shopping list" with no such list: the list's name is no part of the task, and the row says where it goes instead
+      else if (to && /^(?:the|my)\s+\S.*\s+list$/i.test(trim(to[2]))) { text = trim(to[1]); named = true; }
+      if (named) d = d.due ? { rest: text, due: d.due } : parseDue(text);
+      if (!d.rest) return null;
+      text = cap(d.rest);
+      // with no list named: the one for shopping, where there is one
+      for (i = 0; !list && i < lists.length; i++) if (/^(shopping|groceries|grocery|to buy|buy|market|supermarket|errands)( list)?$/i.test(lists[i])) list = lists[i];
+      var where = list || lists[0];
+      var when = d.due ? (KOS.todoUtil ? KOS.todoUtil.dueWords(d.due) : d.due) : 'no date';
+      if (/^(Today|Tomorrow)$/.test(when)) when = when.toLowerCase();
+      // (the row and what it says afterwards are the task command's own, with the list where it isn't the first)
+      var inList = named || where !== lists[0] ? ' \u00B7 in ' + where : '';
+      return { icon: 'todo', app: 'todo', title: 'Add the task \u201C' + text + '\u201D',
+        sub: 'To-Do \u00B7 ' + (d.due ? 'due ' + when : when) + inList,
+        run: function (done) {
+          var it = { id: U.uid(), text: text, done: false, due: d.due, priority: 0, list: where, created: Date.now() };
+          KOS.kv('todo').get('items', function (err, l) {
+            l = (l || []).slice();
+            l.unshift(it);
+            KOS.kv('todo').put('items', l, function (e2) { done(e2 ? e2.message : 'Added to To-Do' + (inList ? ', in ' + where : '') + (d.due ? ', due ' + when : '')); });
+          }, []);
+        } };
     },
     // lock · sleep
     function (t) {
@@ -374,6 +451,6 @@
     parseWhen: parseWhen,
     quickAdd: quickAdd,
     calc: calc,
-    examples: ['timer 10', 'dark', 'task buy milk friday', 'event dentist friday 10:00', 'note call mum', 'light 8', '12*7', '10 km in miles', 'x^2 = 9', 'plot sin(x)']
+    examples: ['timer 10', 'focus 25', 'dark', 'task buy milk friday', 'add milk', 'event dentist friday 10:00', 'note call mum', 'light 8', '12*7', '10 km in miles', 'x^2 = 9', 'plot sin(x)']
   };
 })(window.KOS);

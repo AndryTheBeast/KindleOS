@@ -99,6 +99,10 @@ type Books struct {
 	b      *book
 	cut    int
 	pieces []string
+	// the names of the book that is read along (bookwho.go): kept longer than
+	// the book is open, so a look at "Who is who" reads on, not again
+	tally     *whoTally
+	tallyIdle *time.Timer
 }
 
 func NewBooks(k *Kernel) *Books { return &Books{k: k, cut: -1} }

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "KindleOS Store",
-  "updated": "2026-12-25",
+  "updated": "2026-12-27",
   "categories": [
     {
       "id": "games",
@@ -35,12 +35,12 @@
       "name": "Sudoku",
       "kind": "game",
       "category": "games",
-      "version": "1.1.3",
+      "version": "1.2.0",
       "author": "AndryTheBeast",
       "summary": "Classic 9 × 9 number puzzle with three difficulty levels.",
       "description": "Endless Sudoku puzzles made on your Kindle, each with exactly one solution. Choose easy, medium or hard, tap a square and pick a number, or switch to pencil mode for notes. Undo, hints and optional mistake highlighting help when you are stuck, and your game is saved so you can pick it up later. Best times are kept for each level.",
       "icon": "sudoku",
-      "size": 23672,
+      "size": 27053,
       "repo": "AndryTheBeast/KindleOS",
       "path": "store/apps/com.andrythebeast.sudoku",
       "ref": "main",
@@ -66,7 +66,8 @@
         "Easy, medium and hard",
         "Mistakes are marked, if you like",
         "Your puzzle and your best times are kept",
-        "Works without Wi‑Fi"
+        "Works without Wi‑Fi",
+        "Your Companion points at where to look next"
       ],
       "functions": [
         {
@@ -79,7 +80,7 @@
         },
         {
           "title": "Hint",
-          "text": "Fills in one square. A puzzle with hints doesn’t count for the best time."
+          "text": "Fills in one square. A puzzle with hints doesn’t count for the best time. With a Companion, a tap on Hint first points at a square and says why; with that square chosen, the next tap fills it."
         },
         {
           "title": "Check",
@@ -91,6 +92,14 @@
         }
       ],
       "changelog": [
+        {
+          "version": "1.2.0",
+          "date": "2026-12-27",
+          "notes": [
+            "With a Companion: Hint first points at a square where the number can be found and says why, and fills nothing in.",
+            "It ticks off each number that has all its nine."
+          ]
+        },
         {
           "version": "1.1.3",
           "date": "2026-12-25",
@@ -228,12 +237,12 @@
       "name": "2048",
       "kind": "game",
       "category": "games",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "author": "AndryTheBeast",
       "summary": "Slide and join numbered tiles until you make 2048.",
       "description": "Slide the tiles and join equal numbers until you make 2048. Swipe on the board or use the arrow buttons; each move redraws only the tiles that changed, so it is easy on E-Ink. The newest tile is outlined, a move can be undone, and your game and best score are saved.",
       "icon": "tiles",
-      "size": 16853,
+      "size": 20977,
       "repo": "AndryTheBeast/KindleOS",
       "path": "store/apps/com.andrythebeast.2048",
       "ref": "main",
@@ -258,7 +267,8 @@
         "Easy on E-Ink: a move redraws only the tiles that changed",
         "The newest tile is outlined, so you see where it came in",
         "Your game and your best score are kept",
-        "Works without Wi‑Fi"
+        "Works without Wi‑Fi",
+        "Your Companion watches and counts along"
       ],
       "functions": [
         {
@@ -276,9 +286,21 @@
         {
           "title": "New",
           "text": "Starts again. The best score stays."
+        },
+        {
+          "title": "Hint",
+          "text": "With a Companion: it says which way it would go."
         }
       ],
       "changelog": [
+        {
+          "version": "1.1.0",
+          "date": "2026-12-27",
+          "notes": [
+            "With a Companion: it has a word for each new biggest tile, says which way it would go when you tap Hint, and keeps your best score.",
+            "The numbers stand in the middle of their tiles in every font.", "The four arrows stand in the middle of their keys."
+          ]
+        },
         {
           "version": "1.0.1",
           "date": "2026-12-24",
@@ -488,12 +510,12 @@
       "name": "Chess",
       "kind": "game",
       "category": "games",
-      "version": "1.0.3",
+      "version": "1.1.0",
       "author": "AndryTheBeast",
       "summary": "Play chess against a built-in engine, from Beginner to Strong.",
       "description": "Play chess against KindleOS's own engine, from Beginner to Strong, as white or black. Tap a piece to see where it can go and tap again to move; the last move stays marked, so you can look away and come back. Full rules: castling, en passant, promotion, and every kind of draw. Undo, hints and the move list are there when you want them, and an unfinished game waits for you.",
       "icon": "chess",
-      "size": 25462,
+      "size": 28811,
       "repo": "AndryTheBeast/KindleOS",
       "path": "store/apps/com.andrythebeast.chess",
       "ref": "main",
@@ -519,7 +541,8 @@
         "All the rules: castling, en passant, promotion and every kind of draw",
         "The last move stays marked, so you can look away",
         "An unfinished game waits for you",
-        "The engine is in your Kindle: no Wi‑Fi, no account"
+        "The engine is in your Kindle: no Wi‑Fi, no account",
+        "Your Companion plays too, better as it grows up"
       ],
       "functions": [
         {
@@ -541,9 +564,22 @@
         {
           "title": "Choose the piece",
           "text": "A pawn that reaches the other side becomes the piece you pick."
+        },
+        {
+          "title": "Play your Companion",
+          "text": "If you have a Companion, it is the first opponent on the list. A baby is still learning the moves, a wise one thinks for 4 seconds. It keeps the score of your games."
         }
       ],
       "changelog": [
+        {
+          "version": "1.1.0",
+          "date": "2026-12-27",
+          "notes": [
+            "Your Companion is an opponent now, the first on the list: it plays as well as it has grown, and keeps the score of your games.",
+            "Against it, a hint comes as a whisper.",
+            "The letters and digits at the board's edge stand clear of the frame of a selected square.", "In the book font the moves stand in the middle of their lines."
+          ]
+        },
         {
           "version": "1.0.3",
           "date": "2026-12-25",

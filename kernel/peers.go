@@ -17,6 +17,7 @@ package main
 //
 //	POST <peer>/peer/note | file | recipe | share   as Receive's /drop/…
 //	POST <peer>/peer/forget                         it forgot this Kindle
+//	POST <peer>/peer/pet                            its pet comes to visit, or goes home (petfriends.go)
 //	GET  <peer>/peer/hello?id=<asker>&nonce=<n>     → {proof}: HMAC(key, n)
 //
 // every POST with X-Peer (the sender's id), X-Peer-Key and X-Peer-Port (its
@@ -354,6 +355,18 @@ func (p *Peers) routes(mux *http.ServeMux) {
 	mux.HandleFunc("/peer/file", got("a file", d.fileHandler))
 	mux.HandleFunc("/peer/recipe", got("a recipe", d.recipeHandler))
 	mux.HandleFunc("/peer/share", got("a shared list", d.shareHandler))
+	// the pets of two known Kindles visit each other (petfriends.go)
+	mux.HandleFunc("/peer/pet", func(w http.ResponseWriter, r *http.Request) {
+		kk, ok := p.authed(w, r)
+		if !ok {
+			return
+		}
+		if p.k.Pet == nil {
+			dropFail(w, 409, "Nobody is at home there yet.")
+			return
+		}
+		p.k.Pet.peerPet(kk, w, r)
+	})
 	mux.HandleFunc("/peer/forget", func(w http.ResponseWriter, r *http.Request) {
 		kk, ok := p.authed(w, r)
 		if !ok {

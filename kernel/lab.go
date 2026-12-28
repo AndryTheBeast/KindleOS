@@ -85,7 +85,14 @@ func (l *Lab) until() int64 {
 	if !l.k.Settings.Bool("lab.on", false) {
 		return 0
 	}
-	return int64(l.k.Settings.Float("lab.until"))
+	u := int64(l.k.Settings.Float("lab.until"))
+	// Never longer than its four hours, whatever the settings say (written
+	// past /api/lab and its question, put back from a backup, the clock set
+	// back a day): an end that far off is one that has passed.
+	if u > time.Now().Add(labLasts+time.Minute).UnixMilli() {
+		return 1
+	}
+	return u
 }
 
 // active: on, not run out, not in the Kids profile, and paired.
@@ -191,7 +198,7 @@ func (l *Lab) request(method, p string, body any, out any) (int, error) {
 		var e struct{ Error string }
 		_ = json.NewDecoder(io.LimitReader(resp.Body, 1<<16)).Decode(&e)
 		if resp.StatusCode != 204 && e.Error == "" {
-			e.Error = fmt.Sprintf("kosbridge answered %d", resp.StatusCode)
+			e.Error = bridgeSaid(resp.StatusCode)
 		}
 		if e.Error != "" {
 			return resp.StatusCode, errors.New(e.Error)
@@ -622,6 +629,19 @@ func (l *Lab) labDo(job labJob, a map[string]any) (any, []byte, error) {
 		return map[string]any{"woken": true}, nil, w.Wake()
 	case "device":
 		return l.deviceChecks(a), nil, nil
+	case "ai": // what the Kindle's own AI costs here: tinyai.go
+		v, err := k.tinyMeasure(a)
+		return v, nil, err
+	case "pack": // a model for it, from the computer into packs/ai
+		v, err := l.pack(a)
+		return v, nil, err
+	case "packs":
+		if rm := argStr(a, "rm"); rm != "" {
+			if err := k.Tiny.remove(rm); err != nil {
+				return nil, nil, err
+			}
+		}
+		return k.Tiny.status(), nil, nil
 	case "install":
 		d, err := l.install(job.ID)
 		return d, nil, err

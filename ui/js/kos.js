@@ -17,6 +17,20 @@
   var KOS = window.KOS = window.KOS || {};
   KOS.version = '0.3.0-dev';
 
+  // A stretch of text that has no box (a space where a line ends, a text
+  // between two paragraphs, a range of nothing) measures as null in the
+  // Kindle's browser; every other one answers a box of nothing. Whoever asks
+  // for its width then threw "'null' is not an object": the self-test's own
+  // look at a screen did, at every "a · b" that broke at its dot, and any page
+  // that measures words can (asked of the Kindle itself, 27 Dec 2026). Mended
+  // here once, for every page; the SDK does the same for a Store app.
+  KOS.noBox = { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
+  KOS.boxed = function (real) { return function () { return real.call(this) || KOS.noBox; }; };
+  if (window.Range && Range.prototype && Range.prototype.getBoundingClientRect && !Range.prototype.kosBoxed) {
+    Range.prototype.getBoundingClientRect = KOS.boxed(Range.prototype.getBoundingClientRect);
+    Range.prototype.kosBoxed = true;
+  }
+
   // ------------------------------------------------------------ utils
 
   KOS.util = {
@@ -31,6 +45,14 @@
     clone: function (o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); },
     uid: function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); },
     pad: function (n) { return n < 10 ? '0' + n : '' + n; },
+    // A text between quotation marks. What it quotes itself gets the single
+    // ones: a highlight that begins with somebody speaking stood as
+    // ““Close the shutters,” said Marta.” (27 Dec 2026)
+    quote: function (s) {
+      return '\u201C' + String(s === undefined || s === null ? '' : s)
+        .replace(/[\u201C\u00AB]\s?/g, '\u2018').replace(/\s?[\u201D\u00BB]/g, '\u2019')
+        .replace(/(^|[\s(\[\u2014])"/g, '$1\u2018').replace(/"/g, '\u2019') + '\u201D';
+    },
     esc: function (s) {
       return String(s === undefined || s === null ? '' : s)
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -165,13 +187,17 @@
     everyMinute: function (fn, always) {
       var timer = null, stopped = false;
       function run() { if (!stopped) fn(); }
+      // The next minute is set before the listener is told, as the page's line to the kernel is
+      // (KOS.events): a listener that threw, or that the Kindle's browser ended after ten
+      // seconds, left this clock standing for good (28 Dec 2026).
       function tick() {
         clearTimeout(timer);
-        if (always) run(); else KOS.drawn(run);
         var n = KOS.time.now();
         if (!stopped) timer = setTimeout(tick, (60 - n.getSeconds()) * 1000 - n.getMilliseconds() + 50);
+        if (always) run(); else KOS.drawn(run);
       }
-      tick();
+      // (one that throws the first time it is told is its caller's to hear, and no clock is left running)
+      try { tick(); } catch (e) { stopped = true; clearTimeout(timer); throw e; }
       ticks.push(tick);
       return function stop() {
         stopped = true;
@@ -184,7 +210,8 @@
     set: function (offsetMs) {
       if (offsetMs === KOS.time.offsetMs) return;
       KOS.time.offsetMs = offsetMs;
-      U.each(ticks.slice(0), function (t) { t(); });
+      // (each for itself: one that throws doesn't keep the others from the new time)
+      U.each(ticks.slice(0), function (t) { try { t(); } catch (e) { if (window.console) console.log(e); } });
     }
   };
 
@@ -201,6 +228,20 @@
    * KOS.api('GET', '/api/system', null, function (err, data) {...})
    * Body objects are sent as JSON. cb(err, data, status).
    */
+  // What a page sends arrives letter for letter. The Kindle's browser rewrites a request's
+  // body: an accent written as a sign of its own ("o" and U+0301) leaves as one letter
+  // (U+00F3), so a file named that way was "not there" when its path came in a body: it
+  // couldn't be deleted, renamed or beamed, and what was kept under its path was kept under
+  // another (asked of the Kindle itself, 28 Dec 2026; no other browser does it). Such signs,
+  // the letters of scripts that join, and the few it swaps for others go as JSON's own
+  // \uXXXX: plain ASCII, which nothing rewrites, and the kernel reads the very same text.
+  // (Which ones: the Kindle was sent 18,000 characters one by one, and changed 565, each
+  // into what Unicode's NFC makes of it; none of the others. `_lab/helpers/probe-rewrite.js`.)
+  // (A body of plain text, a file's content, is sent as it is.)
+  var REWRITTEN = /[\u0300-\u036f\u0374\u037e\u0387\u0483-\u0489\u0591-\u05c7\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0700-\u1dff\u1f00-\u1fff\u2000\u2001\u20d0-\u20ff\u2126\u212a\u212b\u2329\u232a\u2adc\u2cef-\u2cf1\u2d7f\u2de0-\u2dff\u302a-\u302f\u3099\u309a\ua66f-\ua67d\ua69e-\ua6f1\ua800-\uabff\ud800-\udfff\uf900-\ufaff\ufb1d-\ufb4e\ufe20-\ufe2f]/g;
+  KOS.exact = function (json) {
+    return json.replace(REWRITTEN, function (c) { return '\\u' + ('0000' + c.charCodeAt(0).toString(16)).slice(-4); });
+  };
   KOS.api = function (method, path, body, cb, opts) {
     opts = opts || {};
     var xhr = new XMLHttpRequest();
@@ -212,7 +253,7 @@
         payload = body;
         xhr.setRequestHeader('Content-Type', 'text/plain');
       } else {
-        payload = JSON.stringify(body);
+        payload = KOS.exact(JSON.stringify(body));
         xhr.setRequestHeader('Content-Type', 'application/json');
       }
     }
@@ -606,25 +647,55 @@
         if (!d || d.by !== 'kernel' || !d.app || !d.key) return;
         KOS.kv(d.app).get(d.key, function () { KOS.events.emit('kvChanged', d); });
       });
-      var last = 0, failures = 0;
-      function poll() {
+      // The Kindle's browser ends a script that runs for about ten seconds, without a word:
+      // nothing after that point runs, no catch and no finally. The next question to the
+      // kernel was asked after the events had been handled, so one handler ended that way
+      // and the page never heard the kernel again: no lock, no news, and kosd took KindleOS
+      // for gone and started Amazon's programs (asked of the Kindle, 28 Dec 2026: a loop of
+      // 8 s came back, one of 12 s did not, and the page was deaf from then on). So the next
+      // question is on its way before anything is done with an answer, and should the line
+      // go quiet all the same, it is taken up again (KOS.events.watch).
+      var last = 0, failures = 0, line = 0, asked = 0, next = false;
+      function poll(mine) {
+        if (mine !== line) return; // (an older line: another has taken over)
+        asked = Date.now();
+        next = true;
         KOS.get('/api/events?since=' + last, function (err, data) {
+          if (mine !== line) return;
+          asked = Date.now();
+          next = false;
           if (err || !data) {
             failures++;
+            setTimeout(function () { poll(mine); }, Math.min(30000, 2000 * failures));
+            next = true;
             KOS.events.emit('kernel', { online: false });
-            return setTimeout(poll, Math.min(30000, 2000 * failures));
+            return;
           }
-          if (failures) KOS.events.emit('kernel', { online: true });
+          var back = failures > 0, events = last === 0 ? [] : data.events || [];
           failures = 0;
-          if (last === 0) last = data.last || 0;
-          else {
-            U.each(data.events || [], function (e) { KOS.events.emit(e.type, e.data); });
-            last = data.last || last;
-          }
-          setTimeout(poll, last === 0 ? 1000 : 50);
+          last = last === 0 ? data.last || 0 : data.last || last;
+          setTimeout(function () { poll(mine); }, last === 0 ? 1000 : 50);
+          next = true;
+          if (back) KOS.events.emit('kernel', { online: true });
+          U.each(events, function (e) { KOS.events.emit(e.type, e.data); });
         }, { timeout: 40000 });
       }
-      poll();
+      // An answer comes within 40 s (the kernel's long wait is 25); a line quiet for a
+      // minute and a half is dead. (A Kindle that slept has an old "asked" too: the new
+      // line asks from where the old one was, and the old one's answer, should it still
+      // come, is passed over.)
+      KOS.events.watch = function (now) {
+        if ((now || Date.now()) - asked < 90000) return false;
+        line++;
+        poll(line);
+        return true;
+      };
+      // (for the self-test: is the next question on its way; and the line as the browser's
+      // ending of a handler left it)
+      KOS.events.asking = function () { return next; };
+      KOS.events.lose = function () { line++; next = false; };
+      setInterval(function () { KOS.events.watch(); }, 20000);
+      poll(line);
       KOS.events.on('kernel', function (st) { if (st.online) { KOS.settings.sendLeft(); KOS.sendLeft(); } });
       KOS.sendLeft(); // from before this page was loaded
     }

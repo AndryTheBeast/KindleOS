@@ -13,8 +13,15 @@
     open: function (ctx) {
       var p = ui.page({ title: 'Settings' });
       // back from a section, the summaries show what was just changed
-      p.onShow = function () { draw(); p.refreshPager(); };
+      p.onShow = function () { draw(); p.refreshPager(); garden(); };
       draw();
+      garden();
+      // Whether a companion waits in Recently deleted is the kernel's to say:
+      // asked once a look, and the line is drawn again only if it says something else.
+      function garden() {
+        var was = gardenIs();
+        KOS.pet.garden.list(function (err) { if (!err && was !== gardenIs()) { draw(); p.refreshPager(); } });
+      }
       // { section } opens that section over Settings; with only: true (Find,
       // Notifications) the section alone, so Back returns to where it came from
       if (!(ctx.params.section && ctx.params.only)) ctx.show(p);
@@ -25,9 +32,13 @@
         var status = KOS.shell.status || {};
 
         // Profile card
+        // (its facts through ui.line, each whole on its line: “KindleOS 0.3.0-” stood over “dev”
+        // in Mono at 140 % with larger targets, parted at its hyphen; the sweep of 28 Dec 2026)
+        var facts = h('div', { cls: 'small muted' });
+        ui.line(facts, (status.model || 'Kindle') + (status.firmware ? '  ·  FW\u00a0' + status.firmware : '') + '  ·  KindleOS\u00a0' + KOS.version);
         var card = h('div', { cls: 'card fill' }, [
           h('div', { cls: 'big bold', text: S.get('deviceName', 'My Kindle') }),
-          h('div', { cls: 'small muted', text: (status.model || 'Kindle') + (status.firmware ? '  ·  FW\u00a0' + status.firmware : '') + '  ·  KindleOS\u00a0' + KOS.version })
+          facts
         ]);
         ui.tap(card, function () { section(ctx, 'profile'); });
         b.appendChild(card);
@@ -50,6 +61,7 @@
           ]],
           ['Apps', [
             ['ai', 'sparkle', 'AI assistants', ''],
+            ['companion', 'pet', 'Companion', KOS.pet.summary()],
             ['kids', 'kids', 'Kids profile', kidsSummary()],
             ['applock', 'lock', 'App lock', lockSummary()],
             ['storeset', 'store', 'Store', ''],
@@ -96,6 +108,8 @@
     ['weather', 'cloud-sun', 'Weather & location', 'city location place units celsius fahrenheit metric imperial'],
     ['network', 'wifi', 'Wi-Fi', 'wifi wireless network internet online offline stay connected while locked lock screen fresh weather background refresh'],
     ['ai', 'sparkle', 'AI assistants', 'claude gemini api key kosbridge translate translation language ask question'],
+    ['aikindle', 'brain', 'This Kindle’s own AI', 'local offline model understand request sentence find by meaning speaking small tiny download remove memory'],
+    ['companion', 'pet', 'Companion', 'pet companion quiet voice model answers home widget lock screen card today focus habits journal question weather umbrella where it shows up reading along book who is who quiz words foot of the page suggestions suggest morning word evening look back'],
     ['kids', 'kids', 'Kids profile', 'children child pin parental'],
     ['applock', 'lock', 'App lock', 'pin lock private privacy password protect hide journal notes secret'],
     ['storeset', 'store', 'Store', 'catalog registry github token'],
@@ -105,7 +119,7 @@
     ['battery', 'battery', 'Battery', 'battery saver charge idle wi-fi off'],
     ['backup', 'download', 'Backup & restore', 'backups back up restore copy webdav github daily automatic'],
     ['mdsync', 'refresh', 'Markdown folder', 'sync obsidian vault markdown folder computer notes tasks kosbridge'],
-    ['bin', 'trash', 'Recently deleted', 'trash bin deleted removed undelete restore put back recover notes tasks events journal sketches habits empty'],
+    ['bin', 'trash', 'Recently deleted', 'trash bin deleted removed undelete restore put back recover notes tasks events journal sketches habits empty companion pet goodbye garden call back'],
     ['manual', 'book', 'Manual', 'help how to how do i guide instructions user guide questions troubleshooting faq glossary'],
     ['support', 'send', 'Support', 'report a problem bug crash idea feature request contact developer feedback help'],
     ['about', 'info', 'About', 'version firmware model storage uptime kernel'],
@@ -149,10 +163,14 @@
     return n === NOTIFY_SOURCES.length ? 'All on' : n ? n + ' of ' + NOTIFY_SOURCES.length : 'Off';
   }
   // "3 items", "Empty"
+  // (a companion that said goodbye waits there too: with nothing else deleted the line names it)
   function binSummary() {
-    var n = KOS.bin.list().length;
-    return n ? n + (n === 1 ? ' item' : ' items') : 'Empty';
+    var n = KOS.bin.list().length, g = KOS.pet.garden.count();
+    if (n) return n + (n === 1 ? ' item' : ' items');
+    // (behind the App lock nobody is named)
+    return g === 1 ? (KOS.appLock.locked('pet') ? '1 companion' : KOS.pet.garden.name()) : g ? g + ' companions' : 'Empty';
   }
+  function gardenIs() { return KOS.pet.garden.count() + ' ' + KOS.pet.garden.name(); }
   function nightSummary() {
     var m = S.get('nightLight.mode', 'off'), w = S.get('nightLight.windDown', false);
     var s = m === 'sun' ? 'Sunset to sunrise' : m === 'custom' ? S.get('nightLight.from', '21:00') + ' to ' + S.get('nightLight.to', '07:00') : 'Off';
@@ -356,8 +374,45 @@
     }
   }
 
+  // The kinds of suggestion the Companion makes, as kernel/petsuggest.go
+  // names them (petTipKinds), with what Settings calls each.
+  var TIP_KINDS = [
+    ['alarm', 'An early day', 'Tomorrow starts early, and no alarm is set'],
+    ['overdue', 'A task that has waited', 'Three days or more past its day'],
+    ['habit', 'A habit near its week', 'Six days in a row: today makes seven'],
+    ['book', 'A book left lying', 'Three days without the book you are in'],
+    ['journal', 'The journal', 'A week without a page'],
+    ['backup', 'Backups', 'The daily one is off, and the last is old']
+  ];
+
   function switchRow(list, title, sub, path, def, after) {
     list.appendChild(ui.row({ title: title, sub: sub, end: ui.switchEl(S.get(path, def), function (v) { S.set(path, v); if (after) after(v); }), endCls: 'narrow' }));
+  }
+
+  // The morning brief in sentences (kernel/aibrief.go): the line that is kept
+  // for the next morning, and a way to have it written now. below: where the
+  // explanation goes; after: when a new line was written.
+  function briefLine(list, below, after) {
+    var busy = false;
+    var r = ui.row({ icon: 'pcai', title: 'Write it now', sub: 'Looking…', wrap: true, onclick: function () {
+      if (busy) return;
+      busy = true;
+      says('Local AI is writing…');
+      KOS.post('/api/ai/brief', {}, function (e, d) { busy = false; told(e, d); if (!e && d && d.text && after) after(); }, { timeout: 200000 });
+    } });
+    function says(t) { var sub = r.querySelector('.r-sub'); if (sub) ui.line(sub, t); }
+    function told(e, d) {
+      if (!r.parentNode) return;
+      // (the day of the time zone chosen in Date & time, as the kernel counts
+      // it: with the device's own, somebody ahead of it read "Tomorrow morning"
+      // over this morning's line; seen in the self-test, 26 Dec 2026)
+      var when = d && d.day === U.ymd(KOS.time.now()) ? 'This morning' : 'Tomorrow morning';
+      says(e ? ui.said(e.message) : d.error ? ui.said(d.error) : d.text && d.fits ? when + ': “' + d.text + '”'
+        : d.text ? 'The day has changed since “' + d.text + '” was written' : 'No line yet: it is written while the Kindle is awake');
+    }
+    list.appendChild(r);
+    below.appendChild(h('div', { cls: 'small muted', style: 'margin-top:0.4rem', text: 'The line stays on the Kindle: in the morning it needs neither your computer nor Wi-Fi. Only the day’s forecast, its first event and how many tasks are due go to your computer. If the day changes afterwards, the plain line is shown.' }));
+    KOS.get('/api/ai/brief', function (e, d) { if (!busy) told(e, d); });
   }
 
   // ------------------------------------------------------------ sections
@@ -686,11 +741,12 @@
           wt.setAttribute('placeholder', v === 'countdown' ? 'Summer holidays' : 'Anything you like');
           var t = S.get('lockscreen.widgetText') || '', m = /^\d{4}-\d{2}-\d{2}\s*(.*)$/.exec(t);
           wt.value = v === 'countdown' ? (m ? m[1] : '') : t;
-          hint.textContent = { countdown: 'Counts the days to that day, with what it is.', reading: 'The book you’re in: its cover and how far you are.', habits: 'Today’s habits.', word: 'A word of the day, with what it means.' }[v] || '';
+          // (ui.line: the last two words stay together. "…and how far you / are." at 140 % in High contrast, 28 Dec 2026)
+          ui.line(hint, { countdown: 'Counts the days to that day, with what it is.', reading: 'The book you’re in: its cover and how far you are.', habits: 'Today’s habits.', word: 'A word of the day, with what it means.', pet: 'Your Companion: a word in the morning, a look back in the evening, asleep at night. Without the live clock the Kindle wakes for it at most three times a day.' }[v] || '');
           hint.style.display = hint.textContent ? '' : 'none';
         }
-        rest.appendChild(ui.seg([{ value: 'quote', label: 'Quote' }, { value: 'text', label: 'Text' }, { value: 'countdown', label: 'Days' }, { value: 'reading', label: 'Book' }, { value: 'habits', label: 'Habits' }, { value: 'word', label: 'Word' }, { value: 'none', label: 'None' }],
-          S.get('lockscreen.widget', 'quote'), function (v) { S.set('lockscreen.widget', v); syncField(v); refreshPreview(); p.refreshPager(); }));
+        rest.appendChild(ui.seg([{ value: 'quote', label: 'Quote' }, { value: 'text', label: 'Text' }, { value: 'countdown', label: 'Days' }, { value: 'reading', label: 'Book' }, { value: 'habits', label: 'Habits' }, { value: 'word', label: 'Word' }, { value: 'pet', label: 'Pet' }, { value: 'none', label: 'None' }],
+          S.get('lockscreen.widget', 'quote'), function (v) { S.set('lockscreen.widget', v); syncField(v); refreshPreview(); p.refreshPager(); }, false, 4)); // (eight of them: four to a line)
         wt.addEventListener('blur', keepText, false);
         rest.appendChild(ql);
         rest.appendChild(cdDate);
@@ -711,6 +767,10 @@
             at.appendChild(h('div', { cls: 'cols tight', style: 'margin-top:0.8rem' }, [
               h('div', null, timeInput('Starts at', 'lockscreen.briefFrom', '07:00', refreshPreview)), h('div')]));
             at.appendChild(say('On a day with an alarm before noon, it starts with that alarm. An alert still comes first.'));
+            // in sentences, by the computer's own model (kernel/aibrief.go)
+            var bl = at.appendChild(box(null, '0.8rem'));
+            switchRow(bl, 'In sentences', 'Local AI writes the line the evening before', 'lockscreen.briefAI', false, function () { paintBrief(); refreshPreview(); });
+            if (S.get('lockscreen.briefAI', false)) briefLine(bl, at, refreshPreview);
           }
           p.refreshPager();
         }
@@ -881,7 +941,7 @@
         afterBox.appendChild(h('div', { cls: 'small muted', style: 'margin:0.8rem 0 0.4rem', text: 'Show' }));
         var wallHint = h('div', { cls: 'small muted', style: 'margin-top:0.4rem' });
         function syncShow(v) {
-          wallHint.textContent = v === 'wall' ? 'The Wall app’s tiles, weather, events and tasks. Taps work its tiles; its menu leaves it.' : 'A big clock, the next event, the weather and the charge. A tap leaves it.';
+          ui.line(wallHint, v === 'wall' ? 'The Wall app’s tiles, weather, events and tasks. Taps work its tiles; its menu leaves it.' : 'A big clock, the next event, the weather and the charge. A tap leaves it.');
         }
         afterBox.appendChild(ui.seg([{ value: 'clock', label: 'Desk clock' }, { value: 'wall', label: 'The Wall' }], S.get('standby.show', 'clock'),
           function (v) { S.set('standby.show', v); syncShow(v); }));
@@ -949,8 +1009,24 @@
       var p = ui.page({ title: 'Wi-Fi' });
       var s = KOS.shell.status || {};
       var l = h('div', { cls: 'list boxed' });
-      l.appendChild(ui.row({ icon: 'wifi', title: 'Wi-Fi', sub: s.online ? 'Connected to ' + (s.ssid || 'a network') : 'Not connected',
-        end: ui.switchEl(s.wifiOn !== false, function (v) { KOS.post('/api/system/wifi', { on: v }); }), endCls: 'narrow' }));
+      function wifiLine(st) { return st.online && st.wifiOn !== false ? 'Connected to ' + (st.ssid || 'a network') : 'Not connected'; }
+      var wifiSw = ui.switchEl(s.wifiOn !== false, function (v) { KOS.post('/api/system/wifi', { on: v }); });
+      var wifiRow = ui.row({ icon: 'wifi', title: 'Wi-Fi', sub: wifiLine(s), end: wifiSw, endCls: 'narrow' });
+      l.appendChild(wifiRow);
+      // The row follows the Kindle: the saver, the quick settings and Receive
+      // turn Wi-Fi off and on too, and joining a network takes its seconds.
+      // Drawn once, the switch stayed on over a Wi-Fi that was off (the first
+      // tap did nothing) and the line said "Not connected" for good.
+      var wifiWas = s.ssid || '';
+      function wifiFollow(st) {
+        if (!st) return;
+        wifiSw.setOn(st.wifiOn !== false);
+        var sub = wifiRow.querySelector('.r-sub');
+        if (sub) ui.line(sub, wifiLine(st));
+        if ((st.ssid || '') !== wifiWas) { wifiWas = st.ssid || ''; paintShare(); } // another network: another code
+      }
+      KOS.events.on('system', wifiFollow);
+      p.onClose = function () { KOS.events.off('system', wifiFollow); };
       // locked, the Kindle sleeps and its Wi-Fi with it: kosd joins the network
       // for a moment every half hour (kernel/lockonline.go)
       l.appendChild(ui.row({ icon: 'lock', title: 'Stay online while locked', wrap: true,
@@ -974,39 +1050,356 @@
       ctx.show(p);
     },
 
+    // Who can answer (kernel/aidoor.go): the computer's own model, Claude
+    // through the computer, Gemini with a key; "Only my computer" shuts the
+    // two clouds out everywhere; who is asked first for marked words; the
+    // morning brief in sentences; a test question with the time it took, and
+    // how much the computer was asked this week.
     ai: function (ctx) {
       var p = ui.page({ title: 'AI assistants' });
-      var l = h('div', { cls: 'list boxed' });
-      function keyRow(name, title, app) {
-        var r = ui.row({ icon: app === 'claude' ? 'sparkle' : 'star4', title: title, sub: 'Checking…', chevron: true, onclick: function () { KOS.shell.launch(app); } });
-        KOS.get('/api/secrets/' + name, function (e, s) {
-          var sub = r.querySelector('.r-sub');
-          if (sub) ui.line(sub, s && s.set ? 'API key set (' + s.hint + ')' : 'No API key yet');
+      var OFF = 'Off: only your computer is asked', ORDER = { computer: 0, gemini: 1, claude: 2 };
+      var ai = null, claude = null, gemini = null, stop = null, gone = false;
+      function only() { return !!S.get('ai.only', false); }
+      function who(icon, title, app) { return l.appendChild(ui.row({ icon: icon, title: title, sub: 'Checking…', chevron: true, onclick: function () { KOS.shell.launch(app); } })); }
+      function sub(r, t) { var s = r.querySelector('.r-sub'); if (s) ui.line(s, t); }
+      var l = p.body.appendChild(h('div', { cls: 'list boxed' }));
+      var pr = who('pcai', 'Local AI', 'computer'), cr = who('sparkle', 'Claude', 'claude'), gr = who('star4', 'Gemini', 'gemini');
+      // its own small AI (kernel/tinyai.go): a page of Settings, not an app
+      var kr = l.appendChild(ui.row({ icon: 'brain', title: 'This Kindle', sub: 'Checking…', wrap: true, chevron: true, onclick: function () { section(ctx, 'aikindle'); } }));
+      function lookKindle() {
+        KOS.get('/api/tiny', function (e, d) {
+          if (gone || e || !d) return;
+          sub(kr, 'Understands a request' + (d.words.length ? ', finds by meaning' : '') + (d.talk.length ? ', writes short answers' : '') + ' · offline');
         });
-        l.appendChild(r);
       }
-      var cr = ui.row({ icon: 'sparkle', title: 'Claude', sub: 'Checking…', chevron: true, onclick: function () { KOS.shell.launch('claude'); } });
-      KOS.get('/api/claude/status', function (e, st) {
-        var sub = cr.querySelector('.r-sub');
-        if (sub) ui.line(sub, st && st.paired ? 'Connected to kosbridge at ' + st.bridge : 'Not paired with kosbridge on your computer');
-      });
-      l.appendChild(cr);
-      keyRow('gemini', 'Gemini', 'gemini');
-      p.body.appendChild(l);
+      function pcSays(pc) {
+        return !pc.paired ? 'Not connected yet' : pc.old ? 'Its kosbridge is an older one, without a local AI'
+          : !pc.ready ? ui.said(String(pc.why || 'Its local AI isn’t set up yet').replace(/\.$/, '')) : pc.away ? (pc.model ? pc.model + ' · ' : '') + 'it doesn’t answer just now'
+          : (pc.model ? pc.model + ' · ' : '') + (pc.state === 'ready' ? 'awake' : pc.state === 'starting' ? 'starting' : 'sleeps until you ask');
+      }
+      function paintWho() {
+        if (ai) sub(pr, pcSays(ai.computer || {}));
+        if (claude) sub(cr, only() ? OFF : claude.paired ? 'Connected to kosbridge at ' + claude.bridge : 'Not paired with kosbridge on your computer');
+        if (gemini) sub(gr, only() ? OFF : gemini.set ? 'API key set (' + gemini.hint + ')' : 'No API key yet');
+        paintWeek();
+      }
+      function look(fresh) {
+        KOS.get('/api/ai' + (fresh ? '?fresh=1' : ''), function (e, d) { if (d) { ai = d; paintWho(); paintTest(); } });
+      }
+      KOS.get('/api/claude/status', function (e, st) { claude = st || {}; paintWho(); });
+      KOS.get('/api/secrets/gemini', function (e, s) { gemini = s || {}; paintWho(); });
+
+      var ol = p.body.appendChild(h('div', { cls: 'list boxed', style: 'margin-top:0.8rem' }));
+      ol.appendChild(ui.row({ title: 'Only my computer', sub: 'Nothing is ever sent to Gemini or Claude', end: ui.switchEl(only(), function (v) {
+        S.set('ai.only', v, function () { KOS.ask.look(paintAsk); }); // (once the kernel knows it: it is the kernel that says who can be asked)
+        paintWho();
+      }), endCls: 'narrow' }));
+
       // Translate and Ask, for marked words (ask.js)
       p.body.appendChild(h('div', { cls: 'section-title', text: 'Translate and Ask' }));
-      var ask = p.body.appendChild(h('div', { cls: 'list boxed' }));
+      var ask = p.body.appendChild(h('div', { cls: 'list boxed' })), first = p.body.appendChild(h('div'));
       function paintAsk() {
         ui.clear(ask);
         ask.appendChild(ui.row({ icon: 'translate', title: 'Translate into', sub: KOS.ask.lang() ? KOS.ask.langName(KOS.ask.lang()) : 'Asked the first time', chevron: true, onclick: function () { KOS.ask.pickLang(paintAsk); } }));
         var w = KOS.ask.ways();
-        if (w.length > 1) ask.appendChild(ui.row({ icon: 'ask', title: 'Who is asked first', end: ui.seg(w.slice().sort(function (a, b) { return a.id < b.id ? 1 : -1; }).map(function (x) { return { value: x.id, label: x.name }; }), w[0].id, function (v) { S.set('ask.way', v); }) }));
+        ui.clear(first);
+        if (w.length > 1) {
+          first.appendChild(h('div', { cls: 'caps section-title', style: 'margin-top:1.4rem', text: 'Who is asked first' }));
+          first.appendChild(ui.seg(w.slice().sort(function (a, b) { return ORDER[a.id] - ORDER[b.id]; }).map(function (x) { return { value: x.id, label: x.name }; }), w[0].id, function (v) { S.set('ask.way', v); }));
+        }
         p.refreshPager();
       }
       paintAsk();
       KOS.ask.look(paintAsk);
-      p.body.appendChild(h('p', { cls: 'small muted', style: 'margin-top:1rem', text: 'Claude runs on your computer through kosbridge, with your own Claude Code sign-in: the Kindle keeps only a pairing token. The Gemini key stays on your Kindle (config/secrets.json) and is only sent to Google.' }));
+
+      // the computer's own model: a question to try it with, and this week's count
+      p.body.appendChild(h('div', { cls: 'section-title', text: 'Local AI' }));
+      var tl = p.body.appendChild(h('div', { cls: 'list boxed' })), said = 'How long your computer takes to answer';
+      var tr = tl.appendChild(ui.row({ icon: 'ask', title: 'Ask it a test question', sub: said, wrap: true, onclick: test }));
+      var wr = tl.appendChild(ui.row({ icon: 'graph', title: 'Asked this week', sub: 'Checking…' }));
+      function secs(ms) { var s = ms / 1000; return (s < 10 ? Math.round(s * 10) / 10 : Math.round(s)) + ' s'; }
+      function paintTest() {
+        var t = tr.querySelector('.r-title');
+        if (t) ui.line(t, stop ? 'Stop' : 'Ask it a test question');
+        sub(tr, said);
+        p.refreshPager();
+      }
+      function test() {
+        if (stop) { stop(); stop = null; said = 'Stopped'; return paintTest(); }
+        var t0 = Date.now(), t1 = 0;
+        said = 'Asking…';
+        stop = KOS.ask.door({ kind: 'sentence', 'for': 'test', brain: 'computer', text: 'Say hello to the person who is reading on an E-Ink reader, in one short sentence.', max: 40 }, function () {
+          if (!t1) t1 = Date.now() - t0;
+        }, function (err, text) {
+          if (gone) return;
+          stop = null;
+          var all = Date.now() - t0;
+          said = err ? err : '“' + text.replace(/'/g, '’') + '” · ' + (t1 && all - t1 > 400 ? 'first words after ' + secs(t1) + ', all in ' + secs(all) : 'in ' + secs(all));
+          paintTest();
+          look();
+        }, function (stage, ahead) {
+          if (gone || !stop) return;
+          said = stage === 'waiting' ? (ahead > 1 ? ahead + ' questions are before this one…' : 'One question is before this one…') : stage === 'loading' ? 'The model is starting on your computer…' : 'Asking…';
+          paintTest();
+        });
+        paintTest();
+      }
+      function paintWeek() {
+        if (!ai) return;
+        var a = ai.week && ai.week.asked && ai.week.asked.computer || [0, 0], w = ai.waiting || 0;
+        // (what can wait is kept on the Kindle until the computer is there: kernel/ailater.go)
+        sub(wr, (!a[0] ? 'Nothing yet' : a[0] + (a[0] === 1 ? ' question, ' : ' questions, ') + a[1] + (a[1] === 1 ? ' word' : ' words') + ' written') +
+          (w ? ' · ' + w + (w === 1 ? ' waits' : ' wait') + ' for your computer' : ''));
+      }
+
+      // the morning brief in sentences (kernel/aibrief.go)
+      p.body.appendChild(h('div', { cls: 'section-title', text: 'The morning brief' }));
+      var bl = p.body.appendChild(h('div', { cls: 'list boxed' })), bmore = p.body.appendChild(h('div'));
+      function paintBrief() {
+        ui.clear(bl);
+        ui.clear(bmore);
+        var on = !!S.get('lockscreen.brief', false) && !!S.get('lockscreen.briefAI', false);
+        bl.appendChild(ui.row({ title: 'In sentences', sub: 'On the lock screen until noon, written by your computer', end: ui.switchEl(on, function (v) {
+          S.set({ lockscreen: v ? { brief: true, briefAI: true } : { briefAI: false } });
+          paintBrief();
+        }), endCls: 'narrow' }));
+        if (on) briefLine(bl, bmore);
+        p.refreshPager();
+      }
+      paintBrief();
+
+      p.body.appendChild(h('p', { cls: 'small muted', style: 'margin-top:1rem', text: 'Local AI runs on your computer’s own processor, through kosbridge: no account, no key, and what you ask goes no further than your computer. Claude runs there too, with your own Claude Code sign-in: the Kindle keeps only a pairing token. The Gemini key stays on your Kindle (config/secrets.json) and is only sent to Google.' }));
+      p.onShow = function () { look(true); lookKindle(); KOS.ask.look(paintAsk); };
+      p.onClose = function () { gone = true; if (stop) stop(); stop = null; };
+      look();
+      lookKindle();
       ctx.show(p);
+    },
+
+    // This Kindle's own small AI (kernel/tinyai.go, tinyfind.go, tinystore.go):
+    // what it does, a sentence to try it with, the models that lie on the
+    // Kindle with their size and Remove, the memory they need and what is free,
+    // and the list to download one from. Nothing here is fetched before a tap.
+    aikindle: function (ctx) {
+      var p = ui.page({ title: 'This Kindle', subtitle: 'Its own small AI' });
+      var st = null, gone = false, stop = null, lines = {}, tried = null, said = '';
+      // (a small file in KB: "0 MB" says nothing)
+      function mb(x) { return x < 0.95 ? Math.max(1, Math.round(x * 1024)) + ' KB' : (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10) + ' MB'; }
+      function bytes(n) { return mb(n / 1048576); }
+      function kind(file) { return /\.ktm/.test(file) ? 'Writes short answers' : 'Finds by meaning'; }
+      function nice(file) { return file.replace(/\.(ktm|kte)(\.part)?$/, ''); }
+      function load(then) {
+        KOS.get('/api/tiny', function (e, d) {
+          if (gone) return;
+          if (d) st = d;
+          draw();
+          if (then) then();
+        });
+      }
+      function changed() { KOS.shell.meaningChanged(); load(); }
+      var does = p.body.appendChild(h('div', { cls: 'list boxed' }));
+      p.body.appendChild(h('div', { cls: 'section-title', text: 'Try it' }));
+      var q = ui.input('', 'Write a request');
+      q.setAttribute('aria-label', 'Write a request');
+      q.addEventListener('keydown', function (e) { if (e.keyCode === 13) { e.preventDefault(); understand(); } }, false);
+      p.body.appendChild(h('div', { cls: 'adder' }, [h('div', null, q), h('div', { cls: 'a-plus' }, h('button', { cls: 'btn-ic on', html: KOS.icon('send'), 'aria-label': 'Try it', onclick: understand }))]));
+      var tl = p.body.appendChild(h('div', { cls: 'list boxed', style: 'margin-top:0.8rem' }));
+      p.body.appendChild(h('div', { cls: 'section-title', text: 'Models on this Kindle' }));
+      var jobsEl = p.body.appendChild(h('div')), ml = p.body.appendChild(h('div')), foot = p.body.appendChild(h('div'));
+
+      // what Find would offer for a sentence: shown, never done
+      function understand() {
+        var text = q.value.replace(/^\s+|\s+$/g, '');
+        if (!text) return;
+        KOS.post('/api/tiny/understand', { text: text }, function (e, u) {
+          if (gone) return;
+          tried = e ? { err: e.message } : { u: u, text: text };
+          drawTry();
+        });
+      }
+      function sure(u) { return Math.min(99, Math.round(u.sure * 100)) + '% sure'; } // (never "100%": no model knows that)
+      function drawTry() {
+        ui.clear(tl);
+        var c = tried && tried.u && KOS.understand.command(tried.u, tried.text), u = tried && tried.u;
+        if (!tried) tl.appendChild(ui.row({ icon: 'search', title: 'What it makes of a sentence', sub: 'Such as “remind me to call the dentist tomorrow at 9”. Nothing is done here: Find offers it, and the tap is the yes.', wrap: true }));
+        else if (tried.err) tl.appendChild(ui.row({ icon: 'info', title: 'It couldn’t read that', sub: ui.said(tried.err), wrap: true }));
+        else if (u.ask) tl.appendChild(ui.row({ icon: 'info', title: 'Not sure', sub: 'Only ' + sure(u) + ', and below ' + Math.round((st ? st.understand.sure : 0.6) * 100) + '% it offers nothing. Find then only searches.', wrap: true }));
+        else if (c) tl.appendChild(ui.row({ icon: c.icon, title: c.title, titleWrap: true, sub: (c.sub ? c.sub + ' · ' : '') + sure(u), wrap: true }));
+        else tl.appendChild(ui.row({ icon: 'search', title: u.intent === 'find' ? 'A search' + (u.what ? ' for “' + u.what + '”' : '') : u.intent === 'chat' ? 'Talk, with nothing to do in it' : 'Understood, and nothing here can do it',
+          sub: sure(u) + ' · Find searches, and offers nothing to do', wrap: true }));
+        if (st && st.talk.length) tl.appendChild(ui.row({ icon: 'ask', title: stop ? 'Stop' : 'Ask it a test question', sub: said || 'How long this Kindle takes to write a sentence', wrap: true, onclick: test }));
+        p.refreshPager();
+      }
+      function secs(ms) { var s = ms / 1000; return (s < 10 ? Math.round(s * 10) / 10 : Math.round(s)) + ' s'; }
+      function test() {
+        if (stop) { stop(); stop = null; said = 'Stopped'; return drawTry(); }
+        var t0 = Date.now(), t1 = 0;
+        said = 'Thinking… a small model on a small processor takes its time';
+        stop = KOS.ask.door({ kind: 'sentence', 'for': 'test', brain: 'kindle', text: 'Say hello in one short sentence.', max: 24 }, function () {
+          if (!t1) t1 = Date.now() - t0;
+        }, function (err, text) {
+          if (gone) return;
+          stop = null;
+          var all = Date.now() - t0;
+          said = err ? err : '“' + text.replace(/'/g, '’') + '” · ' + (t1 && all - t1 > 400 ? 'first words after ' + secs(t1) + ', all in ' + secs(all) : 'in ' + secs(all));
+          load();
+        });
+        drawTry();
+      }
+
+      function draw() {
+        if (!st) return;
+        var words = st.words[0], talk = st.talk[0];
+        ui.clear(does);
+        does.appendChild(ui.row({ icon: 'search', title: 'Understands a request', sub: 'In Find: a sentence becomes something to tap · ' + st.understand.kinds + ' kinds of request · a part of KindleOS, nothing to add', wrap: true }));
+        does.appendChild(ui.row({ icon: 'link', title: 'Finds by meaning', sub: words ? 'In Find, under “By meaning” · ' + nice(words.file) + ', ' + mb(words.mb) : 'Needs a model of meanings: “my teeth” then finds the note about the dentist', wrap: true }));
+        does.appendChild(ui.row({ icon: 'chat', title: 'Writes short answers', sub: talk ? nice(talk.file) + ', ' + mb(talk.mb) + ' · asked only by name, and gone from memory a minute later' : 'Needs a speaking model, and its size and ' + st.spare + ' MB more of memory free while it writes', wrap: true }));
+        drawTry();
+        // a download as a card (its line and bar move without a redraw)
+        ui.clear(jobsEl);
+        lines = {};
+        U.each(st.jobs || [], function (j) {
+          var bad = j.state === 'failed', say = h('div', { cls: 'small' + (bad ? ' bold' : ' muted'), text: jobLine(j) });
+          var c = h('div', { cls: 'card', style: 'margin-bottom:0.8rem' }, [h('div', { cls: 'bold', text: j.name }), say]);
+          if (!bad) {
+            var fill = h('i', { style: 'width:' + part(j) + '%' });
+            c.appendChild(h('div', { cls: 'meter', style: 'margin-top:0.8rem' }, [fill]));
+            lines[j.id] = { say: say, fill: fill, job: j };
+            c.appendChild(h('button', { cls: 'btn block', style: 'margin-top:0.8rem', text: 'Stop', onclick: function () { getOr(j.id, true, 'Download stopped'); } }));
+          } else {
+            c.appendChild(h('div', { cls: 'btn-row', style: 'margin-top:0.8rem' }, [
+              h('button', { cls: 'btn', text: 'Close', onclick: function () { getOr(j.id, true); } }),
+              h('button', { cls: 'btn primary', text: 'Try again', onclick: function () { getOr(j.id, false); } })
+            ]));
+          }
+          jobsEl.appendChild(c);
+        });
+        ui.clear(ml);
+        var files = [];
+        U.each(st.talk, function (f) { files.push({ f: f }); });
+        U.each(st.words, function (f) { files.push({ f: f }); });
+        U.each(st.partial, function (f) { files.push({ f: f, half: true }); });
+        if (files.length) {
+          var l = ml.appendChild(h('div', { cls: 'list boxed' }));
+          U.each(files, function (x, i) {
+            // (the first of a kind is the one that is used)
+            var used = !x.half && (x.f === st.talk[0] || x.f === st.words[0]);
+            l.appendChild(ui.row({ icon: x.half ? 'download' : 'brain', title: nice(x.f.file), titleWrap: true,
+              sub: x.half ? 'A fetch that never ended · ' + mb(x.f.mb) + ' of it are here' : kind(x.f.file) + ' · ' + mb(x.f.mb) + (used ? '' : ' · not used: another of its kind comes first'),
+              wrap: true, chevron: true, onclick: function () { model(x); } }));
+          });
+        } else if (!(st.jobs || []).length) {
+          ml.appendChild(h('p', { cls: 'small muted', style: 'margin:0', text: 'None yet. Understanding a request needs none: it is a part of KindleOS itself.' }));
+        }
+        ui.clear(foot);
+        foot.appendChild(h('button', { cls: 'btn primary block', style: 'margin-top:1.1rem', html: KOS.icon('download') + 'Get a model', onclick: getModels }));
+        foot.appendChild(h('p', { cls: 'small muted', style: 'margin-top:1rem', text: (st.free.memMB ? st.free.memMB + ' MB of memory are free now' + (st.free.diskMB ? ', and ' + (st.free.diskMB >= 1024 ? Math.round(st.free.diskMB / 102.4) / 10 + ' GB' : st.free.diskMB + ' MB') + ' of storage. ' : '. ') : '') +
+          'All of this runs on this Kindle’s own processor, with the computer and Wi-Fi off, and nothing it reads leaves the Kindle. What it would do is shown first, and done only on your tap.' }));
+        p.refreshPager();
+      }
+      function part(j) { return j.total > 0 ? Math.min(100, Math.floor(j.done / j.total * 100)) : 0; }
+      function jobLine(j) { return j.state === 'failed' ? ui.said(j.error || 'The download has failed') : j.state === 'checking' ? 'Checking it…' : bytes(j.done) + ' of ' + bytes(j.total); }
+      function getOr(id, halt, then) {
+        KOS.post('/api/tiny/get', halt ? { id: id, stop: true } : { id: id }, function (err) {
+          if (err) ui.alert(halt ? 'Can’t stop' : 'Can’t download', err.message);
+          else if (then) ui.toast(then);
+          load();
+        });
+      }
+      function model(x) {
+        var f = x.f;
+        ui.sheet(nice(f.file), function (el, close) {
+          el.appendChild(h('p', { cls: 'muted', text: x.half ? 'A model that was being fetched and never arrived whole: ' + mb(f.mb) + ' of it lie on the Kindle and are of no use as they are.'
+            : kind(f.file) + '. It takes ' + mb(f.mb) + ' of storage, and ' + (/\.ktm/.test(f.file) ? st.room.talk : st.room.words) + ' MB of memory must be free while it works; it leaves the memory again a minute after its last answer.' }));
+          el.appendChild(h('button', { cls: 'menu-item hang', html: KOS.icon('trash') + 'Remove it', onclick: function () {
+            close();
+            ui.confirm(x.half ? 'Remove what was fetched?' : 'Remove this model?', '“' + nice(f.file) + '” leaves the Kindle and frees ' + mb(f.mb) + '.' + (x.half ? '' : ' You can get it again.'), 'Remove', function () {
+              KOS.post('/api/tiny/remove', { file: f.file }, function (err) {
+                if (err) ui.alert('Can’t remove', err.message); else ui.toast(x.half ? 'Removed' : 'Model removed');
+                changed();
+              });
+            }, true);
+          } }));
+        });
+      }
+
+      // the list to download from: asked for only here, on the tap
+      function getModels() {
+        var gp = ui.page({ title: 'Get a model' }), list = null, err = null, free = 0, shut = false;
+        gp.onClose = function () { shut = true; };
+        function ask() {
+          list = null; err = null;
+          paint();
+          KOS.get('/api/tiny/offers?fresh=1', function (e, d, status) {
+            if (shut) return;
+            err = e;
+            if (err) err.none = status === 404;
+            list = err || !d ? null : d.models || [];
+            free = d && d.freeMB || 0;
+            if (list && !list.length) { list = null; err = { none: true, message: 'The list of models is empty.' }; }
+            paint();
+          }, { timeout: 45000 });
+        }
+        function paint() {
+          var b = ui.clear(gp.body);
+          if (!list) {
+            if (!err) b.appendChild(h('div', { cls: 'list' }, [ui.row({ icon: 'download', title: 'Getting the list…', cls: 'quiet' })]));
+            else if (err.none) b.appendChild(ui.empty('brain', 'None to download yet', ui.whole(err.message) + ' Understanding a request works without one.'));
+            else b.appendChild(ui.empty('wifiOff', 'Couldn’t get the list', ui.whole(err.message), { icon: 'refresh', label: 'Try again', onclick: ask }));
+            return gp.refreshPager();
+          }
+          gp.setTitle('Get a model', list.length + (list.length === 1 ? ' model' : ' models'));
+          var l = b.appendChild(h('div', { cls: 'list' }));
+          U.each(list, function (o) {
+            l.appendChild(ui.row({ icon: o.installed ? 'check' : 'brain', title: o.name, titleWrap: true, sub: (o.does ? o.does + ' · ' : '') + (o.langs ? o.langs + ' · ' : '') + bytes(o.size) + (o.installed ? ' · on this Kindle' : ''), wrap: true, chevron: true,
+              onclick: function () { offer(o); } }));
+          });
+          if (free) b.appendChild(h('p', { cls: 'small muted', style: 'margin-top:1.1rem', text: (free >= 1024 ? Math.round(free / 102.4) / 10 + ' GB' : free + ' MB') + ' free on this Kindle.' }));
+          gp.refreshPager();
+        }
+        function offer(o) {
+          ui.sheet(o.name, function (el, close) {
+            // what must be free while it works is this Kindle's own rule, not the list's word:
+            // a speaking model its size and the spare beside it, one of meanings its fixed room
+            var mem = st && st.free.memMB || 0;
+            var need = !st ? 0 : /\.ktm$/.test(o.file) ? Math.ceil(o.size / 1048576) + st.spare : st.room.words;
+            el.appendChild(h('p', { cls: 'muted', text: (o.does ? o.does + '. ' : '') + (o.langs ? o.langs + '. ' : '') + bytes(o.size) + ' to download' + (need ? ', and ' + need + ' MB of memory must be free while it works' + (mem && mem < need ? ' (' + mem + ' MB are free right now)' : '') : '') + '.' }));
+            // (where it is from and its licence: a line of facts of its own)
+            if (o.source) { var from = el.appendChild(h('p', { cls: 'small muted' })); ui.line(from, 'From ' + o.source + (o.license ? ' · ' + o.license : '')); }
+            if (o.installed) el.appendChild(h('p', { cls: 'small muted', text: 'It is on this Kindle already.' }));
+            else el.appendChild(h('button', { cls: 'btn primary block', html: KOS.icon('download') + 'Download ' + bytes(o.size), onclick: function () {
+              close();
+              KOS.post('/api/tiny/get', { id: o.id }, function (e) {
+                if (e) return ui.alert('Can’t download', e.message);
+                ui.toast('The download has begun');
+                KOS.shell.back(); // (to the page that shows it coming)
+              });
+            } }));
+          });
+        }
+        ctx.show(gp);
+        ask();
+      }
+
+      // a step of a download moves one line; anything else is asked anew
+      function onTiny(d) {
+        if (gone || !d) return;
+        var l = lines[d.id];
+        if (l && (d.state === 'getting' || d.state === 'checking')) {
+          l.job.state = d.state; l.job.done = d.done; l.job.total = d.total || l.job.total;
+          var text = jobLine(l.job), w = part(l.job) + '%';
+          if (l.say.textContent !== text) l.say.textContent = text;
+          if (l.fill.style.width !== w) l.fill.style.width = w;
+          return;
+        }
+        if (d.state === 'installed') { ui.toast('The model is on this Kindle'); return changed(); }
+        load();
+      }
+      KOS.events.on('tiny', onTiny);
+      p.onShow = function () { load(); };
+      p.onClose = function () { gone = true; KOS.events.off('tiny', onTiny); if (stop) stop(); stop = null; };
+      ctx.show(p);
+      load();
     },
 
     storeset: function (ctx) {
@@ -1018,6 +1411,111 @@
         KOS.api('PUT', '/api/secrets/github', { value: tok.value }, function (e) { ui.toast(e ? e.message : 'Saved'); });
       } }));
       p.body.appendChild(h('button', { cls: 'btn primary block', text: 'Open Store', onclick: function () { KOS.shell.launch('store'); } }));
+      ctx.show(p);
+    },
+
+    // The pet outside its room (ui/js/petaround.js, kernel/petaround.go): where
+    // it may say a word, and Quiet, which keeps it to its room.
+    companion: function (ctx) {
+      var p = ui.page({ title: 'Companion' }), b = p.body, rest = h('div', { cls: 'level' }), voiceCan = null; // (voiceCan: which models can write for it, once the kernel has said)
+      var ql = h('div', { cls: 'list boxed' });
+      switchRow(ql, 'Quiet', 'It keeps to its room: nothing of it anywhere else', 'pet.quiet', false, function () { paint(); });
+      b.appendChild(ql);
+      b.appendChild(rest);
+      function paint() {
+        ui.clear(rest);
+        if (S.get('pet.quiet', false)) {
+          rest.appendChild(h('div', { cls: 'small muted', style: 'margin-top:0.6rem', text: 'In its room it is as ever, and it lives on by the clock. Its Home widget says “Quiet”, and its card on the lock screen stays empty.' }));
+          return p.refreshPager();
+        }
+        heading(rest, 'In your apps');
+        var l = h('div', { cls: 'list boxed' });
+        switchRow(l, 'Today', 'How it is, and the way to its room', 'pet.today', true);
+        switchRow(l, 'Focus', 'It works beside you, and is proud afterwards', 'pet.focus', true);
+        switchRow(l, 'Habits', 'It does them with you', 'pet.habits', true);
+        switchRow(l, 'Journal', 'Today’s question comes from it', 'pet.journal', true);
+        switchRow(l, 'Weather', 'What it makes of the day: an umbrella, or none', 'pet.weather', true);
+        switchRow(l, 'Find', 'Ask it there: “notes from last week”, “what’s tomorrow”', 'pet.find', true, function () { paint(); });
+        // its suggestions are made on its Ask page, and nowhere else (kernel/petsuggest.go)
+        var kindsOn = 0;
+        U.each(TIP_KINDS, function (k) { if (S.get('pet.suggestKinds.' + k[0], true) !== false) kindsOn++; });
+        l.appendChild(ui.row({ title: 'Suggestions', sub: S.get('pet.find', true) === false ? 'Made where you ask it: “Find” above is off' : 'One a day at most, where you ask it; each only once',
+          end: S.get('pet.suggest', true) === false || S.get('pet.find', true) === false ? 'Off' : kindsOn === TIP_KINDS.length ? 'On' : kindsOn + ' of ' + TIP_KINDS.length, chevron: true,
+          onclick: function () { section(ctx, 'suggestions'); } }));
+        rest.appendChild(l);
+        // Its voice (kernel/petsay.go): who writes what its rules have no answer to. Never a cloud.
+        heading(rest, 'Its voice');
+        var voice = S.get('pet.voice', 'rules'), note = h('div', { cls: 'small muted', style: 'margin-top:0.6rem' });
+        if (voice !== 'kindle' && voice !== 'computer') voice = 'rules';
+        function voiceNote(v) {
+          var can = !voiceCan || voiceCan[v] !== false; // (not known yet: nothing is said to be missing)
+          note.textContent = ui.said(v === 'kindle' ? 'What its rules can\u2019t answer, this Kindle\u2019s own model writes when you tap \u201CWhat do you think?\u201D where you ask it. A sentence takes about a minute, and nothing leaves the Kindle.' +
+              (can ? '' : ' There is no model on this Kindle yet: Settings \u203a AI assistants \u203a This Kindle.')
+            : v === 'computer' ? 'What its rules can\u2019t answer, your computer\u2019s own model writes when you tap \u201CWhat do you think?\u201D where you ask it. It is given the question and how your companion is: nothing of your notes, books or calendar, and nothing you told it.' +
+              (can ? '' : ' No computer with a local AI is connected yet: the app Local AI.')
+            : 'It answers by its own rules: at once, with the computer and Wi-Fi off, and nothing is written by a model.');
+        }
+        rest.appendChild(ui.seg([{ value: 'rules', label: 'Its own rules' }, { value: 'kindle', label: 'This Kindle\u2019s model' }, { value: 'computer', label: 'Local AI' }], voice, function (v) {
+          S.set('pet.voice', v);
+          voiceNote(v);
+          p.refreshPager();
+        }, true));
+        voiceNote(voice);
+        rest.appendChild(note);
+        if (!voiceCan) {
+          KOS.get('/api/pet/voice?all=1', function (err, v) {
+            if (err || !v || !v.can) return;
+            voiceCan = v.can;
+            voiceNote(S.get('pet.voice', 'rules'));
+            p.refreshPager();
+          });
+        }
+        heading(rest, 'In your books');
+        var r = h('div', { cls: 'list boxed' });
+        switchRow(r, 'Reading along', 'Who is who, questions and the words you look up', 'pet.reader', true, function () { paint(); });
+        if (S.get('pet.reader', true) !== false) switchRow(r, 'Under the page', 'It sits there, with a word at a chapter’s end', 'pet.foot', true);
+        rest.appendChild(r);
+        heading(rest, 'Home and lock screen');
+        var ids = S.get('homeWidgetIds', null), onHome = S.get('homeWidgets', true) !== false && !!ids && ids.indexOf('pet') >= 0;
+        var onLock = S.get('lockscreen.enabled', true) && S.get('lockscreen.widget', 'quote') === 'pet';
+        var m = h('div', { cls: 'list boxed' });
+        m.appendChild(ui.row({ title: 'Home', sub: 'A widget: how it is, one tap to its room', end: onHome ? 'On' : 'Off', chevron: true, onclick: function () { section(ctx, 'home'); } }));
+        m.appendChild(ui.row({ title: 'Lock screen', sub: 'The bottom card: asleep at night, with you by day', end: onLock ? 'On' : 'Off', chevron: true, onclick: function () { section(ctx, 'lockscreen'); } }));
+        // what its card says at the two ends of the day (kernel/petaround.go); only where the card is shown
+        if (onLock) {
+          switchRow(m, 'Morning word', S.get('lockscreen.brief', false) ? 'The morning brief has its place while that is on' : 'Until noon: the weather, the first event, what is due', 'pet.morning', true);
+          switchRow(m, 'Evening look back', 'From eight in the evening: the day that was, and tomorrow', 'pet.evening', true);
+        }
+        rest.appendChild(m);
+        rest.appendChild(h('div', { cls: 'small muted', style: 'margin-top:0.6rem', text: 'One line where it has to do with what you do. It asks for nothing outside its room, and never comes over a page by itself.' }));
+        p.refreshPager();
+      }
+      p.onShow = paint;
+      paint();
+      ctx.show(p);
+    },
+
+    // The Companion's quiet suggestions (kernel/petsuggest.go): all of them, and
+    // each kind. "Not this kind again" on its Ask page switches a kind off here.
+    suggestions: function (ctx) {
+      var p = ui.page({ title: 'Suggestions' }), b = p.body, rest = h('div', { cls: 'level' });
+      var top = h('div', { cls: 'list boxed' });
+      switchRow(top, 'Suggestions', 'Something it noticed in your own things', 'pet.suggest', true, function () { paint(); });
+      b.appendChild(top);
+      b.appendChild(rest);
+      function paint() {
+        ui.clear(rest);
+        if (S.get('pet.suggest', true) !== false) {
+          heading(rest, 'What it may suggest');
+          var l = h('div', { cls: 'list boxed' });
+          U.each(TIP_KINDS, function (k) { switchRow(l, k[1], k[2], 'pet.suggestKinds.' + k[0], true); });
+          rest.appendChild(l);
+        }
+        rest.appendChild(h('div', { cls: 'small muted', style: 'margin-top:0.6rem', text: 'One a day at most, each only once, and only on its “Ask” page while nothing is typed: no notice, nothing on the lock screen. It opens the place, and changes nothing itself. By rules on this Kindle; nothing is sent anywhere.' }));
+        p.refreshPager();
+      }
+      p.onShow = paint;
+      paint();
       ctx.show(p);
     },
 
@@ -1036,7 +1534,7 @@
           p.body.appendChild(h('p', { cls: 'muted', style: 'margin-bottom:1rem', text: 'These Kindles send to this one, and this one to them, with one tap and no PIN. Only on your home network.' }));
           var list = h('div', { cls: 'list' });
           U.each(l, function (k) {
-            list.appendChild(ui.row({ icon: 'send', title: k.name, sub: 'Since ' + KOS.time.dateShort(KOS.time.of(k.since)) + '  ·  ' + k.addr.replace(/:\d+$/, ''), chevron: true, onclick: function () {
+            list.appendChild(ui.row({ icon: 'send', title: k.name, titleWrap: true, sub: 'Since ' + KOS.time.dateShort(KOS.time.of(k.since)) + '  ·  ' + k.addr.replace(/:\d+$/, ''), chevron: true, onclick: function () {
               ui.confirm('Forget ' + k.name + '?', 'Neither Kindle sends to the other without a PIN any more. Lists you share stay shared.', 'Forget', function () {
                 KOS.post('/api/peers/forget', { id: k.id }, function (e) {
                   if (e) return ui.alert('Not forgotten', e.message);
@@ -1279,7 +1777,8 @@
 
     // Recently deleted (bin.js): what was deleted in the last 30 days, by app;
     // ⋯ → Put back / Delete now; Empty. { app } (from an app) shows only that
-    // app's.
+    // app's. A companion that said goodbye waits here too, under its own
+    // heading (kernel/petaway.go): Call back / Let it stay; Empty leaves it.
     // Notes and tasks with a folder of Markdown files on the computer
     // (kernel/mdsync.go, through kosbridge sync <folder>)
     mdsync: function (ctx) {
@@ -1348,17 +1847,37 @@
           { icon: 'trash', label: 'Delete now', onclick: function () { forget(e); } }
         ]);
       }
+      // Companions in a friend's garden: the kernel's list, asked for when the page opens and after each change.
+      var gone = [], goneAll = 30;
+      function pets() {
+        if (only) return;
+        KOS.pet.garden.list(function (err, l, all) {
+          if (err || !p.body.parentNode) return;
+          var was = gone.length + ':' + gone.map(function (o) { return o.id + '.' + o.days; }).join();
+          gone = l;
+          goneAll = all;
+          if (was !== gone.length + ':' + gone.map(function (o) { return o.id + '.' + o.days; }).join()) draw();
+        });
+      }
+      function petMenu(o) {
+        ui.menu(o.name, [
+          { icon: 'door', label: 'Call back', onclick: function () { KOS.pet.garden.back(o, pets); } },
+          { icon: 'trash', label: 'Let it stay', onclick: function () { KOS.pet.garden.stay(o, pets); } }
+        ]);
+      }
       function draw() {
         var list = KOS.bin.list(only), b = ui.clear(p.body);
         var A = KOS.bin.app(only);
         p.setTitle('Recently deleted', only ? A.name : list.length ? list.length + (list.length === 1 ? ' item' : ' items') : '');
         p.setActions(list.length ? [{ text: 'Empty', label: 'Empty', onclick: function () {
           ui.confirm(only ? 'Empty deleted ' + A.name.toLowerCase() + '?' : 'Empty Recently deleted?',
-            (list.length === 1 ? 'This item goes' : 'These ' + list.length + ' items go') + ' for good. This can’t be undone.', 'Empty', function () {
+            (list.length === 1 ? 'This item goes' : 'These ' + list.length + ' items go') + ' for good. This can’t be undone.' +
+            // (a companion is no item: Empty leaves it, and says so)
+            (gone.length === 1 ? ' ' + (!opened.pet && KOS.appLock.locked('pet') ? 'Your companion' : gone[0].name) + ' stays in its friend’s garden.' : gone.length ? ' Your companions stay in their friend’s garden.' : ''), 'Empty', function () {
               KOS.bin.empty(only, draw);
             }, true);
         } }] : []);
-        if (!list.length) {
+        if (!list.length && !gone.length) {
           b.appendChild(ui.empty('trash', 'Nothing deleted', only ? 'Deleted ' + A.name.toLowerCase() + ' stay here for 30 days.' : 'Deleted notes, tasks, events, journal entries, sketches, habits, passes, recipes and decks stay here for 30 days.'));
           return p.refreshPager();
         }
@@ -1386,9 +1905,28 @@
           });
           b.appendChild(l);
         });
+        if (gone.length) {
+          b.appendChild(h('div', { cls: 'caps section-title', text: appName('pet') }));
+          var lp = h('div', { cls: 'list' });
+          if (!opened.pet && KOS.appLock.locked('pet')) {
+            lp.appendChild(ui.row({ icon: 'lock', title: appName('pet') + ' is locked', sub: (gone.length === 1 ? '1 companion' : gone.length + ' companions') + '  ·  tap to enter the PIN', chevron: true, onclick: function () {
+              KOS.appLock.ask(appName('pet') + ' is locked', 'Enter the App lock PIN to see who said goodbye.', function () { opened.pet = true; draw(); });
+            } }));
+          } else U.each(gone, function (o) {
+            lp.appendChild(ui.row({
+              icon: 'pet', title: o.name,
+              sub: 'Said goodbye ' + KOS.pet.garden.ago(o, goneAll) + '  ·  ' + KOS.pet.garden.left(o), wrap: true,
+              end: h('button', { cls: 'btn-ic', html: KOS.icon('more'), 'aria-label': 'Options', onclick: function (ev) { ev.stopPropagation(); petMenu(o); } }),
+              endCls: 'narrow',
+              onclick: function () { petMenu(o); }
+            }));
+          });
+          b.appendChild(lp);
+        }
         p.refreshPager();
       }
       draw();
+      pets();
       ctx.show(p);
     },
 
@@ -1583,7 +2121,7 @@
         var forget = h('button', { cls: 'btn small', style: 'margin-top:0.5rem', text: 'Forget it' });
         function show(st) {
           var set = st && st.set;
-          note.textContent = set ? 'Saved on this Kindle' + (showHint && st.hint ? ' (' + st.hint + ')' : '') + '. Type a new one to replace it.' : 'Not saved yet.';
+          ui.line(note, set ? 'Saved on this Kindle' + (showHint && st.hint ? ' (' + st.hint + ')' : '') + '. Type a new one to replace it.' : 'Not saved yet.');
           forget.style.display = set ? '' : 'none';
         }
         KOS.get('/api/secrets/' + name, function (e, st) { show(st); });
@@ -1667,17 +2205,17 @@
       b.appendChild(stats);
       heading(b, 'Free memory');
       var l = h('div', { cls: 'list boxed' });
-      var sw = ui.switchEl(S.get('freeMemory', false), function (v) {
+      var sw = ui.switchEl(S.get('freeMemory', true), function (v) {
         KOS.post('/api/stock', { on: v }, function (err, st) {
           if (err) { sw.setOn(!v); return ui.alert('Couldn’t change it', err.message); }
           S.apply({ freeMemory: v });
           draw(st);
         });
       });
-      l.appendChild(ui.row({ title: 'Stop Amazon’s Home', sub: 'While KindleOS is open (beta)', end: sw, endCls: 'narrow' }));
+      l.appendChild(ui.row({ title: 'Stop Amazon’s Home', sub: 'While KindleOS is open', end: sw, endCls: 'narrow' }));
       b.appendChild(l);
       b.appendChild(fault);
-      b.appendChild(h('p', { cls: 'small muted', style: 'margin-top:0.6rem', text: 'KindleOS gets the memory of Amazon’s programs, so big pages and long sessions run better. Going back to the Kindle, or opening a book in its reader, then takes about a minute longer. Nothing is removed: restarting the Kindle brings everything back.' }));
+      b.appendChild(h('p', { cls: 'small muted', style: 'margin-top:0.6rem', text: 'KindleOS gets the memory of Amazon’s programs, about half of what the Kindle has, and they stay stopped for as long as KindleOS is open. Going back to the Kindle then takes about a minute. Nothing is removed: restarting the Kindle brings everything back.' }));
       heading(b, 'Amazon’s programs');
       var parts = h('div', { cls: 'list boxed' });
       b.appendChild(parts);
@@ -1729,7 +2267,7 @@
       switchRow(l, 'Full screen', 'Hide the Kindle’s own status bar while KindleOS is open', 'fullScreen', true);
       switchRow(l, 'Stay on top', 'KindleOS comes back over the Kindle’s own Home (beta)', 'sticky', false);
       l.appendChild(bootRow());
-      l.appendChild(ui.row({ title: 'Memory', sub: S.get('freeMemory', false) ? 'Amazon’s programs stop while KindleOS is open' : 'What is free, and how to free more', chevron: true, onclick: function () { section(ctx, 'memory'); } }));
+      l.appendChild(ui.row({ title: 'Memory', sub: S.get('freeMemory', true) ? 'Amazon’s programs stay stopped while KindleOS is open' : 'What is free, and how to free more', chevron: true, onclick: function () { section(ctx, 'memory'); } }));
       b.appendChild(l);
       heading(b, 'Danger zone');
       b.appendChild(h('button', { cls: 'btn block', text: 'Run setup again', onclick: function () { S.set('setupDone', false); KOS.shell.launch('welcome'); } }));

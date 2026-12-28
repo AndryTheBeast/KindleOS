@@ -18,12 +18,26 @@ var bad = 0;
 // A function declared inside a loop or an if: newer browsers take it, the
 // Kindle's refuses the whole file in strict mode, without a word (the Pages
 // suite did not run there, 2026-12-26). Write `var f = function () {…};`.
+// Two functions of one name in one function (or in the file): the later one
+// wins without a word, and every call of the first runs the second. (The
+// companion's dayOf("03-14") ran dayOf(ms), and About did not open once a
+// birthday was told: 27 Dec 2026.)
+function twice(body, p) {
+  var seen = {};
+  (body || []).forEach(function (st) {
+    if (st.type !== 'FunctionDeclaration') return;
+    var name = '$' + st.id.name;
+    if (seen[name]) { bad++; console.log('\u2717 ' + p + ':' + st.loc.start.line + ' declares function ' + st.id.name + ' a second time (the first is at line ' + seen[name] + ', and is never run)'); }
+    else seen[name] = st.loc.start.line;
+  });
+}
 function nested(n, p, top) {
   if (!n || typeof n !== 'object') return;
   if (Array.isArray(n)) { n.forEach(function (x) { nested(x, p, top); }); return; }
   if (n.type === 'FunctionDeclaration' && !top) { bad++; console.log('✗ ' + p + ':' + n.loc.start.line + ' declares function ' + n.id.name + ' inside a block (the Kindle refuses the whole file)'); }
   // (what stands right in a function's own body, or in the file, is fine)
-  if (/^Function/.test(n.type)) { nested(n.body.body, p, true); return; }
+  if (/^Function/.test(n.type)) { twice(n.body.body, p); nested(n.body.body, p, true); return; }
+  if (n.type === 'Program') twice(n.body, p);
   for (var k in n) if (k !== 'loc') nested(n[k], p, n.type === 'Program' && k === 'body');
 }
 function walk(p) {

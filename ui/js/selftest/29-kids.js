@@ -369,6 +369,54 @@
       .api('GET', '/api/kids/leave', null, function (d, st) { return st === 405 || 'GET: ' + st; });
   });
 
+  // Local AI (63-computer.js), when a parent picked it: a chat and nothing else
+  T('Local AI, picked for the Kids profile: it answers, is never offered the owner’s To-Do, Calendar or Notes and has no switch for them; not picked, its door is shut', function (t) {
+    var t0 = 0;
+    function lastAi() { var l = document.querySelectorAll('#view .chat .msg.ai'); return l[l.length - 1] || null; }
+    function answer() { var m = lastAi(); return m ? ST.textIn(m.querySelector('.m-body')) : ''; }
+    function busy() { var b = document.querySelector('#view .composer .c-send button'); return !!b && b.getAttribute('aria-label') === 'Stop'; }
+    leaveIfOn(t);
+    t.step('a PIN is set', function (done) { KOS.get('/api/kids', function (e, d) { if (d && d.hasPin) return done(); KOS.post('/api/kids/pin', { pin: PIN }, function (er) { done(er ? er.message : null); }); }); });
+    t.api('POST', '/api/claude/pair', { address: ST.fixtures, code: '246810' }, function (d) { return d && d.ok === true || JSON.stringify(d); })
+      .kernel('pc-ai', { how: 'on' }, function (r) { return r.state === 'pass' || r.detail; })
+      .step('no chats of before, the tools as they come', function (done) { KOS.kv('computer').del('convos', function () { KOS.kv('computer').del('prefs', function () { done(); }); }); })
+      .api('POST', '/api/kids/start', { apps: ['clock', 'computer'] }, function (d, st) { return st === 200 && d.on ? true : 'start: ' + st; })
+      ['do']('take it in', function () { KOS.settings.apply({ kids: { on: true, apps: ['clock', 'computer'] } }); })
+      .launch('computer').tap('New chat')
+      .until(function () { return !!document.querySelector('#view .composer textarea'); }, 'a new chat')
+      ['do']('remember the time', function () { t0 = Date.now() - 20; })
+      .type('Ask your computer…', 'What is in my calendar?').tap('Send')
+      .until(function () { return !busy() && lastAi() && !lastAi().querySelector('.aic-think') && /^You asked: “What is in my calendar\?”/.test(answer()) || answer(); }, 'it answers in plain talk', 20000)
+      // (the page doesn't even ask for a tool: the kernel would refuse it, and the child would wait for nothing)
+      .kernel('fixtures-log', {}, function (r) {
+        var l = (r.data || []).filter(function (e) { return e.kind === 'aiAsk' && e.at >= t0; });
+        return l.length === 1 && !l[0].shape && !/add_task|list_events/.test(l[0].system || '') || 'the computer was asked ' + JSON.stringify(l).slice(0, 400);
+      })
+      .ok(function () { var e = lastAi().querySelector('.aic-usage:last-child'); return !!e && !/from your/i.test(e.textContent) || (e ? e.textContent : 'no line under the answer'); }, 'it looked nowhere')
+      .tap('Chat options').tap('Settings')
+      .until(function () { return /Stand-in Small/.test(ST.textIn(ST.layer())); }, 'its settings')
+      .ok(function () { var x = ST.norm(ST.textIn(ST.layer())); return !/Your To-Do, Calendar and Notes/.test(x) && /Persona/.test(x) || x; }, 'no switch for the owner’s things, the persona is there')
+      // the kernel itself: no tools, no other kind of question, no morning line, nothing kept for later
+      .api('POST', '/api/ai/ask', { kind: 'chat', text: 'What is in my calendar?', tools: true }, function (d, st) { return st === 200 && !!d.id || 'a chat: ' + st; })
+      .api('POST', '/api/ai/ask', { kind: 'summary', text: 'A long text.' }, function (d, st) { return st === 403 || 'a summary: ' + st; })
+      .api('POST', '/api/ai/brief', {}, function (d, st) { return st === 403 || 'the morning line: ' + st; })
+      .api('POST', '/api/ai/later', { key: 'st.kid', kind: 'sentence', text: 'Say hello' }, function (d, st) { return st === 403 || 'kept for later: ' + st; });
+    // not picked: the app isn't there, and its door is shut
+    // (left as the other tests leave: the PIN may be the one an earlier test changed it to)
+    t.home();
+    leaveIfOn(t);
+    t.until(function () { return !KOS.kids.on(); }, 'left, to pick other apps')
+      .api('POST', '/api/kids/start', { apps: ['clock'] }, function (d, st) { return st === 200 && d.on ? true : 'start: ' + st; })
+      ['do']('take it in', function () { KOS.settings.apply({ kids: { on: true, apps: ['clock'] } }); })
+      .ok(function () { return !KOS.kids.allows('computer') || 'the shell opens it'; }, 'not in the profile')
+      .api('POST', '/api/ai/ask', { kind: 'chat', text: 'Hello' }, function (d, st) { return st === 403 || 'not picked: ' + st; });
+    leaveIfOn(t);
+    t.until(function () { return !KOS.kids.on(); }, 'off again')
+      .step('its chat is put away', function (done) { KOS.kv('computer').del('convos', function () { done(); }); })
+      .kernel('pc-ai', { how: 'none' }, function () { return true; })
+      .api('POST', '/api/claude/unpair', {}, function () { return true; });
+  });
+
   T('The Kids profile is off at the end, with no apps picked', function (t) {
     leaveIfOn(t);
     t.api('POST', '/api/settings', { kids: { apps: [] } })

@@ -123,12 +123,16 @@
     var low = null, os = document.getElementById('os'), view = document.getElementById('view');
     function still() { return os.scrollTop + '/' + os.scrollLeft + '/' + view.scrollTop + '/' + window.pageYOffset; }
     function below(where) {
-      low = ui.h('input', { style: 'position:absolute;left:0;bottom:-60px;width:40px;height:40px' });
+      // (a thing that takes the focus, and not a field: on the Kindle this test's own field stood there for
+      // longer than the runner waits before it calls a control out of reach, "“” is 60 px past the edge of
+      // div., and nothing scrolls there": 28 Dec 2026. The runner is right about a field; this is none.)
+      low = ui.h('div', { style: 'position:absolute;left:0;bottom:-60px;width:40px;height:40px' });
+      low.setAttribute('tabindex', '0');
       where.appendChild(low);
       where.scrollTop = 2;
       if (!where.scrollTop) throw new Error('it can’t be scrolled: this test looks at nothing');
     }
-    t.home()['do']('a field below the bar', function () { below(os); })
+    t.home()['do']('something below the bar that takes the focus', function () { below(os); })
       .until(function () { return still() === '0/0/0/0' || still(); }, 'the frame is where it was', 2000)
       ['do']('it is gone to', function () { low.scrollIntoView(); try { low.focus(); } catch (e) {} })
       .until(function () { return still() === '0/0/0/0' || still(); }, 'and again', 2000)

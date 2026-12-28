@@ -15,7 +15,8 @@
 
   // ------------------------------------------------------------ shared
 
-  var CACHE = 'kos.hlCache', FIND = 'kos.hlFind';
+  var CACHE = 'kos.hlCache', FIND = 'kos.hlFind2';
+  try { localStorage.removeItem('kos.hlFind'); } catch (e) { /* the copy of before each had its day */ }
   function cached() {
     try { return JSON.parse(localStorage.getItem(CACHE)); } catch (e) { return null; }
   }
@@ -47,29 +48,40 @@
 
   // Find searches a compact copy of every highlight, kept in localStorage and
   // refreshed when the app opens or Find first asks.
-  var findList = null, findBusy = false;
+  var findList = null, findBusy = false, findAt = 0;
   try { findList = JSON.parse(localStorage.getItem(FIND)); } catch (e) { findList = null; }
   function loadFind(force) {
     if (findBusy || (findList && !force)) return;
     findBusy = true;
     KOS.get('/api/highlights/list', function (err, list) {
       findBusy = false;
+      findAt = Date.now();
       if (err || !list) return;
-      findList = list.map(function (c) { return { b: c.book, t: c.text.slice(0, 400), n: c.note || '' }; });
+      // (d: when it was marked, for a question that names a day: petask.js)
+      findList = list.map(function (c) { return { b: c.book, t: c.text.slice(0, 400), n: c.note || '', d: c.added || 0 }; });
       try { localStorage.setItem(FIND, JSON.stringify(findList)); } catch (e) { /* full */ }
       if (KOS.find.refresh) KOS.find.refresh();
     });
   }
+  function findRow(c, term) {
+    var i = c.t.toLowerCase().indexOf(term);
+    return { group: 'Highlights', icon: 'highlight', title: c.b,
+      sub: (i > 20 ? '…' : '') + c.t.substr(Math.max(0, i - 20), 80).replace(/\s+/g, ' '),
+      app: 'highlights', params: { book: c.b } };
+  }
   KOS.find.register(function (term, add) {
     if (!findList) { loadFind(); return; }
     U.each(findList, function (c) {
-      var hay = (c.t + ' ' + c.n + ' ' + c.b).toLowerCase(), i = c.t.toLowerCase().indexOf(term);
-      if (hay.indexOf(term) < 0) return;
-      add({ group: 'Highlights', icon: 'highlight', title: c.b,
-        sub: (i > 20 ? '…' : '') + c.t.substr(Math.max(0, i - 20), 80).replace(/\s+/g, ' '),
-        app: 'highlights', params: { book: c.b } });
+      if ((c.t + ' ' + c.n + ' ' + c.b).toLowerCase().indexOf(term) < 0) return;
+      add(findRow(c, term));
     });
   });
+  // the copy itself (null while it is fetched: Find is told when it is in), and one of it as a row
+  // (read again when it is a minute old: what was marked in a book today is asked for today)
+  KOS.highlightsUtil.found = function () { if (!findList || Date.now() - findAt > 60000) loadFind(true); return findList; };
+  KOS.highlightsUtil.findRow = findRow;
+  // (for the self-test: the copy is read anew)
+  KOS.highlightsUtil.forgetFound = function () { findList = null; findAt = 0; try { localStorage.removeItem(FIND); } catch (e) { /* none kept */ } };
 
   function injectCss() {
     if (document.getElementById('hl-css')) return;
@@ -144,7 +156,7 @@
           section('Highlight of the day');
           var d = s.daily;
           p.body.appendChild(h('div', { cls: 'card tap', onclick: function () { bookPage(d.book, d.id); } }, [
-            ui.words(h('div', { cls: 'hl-text', text: '“' + d.text + '”' }), { from: from(d) }),
+            ui.words(h('div', { cls: 'hl-text', text: KOS.util.quote(d.text) }), { from: from(d) }),
             h('div', { cls: 'small muted hl-by', text: attribution(d) })
           ]));
         }
@@ -189,7 +201,7 @@
           U.each(list, function (c) {
             var meta = [c.loc, dateOf(c.added), c.hidden ? 'Hidden from review' : c.due ? 'Next ' + KOS.time.dateShort(U.parseYmd(c.due)) : ''];
             var item = h('div', { cls: 'hl-item' + (c.hidden ? ' off' : ''), onclick: function () { itemMenu(c); } }, [
-              h('div', { cls: 'hl-text', text: c.kind === 'note' ? c.text : '“' + c.text + '”' }),
+              h('div', { cls: 'hl-text', text: c.kind === 'note' ? c.text : KOS.util.quote(c.text) }),
               c.note ? h('div', { cls: 'hl-note', text: c.note }) : null,
               h('div', { cls: 'small muted hl-meta', text: meta.filter(function (x) { return x; }).join('  ·  ') })
             ]);
@@ -263,7 +275,7 @@
         var db = KOS.kv('notes');
         db.get('items', function (err, items) {
           items = items || [];
-          var body = (c.kind === 'note' ? c.text : '“' + c.text + '”') + '\n\n— ' + from(c) +
+          var body = (c.kind === 'note' ? c.text : KOS.util.quote(c.text)) + '\n\n— ' + from(c) +
             (c.loc ? ', ' + c.loc.toLowerCase() : '') + (c.note ? '\n\n' + c.note : '');
           items.unshift({ id: U.uid(), title: c.book, body: body, pinned: false, tags: ['highlight'], created: Date.now(), updated: Date.now() });
           db.put('items', items);
@@ -304,7 +316,7 @@
           rp.setTitle('Review', (i + 1) + ' of ' + cards.length);
           rp.body.appendChild(ui.words(h('div', { cls: 'hl-rv' }, [
             h('div', { cls: 'caps', text: c.due ? 'Coming back' : 'New' }),
-            h('div', { cls: 'hl-text hl-big', style: 'margin-top:0.6rem', text: c.kind === 'note' ? c.text : '“' + c.text + '”' }),
+            h('div', { cls: 'hl-text hl-big', style: 'margin-top:0.6rem', text: c.kind === 'note' ? c.text : KOS.util.quote(c.text) }),
             c.note ? h('div', { cls: 'hl-note', text: c.note }) : null,
             h('div', { cls: 'small muted hl-by', text: attribution(c) + (c.loc ? '  ·  ' + c.loc : '') })
           ]), { page: rp, from: from(c) }));

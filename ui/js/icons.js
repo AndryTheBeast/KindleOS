@@ -133,7 +133,14 @@
     exit: '<path d="M14 4.5h4.5a1.5 1.5 0 011.5 1.5v12a1.5 1.5 0 01-1.5 1.5H14M10 16.5L5.5 12 10 7.5M5.5 12H15"/>',
     dot: '<circle cx="12" cy="12" r="3" class="f"/>',
     selftest: '<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M8.5 13l2.5 2.5 4.5-5"/>',
+    laptop: '<rect x="5" y="5.25" width="14" height="10" rx="1.5"/><path d="M2.5 18.75h19"/>',
+    // the Companion: a small face with two ears
+    pet: '<path d="M5.6 10L5 4l4.6 2.5M18.4 10l.6-6-4.6 2.5"/><circle cx="12" cy="13" r="7"/><path d="M9.4 12.1v1M14.6 12.1v1"/><path d="M10.2 15.7c1.1.9 2.5.9 3.6 0"/>',
     cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3"/>',
+    // the AI that runs on the owner's computer (Local AI): a monitor with a spark on it, the owner's
+    // pick of nine (28 Dec 2026). 18 of the 24 wide and 17 high; "laptop" stood there before, 19 by
+    // 13.5 with a screen of 14 by 10, and looked smaller than its neighbours on Home.
+    pcai: '<rect x="3" y="3.5" width="18" height="13" rx="1.8"/><path d="M8 20.5h8M12 16.5v4"/><path class="f" d="M12 6.4c.3 1.9 1.7 3.3 3.6 3.6-1.9.3-3.3 1.7-3.6 3.6-.3-1.9-1.7-3.3-3.6-3.6 1.9-.3 3.3-1.7 3.6-3.6z"/>',
     translate: '<path d="M3.25 5.85h9.5M7.95 3.65v2.2M10.95 5.85c-.7 3.4-3 6.2-6.7 7.8M5.25 8.85c1.2 2.2 3 3.8 5.3 4.8M12.25 20.35l4.2-10 4.3 10M13.75 16.85h5.5"/>',
     ask: '<path d="M4 4.5h16v12H9.5L5 20.5v-4H4z"/><path d="M10 8.9a2.1 2.1 0 114.1.6c0 1.3-2 1.5-2 2.8M12.1 14.2h.01"/>',
     chat: '<path d="M4 5.5h16v11H9.5L5 20v-3.5H4z"/>',
@@ -166,9 +173,20 @@
     disk: '<ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/>',
     plug: '<path d="M9 3v5M15 3v5M6.5 8h11v3.5a5.5 5.5 0 01-11 0zM12 17v4"/>',
     swap: '<path d="M8 4v16M4.5 7.5L8 4l3.5 3.5M16 20V4M12.5 16.5L16 20l3.5-3.5"/>',
+    bowl: '<path d="M3.5 11h17a8.5 8.5 0 01-17 0z"/><path d="M9.6 7.8c0-1.6 1.3-1.6 1.3-3.3M13.1 7.8c0-1.6 1.3-1.6 1.3-3.3"/>',
+    ball: '<circle cx="12" cy="12" r="8.5"/><path d="M5.2 6.9c3.6 2.6 10 2.6 13.6 0M5.2 17.1c3.6-2.6 10-2.6 13.6 0"/>',
+    aid: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="M12 8v8M8 12h8"/>',
+    umbrella: '<path d="M3.5 12a8.5 8.5 0 0117 0z"/><path d="M12 12v6.4a2.1 2.1 0 01-4.2 0"/>',
+    bubbles: '<circle cx="9.2" cy="14.4" r="5.2"/><circle cx="16.7" cy="7.7" r="3.3"/><circle cx="17.7" cy="17.1" r="2.1"/>',
+    towel: '<path d="M3.5 5.5h17"/><path d="M7 5.5v13h10v-13"/><path d="M7 15h10"/>',
     thermo: '<path d="M14 14.6V4.5a2 2 0 00-4 0v10.1a4 4 0 104 0z"/><path d="M12 9v7.5"/>',
     door: '<path d="M6 21V4.5A1.5 1.5 0 017.5 3h9A1.5 1.5 0 0118 4.5V21M3.5 21h17"/><circle cx="14.5" cy="12.5" r="1" class="f"/>',
-    wall: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 10h18M12 10v11"/>'
+    wall: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 10h18M12 10v11"/>',
+    // games with the Companion (ui/js/petgames.js): a stone, a sheet, scissors, and the stick it fetches
+    rock: '<path d="M4.1 15.05l1.9-6 5.2-4.4 6 1.1 2.7 4.7-.9 6-3.6 2.9H7.2z"/><path d="M11.2 4.65l1.5 5.4 7.2.4M12.7 10.05l-2.7 5"/>',
+    paper: '<rect x="5.5" y="3.5" width="13" height="17" rx="1.5"/><path d="M8.7 8h6.6M8.7 12h6.6M8.7 16h4"/>',
+    scissors: '<circle cx="6.3" cy="7" r="2.7"/><circle cx="6.3" cy="17" r="2.7"/><path d="M8.6 8.5L20.5 17M8.6 15.5L20.5 7"/>',
+    stick: '<path d="M4 19L20 5M8.4 15.2l-3.6-.9M14.2 10.1l.7-3.7"/>'
   };
 
   KOS.icons = I;

@@ -4,6 +4,12 @@
  * The Gemini app's chat: KOS.aiChat(ctx, cfg) (Claude has its own: claude.js)
  *   cfg = { provider: 'gemini', appName, icon, secretName,
  *           keyHelp, settingModelPath, defaultModel }
+ * and the chat with the computer's own AI (computer.js): provider 'computer',
+ * who ("your computer", inside a sentence). That one needs no key and has no
+ * models to choose from here: it asks through the one door (kernel/aidoor.go),
+ * says what happens while it waits (its turn, the model starting), and may use
+ * the Kindle's own tools (claudetools.js): a read at once, a change after the
+ * same dialog that Claude's changes get.
  *
  * Storage (ctx.kv):
  *   convos   [{id, title, updated, model}]
@@ -29,6 +35,7 @@
     '.aic-onb > div > .ic { width: 2rem; height: 2rem; }', // the card's own mark, not its button's icon
     '.aic-help { font-size: 0.8rem; color: #444; margin: 0.4rem 0 0.2rem; }',
     '.aic-prev { font-size: 0.8rem; color: #444; white-space: pre-wrap; word-wrap: break-word; margin-top: 0.4rem; }',
+    '.aic-onb .btn + .btn { margin-left: 0.6rem; }',
     'body.t-ink .aic-think, body.t-ink .aic-help, body.t-ink .aic-prev { color: #bbb; }',
     'body.t-ink .aic-more:active { background: #fff; color: #000; }'
   ].join('\n');
@@ -66,9 +73,14 @@
     var prefs = U.extend({ webSearch: false, persona: 'default', customSystem: '' }, db.peek('prefs', {}));
     var modelNames = db.peek('modelNames', {}) || {};
     var keyState = null; // {set, hint} once known
+    // the computer's own AI: no key; "set" is that its model is ready there
+    var local = cfg.provider === 'computer', pc = null, who = cfg.who || cfg.appName;
 
     function savePrefs() { db.put('prefs', prefs); }
-    function currentModel() { return KOS.settings.get(cfg.settingModelPath, cfg.defaultModel || '') || cfg.defaultModel || ''; }
+    function currentModel() {
+      if (local) return (pc && pc.model) || '';
+      return KOS.settings.get(cfg.settingModelPath, cfg.defaultModel || '') || cfg.defaultModel || '';
+    }
     function modelLabel(id) { return (id && modelNames[id]) || id || ''; }
     function persona() {
       if (prefs.persona === 'custom') return { id: 'custom', name: 'Custom', text: prefs.customSystem || '' };
@@ -76,7 +88,13 @@
       return PERSONAS[0];
     }
 
-    function checkKey(cb) {
+    function checkKey(cb, fresh) {
+      if (local) {
+        return KOS.get('/api/ai' + (fresh ? '?fresh=1' : ''), function (err, d) {
+          if (!err && d && d.computer) { pc = d.computer; keyState = { set: !!pc.ready, hint: '' }; }
+          if (cb) cb();
+        });
+      }
       KOS.get('/api/secrets/' + cfg.secretName, function (err, d) {
         if (!err && d) keyState = { set: !!d.set, hint: d.hint || '' };
         if (cb) cb();
@@ -115,6 +133,13 @@
       U.each(convos, function (c) { if (c.id === ctx.params.chat) openChat(c); });
       ctx.params.chat = null;
     }, 0);
+    // {draft: words}: a new chat with them written in its field (the Companion's
+    // "Shall I ask …?"): sent when you say so, and not before
+    else if (ctx.params && ctx.params.draft) setTimeout(function () {
+      var words = String(ctx.params.draft);
+      ctx.params.draft = null;
+      openChat(null, words);
+    }, 0);
 
     function saveConvos() { db.put('convos', convos); }
 
@@ -130,7 +155,25 @@
       db.del('c-' + meta.id);
     }
 
+    // The computer's AI isn't there yet: what is missing, and the way to it.
+    function setupCard() {
+      var paired = pc && pc.paired, again = h('button', { cls: 'btn', html: KOS.icon('refresh') + 'Look again', onclick: function () {
+        checkKey(function () { renderList(); if (keyState && keyState.set) ui.toast('Local AI is ready'); else ui.toast('Not yet'); }, true);
+      } });
+      return h('div', { cls: 'card aic-onb' }, [
+        h('div', { html: KOS.icon(cfg.icon) }),
+        h('h3', { text: paired ? 'Set up the local AI' : 'Connect your computer' }),
+        h('p', { text: paired ? ((pc.why ? pc.why + ' ' : 'Open kosbridge on your computer. ') + 'There, “Local AI” fetches a model once, and from then on it answers here.')
+          : 'A small AI on your own computer answers here: no account, no key, and what you ask goes no further than the computer.' }),
+        paired ? again : h('button', { cls: 'btn primary', html: KOS.icon(cfg.icon) + 'Connect', onclick: function () {
+          ctx.show(KOS.connectComputer(ctx, function () { ctx.back(); checkKey(renderList, true); }, { title: 'Connect your computer', head: 'The AI runs on your computer', icon: cfg.icon,
+            text: 'kosbridge, a small program there, runs a small AI on the computer’s own processor: no account, no key, and what you ask goes no further than the computer.' }));
+        } })
+      ]);
+    }
+
     function onboardingCard() {
+      if (local) return setupCard();
       return h('div', { cls: 'card aic-onb' }, [
         h('div', { html: KOS.icon(cfg.icon) }),
         h('h3', { text: 'Connect ' + cfg.appName }),
@@ -161,7 +204,7 @@
       p.setTitle(cfg.appName, modelLabel(currentModel()));
       if (keyState && !keyState.set) b.appendChild(onboardingCard());
       if (!convos.length) {
-        b.appendChild(ui.empty(cfg.icon, 'No chats yet', 'Ask ' + cfg.appName + ' anything. Replies are formatted for this screen.',
+        b.appendChild(ui.empty(cfg.icon, 'No chats yet', local ? 'Ask your computer anything. It answers by itself, and nothing you write leaves your home.' : 'Ask ' + cfg.appName + ' anything. Replies are formatted for this screen.',
           { icon: 'plus', label: 'New chat', onclick: function () { openChat(null); } }));
         extras(b);
         p.refreshPager();
@@ -197,15 +240,18 @@
 
     // ------------------------------------------------------------ chat page
 
-    function openChat(existing) {
+    function openChat(existing, draft) {
       var isNew = !existing;
       var meta = existing || { id: U.uid(), title: 'New chat', updated: Date.now(), model: currentModel() };
       var stored = isNew ? null : db.peek('c-' + meta.id, null);
       var msgs = (stored && stored.messages instanceof Array) ? stored.messages : [];
 
       var running = false, jobId = null, cancelled = false, timer = null, closed = false;
+
+      var turn = 0; // (start() counts the turns: an answer says which one it belongs to)
       var buffer = '', offset = 0, failures = 0, aiMsg = null, aiEl = null, aiBody = null, lastH = 0;
       var usageEl = null, hintEl = null;
+      var began = 0, stage = '', seen = '/0', looked = '', askBox = null; // the computer's AI: since when, what it does, where it looked, a dialog of its
 
       var cp = ui.page({
         title: meta.title, subtitle: modelLabel(meta.model || currentModel()), padded: false,
@@ -214,7 +260,9 @@
       var chatEl = ui.words(h('div', { cls: 'chat' }), { from: cfg.appName, when: function () { return msgs.length > 0; } });
       cp.body.appendChild(chatEl);
 
-      var ta = h('textarea', { cls: 'input', placeholder: 'Message ' + cfg.appName + '…' });
+      // ("Message your computer…" lost its end at the largest Mono: the hint is short enough for every look)
+      var ta = h('textarea', { cls: 'input', placeholder: local ? 'Ask your computer…' : 'Message ' + who + '…' });
+      if (draft) ta.value = draft;
       var sendBtn = h('button', { cls: 'btn-ic', html: KOS.icon('send'), 'aria-label': 'Send' });
       ui.tap(sendBtn, function () { if (running) stop(); else send(); });
       var composer = ui.composer(cp, ta, sendBtn); // keeps the messages clear of it
@@ -228,6 +276,8 @@
           cancelled = true;
           finish({ stopped: true });
         }
+        if (askBox) askBox();
+        askBox = null;
       };
 
       function scrollToEnd() {
@@ -246,15 +296,19 @@
         if (!u) return '';
         var parts = [];
         if (u.model) parts.push(modelLabel(u.model));
+        if (u.here) parts.push('on your computer');
+        if (u.from) parts.push('from your ' + u.from);
+        if (u.secs) parts.push(u.secs < 90 ? u.secs + ' s' : Math.round(u.secs / 60) + ' min');
         if (u.inputTokens || u.outputTokens) parts.push(num(u.inputTokens) + ' in · ' + num(u.outputTokens) + ' out tokens');
         return parts.join('  ·  ');
       }
 
       function bodyHtml(m) {
         var html = m.text ? ui.markdown(m.text) : '';
-        if (m.local) html += '<p class="aic-usage">Worked out on this Kindle. To ask ' + U.esc(cfg.appName) + ' instead: ⋯, then Retry.</p>';
+        if (m.local) html += '<p class="aic-usage">Worked out on this Kindle. To ask ' + U.esc(who) + ' instead: ⋯, then Retry.</p>';
         if (m.stopped) html += '<p class="aic-usage">Stopped</p>';
-        if (m.error) html += '<p class="aic-err">' + U.esc(m.error) + '</p>';
+        // (ui.dots: "Wi-Fi" is one word; "on this Wi-" ended a line of the error at the largest text)
+        if (m.error) html += '<p class="aic-err">' + U.esc(ui.dots(m.error)) + '</p>';
         return html || '<p class="aic-think">(empty reply)</p>';
       }
 
@@ -289,8 +343,8 @@
         usageEl = null; hintEl = null;
         if (!msgs.length) {
           var pers = persona();
-          hintEl = ui.empty(cfg.icon, 'Ask ' + cfg.appName + ' anything',
-            (pers.id !== 'default' ? 'Persona: ' + pers.name + '  ·  ' : '') + modelLabel(currentModel()) + (prefs.webSearch ? '  ·  Web search on' : ''));
+          hintEl = ui.empty(cfg.icon, 'Ask ' + who + ' anything',
+            (pers.id !== 'default' ? 'Persona: ' + pers.name + '  ·  ' : '') + (local ? (modelLabel(currentModel()) ? modelLabel(currentModel()) + '  ·  ' : '') + 'Nothing leaves your home' : modelLabel(currentModel()) + (prefs.webSearch ? '  ·  Web search on' : '')));
           chatEl.appendChild(hintEl);
           if (keyState && !keyState.set) chatEl.appendChild(onboardingCard());
           return;
@@ -340,7 +394,7 @@
         if (!text) return ui.need(ta, 'Type a message first');
         // a sum, an equation or a graph: worked out right here (Retry asks the AI)
         var here = KOS.graph.reply(text);
-        if (!here && keyState && !keyState.set) {
+        if (!here && !local && keyState && !keyState.set) {
           return pasteKey(function () { if (keyState && keyState.set) send(); });
         }
         ta.value = '';
@@ -373,15 +427,24 @@
         aiBody.innerHTML = '<p class="aic-think">Thinking…</p>';
         chatEl.appendChild(aiEl);
         buffer = ''; offset = 0; failures = 0; jobId = null; cancelled = false;
+        // Which turn an answer belongs to. A question stopped before its job
+        // was known ("Thinking…", Stop) and asked again at once: the first
+        // question's answer arrived during the second and was taken for it,
+        // then the second's came, and the reply was read from two jobs at once
+        // (the class of the Companion's late look, 27 Dec 2026). An answer of
+        // an earlier turn is not this one's: its job is taken away.
+        var mine = ++turn;
         setRunning(true);
         scrollToEnd();
 
         var model = currentModel();
         meta.model = model;
+        if (local) { began = Date.now(); looked = ''; return ask(req, null); }
         KOS.post('/api/ai/chat', {
           provider: cfg.provider, model: model, system: system(req[req.length - 1].text),
           messages: req, webSearch: !!prefs.webSearch
         }, function (err, d) {
+          if (mine !== turn) { if (d && d.id) KOS.api('DELETE', '/api/ai/jobs/' + d.id, null, null); return; }
           if (closed && !running) return;
           if (err || !d || !d.id) return finish({ error: err ? err.message : 'No reply from the KindleOS service' });
           jobId = d.id;
@@ -392,6 +455,53 @@
           }
           schedule();
         }, { timeout: 60000 });
+      }
+
+      // The computer's AI, through the one door. tool: what a tool of the
+      // Kindle's just gave, for the answer (then it isn't offered the tools again).
+      function ask(req, tool) {
+        var mine = turn; // (the turn it is asked in: start() counts them)
+        stage = '';
+        seen = '/0';
+        jobId = null;
+        offset = 0;
+        KOS.post('/api/ai/ask', {
+          kind: 'chat', 'for': 'chat', brain: 'computer', system: system(req[req.length - 1].text), messages: req,
+          // (in the Kids profile the owner's To-Do, Calendar and Notes are not looked at: the kernel refuses it too)
+          tools: prefs.tools !== false && !tool && !KOS.kids.on(), tool: tool || undefined
+        }, function (err, d) {
+          if (mine !== turn) { if (d && d.id) KOS.api('DELETE', '/api/ai/jobs/' + d.id, null, null); return; }
+          if (closed && !running) return;
+          if (err || !d || !d.id) return finish({ error: err ? err.message : 'No reply from the KindleOS service' });
+          if (!running) { KOS.api('DELETE', '/api/ai/jobs/' + d.id, null, null); return; }
+          jobId = d.id;
+          if (d.model) meta.model = d.model;
+          poll();
+        }, { timeout: 30000 });
+      }
+      // what it does before its first sentence, in the bubble
+      function waiting(d) {
+        var s = d.stage === 'waiting' ? (d.ahead > 1 ? d.ahead + ' questions are before this one…' : 'One question is before this one…') :
+          d.stage === 'loading' ? 'The model is starting on your computer…' : /^part \d/.test(d.stage || '') ? 'Reading ' + d.stage + '…' : 'Thinking…';
+        if (s === stage || buffer) return;
+        stage = s;
+        aiBody.innerHTML = '<p class="aic-think">' + U.esc(ui.dots(s)) + '</p>';
+      }
+      // It asked for one of the Kindle's tools: a read is answered at once, a
+      // change is shown first. Then it is asked again, with what the tool gave.
+      function runTool(t, req) {
+        var T = KOS.claudeTools, mine = began;
+        aiBody.innerHTML = '<p class="aic-think">' + U.esc(ui.dots(t.doing || 'Looking')) + '…</p>';
+        function gave(r) {
+          if (mine !== began) return; // (stopped, and another question is on its way)
+          askBox = null;
+          if (!running || closed) return;
+          looked = t.from || '';
+          aiBody.innerHTML = '<p class="aic-think">Thinking…</p>';
+          ask(req, { name: t.name, ok: !!(r && r.ok), text: T.plain(r && r.text) });
+        }
+        if (T.isChange(t.name)) T.change(t.name, t.args || {}, gave, function (close) { askBox = close; }, cfg.appName);
+        else T.read(t.name, t.args || {}, gave);
       }
 
       // the persona, and how to draw a graph when the message is about one
@@ -408,8 +518,10 @@
 
       function poll() {
         if (!running || !jobId) return;
-        KOS.get('/api/ai/jobs/' + jobId + '?from=' + offset, function (err, d) {
-          if (!running || closed) return;
+        // (the computer's: the kernel answers when there is a sentence more, or something else happens)
+        var id = jobId, url = '/api/ai/jobs/' + jobId + '?from=' + offset + (local ? '&wait=part&stage=' + encodeURIComponent(seen) : '');
+        KOS.get(url, function (err, d) {
+          if (!running || closed || id !== jobId) return;
           if (err || !d) {
             failures++;
             if (failures > 6) return finish({ error: err ? err.message : 'Lost the reply' });
@@ -417,6 +529,10 @@
           }
           failures = 0;
           if (typeof d.length === 'number') offset = d.length;
+          seen = (d.stage || '') + '/' + (d.ahead || 0);
+          // (the rest of the answer is asked for before this part is drawn: a drawing that throws,
+          // or that the Kindle's browser ends after ten seconds, doesn't stop the answer; kos.js, KOS.events)
+          if (!d.done) { if (local) poll(); else schedule(); }
           if (d.text) {
             buffer += d.text;
             // one partial refresh: only the last bubble changes
@@ -426,15 +542,18 @@
               cp.refreshPager();
             }
           }
+          if (local && !d.done) waiting(d);
+          if (local && d.done && d.tool && !d.error) return runTool(d.tool, apiMessages());
           if (d.done) finish(d);
-          else schedule();
-        });
+        }, local ? { timeout: 40000 } : undefined);
       }
 
       function stop() {
         if (!running) return;
         cancelled = true;
         if (jobId) KOS.api('DELETE', '/api/ai/jobs/' + jobId, null, null);
+        if (askBox) askBox();
+        askBox = null;
         finish({ stopped: true });
       }
 
@@ -451,6 +570,8 @@
           m.usage = { model: d.model || meta.model, inputTokens: d.inputTokens || 0, outputTokens: d.outputTokens || 0 };
           if (d.model) meta.model = d.model;
         }
+        // the computer's: that it stayed there, where it looked, how long it took
+        if (local && !d.stopped && !d.error) m.usage = { model: d.model || meta.model, here: true, from: looked, secs: Math.max(1, Math.round((Date.now() - began) / 1000)) };
         save();
         if (closed) return;
         if (el && el.bodyEl) {
@@ -468,7 +589,7 @@
           var first = trim(m.text.split('\n')[0].replace(/^[#>*\-\s]+/, '').replace(/[*_`]/g, ''));
           var now = Date.now();
           arr.push({
-            id: U.uid(), title: (first || cfg.appName + ' reply').slice(0, 60), body: m.text,
+            id: U.uid(), title: (first || (local ? 'An answer from your computer' : cfg.appName + ' reply')).slice(0, 60), body: m.text,
             pinned: false, tags: ['ai'], created: now, updated: now
           });
           notesDb.put('items', arr, function (e) { ui.toast(e ? 'Couldn’t save to Notes' : 'Copied to Notes'); });
@@ -548,7 +669,48 @@
 
       function section(t) { return h('div', { cls: 'caps section-title', text: t }); }
 
+      // The computer's AI: what it is and whether it is there, what it may
+      // look at on this Kindle, how it should answer.
+      function renderLocal() {
+        var b = ui.clear(sp.body), l = h('div', { cls: 'list boxed' });
+        b.appendChild(section('Your computer'));
+        l.appendChild(ui.row({
+          icon: cfg.icon, title: !pc ? 'Checking…' : !pc.paired ? 'Not connected' : pc.ready ? (pc.model || 'Ready') : 'Not set up yet', wrap: true,
+          sub: !pc ? '' : !pc.paired ? 'Connect it in the chat list' : pc.ready ? (pc.away ? 'It doesn’t answer just now: is it awake?' : pc.state === 'ready' ? 'Its model is awake' : pc.state === 'starting' ? 'Its model is starting' : 'Its model sleeps until you ask') : (pc.why || 'Open kosbridge on the computer')
+        }));
+        l.appendChild(ui.row({ icon: 'refresh', title: 'Look again', onclick: function () { checkKey(function () { render(); ui.toast(pc && pc.ready && !pc.away ? 'Local AI is ready' : 'Not yet'); }, true); } }));
+        b.appendChild(l);
+        b.appendChild(h('div', { cls: 'aic-help', text: 'It runs on your computer’s own processor, through kosbridge: no account, no key. What you ask goes to your computer and no further.' }));
+
+        b.appendChild(section('Replies'));
+        var rl = h('div', { cls: 'list boxed' }), pers = persona();
+        // (not in the Kids profile: there it never looks, whatever this switch says)
+        if (!KOS.kids.on()) rl.appendChild(ui.row({
+          icon: 'todo', title: 'Your To-Do, Calendar and Notes', sub: 'It may look there, and asks before it changes anything', wrap: true,
+          end: ui.switchEl(prefs.tools !== false, function (on) { prefs.tools = on; savePrefs(); })
+        }));
+        rl.appendChild(ui.row({ icon: 'user', title: 'Persona', sub: pers.name, chevron: true, onclick: choosePersona }));
+        b.appendChild(rl);
+        if (pers.id === 'custom' && pers.text) b.appendChild(h('div', { cls: 'aic-prev', text: pers.text.slice(0, 400) }));
+        chats(b);
+        sp.refreshPager();
+      }
+      function chats(b) {
+        b.appendChild(section('Chats'));
+        b.appendChild(h('button', { cls: 'btn danger block', html: KOS.icon('trash') + 'Delete all chats', onclick: function () {
+          if (!convos.length) return ui.toast('No chats to delete');
+          ui.confirm('Delete all chats?', convos.length + ' chat' + (convos.length === 1 ? '' : 's') + ' will be removed from this Kindle.', 'Delete all', function () {
+            U.each(convos, function (c) { db.del('c-' + c.id); });
+            convos = [];
+            saveConvos();
+            ui.toast('All chats deleted');
+            render();
+          }, true);
+        } }));
+      }
+
       function render() {
+        if (local) return renderLocal();
         var b = ui.clear(sp.body);
 
         b.appendChild(section('API key'));
@@ -599,18 +761,7 @@
         }));
         b.appendChild(rl);
         if (pers.id === 'custom' && pers.text) b.appendChild(h('div', { cls: 'aic-prev', text: pers.text.slice(0, 400) }));
-
-        b.appendChild(section('Chats'));
-        b.appendChild(h('button', { cls: 'btn danger block', html: KOS.icon('trash') + 'Delete all chats', onclick: function () {
-          if (!convos.length) return ui.toast('No chats to delete');
-          ui.confirm('Delete all chats?', convos.length + ' chat' + (convos.length === 1 ? '' : 's') + ' will be removed from this Kindle.', 'Delete all', function () {
-            U.each(convos, function (c) { db.del('c-' + c.id); });
-            convos = [];
-            saveConvos();
-            ui.toast('All chats deleted');
-            render();
-          }, true);
-        } }));
+        chats(b);
         sp.refreshPager();
       }
 

@@ -1,8 +1,10 @@
 /*
- * Library — every book under documents/ (from /api/books), searchable and
- * sortable. A tap opens the book in KindleOS's own reader (reader.js), a text
- * in the simple one below, and what is locked or KindleOS can't read yet in
- * the Kindle's reader (the row says so). ⋯ has the rest.
+ * Library — the books under documents/ that KindleOS reads (from /api/books),
+ * searchable and sortable. A tap opens the book in KindleOS's own reader
+ * (reader.js), a text in the simple one below. What is locked, or of Amazon's own
+ * kind, is not listed: one line under the list says how many there are. Nothing
+ * here opens Amazon's reader (the owner's wish, 28 Dec 2026: it started Amazon's
+ * programs, a minute and more, and the Kindle was slow with both). ⋯ has the rest.
  *
  * kv library:
  *   lastBook   { title, path, at }       (Home "Continue reading" widget)
@@ -32,6 +34,7 @@
       'body.t-ink .lib-reader .lib-ameta{color:#bbb}' +
       'body.t-ink .lib-reader .lib-ameta span{color:#aaa}' +
       '.lib-hub{margin-bottom:0.8rem}' +
+      '.lib-left{margin:0.9rem 0 0}' +
       '.lib-meter{height:0.5rem;margin-top:0.45rem}' +
       '.lib-weeks{width:100%;table-layout:fixed;border-collapse:collapse;text-align:center}' +
       '.lib-weeks th{font-size:0.72rem;font-weight:bold;color:#444;padding:0 0 0.3rem}' +
@@ -88,6 +91,7 @@
   try { findList = JSON.parse(localStorage.getItem(FIND) || 'null'); } catch (e) { findList = null; }
   function cacheFind(list) {
     findList = [];
+    // (x: a short text, for the simple reader)
     U.each(list || [], function (b) { var c = named(b); findList.push({ t: c.title, a: c.author, p: b.path, x: b.kind && !b.opens ? 1 : undefined }); });
     try { localStorage.setItem(FIND, JSON.stringify(findList)); } catch (e) { /* full */ }
   }
@@ -100,6 +104,7 @@
       return;
     }
     U.each(findList, function (b) {
+      if (b.x && !/\.txt$/i.test(b.p)) return; // (a list kept from before 28 Dec 2026: a book for Amazon's reader, which nothing opens now)
       if ((b.t + ' ' + b.a).toLowerCase().indexOf(term) < 0) return;
       var article = /^documents\/Articles\//.test(b.p);
       add({ group: 'Books', icon: /\.txt$/i.test(b.p) ? 'notes' : 'book', title: b.t,
@@ -190,7 +195,7 @@
 
       function savePrefs() { db.put('prefs', prefs); }
 
-      var busy = false;
+      var busy = false, others = 0, foreign = {};
       function load(manual) {
         if (busy) return; // one question at a time
         busy = true;
@@ -202,6 +207,19 @@
           renderChips();
           renderList();
           if (manual && !err) ui.toast(books.length + (books.length === 1 ? ' book' : ' books'));
+          // the books that lie there and KindleOS doesn't read: how many is said under the
+          // list, and one of them is no book to go on with (it was, when Amazon's reader
+          // still opened from here)
+          KOS.get('/api/books/others', function (e2, d) {
+            if (e2 || !d) return;
+            var n = d.count || 0, last = db.peek('lastBook');
+            foreign = {};
+            U.each(d.paths || [], function (x) { foreign[x] = 1; });
+            if (last && last.path && foreign[last.path]) forget(last.path);
+            if (n === others) return;
+            others = n;
+            renderList();
+          });
         });
       }
 
@@ -280,7 +298,8 @@
         if (!books) return;
         p.setTitle('Library', books.length + (books.length === 1 ? ' book' : ' books') + '  ·  ' + (prefs.sort === 'title' ? 'By title' : 'Recent'));
         if (!books.length) {
-          listEl.appendChild(ui.empty('book', 'No books yet', 'Copy EPUB, PDF, MOBI, AZW3, Word, FB2, RTF, CBZ or TXT files into the documents folder over USB, or download books from the Kindle store.'));
+          listEl.appendChild(ui.empty('book', 'No books yet', 'Copy EPUB, PDF, MOBI, AZW3, Word, FB2, RTF, CBZ or TXT files into the documents folder over USB.'));
+          left();
           return p.refreshPager();
         }
         var list = visible();
@@ -292,8 +311,6 @@
         U.each(list, function (e) {
           var t = typeOf(e.book.name), sub = [t], far = readBy(e.book.path);
           if (e.author) sub.unshift(e.author);
-          if (e.book.locked) sub.push('Locked');
-          if (!ownBook(e.book.path)) sub.push('in the Kindle\u2019s reader');
           if (far) sub.push(far);
           ul.appendChild(ui.row({
             icon: t === 'TXT' ? 'notes' : 'book', title: e.title, sub: sub.join('  ·  '),
@@ -305,7 +322,15 @@
           }));
         });
         listEl.appendChild(ul);
+        left();
         p.refreshPager();
+      }
+      // What isn't listed: one quiet line, so that nobody looks for a book that is there.
+      function left() {
+        if (!others || term || prefs.type) return;
+        var el = h('p', { cls: 'small muted lib-left' });
+        ui.line(el, (others === 1 ? 'One more book here is' : others + ' more books here are') + ' locked, or of a kind KindleOS doesn\u2019t read. ' + (others === 1 ? 'It is' : 'They are') + ' in the Kindle\u2019s own Library, outside KindleOS.');
+        listEl.appendChild(el);
       }
 
       function chooseSort() {
@@ -327,11 +352,12 @@
       }
 
       function isText(path) { return /\.txt$/i.test(path); }
-      // does it open in KindleOS? (What doesn't goes to the Kindle's reader.)
+      // does it open in KindleOS? (What doesn't is not listed, and not opened.)
       function ownBook(path) { return KOS.reader.can(known(path)) || isText(path); }
       // what the list says about a book; before it is loaded, what it said the last time
       function known(path) {
         var out = path;
+        if (foreign[path]) return { path: path, kind: 'x', opens: false }; // (left out of the list: locked, or not a kind for KindleOS)
         U.each(books || [], function (b) { if (b.path === path) out = b; });
         if (out === path) U.each(findList || [], function (b) { if (b.p === path && (b.x || isText(path))) out = { path: path, kind: 'x', opens: !b.x }; });
         return out;
@@ -351,7 +377,7 @@
       function options(e) {
         var path = e.book.path, own = ownBook(path);
         ui.menu(e.title, [
-          { icon: 'book', label: own ? 'Read' : 'Read in the Kindle\u2019s reader', onclick: function () { openBook(path, e.title); } },
+          own && { icon: 'book', label: 'Read', onclick: function () { openBook(path, e.title); } },
           KOS.beam.can() && { icon: 'send', label: 'Beam to another Kindle', onclick: function () { KOS.beam(ctx, 'book', path, e.title); } },
           { icon: 'info', label: 'About this book', onclick: function () { about(e); } },
           !KOS.kids.on() && { icon: 'trash', label: 'Delete', onclick: function () { remove(e); } }
@@ -362,7 +388,7 @@
           var t = h('tbody');
           function line(k, v) { if (v) t.appendChild(h('tr', null, [h('td', { cls: 'k', text: k }), h('td', { text: v })])); }
           line('Author', e.author);
-          line('Kind', typeOf(e.book.name) + (ownBook(e.book.path) ? ', opens in KindleOS' : (e.book.locked ? ', locked (DRM or a password)' : '') + ', opens in the Kindle\u2019s reader'));
+          line('Kind', typeOf(e.book.name));
           line('Read', readBy(e.book.path) || 'Not begun');
           line('Added', e.book.modified ? KOS.time.day(U.ymd(KOS.time.of(e.book.modified * 1000))) : '');
           line('Size', size(e.book.size));
@@ -389,24 +415,15 @@
           // begun in another reader: opened as far as it was read there
           var far = (isText(path) && db.peek('pos', {})[path] || 0) * 100;
           if (rep) U.each(rep.books || [], function (b) { if (b.path === path && b.source !== 'kindleos') far = b.percent; });
-          return KOS.reader.open(ctx, path, title, { onclose: progress, at: at, pct: far, opened: function () { remember(path, title); }, elsewhere: function () { stock(path, title); }, failed: function () { forget(path); } });
+          return KOS.reader.open(ctx, path, title, { onclose: progress, at: at, pct: far, opened: function () { remember(path, title); }, failed: function () { forget(path); } });
         }
         if (isText(path)) {
           return textReader(path, title);
         }
-        stock(path, title);
-      }
-      // in the Kindle's own reader
-      function stock(path, title) {
-        ui.toast('Opening ' + title + '…');
-        KOS.post('/api/books/open', { path: path }, function (err, res) {
-          if (err) return ui.alert('This book didn’t open', err.message);
-          remember(path, title);
-          renderCont();
-          p.refreshPager(); // (the card on top may be lower or higher now)
-          if (res && res.starting) return KOS.shell.waitStock('Starting the Kindle’s reader');
-          if (res && res.sim) ui.toast('Simulator: the Kindle’s reader would open ' + title);
-        });
+        // Not a book KindleOS reads (a highlight of one, an old "Continue reading", a link):
+        // said, and forgotten as the book to go on with. Nothing of Amazon's is started.
+        forget(path);
+        ui.toast('KindleOS doesn\u2019t read this book');
       }
 
       // ------------------------------------------------------------ reading hub
@@ -611,7 +628,7 @@
       renderChips();
       // { open: {path, title} } opens that book over the list; with only: true
       // (Today, Highlights) the book alone, so Back returns to where it came
-      // from (a book for the Kindle's own reader keeps the list under it)
+      // from (one KindleOS doesn't read keeps the list under it, and says so)
       var o = ctx.params && ctx.params.open;
       if (!(o && o.path && ctx.params.only && ownBook(o.path))) ctx.show(p);
       load(false);

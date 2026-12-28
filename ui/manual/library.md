@@ -7,7 +7,9 @@ Your books, sorted and searchable.
 - **Refresh** looks for new books.
 - **Receive from your phone** opens Receive.
 
-Tap a book to open it. KindleOS's own reader opens EPUB, PDF, MOBI, AZW and AZW3, comics (CBZ), Word documents (`.docx`), FictionBook (`.fb2`), RTF and text files (`.txt`); from Files also Markdown and web pages (`.md`, `.html`). Two kinds go to the Kindle's own reader, and their line in the list says so before you tap: **locked** books (bought with DRM, or a PDF with a password), which only Amazon's reader may open, and Amazon's KFX. CBR comics and DjVu aren't read yet. Books show by their own title and author; a file that has none shows by its name.
+Tap a book to open it. KindleOS's own reader opens EPUB, PDF, MOBI, AZW and AZW3, comics (CBZ), Word documents (`.docx`), FictionBook (`.fb2`), RTF and text files (`.txt`); from Files also Markdown and web pages (`.md`, `.html`). Books show by their own title and author; a file that has none shows by its name.
+
+**What isn't listed.** The Library lists the books KindleOS reads itself. Two kinds are left out: **locked** books (bought with DRM, or a PDF with a password), which only Amazon's reader may open, and Amazon's KFX. A line under the list says how many there are. They are still on the Kindle, in its own Library: leave KindleOS to read them there. KindleOS never starts Amazon's reader by itself: doing so started all of Amazon's programs, which took over a minute and left the Kindle slow. CBR comics and DjVu aren't read yet either. In Files such a book is a file like any other: you can beam, rename or delete it, and a tap says why it doesn't open.
 
 A book's line says how far it is read (**34%**, or **Finished**). **⋯** beside a book has **Read**, **Beam to another Kindle**, **About this book** (its kind, size, date and file) and **Delete**.
 
@@ -28,7 +30,7 @@ A book begun in the Kindle's reader or in KOReader opens in KindleOS's reader as
 - A chapter starts on a fresh page, a title keeps the text that follows it, and no line is cut, also in books that are badly set.
 - Your place is kept, and counts for Continue reading, the Reading page and the lock screen.
 
-To add books, copy them into the `documents` folder over USB, download them from the Kindle store, or send them with Receive.
+To add books, copy them into the `documents` folder over USB, or send them with Receive.
 
 PDFs and comics open as pages, as they were printed, with their empty margins cut off.
 
@@ -38,7 +40,7 @@ PDFs and comics open as pages, as they were printed, with their empty margins cu
 - **Shown as** → **Text** turns a PDF's words into running text, in your own size and font, at the same place; **Pages** goes back. A scan is only pictures and has no text to show.
 - **Contents** → **Go to a page** takes the number of the page.
 - In the dark theme the paper is black and photos keep their own light.
-- A few PDFs hold pictures of a kind KindleOS doesn't know yet (JBIG2, some faxes). The page says so and offers the Kindle's reader.
+- A few PDFs hold pictures of a kind KindleOS doesn't know yet (JBIG2, some faxes). The page says so; the pages around it read as usual.
 
 **The Reading page** shows your **Streak**, **Best streak** and **Finished** books, the **Last 4 weeks** of reading days, and every book **In progress** and **Finished**. A reading day is one where any book moved forward. Progress shows here within half an hour of reading. It is also on Home (the Continue reading widget) and on Today.
 

@@ -474,7 +474,7 @@ func (b *Backgrounds) sceneRoute(w http.ResponseWriter, r *http.Request, rest st
 	switch rest {
 	case "scenes":
 		W, H := b.size()
-		writeJSON(w, map[string]any{"scenes": scenes, "ways": b.k.askWays(), "width": W, "height": H})
+		writeJSON(w, map[string]any{"scenes": scenes, "ways": b.k.drawWays(r.Context()), "width": W, "height": H})
 	case "scene.png":
 		seed, _ := strconv.ParseInt(q.Get("seed"), 10, 64)
 		width, _ := strconv.Atoi(q.Get("w"))

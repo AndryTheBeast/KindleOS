@@ -58,7 +58,7 @@ func DefaultSettings() map[string]any {
 		// are fetched whole before they are opened (news.go)
 		"news":       map[string]any{"hours": 3, "ahead": true},
 		"sticky":     false, // relaunch KindleOS whenever the stock Home shows
-		"freeMemory": false, // stop Amazon's home screen while KindleOS is open (stock.go)
+		"freeMemory": true,  // Amazon's home screen and its programs stay stopped while KindleOS is open (stock.go)
 		"wallpaper":  "none",
 		// Copy backups off the Kindle (see backup_push.go). The password or
 		// token lives in the secrets store, never here.
@@ -103,7 +103,7 @@ func DefaultSettings() map[string]any {
 			"showTasks":    true,
 			"showEvents":   true,
 			"showBattery":  true,
-			"widget":       "quote", // quote | none | text | countdown | word | habits | reading
+			"widget":       "quote", // quote | none | text | countdown | word | habits | reading | pet
 			"widgetText":   "",
 			"propertyText": "",    // Welcome suggests "<name>’s Kindle"
 			"qr":           false, // "If found, please return to…" QR card
@@ -111,6 +111,13 @@ func DefaultSettings() map[string]any {
 			// the Quote card shows the highlight of the day instead
 			"quoteHighlights": false,
 		},
+		// The pet outside its room (petaround.go, ui/js/petaround.js): where it
+		// may say a word, and Quiet, which keeps it to its room altogether.
+		"pet": map[string]any{"quiet": false, "today": true, "focus": true, "habits": true, "journal": true, "weather": true, "find": true, "reader": true, "foot": true,
+			// its card on the lock screen at the two ends of the day (petaround.go)
+			"morning": true, "evening": true,
+			// its quiet suggestions on its Ask page, and the kinds it may make (petsuggest.go)
+			"suggest": true, "suggestKinds": map[string]any{"alarm": true, "overdue": true, "habit": true, "book": true, "journal": true, "backup": true}},
 		// Highlights review: new highlights that join the review each day.
 		"highlights": map[string]any{
 			"newPerDay": 5,

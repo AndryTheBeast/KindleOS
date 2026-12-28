@@ -70,9 +70,16 @@ and this bridge running: kosbridge run)
                                (after=45 seconds, every= its own pace; the log has the charge)
   wake                         wake and unlock it
   device [ids=a,b]             the On this Kindle checks (the automatic ones)
+  ai [shape=smollm2-135m|smollm2-360m|small] [pieces=8] | model=<file in packs/ai>
+                               what the Kindle's own AI costs there: a speaking model of
+                               chance in that shape is written, measured and taken away
   selftest [suites=A,B]        run the self-test there and wait for the report
   install <zip|folder>         send a build; kosd restarts, and rolls back by itself
                                if the new one doesn't answer within 60 s
+  pack <model> [as=<name>]     send a model for the Kindle's own AI (.ktm, .kte) into
+                               kindleos/packs/ai; fetched in pieces, checked, and it goes on
+                               where it stopped if the Wi-Fi dropped
+  packs [rm=<name>]            what lies in kindleos/packs/ai; rm= takes one away
   sheet [folder]               write index.html, the contact sheet of the pictures
 
 Options: --out <folder> for pictures (default: the bridge's lab/<date>), --timeout <s>.
@@ -294,6 +301,11 @@ func cmdLab(words []string, out io.Writer) error {
 			return errors.New("install what? kosbridge lab install dist/KindleOS-<version>.zip")
 		}
 		return c.install(rest[0])
+	case "pack":
+		if len(rest) == 0 {
+			return errors.New("pack what? kosbridge lab pack <model.ktm|model.kte> [as=<name on the Kindle>]")
+		}
+		return c.pack(rest[0], args)
 	case "selftest":
 		if len(rest) > 0 {
 			return fmt.Errorf("unexpected %q: a full run takes no words, a part is suites=\"Notes,To-Do\"", rest[0])
@@ -351,6 +363,25 @@ func (c *labClient) install(from string) error {
 		e, _ := done["error"].(string)
 		return errors.New("the install didn't take: " + e)
 	}
+	return nil
+}
+
+// pack sends a model for the Kindle's own AI: staged here, fetched by the
+// Kindle in pieces into kindleos/packs/ai, and checked there.
+func (c *labClient) pack(from string, args map[string]any) error {
+	abs, _ := filepath.Abs(expandHome(from))
+	as, _ := args["as"].(string)
+	st, err := c.call("POST", "/lab/pack", map[string]any{"path": abs, "as": as}, 5*time.Minute)
+	if err != nil {
+		return err
+	}
+	size, _ := st["size"].(float64)
+	fmt.Fprintf(c.out, "Staged %v (%.1f MB, sha256 %v)\nThe Kindle fetches it now: about a minute for every 20 MB...\n", st["name"], size/(1<<20), st["sha"])
+	r, err := c.job("pack", map[string]any{"name": st["name"], "sha": st["sha"], "size": size}, 45*time.Minute)
+	if err != nil {
+		return err
+	}
+	c.print(dataOf(r))
 	return nil
 }
 

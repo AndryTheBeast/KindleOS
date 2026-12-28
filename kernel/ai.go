@@ -38,20 +38,32 @@ type ChatRequest struct {
 }
 
 type Job struct {
-	ID      string `json:"id"`
-	Text    string `json:"text"`
-	Done    bool   `json:"done"`
-	Error   string `json:"error,omitempty"`
-	Stop    string `json:"stop,omitempty"`
-	Model   string `json:"model,omitempty"`
-	InTok   int64  `json:"inputTokens,omitempty"`
-	OutTok  int64  `json:"outputTokens,omitempty"`
+	ID     string `json:"id"`
+	Text   string `json:"text"`
+	Done   bool   `json:"done"`
+	Error  string `json:"error,omitempty"`
+	Stop   string `json:"stop,omitempty"`
+	Model  string `json:"model,omitempty"`
+	InTok  int64  `json:"inputTokens,omitempty"`
+	OutTok int64  `json:"outputTokens,omitempty"`
+	// through the one door (aidoor.go):
+	Brain   string      `json:"brain,omitempty"` // who answers
+	Stage   string      `json:"stage,omitempty"` // what happens before the first word: waiting, loading, answering, "part 2 of 5"
+	Ahead   int         `json:"ahead,omitempty"` // questions before this one
+	Tool    *aiToolCall `json:"tool,omitempty"`  // the page is asked to run this, and to ask again with what it gave
 	started time.Time
 	cancel  context.CancelFunc
 	mu      sync.Mutex
 }
 
 func (j *Job) append(s string) { j.mu.Lock(); j.Text += s; j.mu.Unlock() }
+func (j *Job) stage(s string, ahead int) {
+	if j != nil {
+		j.mu.Lock()
+		j.Stage, j.Ahead = s, ahead
+		j.mu.Unlock()
+	}
+}
 func (j *Job) finish(stop string, err error) {
 	j.mu.Lock()
 	j.Done = true
@@ -64,10 +76,14 @@ func (j *Job) finish(stop string, err error) {
 
 // wait returns when the answer is whole; part: a second or more has gone by
 // and it has grown past from; after 20 s in any case.
-func (j *Job) wait(ctx context.Context, from int, part bool) {
+func (j *Job) wait(ctx context.Context, from int, part bool) { j.waitFor(ctx, from, part, "", false) }
+
+// waitFor: also when what it does has changed (known: the page says which
+// stage it has shown, as "stage/ahead"; the page says so at once then).
+func (j *Job) waitFor(ctx context.Context, from int, part bool, stage string, known bool) {
 	for begin := time.Now(); time.Since(begin) < 20*time.Second; {
 		j.mu.Lock()
-		done := j.Done || part && len(j.Text) > from && time.Since(begin) > time.Second
+		done := j.Done || part && len(j.Text) > from && time.Since(begin) > time.Second || known && j.Stage+"/"+strconv.Itoa(j.Ahead) != stage
 		j.mu.Unlock()
 		if done {
 			return
@@ -99,12 +115,11 @@ func NewAI(k *Kernel) *AI {
 	return &AI{k: k, jobs: map[string]*Job{}, http: &http.Client{Timeout: 10 * time.Minute, Transport: tr}}
 }
 
-func (a *AI) start(req ChatRequest) (*Job, error) {
-	if len(req.Messages) == 0 {
-		return nil, errors.New("no messages")
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+// newJob makes a job that can be followed at /api/ai/jobs/<id>, and ends after d at the latest.
+func (a *AI) newJob(d time.Duration) (context.Context, *Job) {
+	ctx, cancel := context.WithTimeout(context.Background(), d)
 	a.mu.Lock()
+	defer a.mu.Unlock()
 	a.seq++
 	j := &Job{ID: strconv.Itoa(a.seq) + "-" + strconv.FormatInt(time.Now().Unix(), 36), started: time.Now(), cancel: cancel}
 	a.jobs[j.ID] = j
@@ -113,7 +128,19 @@ func (a *AI) start(req ChatRequest) (*Job, error) {
 			delete(a.jobs, id)
 		}
 	}
-	a.mu.Unlock()
+	return ctx, j
+}
+
+func (a *AI) start(req ChatRequest) (*Job, error) {
+	if len(req.Messages) == 0 {
+		return nil, errors.New("no messages")
+	}
+	// "Only my computer": nothing is sent to a cloud, whoever asks (aidoor.go)
+	if name := aiNames[req.Provider]; name != "" && req.Provider != aiComputer && a.k.Settings.Bool("ai.only", false) {
+		return nil, fmt.Errorf("“Only my computer” is on in Settings › AI assistants: nothing is sent to %s.", name)
+	}
+	ctx, j := a.newJob(10 * time.Minute)
+	cancel := j.cancel
 
 	switch req.Provider {
 	case "gemini":
@@ -377,7 +404,8 @@ func (a *AI) Routes(mux *routeMux) {
 		}
 		from, _ := strconv.Atoi(r.URL.Query().Get("from"))
 		if wait := r.URL.Query().Get("wait"); wait != "" {
-			j.wait(r.Context(), from, wait == "part")
+			_, known := r.URL.Query()["stage"]
+			j.waitFor(r.Context(), from, wait == "part", r.URL.Query().Get("stage"), known)
 		}
 		j.mu.Lock()
 		defer j.mu.Unlock()
@@ -385,7 +413,8 @@ func (a *AI) Routes(mux *routeMux) {
 			from = 0
 		}
 		writeJSON(w, map[string]any{"id": j.ID, "text": j.Text[from:], "length": len(j.Text), "done": j.Done,
-			"error": j.Error, "stop": j.Stop, "model": j.Model, "inputTokens": j.InTok, "outputTokens": j.OutTok})
+			"error": j.Error, "stop": j.Stop, "model": j.Model, "inputTokens": j.InTok, "outputTokens": j.OutTok,
+			"brain": j.Brain, "stage": j.Stage, "ahead": j.Ahead, "tool": j.Tool})
 	})
 	mux.HandleFunc("/api/ai/models", func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Query().Get("provider") {

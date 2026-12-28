@@ -686,8 +686,7 @@ func TestOddFileGoesWhileRead(t *testing.T) {
 	}
 	// Files: what was listed is gone when it is opened, renamed or deleted
 	for _, x := range [][3]string{{"GET", "/api/fs/read?path=documents/gone.txt", ""}, {"GET", "/api/fs/list?path=documents/gone", ""},
-		{"POST", "/api/fs/rename", `{"from":"documents/gone.txt","to":"documents/x.txt"}`}, {"POST", "/api/fs/delete", `{"path":"documents/gone.txt"}`},
-		{"POST", "/api/books/open", `{"path":"documents/gone.mobi"}`}} {
+		{"POST", "/api/fs/rename", `{"from":"documents/gone.txt","to":"documents/x.txt"}`}, {"POST", "/api/fs/delete", `{"path":"documents/gone.txt"}`}} {
 		code, body := askKernelHere(t, h, x[0], x[1], x[2])
 		if code < 400 {
 			t.Errorf("%s of a file that is gone: %d %s", x[1], code, body)

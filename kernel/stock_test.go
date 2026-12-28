@@ -28,7 +28,7 @@ func fastStock(t *testing.T) (*Kernel, *stockPretend, *stockView) {
 	k.Stock.os = o
 	k.Stock.front, k.Stock.between, k.Stock.stay = stockFront, stockBetween, 10*time.Millisecond
 	v := &stockView{Front: true, Up: time.Hour}
-	k.Stock.view = func() stockView { v.On = k.Settings.Bool("freeMemory", false); return *v }
+	k.Stock.view = func() stockView { v.On = k.Settings.Bool("freeMemory", true); return *v }
 	return k, o, v
 }
 
@@ -60,6 +60,14 @@ func runs(o *stockPretend, job string) bool {
 func TestStockStopsOneAtATime(t *testing.T) {
 	k, o, v := fastStock(t)
 	s := k.Stock
+	// (the choice is on from the start, since 28 Dec 2026: Amazon's side stays closed while
+	// KindleOS works. Turned off, nothing is stopped.)
+	if !k.Settings.Bool("freeMemory", false) {
+		t.Fatal("a new Kindle leaves Amazon's programs running: the choice is off")
+	}
+	if err := k.Settings.Set("freeMemory", false); err != nil {
+		t.Fatal(err)
+	}
 	now := time.Now()
 	now, did := drive(s, v, now, 20, true)
 	if len(did) != 0 || len(o.log) != 0 {
@@ -255,6 +263,80 @@ func TestStockFrameworkFirst(t *testing.T) {
 	}
 }
 
+// What KindleOS stopped stays stopped: a part that Amazon's side starts again is stopped once
+// more, and its jobs are never forgotten meanwhile. One that keeps coming back is left alone.
+func TestStockStaysStopped(t *testing.T) {
+	k, o, v := fastStock(t)
+	s := k.Stock
+	old := stockLook
+	stockLook = 20 * time.Second
+	t.Cleanup(func() { stockLook = old })
+	now, _ := drive(s, v, time.Now(), 40, true)
+	if !k.Settings.Bool("freeMemory", false) || runs(o, "kppmainapp") || runs(o, "framework") || len(s.State().Parts) != 5 {
+		t.Fatalf("all of them stop by themselves on a new Kindle: %v", o.log)
+	}
+	lines := len(s.off)
+	// Amazon's Home starts again by itself
+	for round := 1; round < stockBacks; round++ {
+		o.mu.Lock()
+		o.set("kppmainapp", true)
+		o.log = nil
+		o.mu.Unlock()
+		var did []string
+		now, did = drive(s, v, now, 16, true)
+		if strings.Join(did, " ") != "stop home" || runs(o, "kppmainapp") || strings.Join(o.log, " ") != "stop kppmainapp" {
+			t.Fatalf("round %d: it came back: %v %v", round, did, o.log)
+		}
+		if len(s.off) != lines || s.again["home"] {
+			t.Fatalf("round %d: the note: %v", round, s.off)
+		}
+		for _, p := range s.State().Parts {
+			if p.State != "stopped" {
+				t.Fatalf("round %d: %+v", round, p)
+			}
+		}
+	}
+	// the third time within an hour: left running, and said
+	o.mu.Lock()
+	o.set("kppmainapp", true)
+	o.log = nil
+	o.mu.Unlock()
+	now, did := drive(s, v, now, 30, true)
+	if len(did) != 0 || len(o.log) != 0 || !runs(o, "kppmainapp") {
+		t.Fatalf("it wrestles with the Kindle: %v %v", did, o.log)
+	}
+	for _, p := range s.State().Parts {
+		if want := map[bool]string{true: "stays", false: "stopped"}[p.ID == "home"]; p.State != want || p.ID == "home" && !strings.Contains(p.Why, "by itself") {
+			t.Fatalf("%+v", p)
+		}
+	}
+	// nothing is looked at while the Kindle sleeps, another app is in front, or the owner has left
+	o.mu.Lock()
+	o.set("fastmetrics", true)
+	o.mu.Unlock()
+	v.Locked = true
+	if now, did = drive(s, v, now, 12, true); len(did) != 0 || s.again["stats"] {
+		t.Fatalf("asleep: %v", did)
+	}
+	v.Locked = false
+	if now, did = drive(s, v, now, 16, true); strings.Join(did, " ") != "stop stats" || runs(o, "fastmetrics") {
+		t.Fatalf("awake again: %v", did)
+	}
+	// starting all of them again forgets nothing: every job that was noted runs
+	if err := s.Restore("the test"); err != nil {
+		t.Fatal(err)
+	}
+	for _, j := range []string{"fastmetrics", "webreader", "kfxreader", "kfxview", "kppmainapp", "framework"} {
+		if !runs(o, j) {
+			t.Errorf("%s doesn't run after starting them again", j)
+		}
+	}
+	if len(s.off) != 0 {
+		t.Errorf("still noted: %v", s.off)
+	}
+	_ = now
+}
+
 // The lab stops one part by hand with Free memory off: it stays stopped, nothing
 // else is, and it starts again by itself when its time is over, when KindleOS
 // goes quiet, and when another app comes to the front.
@@ -262,6 +344,9 @@ func TestStockTrialStands(t *testing.T) {
 	for _, end := range []string{"time", "quiet", "left"} {
 		k, o, v := fastStock(t)
 		s := k.Stock
+		if err := k.Settings.Set("freeMemory", false); err != nil {
+			t.Fatal(err)
+		}
 		if _, err := s.Trial("stop", "stats"); err != nil {
 			t.Fatal(err)
 		}

@@ -21,6 +21,17 @@
   var KOS = window.KOS = window.KOS || {};
   var token = '', apiBase = '', appId = '', readyFns = [], isReady = false, info = {};
 
+  // (The Kindle's browser measures a stretch of text that has no box, a space
+  // where a line ends, as null, where every other one answers a box of
+  // nothing: an app that asks for its width would throw. As the shell does.)
+  if (window.Range && Range.prototype && Range.prototype.getBoundingClientRect && !Range.prototype.kosBoxed) {
+    (function (real) {
+      var none = { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
+      Range.prototype.getBoundingClientRect = function () { return real.call(this) || none; };
+      Range.prototype.kosBoxed = true;
+    })(Range.prototype.getBoundingClientRect);
+  }
+
   function post(msg) {
     msg.type = 'kos';
     try { window.parent.postMessage(JSON.stringify(msg), '*'); } catch (e) {}
@@ -70,7 +81,9 @@
       for (var i = 0; i < args.length; i++) {
         var a = args[i];
         if (typeof a === 'string') out.push(a);
-        else if (a && a.message && a.stack) out.push(a.message + '\n' + a.stack);
+        // (an error is known by what it is: one that was never thrown has no stack on the Kindle, and
+        // console.warn(new Error('x')) came out as {"message":"x"}; seen there on 27 Dec 2026)
+        else if (a && typeof a.message === 'string' && (a.stack || Object.prototype.toString.call(a) === '[object Error]')) out.push(a.message + (a.stack ? '\n' + a.stack : ''));
         else { try { out.push(JSON.stringify(a)); } catch (e) { out.push(String(a)); } }
       }
       return out.join(' ');
@@ -350,8 +363,7 @@
   KOS.scroll = function (el, opts) {
     var bar = el.kosBar || scroller(el), sheet = opts && opts.sheet;
     if (bar.parentNode !== el) el.appendChild(bar);
-    bar.style.height = '0px';
-    bar.style.top = '0px';
+    barAt(bar, 0, 0);
     el.style.maxHeight = 'none';
     if (sheet) {
       var r = sheet.getBoundingClientRect(), over = Math.ceil(r.bottom + r.top - window.innerHeight);
@@ -382,20 +394,56 @@
     panel.kosSheet = true;
     fit();
   };
+  // The Kindle's browser forgets how high a scrolling box is as soon as
+  // something placed in it changes (its bar, whether moved by its "top", its
+  // height or a transform): the box's own white under its last line is left
+  // out of what can be scrolled to, and the last line of a long sheet stood
+  // right on the sheet's edge (found there by its own run, 27 Dec 2026). A
+  // change of the box's own size, however small, has it counted anew: the
+  // shell's cure (ui.wholeFoot), 8 ms there with a thousand lines. Nothing is
+  // done in a browser that doesn't forget. (So a box given to KOS.scroll has
+  // no min-height of its own.)
+  var forgets = null;
+  KOS.forgetsFoot = function () {
+    if (forgets === null && document.body) {
+      var b = document.createElement('div');
+      b.style.cssText = 'position:absolute;left:0;top:0;width:50px;height:20px;padding-bottom:30px;overflow:hidden;visibility:hidden';
+      b.innerHTML = '<div style="height:100px"></div><div style="position:absolute;left:0;top:0;width:1px;height:1px"></div>';
+      document.body.appendChild(b);
+      var full = b.scrollHeight;
+      b.lastChild.style.top = '2px';
+      forgets = b.scrollHeight < full;
+      document.body.removeChild(b);
+    }
+    return !!forgets;
+  };
+  function wholeFoot(el) {
+    if (KOS.forgetsFoot()) el.style.minHeight = el.style.minHeight === '1px' ? '0px' : '1px';
+  }
+  // The bar stays at the box's top and is moved by a transform: ask its rect
+  // for its place, not its offsetTop.
+  function barAt(bar, y, len) {
+    var t = y ? 'translate(0,' + y + 'px)' : 'none';
+    bar.style.top = '0px';
+    bar.style.height = len + 'px';
+    bar.style.webkitTransform = t;
+    bar.style.transform = t;
+  }
   function scroller(el) {
     var bar = el.kosBar = document.createElement('div'), from = null, top0 = 0, drag = false, last = 0;
     bar.className = 'kos-bar';
+    bar.style.position = 'absolute'; // (also in an app without kos-app.css: as a line of the list it made the list longer by itself)
     el.style.overflow = 'hidden';
     el.style.position = 'relative';
     function room() { return el.scrollHeight - el.clientHeight; }
     el.kosBarMove = function () {
-      bar.style.top = el.scrollTop + 'px'; // out of the way while measuring
-      bar.style.height = '0px';
+      barAt(bar, 0, 0); // out of the way while measuring
+      wholeFoot(el);
       var h = el.clientHeight, all = el.scrollHeight;
       if (all - h <= 4) return;
       var len = Math.max(28, Math.round(h * h / all));
-      bar.style.height = len + 'px';
-      bar.style.top = Math.round(el.scrollTop + (h - len) * Math.min(1, el.scrollTop / (all - h))) + 'px';
+      barAt(bar, Math.round(el.scrollTop + (h - len) * Math.min(1, el.scrollTop / (all - h))), len);
+      wholeFoot(el); // (or the next move ends before the box's foot)
     };
     function to(y) {
       var was = el.scrollTop;
@@ -452,6 +500,13 @@
   };
   setTimeout(KOS.shown, 2000);
 
+  // What an app sends arrives letter for letter: the Kindle's browser rewrites a request's
+  // body (an accent written as a sign of its own leaves as one letter), so what it would
+  // rewrite goes as JSON's own \uXXXX. The same as the shell's KOS.exact (ui/js/kos.js).
+  var REWRITTEN = /[\u0300-\u036f\u0374\u037e\u0387\u0483-\u0489\u0591-\u05c7\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0700-\u1dff\u1f00-\u1fff\u2000\u2001\u20d0-\u20ff\u2126\u212a\u212b\u2329\u232a\u2adc\u2cef-\u2cf1\u2d7f\u2de0-\u2dff\u302a-\u302f\u3099\u309a\ua66f-\ua67d\ua69e-\ua6f1\ua800-\uabff\ud800-\udfff\uf900-\ufaff\ufb1d-\ufb4e\ufe20-\ufe2f]/g;
+  KOS.exact = function (json) {
+    return json.replace(REWRITTEN, function (c) { return '\\u' + ('0000' + c.charCodeAt(0).toString(16)).slice(-4); });
+  };
   KOS.api = function (method, path, body, cb, raw) {
     var xhr = new XMLHttpRequest();
     xhr.open(method, apiBase + path, true);
@@ -465,7 +520,7 @@
         : xhr.status >= 400 ? new Error((data && data.error) || 'HTTP ' + xhr.status) : null;
       if (cb) cb(err, data, xhr.status);
     };
-    xhr.send(body === null || body === undefined ? null : (raw ? body : JSON.stringify(body)));
+    xhr.send(body === null || body === undefined ? null : (raw ? body : KOS.exact(JSON.stringify(body))));
   };
 
   // One write per key at a time: on the Kindle quick ones can arrive out of
@@ -525,6 +580,27 @@
   // Chess rules and engine in kosd: {start?, moves[], level 1-4, think?, hint?} (see store/README.md)
   KOS.chess = function (req, cb) { KOS.api('POST', '/api/chess/play', req, cb); };
 
+  /** The Companion (the pet of this Kindle), beside its owner in a game.
+   *  KOS.pet.who(cb(who)): who is null while there is none (or it is still in
+   *    its egg); else {name, kind, age, level, busy}: level is how well it
+   *    plays, 0 (a baby) to 4 (wise), and busy says why it cannot play just
+   *    now ("Pip is asleep."), '' when it can.
+   *  KOS.pet.played(game, {result, score}, cb(err, r)): a game is over. game is
+   *    'chess', '2048' or 'sudoku'; result 'won', 'lost' or 'draw' as its owner
+   *    sees it (leave it out where nobody wins); score for a game with points.
+   *    r.say is what it says about it, r.bestWord the best so far in words.
+   *  An older KindleOS has no KOS.pet: ask `if (KOS.pet)` first. */
+  KOS.pet = {
+    who: function (cb) {
+      KOS.api('GET', '/api/pet/games', null, function (err, v) {
+        cb(err || !v || !v.name || !v.age || v.age === 'egg' ? null : { name: v.name, kind: v.kind, age: v.age, level: v.level || 0, busy: v.can || '' });
+      });
+    },
+    played: function (game, how, cb) {
+      KOS.api('POST', '/api/pet/games', { game: game, result: how && how.result || '', score: how && how.score || 0 }, cb || function () {});
+    }
+  };
+
   KOS.toast = function (text) { post({ action: 'toast', text: String(text) }); };
   KOS.back = function () { post({ action: 'back' }); };
   KOS.home = function () { post({ action: 'home' }); };
@@ -554,7 +630,19 @@
    *  2.5 px too high; found on 24 Dec 2026.) For boxes with a height of their
    *  own and room to spare; call it again when the size changes. Returns the
    *  px the ink stood below the middle. */
-  var midEl = null, midRules = {}, lows = {}, lateFont = false;
+  var midEl = null, midRules = {}, lows = {}, lateFont = false, ownScale = 0;
+  // how many pixels the browser's canvas keeps for each one asked for (1.8 on the Kindle, 1 in most others)
+  function canvasScale() {
+    if (!ownScale) {
+      try {
+        var c = document.createElement('canvas');
+        c.width = c.height = 10;
+        ownScale = Math.sqrt(c.getContext('2d').getImageData(0, 0, 10, 10).data.length / 400) || 1;
+        c.width = c.height = 0;
+      } catch (e) { return 1; }
+    }
+    return ownScale;
+  }
   function lowOf(font, sample) {
     var key = font + '|' + sample, size = parseFloat((/(\d+(\.\d+)?)px/.exec(font) || [])[1]);
     if (lows[key] !== undefined || !size || !document.body) return lows[key] || 0;
@@ -574,20 +662,40 @@
     box = line.getBoundingClientRect();
     base = foot.getBoundingClientRect().bottom - (box.top + box.bottom) / 2;
     document.body.removeChild(line);
-    // the ink above and below it, on a copy four times as large (the Kindle's
-    // canvas answers with more pixels than were asked for: only shares count)
-    var cv = document.createElement('canvas'), w = Math.ceil(size * 4 * (sample.length + 1)), h = Math.ceil(size * 8), g, d, top = -1, end = -1, x, y, n, rows;
-    cv.width = w; cv.height = h;
-    g = cv.getContext('2d');
-    g.font = font.replace(/\d+(\.\d+)?px/, size * 4 + 'px');
-    g.textBaseline = 'alphabetic';
-    g.fillText(sample, size, size * 6);
-    d = g.getImageData(0, 0, w, h).data;
-    n = Math.round(Math.sqrt(d.length / 4 / w / h) * w);
-    rows = Math.floor(d.length / 4 / n);
-    for (y = 0; y < rows; y++) for (x = 0; x < n; x++) if (d[(y * n + x) * 4 + 3] > 127) { if (top < 0) top = y; end = y + 1; break; }
+    // the ink above and below it, on a copy as large as 700 000 of the
+    // canvas's own pixels allow (four times the size at most) and no wider
+    // than its words. The Kindle's canvas keeps 1.8 pixels for each one asked
+    // for, and answers with them: only shares count. Not larger: a copy four
+    // times the size of a 110 px figure was 15 MB of pixels and a quarter of a
+    // second on the Kindle, and the tenth of them in a row was refused, so
+    // that 2048's board stopped being drawn in its middle (27 Dec 2026). Not
+    // smaller: at the letter's own size a pointed figure (a 4) was found half
+    // a px off. A measure that fails is no reason not to draw: 0 then, and
+    // asked again the next time.
+    var cv = document.createElement('canvas'), own = canvasScale(), k, big, bigFont, tw, w, h, g, d, top = -1, end = -1, x, y, n, rows, low = null;
+    try {
+      g = cv.getContext('2d');
+      g.font = font;
+      tw = g.measureText(sample).width + size;
+      k = Math.max(1, Math.min(4, Math.floor(Math.sqrt(700000 / (tw * 2 * size * own * own)))));
+      big = size * k;
+      bigFont = font.replace(/\d+(\.\d+)?px/, big + 'px');
+      w = Math.ceil(tw * k);
+      h = Math.ceil(big * 2);
+      cv.width = w; cv.height = h;
+      g = cv.getContext('2d');
+      g.font = bigFont;
+      g.textBaseline = 'alphabetic';
+      g.fillText(sample, big / 2, big * 1.5);
+      d = g.getImageData(0, 0, w, h).data;
+      n = Math.round(Math.sqrt(d.length / 4 / w / h) * w);
+      rows = Math.floor(d.length / 4 / n);
+      for (y = 0; y < rows; y++) for (x = 0; x < n; x++) if (d[(y * n + x) * 4 + 3] > 127) { if (top < 0) top = y; end = y + 1; break; }
+      low = top < 0 ? 0 : base + ((top + end) / 2 / rows * h - big * 1.5) / k;
+    } catch (e) { low = null; }
     cv.width = cv.height = 0; // (gives its memory back)
-    lows[key] = top < 0 ? 0 : base + ((top + end) / 2 / rows * h - size * 6) / 4;
+    if (low === null) return 0;
+    lows[key] = low;
     // (a newer browser fetches a font when it is first asked for, and draws
     // with another until then: measured again once it is there)
     var f = document.fonts;
@@ -597,6 +705,11 @@
     }
     return lows[key];
   }
+  /** How many px the ink of a line in this font stands below the line's middle
+   *  (above it: less than 0): KOS.low('bold 96px Georgia, serif', '8'). For an
+   *  app that places the line itself, as 2048 does with the line height of a
+   *  tile (its numbers stood 5 px low in the serif font: 27 Dec 2026). */
+  KOS.low = function (font, sample) { return lowOf(font, sample || '8'); };
   KOS.middle = function (sel, font, sample) {
     var low = lowOf(font, sample || '8'), pad = Math.round(Math.abs(low) * 2), css = '', k;
     midRules[sel] = pad ? sel + ' { padding-' + (low > 0 ? 'bottom' : 'top') + ': ' + pad + 'px; }\n' : '';

@@ -61,6 +61,19 @@ At most two tasks run at once, and each is stopped after one hour. A task's perm
 
 **⋯ → How this works** sums all this up on the Kindle.
 
+### The local AI
+
+kosbridge can also run a small AI on the computer itself, for the **Local AI** app, **Translate** and **Ask**, and the morning brief in sentences. It needs no Claude and no account.
+
+1. Open kosbridge's window on the computer and choose **Set up the local AI**.
+2. Under **Its model**, pick one. The window says its size, where it comes from and its licence before anything is fetched, and with the first model comes the program that runs it. The fetch shows how far it is; it can be stopped and gone on with later, and the file is checked against the one we know before it is used.
+3. When it says **ready for the Kindle**, open **Local AI** on the Kindle.
+
+- The model runs on the computer's own processor and listens only on the computer itself; the Kindle reaches it through kosbridge, with its pairing token. Nothing is sent anywhere else, with or without the internet.
+- It sleeps until it is asked and goes to sleep again after a while, so it costs no memory when idle. One question is answered at a time.
+- A model that is already on the computer (served by Ollama or LM Studio) can be used instead: the window lists what it finds.
+- **Use** changes the model, the bin beside one removes it, **Remove the local AI** removes all of it. The switch turns it off without removing anything.
+
 ### kosbridge on the computer
 
 - `kosbridge`: Opens the window.

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -156,6 +157,42 @@ func TestLabTurnsOnOnlyWhenPaired(t *testing.T) {
 	_ = k.Settings.Merge(map[string]any{"lab": map[string]any{"until": float64(time.Now().Add(-time.Second).UnixMilli())}})
 	if k.Lab.active() || k.Lab.status()["on"] != false {
 		t.Fatal("still on after its time")
+	}
+	// and turns itself off, telling the page (its switch follows: 26 Dec 2026)
+	ctx, stop := context.WithCancel(context.Background())
+	ran := make(chan struct{})
+	go func() { k.Lab.RunCtx(ctx); close(ran) }()
+	deadline := time.Now().Add(5 * time.Second)
+	for k.Settings.Bool("lab.on", true) && time.Now().Before(deadline) {
+		time.Sleep(20 * time.Millisecond)
+	}
+	stop()
+	<-ran
+	if k.Settings.Bool("lab.on", true) || k.Settings.Float("lab.until") != 0 {
+		t.Fatalf("not turned off by itself: %v", k.Settings.Get("lab"))
+	}
+	told := false
+	k.Events.mu.Lock()
+	for _, e := range k.Events.recent {
+		m, _ := e.Data.(map[string]any)
+		if lab, ok := m["lab"].(map[string]any); ok && e.Type == "settings" && lab["on"] == false {
+			told = true
+		}
+	}
+	k.Events.mu.Unlock()
+	if !told {
+		t.Fatal("turned off, and the page was not told")
+	}
+	// never longer than four hours, whatever the settings say: an end written
+	// past /api/lab (no question asked) is one that has passed
+	_ = k.Lab.setOn(true)
+	_ = k.Settings.Merge(map[string]any{"lab": map[string]any{"on": true, "until": float64(time.Now().Add(100 * 24 * time.Hour).UnixMilli())}})
+	if k.Lab.active() || k.Lab.status()["on"] != false {
+		t.Fatalf("on for a hundred days: %v", k.Lab.status())
+	}
+	_ = k.Settings.Merge(map[string]any{"lab": map[string]any{"on": true, "until": float64(time.Now().Add(239 * time.Minute).UnixMilli())}})
+	if !k.Lab.active() {
+		t.Fatal("off within its four hours")
 	}
 	// never in the Kids profile
 	_ = k.Lab.setOn(true)

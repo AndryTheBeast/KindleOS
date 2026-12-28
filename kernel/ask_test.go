@@ -55,7 +55,7 @@ func TestAskClaude(t *testing.T) {
 			t.Error("without the token")
 		}
 		switch {
-		case how == "old":
+		case how == "old" || r.URL.Path == "/ai": // (this kosbridge knows no local AI: aidoor_test.go has one that does)
 			http.NotFound(w, r)
 		case how == "unpaired":
 			w.WriteHeader(401)
@@ -95,7 +95,7 @@ func TestAskClaude(t *testing.T) {
 		}
 	}))
 	defer ts.Close()
-	ways := func() string { b, _ := json.Marshal(k.askWays()); return string(b) }
+	ways := func() string { b, _ := json.Marshal(k.askWays(t.Context())); return string(b) }
 	if ways() != "[]" {
 		t.Error(ways())
 	}
@@ -114,7 +114,7 @@ func TestAskClaude(t *testing.T) {
 		t.Error(ways())
 	}
 	for _, c := range []struct{ how, text, err string }{
-		{"", "A luz é boa.", ""}, {"wobbles", "A luz é boa.", ""}, {"fails", "A lu", "Not signed in"}, {"old", "", "older one"}, {"unpaired", "", "pair again"}, {"full", "", "two questions"}, {"gone", "", "older one"},
+		{"", "A luz é boa.", ""}, {"wobbles", "A luz é boa.", ""}, {"fails", "A lu", "Not signed in"}, {"old", "", "older one"}, {"unpaired", "", "pair again"}, {"full", "", "Two questions are being answered."}, {"gone", "", "older one"},
 	} {
 		mu.Lock()
 		how = c.how

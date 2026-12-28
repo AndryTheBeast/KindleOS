@@ -9,8 +9,9 @@
 
   var N = 4, GOAL = 2048, UNDO_MAX = 10;
 
-  var S = null;        // {grid: [16], score, moves, won, fresh: index of the new tile}
+  var S = null;        // {grid: [16], score, moves, won, fresh: index of the new tile, said: the biggest tile the Companion spoke of}
   var best = 0, undo = [], saveTimer = null;
+  var PET = null;      // the Companion, when there is one: it watches, counts along, and knows a hint
   var cells = [], cellKey = [];
 
   function $(id) { return document.getElementById(id); }
@@ -91,6 +92,62 @@
     return m;
   }
 
+  // ---- The Companion beside you ----------------------------------------------
+
+  // What it says when a tile is the biggest so far (from 64 on: before that every move makes one).
+  function remark(tile) {
+    var n = PET.name;
+    if (tile === 64) return 'A 64. ' + n + ' is watching.';
+    if (tile === 128) return n + ' counts along: 128!';
+    if (tile === 256) return '256. ' + n + ' leans closer.';
+    if (tile === 512) return '512! ' + n + ' holds its breath.';
+    if (tile === 1024) return '1024: halfway there, says ' + n + '.';
+    return tile + '! ' + n + ' has lost count.';
+  }
+
+  // How good a board is to go on from: room first, the big tiles in order along the edges, the biggest in a corner.
+  function worth(g) {
+    var v = emptyCells(g).length * 12, m = maxTile(g), r, c, a, b;
+    if (g[0] === m || g[N - 1] === m || g[N * N - N] === m || g[N * N - 1] === m) v += 20;
+    for (r = 0; r < N; r++) {
+      for (c = 0; c < N; c++) {
+        a = g[r * N + c];
+        if (!a) continue;
+        b = c + 1 < N ? g[r * N + c + 1] : 0;
+        if (b && (a === b || a === 2 * b || b === 2 * a)) v += 2;
+        b = r + 1 < N ? g[(r + 1) * N + c] : 0;
+        if (b && (a === b || a === 2 * b || b === 2 * a)) v += 2;
+      }
+    }
+    return v;
+  }
+  var DIRS = ['left', 'up', 'down', 'right'];
+  // The way it would go: the move after which the board is worth most, looking one move further.
+  function wouldGo(grid) {
+    var bestDir = '', bestV = -1;
+    for (var i = 0; i < DIRS.length; i++) {
+      var g = grid.slice(0), pts = slide(g, DIRS[i]);
+      if (pts < 0) continue;
+      var v = worth(g) + pts / 4, next = 0;
+      for (var j = 0; j < DIRS.length; j++) {
+        var g2 = g.slice(0), p2 = slide(g2, DIRS[j]);
+        if (p2 >= 0) next = Math.max(next, worth(g2) + p2 / 4);
+      }
+      v += next / 2;
+      if (v > bestV) { bestV = v; bestDir = DIRS[i]; }
+    }
+    return bestDir;
+  }
+  function hint() {
+    if (!S || !PET || $('panel').style.display === 'block') return;
+    var d = wouldGo(S.grid);
+    if (d) KOS.toast(PET.name + ' would go ' + d + '.');
+  }
+  function showPet(who) {
+    PET = who;
+    $('t-hint').style.display = who ? '' : 'none'; // (the keys share the row's width: nothing else moves)
+  }
+
   // ---- Board ----------------------------------------------------------------
 
   function buildBoard() {
@@ -141,9 +198,22 @@
       cells[i].style.lineHeight = (tile - 4) + 'px';
     }
     board.setAttribute('data-tile', tile);
+    family = '';
     for (i = 0; i < N * N; i++) cellKey[i] = '';
     renderAll();
     centre(g);
+  }
+
+  // A number is centred by its line, and each font puts its figures elsewhere in
+  // the line (the serif's stood 5 px low in a tile, the sans's 1.5 px high): the
+  // line of a tile is made as much lower or higher as puts their ink in the middle.
+  // (twice what its own figures stand below the middle, in whole px: a line can be half a px off, not more)
+  // (KOS.low measures a number once and remembers it; one it could not measure is asked for again)
+  var family = '';
+  function lowOf(px, v) {
+    if (!KOS.low) return 0;
+    if (!family) family = window.getComputedStyle(document.body).fontFamily;
+    return Math.round(2 * KOS.low('bold ' + px + 'px ' + family, String(v)));
   }
 
   function renderCell(i) {
@@ -155,8 +225,10 @@
     var el = cells[i], tile = +$('board').getAttribute('data-tile') || 60;
     var digits = String(v).length;
     var scale = digits <= 2 ? 0.44 : digits === 3 ? 0.38 : digits === 4 ? 0.3 : 0.24;
+    var px = Math.round(tile * scale);
     el.className = cls;
-    el.style.fontSize = Math.round(tile * scale) + 'px';
+    el.style.fontSize = px + 'px';
+    el.style.lineHeight = (tile - 4 - (v ? lowOf(px, v) : 0)) + 'px';
     el.innerHTML = v ? String(v) : '';
   }
 
@@ -180,7 +252,7 @@
 
   function move(dir) {
     if (!S || $('panel').style.display === 'block') return;
-    var before = { grid: S.grid.slice(0), score: S.score, moves: S.moves, won: S.won, fresh: S.fresh };
+    var before = { grid: S.grid.slice(0), score: S.score, moves: S.moves, won: S.won, fresh: S.fresh, said: S.said };
     var points = slide(S.grid, dir);
     if (points < 0) return;   // that way is blocked
     undo.push(before);
@@ -191,26 +263,41 @@
     if (S.score > best) { best = S.score; scheduleSaveBest(); }
     renderAll();
     scheduleSave();
-    var stuck = !canMove(S.grid);
-    if (!S.won && maxTile(S.grid) >= GOAL) {
+    var stuck = !canMove(S.grid), top = maxTile(S.grid), made = !S.won && top >= GOAL;
+    // the Companion has a word for a tile bigger than any before (not when a panel says it anyway)
+    if (PET && top >= 64 && top > (S.said || 0)) {
+      S.said = top;
+      if (!made && !stuck) KOS.toast(remark(top));
+    }
+    if (made) {
       S.won = true;
       var said = 'Score ' + S.score + ' in ' + S.moves + (S.moves === 1 ? ' move.' : ' moves.');
       if (stuck) {
         // the winning move filled the board: there is nothing to keep playing
         KOS.storage.put('game', null);
         S.over = true;
-        showPanel('You made 2048!', said + ' No moves are left, so start a new game.', false);
+        ended('You made 2048!', said + ' No moves are left, so start a new game.');
       } else {
         scheduleSave();
-        showPanel('You made 2048!', said + ' Keep going for a bigger tile, or start again.', true);
+        showPanel('You made 2048!', said + (PET ? ' ' + PET.name + ' counted every one.' : '') + ' Keep going for a bigger tile, or start again.', true);
       }
     } else if (stuck) {
-      var msg = 'Score ' + S.score + ', biggest tile ' + maxTile(S.grid) + '.';
+      var msg = 'Score ' + S.score + ', biggest tile ' + top + '.';
       if (S.score >= best && S.score > 0) msg += ' A new best score!';
       KOS.storage.put('game', null);
       S.over = true;
-      showPanel('No more moves', msg, false);
+      ended('No more moves', msg);
     }
+  }
+
+  // The game is over: with a Companion it keeps the score too, and has a word about it.
+  function ended(title, msg) {
+    if (!PET || !KOS.pet || !S.score) return showPanel(title, msg, false);
+    var game = S;
+    KOS.pet.played('2048', { score: Math.min(S.score, 4000000) }, function (err, r) {
+      if (S !== game) return; // (a new game was begun meanwhile)
+      showPanel(title, msg + (!err && r && r.say ? ' ' + r.say : ''), false);
+    });
   }
 
   function doUndo() {
@@ -281,6 +368,8 @@
         else newGame();
       } else if (t === 'undo') {
         if (S) doUndo();
+      } else if (t === 'hint') {
+        hint();
       } else if (t) {
         move(t);
       }
@@ -340,6 +429,7 @@
           newGame();
         }
         if (KOS.shown) KOS.shown(); // (an older KindleOS has no such thing)
+        if (KOS.pet) KOS.pet.who(showPet); // (nor a Companion)
       }, null);
     }, 0);
   });

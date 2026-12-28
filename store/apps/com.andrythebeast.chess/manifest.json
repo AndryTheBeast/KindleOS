@@ -2,7 +2,7 @@
   "id": "com.andrythebeast.chess",
   "name": "Chess",
   "kind": "game",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "author": "AndryTheBeast",
   "entry": "index.html",
   "icon": "chess",

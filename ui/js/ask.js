@@ -1,8 +1,9 @@
 /*
- * Translate and Ask, for words marked anywhere (ui.words in ui.js): Gemini
- * with your own key, or Claude on your computer through kosbridge
- * (kernel/ask.go). Nothing leaves the Kindle before Translate or Ask is
- * tapped, and both say who gets the words. Not in the Kids profile.
+ * Translate and Ask, for words marked anywhere (ui.words in ui.js): the small
+ * AI on your own computer, Gemini with your own key, or Claude on your
+ * computer through kosbridge (kernel/ask.go). Nothing leaves the Kindle before
+ * Translate or Ask is tapped, and both say who gets the words. Not in the
+ * Kids profile.
  *
  * KOS.ask:
  *   ways()           who can be asked: [{id, name, to}], the one asked first at the front
@@ -16,7 +17,7 @@
  *   open(text, from) the page "Ask" with the words on it
  *
  * Settings: ask.lang, ask.way. The page is an app of its own that Home
- * doesn't show; params {text, from}.
+ * doesn't show; params {text, from, question: written into the field, not sent}.
  */
 (function (KOS) {
   'use strict';
@@ -24,6 +25,7 @@
   var ways = [], langs = [];
   function one(s) { return String(s || '').replace(/\s+/g, ' ').replace(/^ | $/g, ''); }
   function rtl(id) { return /^(ar|fa|he)/.test(id || ''); }
+  var ICON = { computer: 'pcai', claude: 'sparkle', gemini: 'star4' };
   function base(id) { return String(id || '').split('-')[0]; }
 
   var A = KOS.ask = {};
@@ -63,16 +65,26 @@
     else KOS.get('/api/ask', function (err, d) { if (d) { langs = d.langs || []; ways = d.ways || []; } list(); });
   };
 
-  A.run = function (q, part, done) {
-    var id = null, off = false, text = '', at = 0, missed = 0;
-    KOS.post('/api/ask', q, function (err, d) {
+  A.run = function (q, part, done) { return job('/api/ask', q, part, done); };
+  // the kernel's one door (kernel/aidoor.go), for a page that asks for itself:
+  // stage(what, ahead) says what the computer is doing while nothing is written yet
+  A.door = function (q, part, done, stage) { return job('/api/ai/ask', q, part, done, stage); };
+  // the Companion in its own voice (kernel/petsay.go), through the model its owner chose for it:
+  // done(failed, text, first), where first is the kernel's first answer: {by, name}, or
+  // {by: 'rules', why} when no model answers (then nothing is followed)
+  A.pet = function (text, part, done) { return job('/api/pet/say', { text: text }, part, done); };
+  function job(url, q, part, done, stage) {
+    var id = null, off = false, text = '', at = 0, missed = 0, seen = '', first = null;
+    KOS.post(url, q, function (err, d) {
       if (off) { if (d && d.id) drop(d.id); return; }
       if (err) return end(err.message);
+      first = d;
+      if (!d || !d.id) { off = true; return done(d && d.why || '', '', d || {}); } // (nobody to follow: the asker's own words)
       id = d.id;
       next();
     });
     function next() {
-      KOS.get('/api/ai/jobs/' + id + '?wait=' + (part ? 'part' : '1') + '&from=' + at, function (err, d) {
+      KOS.get('/api/ai/jobs/' + id + '?wait=' + (part || stage ? 'part' : '1') + '&from=' + at + (stage ? '&stage=' + encodeURIComponent(seen) : ''), function (err, d) {
         if (off) return;
         if (err) {
           if (++missed > 4) return end(err.message);
@@ -83,6 +95,7 @@
         text += d.text;
         at = d.length;
         if (d.done) return end(d.error);
+        if (stage && (d.stage || '') + '/' + (d.ahead || 0) !== seen) { seen = (d.stage || '') + '/' + (d.ahead || 0); stage(d.stage || '', d.ahead || 0); }
         if (part && d.text) part(text);
         next();
       }, { timeout: 40000 });
@@ -91,10 +104,10 @@
     function end(e) {
       off = true;
       text = text.replace(/^\s+|\s+$/g, '');
-      done(e ? ui.said(e) : text ? '' : 'No answer came. Try again.', text);
+      done(e ? ui.said(e) : text ? '' : 'No answer came. Try again.', text, first);
     }
     return function () { if (off) return; off = true; if (id) drop(id); };
-  };
+  }
 
   // ------------------------------------------------------------ Translate, in the panel
 
@@ -150,23 +163,25 @@
         var e = found.entries[0], g = [];
         U.each(e.s, function (s) { if (g.length < 3) g.push(s.g); });
         var w = A.ways()[0];
-        answer(found.name + ' · on this Kindle', (e.w.toLowerCase() !== words.toLowerCase() ? e.w + ': ' : '') + g.join('; '), to, w && ['star4', w.name, function () { online(w, to); }]);
+        answer(found.name + ' · on this Kindle', (e.w.toLowerCase() !== words.toLowerCase() ? e.w + ': ' : '') + g.join('; '), to, w && [ICON[w.id] || 'star4', w.name, function () { online(w, to); }]);
       }, true);
     }
     function online(w, to) {
       var all = A.ways(), b = null;
       w = w || all[0];
       if (!w) {
-        return panel('To translate, connect Gemini with a free key, or Claude on your computer.', '', [
+        return panel('To translate, set up the AI on your own computer, Gemini with a free key, or Claude on your computer.', '', [
+          ['pcai', 'Local AI', function () { o.shut(); KOS.shell.launch('computer', null, { stack: true }); }],
           ['star4', 'Gemini', function () { o.shut(); KOS.shell.launch('gemini', null, { stack: true }); }],
           ['sparkle', 'Claude', function () { o.shut(); KOS.shell.launch('claude', null, { stack: true }); }]
         ]);
       }
-      U.each(all, function (x) { if (x.id !== w.id) b = x; });
+      // the button beside the answer asks the next one in the row, and so round all of them
+      U.each(all, function (x, i) { if (x.id === w.id && all.length > 1) b = all[(i + 1) % all.length]; });
       panel(w.name + ' is translating into ' + A.langName(to) + '. These words went to ' + w.to + '.', '', [['close', 'Stop', function () { halt(); o.back(); }]]);
       stop = A.run({ way: w.id, kind: 'translate', text: o.text, lang: to }, null, function (err, text) {
         stop = null;
-        var swap = b && [b.id === 'claude' ? 'sparkle' : 'star4', b.name, function () { online(b, to); }];
+        var swap = b && [ICON[b.id] || 'star4', b.name, function () { online(b, to); }];
         if (err) return panel(err, '', [['refresh', 'Try again', function () { online(w, to); }], swap, ['globe', 'Language', other]]);
         answer(A.langName(to) + ' · ' + w.name, text, to, swap);
       });
@@ -195,19 +210,22 @@
         way = way || all[0];
         ui.clear(p.body);
         if (!text || !way) {
-          p.body.appendChild(text ? ui.empty('ask', 'Nobody to ask yet', 'Gemini answers with a free key from Google, Claude through kosbridge on your computer.',
+          p.body.appendChild(text ? ui.empty('ask', 'Nobody to ask yet', 'Your own computer answers through kosbridge, by itself or with Claude; Gemini with a free key from Google.',
             { label: 'Set one up', onclick: function () { KOS.shell.launch('settings', { section: 'ai', only: true }, { stack: true }); } })
             : ui.empty('ask', 'Nothing to ask about', 'Hold a word on any page, then tap Ask.'));
           return p.refreshPager();
         }
         var q = ui.input('', 'Your question');
         q.setAttribute('aria-label', 'Your question');
+        // a question that came along (Find's “Translate …”): written, not sent.
+        // Who would be asked stands below; the tap on Ask is the yes.
+        if (ctx.params.question) { q.value = one(ctx.params.question); ctx.params.question = ''; }
         q.addEventListener('keydown', function (e) { if (e.keyCode === 13) { e.preventDefault(); go(q.value); } }, false);
         p.body.appendChild(h('div', { cls: 'adder' }, [h('div', null, q), h('div', { cls: 'a-plus' }, h('button', { cls: 'btn-ic on', html: KOS.icon('send'), 'aria-label': 'Ask', onclick: function () { go(q.value); } }))]));
         var ready = h('div', { cls: 'aq-r' });
         U.each(READY, function (t) { ready.appendChild(h('button', { cls: 'btn small', text: t, onclick: function () { go(t); } })); });
         p.body.appendChild(ready);
-        var words = h('div', { cls: 'aq-w' }, [h('div', { cls: 'aq-t', text: '“' + text + '”' })]);
+        var words = h('div', { cls: 'aq-w' }, [h('div', { cls: 'aq-t', text: KOS.util.quote(text) })]);
         if (from) words.appendChild(h('div', { cls: 'aq-f', text: from }));
         p.body.appendChild(words);
         if (words.firstChild.scrollHeight > words.firstChild.clientHeight + 4) { // a long one: its first lines, all of it with a tap
@@ -220,7 +238,7 @@
           to();
         }));
         var note = p.body.appendChild(h('p', { cls: 'small muted aq-to' })), out = p.body.appendChild(h('div', { cls: 'aq-a' }));
-        function to() { note.textContent = 'Ask sends your question, these words' + (from ? ' and where they are from' : '') + ' to ' + (way.id === 'gemini' ? 'Google (Gemini)' : 'Claude on ' + way.to) + '. Nothing else.'; }
+        function to() { note.textContent = 'Ask sends your question, these words' + (from ? ' and where they are from' : '') + ' to ' + (way.id === 'gemini' ? 'Google (Gemini)' : way.id === 'claude' ? 'Claude on ' + way.to : way.to) + '. Nothing else.'; }
         to();
         function go(v) {
           v = one(v);
@@ -232,7 +250,7 @@
           told = null;
           ui.clear(out);
           out.appendChild(h('div', { cls: 'aq-q', text: v }));
-          var wait = out.appendChild(h('p', { cls: 'muted', text: 'Asking ' + w.name + '…' }));
+          var wait = out.appendChild(h('p', { cls: 'muted', text: 'Asking ' + (w.id === 'computer' ? 'your computer' : w.name) + '…' }));
           out.appendChild(box);
           var row = out.appendChild(h('button', { cls: 'btn block', text: 'Stop', onclick: function () { if (stop) stop(); stop = null; ended('Stopped.', last); } }));
           p.refreshPager();
@@ -255,7 +273,7 @@
               told = { q: v, a: all, way: w };
               act('copy', 'Copy', function () { KOS.clip.put(all); ui.toast('Copied: hold a text field to paste it'); });
               if (KOS.kids.allows('notes')) act('notes', 'Keep as a note', function () { ui.words.note(text, from, { w: one(text), g: v + '\n' + all }); });
-              act('chat', 'Go on in ' + w.name, goOn);
+              act('chat', w.id === 'computer' ? 'Go on in a chat' : 'Go on in ' + w.name, goOn);
             }
             if (err) act('refresh', 'Try again', function () { go(v); });
             out.appendChild(l);
@@ -267,16 +285,17 @@
       }
       // the chat goes on in the assistant's own app, with this question and answer in it
       function goOn() {
-        var t = told, quote = '“' + text + '”' + (from ? '\n(' + from + ')' : '');
+        var t = told, quote = KOS.util.quote(text) + (from ? '\n(' + from + ')' : '');
         if (!t) return;
         if (t.way.id === 'claude') return KOS.shell.launch('claude', { tab: 'chat', draft: quote + '\n\nI asked: ' + t.q + '\nYou said: ' + t.a + '\n\n' }, { stack: true });
-        var db = KOS.kv('gemini'), id = U.uid(), now = Date.now();
+        var app = t.way.id === 'computer' ? 'computer' : 'gemini';
+        var db = KOS.kv(app), id = U.uid(), now = Date.now();
         db.get('convos', function (err, l) {
           if (err) return ui.toast('Couldn’t open the chat');
           db.put('c-' + id, { messages: [{ role: 'user', text: quote + '\n\n' + t.q, at: now }, { role: 'assistant', text: t.a, at: now }] });
-          db.put('convos', [{ id: id, title: t.q.length > 40 ? t.q.slice(0, 40) + '…' : t.q, updated: now, model: S.get('ai.geminiModel', '') }].concat(l instanceof Array ? l : []), function (e2) {
+          db.put('convos', [{ id: id, title: t.q.length > 40 ? t.q.slice(0, 40) + '…' : t.q, updated: now, model: app === 'gemini' ? S.get('ai.geminiModel', '') : '' }].concat(l instanceof Array ? l : []), function (e2) {
             if (e2) return ui.toast('Couldn’t open the chat');
-            KOS.shell.launch('gemini', { chat: id }, { stack: true });
+            KOS.shell.launch(app, { chat: id }, { stack: true });
           });
         }, []);
       }

@@ -9,6 +9,7 @@
 'use strict';
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path'), net = require('net'), zlib = require('zlib');
+require('./temp-clean.js')(); // what an earlier run left in the computer's temporary folder goes first
 const ROOT = path.join(__dirname, '..'), ALL = process.argv.includes('--all'), DPR = 1, LIMIT = 1.6, { WIDTH, HEIGHT, dress } = require('./kindle-font.js');
 const EDGE = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find((f) => fs.existsSync(f));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

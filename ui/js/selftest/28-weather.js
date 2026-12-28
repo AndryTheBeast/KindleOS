@@ -66,17 +66,24 @@
       k = ST.signInk(cs, n.nodeValue.charAt(0));
       return k ? r.getBoundingClientRect().left + k.left * parseFloat(cs.fontSize) : NaN;
     }
+    // A turn for each number: a sign's ink takes the Kindle a second the first time, all seven
+    // in one turn took it twelve, and its browser ends a script after ten (the night's run of
+    // 28 Dec 2026). Each turn puts the page's own number back before it ends.
     function same(what, big, words) {
-      t.ok(function () {
-        var b = ST.layer().querySelector(big), w = ST.layer().querySelectorAll(words), said = b.innerHTML, out = [];
-        w = w[w.length - 1];
-        if (window.getComputedStyle(b).textAlign === 'center') return true;
-        var here = inkLeft(b) - inkLeft(w);
-        if (Math.abs(here) > 1.5) out.push('as it is: ' + here.toFixed(1));
-        U.each(['1°', '7:41', '-4°', '0', '38', '580 350'], function (s) { b.textContent = s; KOS.ui.leftInk(b, w); var o = inkLeft(b) - inkLeft(w); if (Math.abs(o) > 1.5) out.push(s + ': ' + o.toFixed(1)); });
-        b.innerHTML = said; KOS.ui.leftInk(b, w);
-        return !out.length || out.join(', ') + ' px';
-      }, what);
+      var out = [];
+      U.each(['', '1°', '7:41', '-4°', '0', '38', '580 350'], function (s, i) {
+        t['do'](what + ': ' + (s || 'as it is'), function () {
+          var b = ST.layer().querySelector(big), w = ST.layer().querySelectorAll(words), said = b.innerHTML, o;
+          w = w[w.length - 1];
+          if (!i) out = [];
+          if (window.getComputedStyle(b).textAlign === 'center') return;
+          if (s) { b.textContent = s; KOS.ui.leftInk(b, w); }
+          o = inkLeft(b) - inkLeft(w);
+          if (Math.abs(o) > 1.5) out.push((s || 'as it is') + ': ' + o.toFixed(1));
+          if (s) { b.innerHTML = said; KOS.ui.leftInk(b, w); }
+        });
+      });
+      t.ok(function () { return !out.length || out.join(', ') + ' px'; }, what);
     }
     U.each([['sans', 1], ['serif', 1], ['mono', 1], ['sans', 1.4], ['serif', 1.4]], function (l) {
       var look = l[0] + ', ' + l[1] * 100 + '%';
@@ -86,7 +93,7 @@
       t.launch('receive').see('On your phone').wait(100); same('Receive, ' + look, '.rc-pin', '.rc-card .small.muted');
     });
     K.restore(t);
-  }, { timeout: 240000 });
+  }, { timeout: 420000 });
 
   // The Kindle's browser fits a font to whole pixels at each size: in the book
   // font at 140% the week's words stood 2 px below their icons (25 Dec 2026)
@@ -114,6 +121,53 @@
     });
     K.restore(t);
   }, { timeout: 240000 });
+
+  // The Kindle's whole run of 28 Dec 2026: the words of the two rainy days 1.9 px off their
+  // picture's middle, and “day 3 should show rain”. Its browser gives an svg's drawing where it
+  // is asked for the svg's box (the runner knows: ST.icBox); the week's pictures were put on
+  // their row's middle by that box, so the rain cloud, whose drawing is not on the middle of its
+  // square, was moved. Here a browser that answers so is made up where the real one doesn't.
+  T('The week’s pictures stand on their row’s middle by their square, also in a browser that gives an svg’s drawing for its box', function (t) {
+    var own = null, real = null, P = window.SVGSVGElement && window.SVGSVGElement.prototype;
+    begin(t);
+    whole(t);
+    t['do']('a browser that gives the drawing, as the Kindle’s does', function () {
+      if (KOS.ui.boxOf) KOS.ui.boxOf.lies = null;
+      if (ST.near(0) > 0) { real = ST.icBox; return; } // (the Kindle itself: nothing to make up)
+      own = Element.prototype.getBoundingClientRect;
+      real = function (svg) { return own.call(svg); };
+      P.getBoundingClientRect = function () {
+        var r = own.call(this), b, k;
+        try { b = this.getBBox(); } catch (e) { return r; }
+        if (!r.width || !b || !b.width) return r;
+        k = r.width / 24;
+        return { left: r.left + b.x * k, top: r.top + b.y * k, width: b.width * k, height: b.height * k, right: r.left + (b.x + b.width) * k, bottom: r.top + (b.y + b.height) * k };
+      };
+    });
+    t.launch('weather').until(function () { return K.all('.wx-days .wx-i').length === 7; }, 'the week').wait(150)
+      .ok(function () {
+        var bad = [], offs = [], lo, hi;
+        U.each(K.all('.wx-days .wx-i'), function (td, n) {
+          var svg = td.querySelector('svg'), r = td.getBoundingClientRect(), i = real(svg), off = (i.top + i.bottom - (r.top + r.bottom - 1)) / 2;
+          offs.push(off);
+          if (Math.abs(off) > ST.near(0.75)) bad.push('day ' + n + ' ' + off.toFixed(2) + ' px off its row’s middle');
+        });
+        // (and none moved apart from the others: the rain cloud and the storm stood a pixel higher)
+        lo = Math.min.apply(null, offs); hi = Math.max.apply(null, offs);
+        if (hi - lo > ST.near(0.6)) bad.push('the days’ pictures stand ' + (hi - lo).toFixed(2) + ' px apart: ' + offs.map(function (o) { return o.toFixed(2); }).join(', '));
+        return !bad.length || bad.join('; ');
+      }, 'each day’s picture, the rain cloud’s too')
+      .ok(function () {
+        var w = ['cloud-sun', 'cloud', 'fog', 'rain', 'snow', 'rain', 'storm'], ics = K.all('.wx-days .wx-i'), i;
+        for (i = 0; i < 7; i++) if (!K.iconIs(ics[i], w[i])) return 'day ' + i + ' should show ' + w[i];
+        return true;
+      }, 'and each is still its day’s picture');
+    K.restore(t);
+  }, { after: function () {
+    var P = window.SVGSVGElement && window.SVGSVGElement.prototype;
+    if (P && P.hasOwnProperty('getBoundingClientRect')) delete P.getBoundingClientRect;
+    if (KOS.ui.boxOf) KOS.ui.boxOf.lies = null;
+  } });
 
   T('No home city: Weather asks for one; searches that find nothing or fail', function (t) {
     begin(t);
@@ -147,10 +201,18 @@
     whole(t);
     // (a few seconds before the hour the page would begin one hour later)
     t.until(function () { return new Date().getMinutes() !== 59 || new Date().getSeconds() < 45; }, 'not on the stroke of the hour', 20000);
-    t.step('the forecast from the kernel', function (done) { KOS.get('/api/weather', function (e, v) { f = KOS.forecast.at(v); done(e ? e.message : null); }); });
+    var got = 0;
+    t.step('the forecast from the kernel', function (done) { KOS.get('/api/weather', function (e, v) { f = KOS.forecast.at(v); got = v && v.updated; done(e ? e.message : null); }); });
     t.launch('weather')
       .until(function () { return hero() === '16°'; }, 'the temperature now')
-      .ok(function () { return title() === 'Lisbon' && /^Updated \d\d:\d\d$/.test(subtitle()); }, 'the place, and when it was updated')
+      // (a forecast fetched before midnight and read after it says its day too:
+      // the whole run of 27 Dec 2026 came by here at 00:05 and failed on that)
+      .ok(function () {
+        var d = KOS.time.of(got * 1000), other = !!got && U.ymd(d) !== U.ymd(KOS.time.now()), sub = subtitle();
+        if (title() !== 'Lisbon') return 'the title is “' + title() + '”';
+        if (!other) return /^Updated \d\d:\d\d$/.test(sub) || 'it says “' + sub + '”';
+        return /^Updated \S.* \d\d:\d\d$/.test(sub) && sub.indexOf(ST.norm(KOS.time.dateShort(d))) === 8 || 'a forecast of another day says “' + sub + '”';
+      }, 'the place, and when it was updated')
       .ok(function () { return K.text('.wx-cond') === 'Partly cloudy'; }, 'the conditions')
       .ok(function () { return ST.textIn().indexOf('High 18° · Low 8°') >= 0; }, 'today’s high and low')
       .ok(function () { return K.iconIs(K.one('.wx-ic'), 'cloud-sun'); }, 'the conditions’ icon')
@@ -257,7 +319,9 @@
       var td = e.parentNode.getBoundingClientRect(), r = e.getBoundingClientRect(), off = ((r.top + r.bottom) - (td.top + td.bottom - 1)) / 2 * R;
       if (!r.height) return;
       n++;
-      if (Math.abs(off) > 0.51) out.push(ST.norm(e.parentNode.parentNode.textContent).slice(0, 8) + ' ' + off.toFixed(2));
+      // (half a pixel is the best a page of whole pixels can do, and a drawing's box is not a whole number:
+      // three of the Kindle's 21 were 0.53 off with the mend of 28 Dec 2026 in place, after 1.9 without it)
+      if (Math.abs(off) > 0.56) out.push(ST.norm(e.parentNode.parentNode.textContent).slice(0, 8) + ' ' + off.toFixed(2));
     });
     return n > 13 && !out.length || n + ' of them, off: ' + out.slice(0, 8).join(', ');
   }
@@ -404,8 +468,41 @@
     K.restore(t);
   });
 
-  T('Saved places: add, duplicates, open, make home, remove (and cancel); kept', function (t) {
+  // (one question at a time: the newer one was passed over, and the forecast
+  // of the city before came, was shown and kept. apps/weather.js, load)
+  T('A home city chosen while a forecast is still on its way: the page asks for the new city, shows and keeps its forecast, and nothing of the old one', function (t) {
+    var get = null, held = null, asks = [];
     begin(t);
+    t.launch('weather')
+      .until(function () { return hero() === '16\u00B0'; }, 'the forecast')
+      ['do']('the next forecast is kept back on its way', function () {
+        get = KOS.get;
+        KOS.get = function (path, cb, o) {
+          if (!/^\/api\/weather(\?|$)/.test(path)) return get.apply(this, arguments);
+          asks.push(path);
+          if (held) return get.apply(this, arguments);
+          return get.call(this, path, function (err, f) { held = function () { cb(err, f); }; }, o);
+        };
+      })
+      .tap('Refresh')
+      .until(function () { return !!held || 'not asked'; }, 'a forecast for the city of before is on its way', 8000)
+      .tap('More').tap('Change home city')
+      .see('Home city');
+    chooseCity(t, 'Tokyo', 'Tokyo');
+    t.wait(500)
+      ['do']('the older forecast arrives now', function () { held(); })
+      .until(function () { return title() === 'Tokyo' && hero() === '16\u00B0' || title() + ' ' + hero(); }, 'the page is Tokyo\u2019s', 9000)
+      .ok(function () { return asks.length >= 2 || 'asked ' + asks.length + ' times'; }, 'the forecast was asked for again, for the new city')
+      .kv('weather', 'last', function (v) { return v && v.place === 'Tokyo' || 'kept: ' + (v && v.place); })
+      .setting('location.name', function (v) { return v === 'Tokyo'; })
+      ['do']('as it was', function () { if (get) KOS.get = get; });
+    K.restore(t);
+  });
+
+  T('Saved places: add, duplicates, open, make home, remove (and cancel); kept', function (t) {
+    var zone0 = '', clock0 = 0;
+    begin(t);
+    t['do']('note the time zone', function () { zone0 = KOS.settings.get('timezone', 'system'); clock0 = KOS.time.offsetMs; });
     t.launch('weather')
       .until(function () { return hero() === '16°'; }, 'the forecast')
       .tap('Places')
@@ -445,7 +542,12 @@
       .tap('Make this my home city')
       .toast('Kathmandu is now your home city')
       .setting('location', function (v) { return v.name === 'Kathmandu' && Math.abs(v.lon - 85.3206) < 0.001; });
-    K.set(t, { location: LISBON });
+    // home again, and its clock: "home" takes the time zone along when the
+    // clock followed the city before (after the Welcome it does), and with
+    // the city alone put back every later test ran in Kathmandu's time
+    t.step('home is Lisbon again, with the clock it had', function (done) {
+      KOS.settings.set({ location: LISBON, timezone: zone0 }, function (e) { KOS.shell.syncClock(); done(e ? e.message : null); });
+    }).until(function () { return KOS.settings.get('timezone') === zone0 && KOS.time.offsetMs === clock0; }, 'the clock is back');
     t.tap('More').tap('Remove from places')
       .see('Remove place?').see('Kathmandu will be removed from your saved places.')
       .tap('Remove')
@@ -478,15 +580,20 @@
     // the answer comes when the page of places is open already
     K.put(t, 'weather', 'places', []);
     K.putKernel(t, 'weather', 'places', [{ id: 'st-l', name: 'Oslo', label: 'Oslo, Norway', lat: 59.9139, lon: 10.7522 }]);
-    t.do('a slow kernel', function () {
+    // (a kernel that answers when the test says so. It used to answer a second and a half late:
+    // on the Kindle, two hours into its whole run of 28 Dec 2026, opening the page of places took
+    // longer than that, the answer was there first and “No saved places” was never on the screen)
+    var held = [], answers = false;
+    t.do('a kernel that keeps its answer back', function () {
       var api = KOS.api; // (the runner puts it back)
       KOS.api = function (method, path) {
         var a = arguments, self = this;
-        if (method !== 'GET' || path.indexOf('/api/kv/weather/places') !== 0) return api.apply(self, a);
-        setTimeout(function () { api.apply(self, a); }, 1500);
+        if (answers || method !== 'GET' || path.indexOf('/api/kv/weather/places') !== 0) return api.apply(self, a);
+        held.push(function () { api.apply(self, a); });
       };
     });
     t.launch('weather').tap('Places').see('No saved places')
+      .do('now the kernel answers', function () { answers = true; U.each(held.splice(0, held.length), function (f) { f(); }); })
       .until(function () { return !!placeRow('Oslo', 'Oslo, Norway'); }, 'Oslo, once the kernel has answered', 6000)
       .see('1 saved');
     K.restore(t);
@@ -596,7 +703,8 @@
       .until(function () { var w = ST.norm(K.text('.widgets')); return /50°/.test(w) && !/99°/.test(w); }, 'Home’s widget');
     K.put(t, 'wall', 'config', { tiles: [], weather: true, events: false, tasks: false });
     t.launch('wall')
-      .until(function () { return ST.norm(K.text('.wall-wx')).replace(/\s/g, '') === ('50°Overcast' + hi).replace(/\s/g, ''); }, 'the Wall')
+      // (it fell here once in a whole run, 27 Dec 2026, and said nothing: now it says what the Wall showed)
+      .until(function () { var w = ST.norm(K.text('.wall-wx')).replace(/\s/g, ''); return w === ('50°Overcast' + hi).replace(/\s/g, '') || 'the Wall\u2019s sky says \u201c' + w + '\u201d, kept: ' + JSON.stringify((KOS.kv('weather').peek('last') || {}).updated) + ', wall ' + JSON.stringify(KOS.kv('wall').peek('config')); }, 'the Wall')
       .home();
     K.set(t, { standby: { show: 'clock' } });
     t['do']('the standby clock', function () { KOS.standby.show(); })
@@ -643,7 +751,7 @@
   });
 
   T('A day by the hour from an older forecast, over midnight, and in the other units', function (t) {
-    var F = KOS.forecast, now = null;
+    var F = KOS.forecast, now = null, was = '';
     begin(t);
     offline(t);
     saved(t, 5);
@@ -665,6 +773,10 @@
     t['do']('past midnight', function () { real = KOS.time.offsetMs; now = KOS.time.now(); KOS.time.set(real + (24 - now.getHours()) * 3600000); })
       .until(function () { return title() === 'Today' && ST.find('The day before').disabled === true; }, 'tomorrow is today now', 75000)
       .ok(function () { return cells('.wx-hours tr.wx-time td').indexOf('Now') >= 0; }, 'and has a Now')
+      // and asleep for a whole day: awake at the same hour, which by its number alone is no other
+      // (this fell between 00:00 and 01:00, when "past midnight" is 24 hours on: 28 Dec 2026)
+      ['do']('a whole day later, to the minute', function () { was = subtitle(); KOS.time.set(KOS.time.offsetMs + 86400000); })
+      .until(function () { return title() === 'Today' && subtitle() !== was && subtitle() === KOS.time.dateShort(KOS.time.now()) || title() + ', ' + subtitle() + ' (was ' + was + ')'; }, 'a day asleep: the page is of the new today', 75000)
       ['do']('a week and more later', function () { KOS.time.set(real + 9 * 86400000); })
       .until(function () { return F.now() === null; }, 'the forecast says nothing about now')
       .tap('The day after').until(function () { return title() !== 'Today'; }, 'the page goes back rather than show nothing')

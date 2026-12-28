@@ -66,14 +66,42 @@
         K.set(t, { font: font, bigTargets: big, textScale: big ? 1.4 : 1 });
         if (big) t['do']('as large as on the whole screen', ST.fullText);
         t.wait(200).step('the words, ' + font + (big ? ', the largest' : ''), function (done) {
-          var bad = [];
-          U.each(WORDS, function (w) {
+          var bad = [], look = font + (big ? ', the largest' : '') + ': ';
+          // What two buttons need side by side, measured here apart from the page's own sum: each
+          // word's width in the button's letters, the room beside it, the frame, and the gap.
+          function needs(row, b) {
+            var rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize), sum = 0, said = [];
+            U.each([0, 1], function (i) {
+              var cs = window.getComputedStyle(b[i]), sp = ui.h('span', { text: b[i].textContent, style: 'position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;font:' + cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily });
+              document.body.appendChild(sp);
+              var n = sp.getBoundingClientRect().width + Math.max(0.9 * rem, parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) + (b[i].offsetWidth - b[i].clientWidth);
+              document.body.removeChild(sp);
+              sum += n; said.push(Math.round(n));
+            });
+            return { sum: sum + 0.04 * row.clientWidth, said: said.join(' and ') + ' and a gap of ' + Math.round(0.04 * row.clientWidth) + ' in ' + row.clientWidth };
+          }
+          // Longer than any the OS has, and longer than fits beside "Cancel", after its own words:
+          // whole all the same, side by side while both words have room, else one under the other at
+          // the dialog's width. (On the Kindle "Stop following" was 2 px wider than the larger share:
+          // 27 Dec 2026; and then stood under "Cancel" where both had room: 28 Dec.)
+          U.each(WORDS.concat(['Stop following it', 'Stop following all of them', 'Stop following every one of them now']), function (w) {
             ui.confirm('Sure?', 'A question of a few words.', w, function () {});
             var d = document.querySelectorAll('#overlay .dialog'), row = d[d.length - 1].querySelector('.btn-row'), b = row.getElementsByTagName('button'), r = [0, 1].map(function (i) { return b[i].getBoundingClientRect(); });
-            U.each([0, 1], function (i) { if (b[i].scrollWidth > b[i].clientWidth) bad.push('“' + (i ? w : 'Cancel') + '” ' + b[i].scrollWidth + ' in ' + b[i].clientWidth); });
-            if (Math.abs(r[0].top - r[1].top) > 1 || Math.abs(r[0].height - r[1].height) > 1) bad.push(w + ': not side by side');
-            // room to spare in both halves: then they are halves
-            if (!/uneven/.test(row.className) && Math.abs(r[0].width - r[1].width) > 1) bad.push(w + ': not halves');
+            var box = row.getBoundingClientRect(), under = /stacked/.test(row.className), n = needs(row, b);
+            U.each([0, 1], function (i) { if (b[i].scrollWidth > b[i].clientWidth) bad.push(look + '“' + (i ? w : 'Cancel') + '” ' + b[i].scrollWidth + ' in ' + b[i].clientWidth); });
+            if (under) {
+              if (!(r[1].top >= r[0].bottom + 4) || Math.abs(r[0].width - box.width) > 1 || Math.abs(r[1].width - box.width) > 1) bad.push(look + w + ': one under the other, but not at the dialog’s width (' + Math.round(r[0].width) + ', ' + Math.round(r[1].width) + ' of ' + Math.round(box.width) + ')');
+              // (4 px either way are nobody's: the page counts a pixel more for each, and rounds up)
+              if (n.sum < row.clientWidth - 4) bad.push(look + w + ': one under the other although both had room (' + n.said + ')');
+            } else {
+              if (Math.abs(r[0].top - r[1].top) > 1 || Math.abs(r[0].height - r[1].height) > 1 || Math.abs(r[0].left - box.left) > 1 || Math.abs(r[1].right - box.right) > 1 || r[1].left - r[0].right < 8) {
+                bad.push(look + w + ': side by side, but ' + Math.round(r[0].left) + '–' + Math.round(r[0].right) + ' and ' + Math.round(r[1].left) + '–' + Math.round(r[1].right) + ' in ' + Math.round(box.left) + '–' + Math.round(box.right) + ', tops ' + Math.round(r[0].top) + ' and ' + Math.round(r[1].top));
+              }
+              // room to spare in both halves: then they are halves
+              if (!/uneven/.test(row.className) && Math.abs(r[0].width - r[1].width) > 1) bad.push(look + w + ': not halves');
+              if (n.sum > row.clientWidth + 4) bad.push(look + w + ': side by side without the room (' + n.said + ')');
+            }
+            if (box.bottom > window.innerHeight) bad.push(look + w + ': the buttons end under the screen');
             b[0].click();
           });
           setTimeout(function () { done(bad.join(', ') || null); }, 300);
@@ -183,12 +211,28 @@
       ['do']('and on', function () { ui.pickTime('A time', { value: '23:59' }, function (v) { got = v; }); })
       .tap('A minute later').tap('Set').ok(function () { return got === '00:00' || got; }, 'round again');
     K.set(t, { textScale: 1.4, bigTargets: true, clock24h: false });
-    U.each([['pickTime', '09:05', 5], ['pickDate', '2027-02-03', 6]], function (x) {
+    // a day of the year (a birthday): a month by its name, no year, no weekdays, February with its 29th
+    t['do']('a day of the year', function () { got = null; ui.pickDay('A day', { value: '02-29', none: 'No day' }, function (v) { got = v; }); })
+      .ok(function () { var on = document.querySelector('.pk-sheet td.on'); return said() === 'February' && !document.querySelector('.pk-sheet th') && !!on && on.textContent === '29' && on.getAttribute('aria-label') === '29 February' || said(); }, 'at its month, its day marked; no year and no weekdays')
+      .tap('Earlier').ok(function () { return said() === 'January' && !document.querySelector('.pk-sheet td.on') || said(); }, 'the month before')
+      .tap('Earlier').ok(function () { return said() === 'December' || said(); }, 'and round the year')
+      .step('the 31st', function (done) { var c = document.querySelectorAll('.pk-sheet td:not(.gap)'); if (c.length !== 31) return done(c.length + ' days in December'); c[30].click(); done(); })
+      .noOverlay().ok(function () { return got === '12-31' || got; }, 'the 31st of December is \u201c12-31\u201d')
+      ['do']('a day that is none', function () { got = null; ui.pickDay('A day', { value: '02-30', none: 'No day' }, function (v) { got = v; }); })
+      .ok(function () { return said() === KOS.time.MONTHS[KOS.time.now().getMonth()] && !document.querySelector('.pk-sheet td.on') || said(); }, 'opens at this month, none marked')
+      .tap('No day').noOverlay().ok(function () { return got === '' || got; }, 'taken away: nothing')
+      ['do']('and without that button', function () { got = null; ui.pickDay('A day', { value: '' }, function (v) { got = v; }); })
+      .ok(function () { return !ST.find('No day') && !!ST.find('Today') || 'the buttons'; }, 'only Today under the days')
+      .tap('Today').noOverlay().ok(function () { var d = KOS.time.now(); return got === U.pad(d.getMonth() + 1) + '-' + U.pad(d.getDate()) || got; }, 'Today is today\u2019s day and month');
+    U.each([['pickTime', '09:05', 5], ['pickDate', '2027-02-03', 6], ['pickDay', '02-03', 5]], function (x) {
       t.wait(300)['do'](x[0] + ', large', function () { ui[x[0]]('Large', { value: x[1], none: 'None' }, function () {}); })
         .ok(function () {
           var s = document.querySelector('.pk-sheet'), r = s.getBoundingClientRect(), f = s.querySelector('.pk-foot').getBoundingClientRect(), td = s.querySelectorAll('.pk td');
           for (var i = 1; i < td.length; i++) if (Math.abs(td[i].offsetHeight - td[0].offsetHeight) > 1) return 'cells of ' + td[0].offsetHeight + ' and ' + td[i].offsetHeight;
-          return r.top >= 0 && f.bottom <= window.innerHeight + 1 && td[0].offsetHeight >= 24 || Math.round(r.top) + ' to ' + Math.round(f.bottom) + ' of ' + window.innerHeight + ', cells ' + td[0].offsetHeight;
+          // (with the sheet's own figures: “64 to 1341 of 1338, cells 69” on the Kindle told nothing of why, 28 Dec 2026)
+          var o = s.parentNode.getBoundingClientRect(), g = s.querySelector('.pk').getBoundingClientRect();
+          return r.top >= 0 && f.bottom <= window.innerHeight + 1 && td[0].offsetHeight >= 24 || Math.round(r.top) + ' to ' + Math.round(f.bottom) + ' of ' + window.innerHeight + ', cells ' + td[0].offsetHeight +
+            ' (the sheet ends at ' + Math.round(r.bottom) + ', is ' + s.clientHeight + ' high inside and holds ' + s.scrollHeight + '; its frame is ' + Math.round(o.top) + ' to ' + Math.round(o.bottom) + '; its first table ' + Math.round(g.top) + ' to ' + Math.round(g.bottom) + ', the buttons ' + Math.round(f.top) + ' to ' + Math.round(f.bottom) + ')';
         }, 'all of it is on the screen, its cells alike').back().noOverlay();
     });
     K.restore(t);
@@ -234,12 +278,16 @@
     var l = [], d = 0;
     K.save(t, ['calendar/events', 'habits/items', 'calendar/feedEvents'], []);
     t.step('twelve events next week', function (done) {
-      var n = KOS.time.now(), mon = new Date(n.getFullYear(), n.getMonth(), n.getDate() + ((8 - n.getDay()) % 7 || 7));
+      // The week after the one today is in, by the page's own reckoning (the week may begin on a Sunday).
+      // Until 28 Dec 2026 this took "next Monday", and the page was opened without saying which week:
+      // on a week's first day it opens on the week just over, whose next week is this one, so the test
+      // fell every Monday ("Nothing in the calendar yet"), and was first run on one that night.
+      var n = KOS.time.now(), w0 = KOS.weekReview.weekOf(n), mon = new Date(w0.getFullYear(), w0.getMonth(), w0.getDate() + 7);
       for (d = 0; d < 12; d++) l.push({ id: 'stw' + d, title: 'ST Week ' + (d + 1), date: U.ymd(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + (d % 5))), time: U.pad(8 + d) + ':00', end: '', allDay: false, repeat: '' });
       KOS.kv('calendar').put('events', l, function (e) { done(e && e.message); });
     });
     K.put(t, 'habits', 'items', [{ id: 'sth', name: 'ST Stretch', log: {}, created: 1, days: [0, 1, 2, 3, 4, 5, 6] }]);
-    t.launch('today', { week: true })
+    t.launch('today', { week: 'this' })
       .until(function () { return K.row('2 more') && K.vis(K.row('2 more')) || K.titles().slice(-6).join(); }, 'ten, and “2 more”')
       .tap(/^2 more/);
     K.isApp(t, 'calendar');
@@ -318,10 +366,13 @@
       KOS.beam = stub; stub.seen = seen; stub.real = beam;
       done();
     }).launch('library');
-    K.pick(t, '⋯ of the guide', function () { return K.row('Self-test Guide').querySelector('.btn-ic'); }).tap('Beam to another Kindle')
+    K.pick(t, '⋯ of the book', function () { return K.row('Self-test Book').querySelector('.btn-ic'); }).tap('Beam to another Kindle')
       .launch('files', { path: 'documents' });
-    K.pick(t, '⋯ of its file', function () { return K.row('Self-test Guide.pdf').querySelector('.btn-ic'); }).tap('Beam to another Kindle')
-      .ok(function () { var s = KOS.beam.seen; return s.length === 2 && s[0] === s[1] && s[0] === 'book documents/Self-test Guide.pdf' || s.join('; '); }, 'the same book, both times')
+    K.pick(t, '⋯ of its file', function () { return K.row('Self-test Book.epub').querySelector('.btn-ic'); }).tap('Beam to another Kindle')
+      .ok(function () { var s = KOS.beam.seen; return s.length === 2 && s[0] === s[1] && s[0] === 'book documents/Self-test Book.epub' || s.join('; '); }, 'the same book, both times');
+    // (a locked book is a file like any other: it is beamed from Files, where it is listed)
+    K.pick(t, '⋯ of the locked file', function () { return K.row('Self-test Guide.pdf').querySelector('.btn-ic'); }).tap('Beam to another Kindle')
+      .ok(function () { var s = KOS.beam.seen; return s.length === 3 && s[2] === 'book documents/Self-test Guide.pdf' || s.join('; '); }, 'the locked one from Files')
       ['do']('as it was', function () { KOS.beam = KOS.beam.real; }).home();
   });
 
@@ -393,7 +444,8 @@
       var ic = at(box.querySelector('.r-ic svg')), ticks = box.querySelectorAll('.check, .wb-check'), titles = box.querySelectorAll('.r-title');
       if (Math.abs(words(titles[0]) - words(titles[1])) > 0.6) bad.push('words of the picture’s row at ' + words(titles[0]) + ', of the tick’s at ' + words(titles[1]));
       var a = at(ticks[0]), n = at(ticks[1]);
-      if (Math.abs(a.left + a.width / 2 - ic.left - ic.width / 2) > 0.06 * rem) bad.push('the picture’s middle ' + (ic.left + ic.width / 2) + ', the tick’s ' + (a.left + a.width / 2));
+      // (a pixel at most, the Kindle's whole ones: until 28 Dec 2026 this let 0.06rem pass, and the picture stood 0.05rem left by its styles)
+      if (Math.abs(a.left + a.width / 2 - ic.left - ic.width / 2) > Math.max(1.05, 0.03 * rem)) bad.push('the picture’s middle ' + (ic.left + ic.width / 2) + ', the tick’s ' + (a.left + a.width / 2));
       U.each([[words(titles[1]) - a.right, 'a task'], [words(box.querySelector('.nts-ct')) - n.right, 'a note’s list']], function (x) {
         if (Math.abs(x[0] / rem - 0.8) > 0.04) bad.push(x[1] + ': ' + Math.round(x[0]) + ' px to the words');
       });
@@ -405,7 +457,9 @@
       box.parentNode.removeChild(box);
       return bad.length ? rem + ' px: ' + bad.join('; ') : true;
     }
-    t.launch('notes').launch('habits').home();
+    // (each app brings its own shapes' style when it is first opened: without Focus its dots are
+    // plain letters without a width, "fo-dots width 0px" on the Kindle, where this test ran alone)
+    t.launch('notes').launch('habits').launch('focus').home();
     U.each([false, true], function (big) {
       U.each([0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4], function (s) {
         ST.kit.set(t, { textScale: s, bigTargets: big });
@@ -415,6 +469,49 @@
     });
     ST.kit.set(t, { textScale: 1, bigTargets: false });
   });
+
+  // Found by the whole run of 28 Dec 2026, whose new Settings test opened Battery at 115 %: "Used in 24 h"
+  // was 234 px wide in a place of 216. The styles that give a figure's name more room began at 120 %
+  // ("big-text"), and from 105 to 119 % nothing did. Every name the OS writes under a figure, three
+  // in a row, at every size the slider has, in each font.
+  T('Shell', 'Three figures in a row: the name under each is whole and off its frame, at every text size from the smallest to the biggest, in sans, a serif and Mono', function (t) {
+    var NAMES = [['Charging', 'Used in 24 h', 'Hours left'], ['Streak', 'Best streak', 'Finished'], ['Completion', 'Best streak', 'Time left'], ['MB free', 'MB in all', 'MB freed']], box = null;
+    K.save(t, [], ['font', 'bigTargets', 'textScale']);
+    // (on the page that has three of them, so that the room is a page's own: Settings › Battery)
+    t.launch('settings', { section: 'battery', only: true }).until(function () { return !!ST.layer().querySelector('.cols .card.stat') || 'no figures yet'; }, 'Battery, with its three figures', 9000);
+    function look() {
+      var rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16, bad = [], h = KOS.ui.h, page = ST.layer().querySelector('.body');
+      if (box && box.parentNode) box.parentNode.removeChild(box);
+      if (!page || !page.querySelector('.cols .card.stat')) return 'the Battery page has gone';
+      box = h('div');
+      U.each(NAMES, function (three) {
+        box.appendChild(h('div', { cls: 'cols', style: 'margin-bottom:0.8rem' }, three.map(function (n) { return h('div', null, [h('div', { cls: 'card stat' }, [h('b', { text: '100%' }), h('div', { cls: 'caps', text: n })])]); })));
+      });
+      page.insertBefore(box, page.firstChild);
+      var cards = box.querySelectorAll('.card.stat'), i, tall = cards[0].offsetHeight;
+      for (i = 0; i < cards.length; i++) {
+        var c = cards[i], l = c.querySelector('.caps'), v = c.querySelector('b'), r = document.createRange(), cr = c.getBoundingClientRect(), name = ST.norm(l.textContent);
+        U.each([l, v], function (e) {
+          r.selectNodeContents(e);
+          var w = r.getBoundingClientRect();
+          if (e.scrollWidth > e.clientWidth + 1) bad.push('\u201c' + ST.norm(e.textContent) + '\u201d (' + name + ') is ' + e.scrollWidth + ' px wide in a place of ' + e.clientWidth);
+          else if (w.left - cr.left < 0.25 * rem || cr.right - w.right < 0.25 * rem) bad.push('\u201c' + ST.norm(e.textContent) + '\u201d (' + name + ') stands ' + Math.round(w.left - cr.left) + ' and ' + Math.round(cr.right - w.right) + ' px from its frame');
+        });
+        if (Math.abs(c.offsetHeight - tall) > 1) bad.push(name + ': its card is ' + c.offsetHeight + ' high, the first ' + tall);
+      }
+      box.parentNode.removeChild(box);
+      box = null;
+      return bad.length ? bad.slice(0, 4).join('; ') + (bad.length > 4 ? ' and ' + (bad.length - 4) + ' more' : '') : true;
+    }
+    U.each(['sans', 'serif', 'mono'], function (font) {
+      U.each([0.8, 0.9, 1, 1.05, 1.1, 1.15, 1.19, 1.2, 1.3, 1.4], function (s) {
+        K.set(t, { font: font, textScale: s, bigTargets: s === 1.15 || s === 1.4 });
+        t.wait(150).ok(look, font + ' at ' + Math.round(s * 100) + ' %' + (s === 1.15 || s === 1.4 ? ', larger targets' : ''));
+      });
+    });
+    t.home();
+    K.restore(t);
+  }, { timeout: 240000 });
 
   T('Shell', 'Markdown: a list in a list, words under a point, boxes; the composer’s edge writes too', function (t) {
     var box = null, inp = null;
@@ -717,10 +814,11 @@
   // picture, so nothing it repaints comes out on top (shell.js, lockCover).
   T('Shell', 'Locked, the page wears the lock picture; gone at the unlock, at a touch, and when kosd says it is open', function (t) {
     var real = KOS.url, tapped = 0, loads = 0, none = false, size = [0, 0], cover = function () { return document.querySelector('.lock-cover'); };
+    // (a drawn one, of the page's size exactly. A canvas of 1072 x 1338 comes out of the Kindle's
+    // browser as a picture of 1926 x 2404, after three seconds: the cover takes only a picture whose
+    // points are the page's, and rightly refused it. Asked of the Kindle itself, 28 Dec 2026.)
     function picture() {
-      var c = document.createElement('canvas');
-      c.width = size[0]; c.height = size[1];
-      return c.toDataURL();
+      return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + size[0] + '" height="' + size[1] + '"><rect width="' + size[0] + '" height="' + size[1] + '" fill="#fff"/></svg>');
     }
     function lock(at) { KOS.events.emit('power', 'lock'); KOS.events.emit('lockscreen', { at: at }); }
     t.launch('clock')['do']('the picture', function () {
@@ -728,7 +826,7 @@
       KOS.url = function (p) { if (p.indexOf('/api/lockscreen/shown.png') !== 0) return real(p); loads++; return none ? 'data:image/png;base64,AAAA' : picture(); };
       KOS.events.emit('lockscreen', { at: 1 });
     }).wait(200).ok(function () { return !cover(); }, 'not on an open Kindle')
-      ['do']('lock', function () { lock(2); }).until(cover, 'the picture is there')
+      ['do']('lock', function () { lock(2); }).until(function () { return !!cover() || 'no cover; a picture of ' + size.join(' x ') + ' was asked for ' + loads + ' times'; }, 'the picture is there', 20000)
       .ok(function () { var r = cover().getBoundingClientRect(); return r.left === 0 && r.top === 0 && r.width === size[0] && r.height === size[1] || [r.left, r.top, r.width, r.height].join(); }, 'point for point')
       .ok(function () { return document.elementFromPoint(size[0] / 2, size[1] - 5) === cover() && document.elementFromPoint(5, 5) === cover(); }, 'over the bars too')
       // five hours under the cover: each minute's picture was loaded here, the
@@ -868,7 +966,11 @@
           var c = document.querySelector('.kb-caret'), i = K.one('.dialog input').getBoundingClientRect();
           if (!KOS.keyboard.shown()) return !c || c.style.display === 'none' || 'a caret without a keyboard';
           c = c.getBoundingClientRect();
-          return c.height > 0 && c.top >= i.top - 2 && c.bottom <= i.bottom + 2 && c.left >= i.left && c.right <= i.right || 'the caret is at ' + Math.round(c.top) + ', the field at ' + Math.round(i.top);
+          // (all four edges are said: "the caret is at 415, the field at 395" from the Kindle, 27 Dec 2026, did not say which of them was out)
+          function edges(r) { return [r.left, r.top, r.right, r.bottom].map(function (v) { return Math.round(v * 10) / 10; }).join(' '); }
+          // (its own width to the left: before the first letter it stands half over the field's edge, where the
+          // Kindle's browser leaves it when a test writes into a field, 115 to 117 beside a field from 116)
+          return c.height > 0 && c.top >= i.top - 2 && c.bottom <= i.bottom + 2 && c.left >= i.left - c.width && c.right <= i.right + c.width || 'the caret is at ' + edges(c) + ', the field at ' + edges(i) + ' (left, top, right, bottom)';
         }, 'the caret went down with the field')
         .type('ST number', '7').tap('Take').noOverlay().ok(function () { return tries === '7'; }, 'taken');
     });

@@ -81,7 +81,7 @@ func (d *devApps) bridge(method, path string, body io.Reader, out any) error {
 		var e struct{ Error string }
 		_ = json.NewDecoder(io.LimitReader(resp.Body, 1<<16)).Decode(&e)
 		if e.Error == "" {
-			e.Error = fmt.Sprintf("kosbridge answered %d", resp.StatusCode)
+			e.Error = bridgeSaid(resp.StatusCode)
 		}
 		return errors.New(e.Error)
 	}
@@ -197,4 +197,14 @@ func (k *Kernel) devRoutes(mux *routeMux) {
 		}
 		writeJSON(w, map[string]any{"ok": true})
 	})
+}
+
+// bridgeSaid puts a refusal of kosbridge that came without words into words
+// (an older kosbridge knows nothing of what a newer KindleOS asks for, and
+// "kosbridge answered 404" told nobody what to do: seen 2026-12-26).
+func bridgeSaid(status int) string {
+	if status == http.StatusNotFound {
+		return "The kosbridge on your computer doesn’t know this yet: update it there, then try again."
+	}
+	return fmt.Sprintf("The kosbridge on your computer couldn’t do that (it answered %d).", status)
 }

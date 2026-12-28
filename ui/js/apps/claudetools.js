@@ -45,6 +45,21 @@
     return null;
   }
 
+  // The open task somebody means by a few of its words (an assistant that
+  // can't keep ids: the computer's small model). One, or it is said why not.
+  function taskLike(words) {
+    var w = words.toLowerCase().replace(/[^a-z0-9\u00C0-\u024F ]+/g, ' ').split(' ').filter(function (x) { return x.length > 1 && !/^(the|my|to|an|of|os|as|de|do|da|meu|minha)$/.test(x); });
+    var hit = [], open = tasks().filter(function (t) { return !t.done; });
+    U.each(open, function (t) {
+      var s = ' ' + String(t.text || '').toLowerCase() + ' ', all = w.length > 0;
+      U.each(w, function (x) { if (s.indexOf(x) < 0) all = false; });
+      if (all) hit.push(t);
+    });
+    if (hit.length === 1) return hit[0];
+    if (!hit.length) return fail('There is no open task like ' + q(words) + '.');
+    return fail('Several open tasks are like ' + q(words) + ': ' + hit.slice(0, 5).map(function (t) { return q(t.text); }).join(', ') + '. Ask which one.');
+  }
+
   function listTasks(a) {
     var all = !!a.show_done, l = tasks().filter(function (t) { return all || !t.done; });
     l.sort(function (x, y) { return (x.done ? 1 : 0) - (y.done ? 1 : 0) || ((x.due || '9999') < (y.due || '9999') ? -1 : (x.due || '9999') > (y.due || '9999') ? 1 : 0); });
@@ -234,6 +249,7 @@
 
     complete_task: {
       check: function (a) {
+        if (!trim(a.id) && trim(a.text)) return taskLike(trim(a.text));
         var t = taskById(trim(a.id));
         if (!t) return fail('There is no task with the id ' + trim(a.id) + '. list_tasks shows the ids.');
         if (t.done) return fail('That task is already done.');
@@ -289,7 +305,9 @@
 
     append_to_note: {
       check: function (a) {
-        var n = noteById(trim(a.id)), text = trim(a.text);
+        var byTitle = !trim(a.id) && trim(a.title) && KOS.noteLinks;
+        var n = byTitle ? KOS.noteLinks.byTitle(notes(), trim(a.title)) : noteById(trim(a.id)), text = trim(a.text);
+        if (!n && byTitle) return fail('There is no note called ' + q(trim(a.title)) + '.');
         if (!n) return fail('There is no note with the id ' + trim(a.id) + '. list_notes shows the ids.');
         if (!text) return fail('There is no text to add.');
         if (text.length > 20000) return fail('The text is too long (20000 characters at most).');
@@ -378,8 +396,29 @@
 
   // ------------------------------------------------------------ the confirm dialog
 
+  // Its styles come with it: whoever asks (Claude, the computer's own AI) may
+  // be the first to show it. They lay in Claude's app, and in the computer's
+  // chat the dialog read "TaskBuy milk" until Claude had been opened once
+  // (27 Dec 2026).
+  var styled = false;
+  function style() {
+    if (styled) return;
+    styled = true;
+    var st = document.createElement('style');
+    st.appendChild(document.createTextNode(
+      '.cl-ask .cl-intro{margin-bottom:0.9rem}' +
+      '.cl-kv{width:100%;border-collapse:collapse;margin-bottom:0.9rem}' +
+      '.cl-kv th{width:5rem;text-align:left;vertical-align:baseline;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.05em;padding:0.3rem 0.6rem 0.3rem 0;border-bottom:1px dotted #777}' +
+      '.cl-kv td{vertical-align:baseline;padding:0.3rem 0;font-weight:bold;border-bottom:1px dotted #777;word-wrap:break-word}' +
+      '.cl-prev{border:2px solid #000;border-radius:0.4rem;padding:0.5rem 0.7rem;font-size:0.85rem;margin-bottom:0.9rem}' +
+      '.cl-prev>div{line-height:1.4;white-space:pre-wrap;word-wrap:break-word}' +
+      'body.t-ink .cl-prev{border-color:#fff}'));
+    document.getElementsByTagName('head')[0].appendChild(st);
+  }
+
   // Shows the dialog; cb(true|false) once. Returns close() for a call that was withdrawn.
   function confirmDialog(spec, cb) {
+    style();
     var box = h('div', { cls: 'dialog cl-ask' }, [h('h2', { text: ui.lastTwo(spec.title) }), h('p', { cls: 'cl-intro', text: spec.intro })]);
     var tb = h('table', { cls: 'cl-kv' });
     U.each(spec.rows, function (r) {
@@ -390,7 +429,9 @@
     // shown, with no sign that there was more). A long one moves in the dialog.
     if (spec.preview) box.appendChild(h('div', { cls: 'cl-prev' }, h('div', { text: spec.preview })));
     var answered = false;
-    var close = ui.overlay(box, { dismissable: false });
+    // Back puts the question away: that is a no, and the asker is told (it
+    // was left waiting for an answer that never came)
+    var close = ui.overlay(box, { dismissable: false, onclose: function () { if (!answered) { answered = true; cb(false); } } });
     function done(yes) {
       if (answered) return;
       answered = true;
@@ -408,6 +449,10 @@
 
   KOS.claudeTools = {
     names: function () { var o = []; for (var k in T) if (T.hasOwnProperty(k)) o.push(k); return o; },
+    /** A tool's answer without the ids in it, for an assistant that has no use for them. */
+    plain: function (text) {
+      return String(text || '').replace(/ \(id [^,)\s]+\)/g, '').replace(/\(id [^,)\s]+, /g, '(').replace(/, id [^,)\s]+/g, '');
+    },
     isChange: function (tool) { return !!(T[tool] && !T[tool].read); },
     // A read, answered without asking: cb(answer).
     read: function (tool, args, cb) {
@@ -420,9 +465,10 @@
     /*
      * A change: checks the arguments, asks the user, applies it. cb(answer) is
      * called once. onAsk(close) gets the dialog's close() when the dialog opens
-     * (to withdraw it); a call refused by its check never opens one.
+     * (to withdraw it); a call refused by its check never opens one. who: the
+     * asker as the dialog names it, when it isn't Claude ("Local AI").
      */
-    change: function (tool, args, cb, onAsk) {
+    change: function (tool, args, cb, onAsk, who) {
       var t = T[tool];
       if (!t || t.read) return cb(fail('KindleOS has no change tool called ' + tool + '.'));
       refresh(tool, function () {
@@ -436,7 +482,9 @@
             onAsk(t.askWith(v, cb));
           });
         }
-        onAsk(confirmDialog(t.ask(v), function (yes) {
+        var spec = t.ask(v);
+        if (who) spec.intro = spec.intro.replace(/^Claude\b/, who);
+        onAsk(confirmDialog(spec, function (yes) {
           if (!yes) return cb(fail('The user declined on the Kindle, so nothing was changed. Don\'t ask again unless they bring it up.'));
           // the dialog may have been open for minutes: write on top of the kernel's current data
           refresh(tool, function () {

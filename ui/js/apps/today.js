@@ -426,6 +426,25 @@
         b.appendChild(l);
       }
 
+      // The pet, where it may show itself here (KOS.pet): how it is in its
+      // own words, and the way to its room. No pet, Quiet or a locked
+      // Companion: nothing at all, not even a heading.
+      var petBox = null;
+      function petSection(b) {
+        if (petBox) fillPet();
+        else {
+          petBox = h('div', { cls: 'level' }); // (its heading is not a page's first)
+          KOS.pet.watch(petBox, function () { fillPet(); if (document.body.contains(petBox)) p.refreshPager(); });
+        }
+        b.appendChild(petBox);
+      }
+      function fillPet() {
+        var g = KOS.pet.around('today') ? KOS.pet.peek() : null, box = ui.clear(petBox);
+        if (!g) return;
+        box.appendChild(section('Companion', 'pet'));
+        box.appendChild(h('div', { cls: 'list' }, [ui.row({ icon: 'pet', title: g.line || g.word, sub: g.together, wrap: true, chevron: true, onclick: function () { openApp('pet'); } })]));
+      }
+
       function focusSection(b) {
         var f = focusToday();
         b.appendChild(section('Focus', 'focus'));
@@ -492,7 +511,7 @@
             l.appendChild(ui.row({ icon: 'highlight', title: 'Review ' + plural(n, 'highlight'), sub: HU.reviewLine(s), chevron: true,
               onclick: function () { openApp('highlights', { review: true }); } }));
           } else if (s.daily) {
-            l.appendChild(ui.row({ icon: 'quote', title: '“' + s.daily.text + '”', sub: HU.attribution(s.daily), wrap: true, chevron: true,
+            l.appendChild(ui.row({ icon: 'quote', title: KOS.util.quote(s.daily.text), sub: HU.attribution(s.daily), wrap: true, chevron: true,
               onclick: function () { openApp('highlights', { book: s.daily.book }); } }));
           }
         }
@@ -640,6 +659,7 @@
         b.appendChild(addLine());
         weekSection(b);
         weatherSection(b);
+        petSection(b);
         // a locked app's section shows only that it's locked (App lock)
         guard(b, 'Schedule', 'calendar', scheduleSection);
         guard(b, 'Tasks', 'todo', tasksSection);

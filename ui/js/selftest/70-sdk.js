@@ -516,6 +516,82 @@
       .home();
   });
 
+  // (nothing had looked at what a measure costs: on the Kindle each of 2048's numbers took a canvas of 15 MB and a
+  // quarter of a second, and the tenth in a row was refused, which stopped the board's drawing; 27 Dec 2026)
+  T('In an app too, a stretch of text that has no box measures as nothing, never as null', function (t) {
+    t.openApp(TEST_APP, function () { return allIn(); }, 15000)
+      .fok(function (d, w) {
+        var e = d.createElement('div'), r = d.createRange(), a, b;
+        e.style.cssText = 'position:absolute;left:0;top:0;width:60px;visibility:hidden';
+        e.innerHTML = '<p>x</p> <p>y</p>';
+        d.body.appendChild(e);
+        try {
+          r.selectNodeContents(e.childNodes[1]);
+          a = r.getBoundingClientRect();
+          r.selectNodeContents(e.firstChild.firstChild);
+          b = r.getBoundingClientRect();
+        } finally { d.body.removeChild(e); }
+        if (!a || typeof a.width !== 'number') return 'the space between two paragraphs measures as ' + a;
+        if (!b || !(b.width > 0)) return 'a letter has no box';
+        return !!w.Range.prototype.kosBoxed || 'the SDK has not mended it';
+      }, 'a box of nothing for the space, its own for a letter')
+      .home();
+  });
+
+  T('KOS.low measures on a small canvas however large the letters; a measure that fails gives 0, throws nothing and is made again', function (t) {
+    t.openApp(TEST_APP, function () { return allIn(); }, 15000)
+      .fok(function (d, w) {
+        var P = w.CanvasRenderingContext2D.prototype, real = P.getImageData, seen = [], said = [], a, b, c, e, f;
+        // (what the canvas really gave: the Kindle's answers with 3.2 pixels for each one asked for; its 10 by 10 trial is not counted)
+        function watch(x, y, cw, ch) { var r = real.apply(this, arguments); if (cw * ch > 400) seen.push(Math.round(r.data.length / 4)); return r; }
+        P.getImageData = watch;
+        try {
+          a = w.KOS.low('bold 110px Georgia, serif', '64'); b = w.KOS.low('bold 75px Georgia, serif', '2048'); c = w.KOS.low('bold 20px Georgia, serif', '8');
+          if (seen.length !== 3) said.push(seen.length + ' canvases read for three measures');
+          for (var i = 0; i < seen.length; i++) if (seen[i] > 720000) said.push('a canvas of ' + seen[i] + ' pixels was read');
+          w.KOS.low('bold 110px Georgia, serif', '64');
+          if (seen.length !== 3) said.push('a measure made once was made again');
+          P.getImageData = function () { throw new Error('no room'); };
+          try { e = w.KOS.low('bold 111px Georgia, serif', '64'); } catch (x) { e = 'it threw: ' + x.message; }
+          if (e !== 0) said.push('one that failed gave ' + e);
+          P.getImageData = watch;
+          f = w.KOS.low('bold 111px Georgia, serif', '64');
+          if (seen.length !== 4) said.push('the one that failed was not made again');
+          if (typeof f !== 'number' || f !== f || Math.abs(f - a) > 0.6) said.push('111 px gives ' + f + ', 110 px ' + a);
+          if (typeof b !== 'number' || typeof c !== 'number' || Math.abs(b) > 20 || Math.abs(c) > 6) said.push('75 px gives ' + b + ', 20 px ' + c);
+        } finally { P.getImageData = real; }
+        return said.length ? said.join('; ') + ' (canvases of ' + seen.join(', ') + ' pixels)' : true;
+      }, 'three measures, none over 720 000 pixels of canvas (a 110 px figure took 1 160 000, and 3 750 000 on the Kindle), remembered; a refused one is 0 and asked again; a px more of letter is no px more of measure')
+      .home();
+  });
+
+  // (nothing had held a word with the app's page moved up: on the Kindle, where the keyboard leaves less room
+  // and the field is brought into view, the hold marked nothing; found by the run on the Kindle of 27 Dec 2026)
+  T('A word of the app\u2019s own field is marked when the app\u2019s page is scrolled: far down a long page, and back at its top', function (t) {
+    var f = null, W = ST.words;
+    function press(done) {
+      var r = f.getBoundingClientRect(), x = r.left + 22, y = r.top + r.height / 2;
+      fire(f, 'mousedown', x, y);
+      setTimeout(function () { fire(f, 'mouseup', x, y); fire(f, 'click', x, y); setTimeout(done, 400); }, 700);
+    }
+    function scrolled(d) { var w = d.defaultView; return w.pageYOffset || d.documentElement.scrollTop || d.body.scrollTop || 0; }
+    t.openApp(TEST_APP, function () { return allIn(); }, 15000)
+      .fdo('words in its field, on a page with a screen and a half above it', function (d, w) {
+        var tall = d.createElement('div'); tall.id = 'st-tall'; tall.style.height = Math.round(w.innerHeight * 1.5) + 'px';
+        d.body.insertBefore(tall, d.body.firstChild);
+        f = d.getElementById('kf'); f.focus(); f.value = 'harbour light';
+      })
+      .until(function () { return KOS.keyboard.shown(); }, 'the keyboard').wait(300)
+      .fdo('the page moved up until the field is in sight', function (d, w) { var r = f.getBoundingClientRect(); w.scrollTo(0, scrolled(d) + r.top - 40); })
+      .fok(function (d, w) { var r = f.getBoundingClientRect(); return scrolled(d) > 100 && r.top >= 0 && r.bottom <= w.innerHeight || 'scrolled ' + scrolled(d) + ', the field from ' + Math.round(r.top) + ' to ' + Math.round(r.bottom) + ' of ' + w.innerHeight; }, 'the page is scrolled and the field is in its window')
+      .step('hold its first word', press)
+      .until(function () { return W.head() === 'harbour' || 'the panel says \u201c' + W.head() + '\u201d' + (W.pop() ? '' : ' (no panel)'); }, 'the shell\u2019s panel, with the word', 8000)
+      .tap('Mark all').until(function () { return /harbour light/.test(W.head()) || W.head(); }, 'all of it')
+      .fdo('back at its top, with the field in sight', function (d, w) { var tall = d.getElementById('st-tall'); tall.parentNode.removeChild(tall); w.scrollTo(0, 0); })
+      .back()
+      .home();
+  });
+
   T('An app served by kosbridge dev: a new copy loads by itself, and its console goes to the computer', function (t) {
     var src = '', logs = [], hear = null, b = null;
     t.openApp(TEST_APP, function () { return allIn(); }, 15000)
@@ -532,11 +608,12 @@
         setTimeout(function () {
           var w = b.contentWindow, c = w.console;
           c.log('one', { two: 2 }); c.warn(new w.Error('ST wrong')); var ring = {}; ring.ring = ring; c.info(ring);
+          var bare = new w.Error('ST bare'); bare.stack = ''; c.warn(bare); // (as the Kindle makes one that was never thrown: without a stack)
           w.onerror('ST broke', 'http://x/apps/a/app.js', 7);
           setTimeout(done, 300);
         }, 300);
       }, 700);
-    }).ok(function () { return logs.length === 4 && logs[0] === 'log: one {"two":2}' && /^warn: ST wrong/.test(logs[1]) && /^info: \[object/.test(logs[2]) && logs[3] === 'error: ST broke (app.js:7)' || logs.join(' | '); }, 'four lines, once each')
+    }).ok(function () { return logs.length === 5 && logs[0] === 'log: one {"two":2}' && /^warn: ST wrong/.test(logs[1]) && /^info: \[object/.test(logs[2]) && logs[3] === 'warn: ST bare' && logs[4] === 'error: ST broke (app.js:7)' || logs.join(' | '); }, 'five lines, once each; an error says its message, with a stack or without')
       .do('take it away', function () { window.removeEventListener('message', hear, false); clearBare(); });
   });
 
@@ -664,6 +741,11 @@
       return !err && r.turn === 'w' && r.legal.indexOf('g1f3') >= 0 && r.san.join(' ') === 'e4 e5' ? true : JSON.stringify(r).slice(0, 160);
     });
     call('KOS.chess refuses an illegal move', function (cb) { w.KOS.chess({ moves: ['e2e5'] }, cb); }, function (err) { return !!err && err.message.length > 0; });
+    // the Companion: there is none here, so nobody is beside the game, and a game told to it is refused in words
+    // (with one: the Store's Chess, 2048 and Sudoku, in their own suites)
+    if (ST.pet) ST.pet.tidy(t);
+    call('KOS.pet.who with no Companion', function (cb) { w.KOS.pet.who(function (who) { cb(null, { who: who }); }); }, function (err, r) { return r.who === null ? true : JSON.stringify(r); });
+    call('KOS.pet.played with no Companion', function (cb) { w.KOS.pet.played('2048', { score: 4 }, cb); }, function (err) { return err && /no companion/i.test(err.message) ? true : 'answer: ' + (err && err.message); });
     // fetch
     call('KOS.fetch with method, headers and a body to a local address', function (cb) {
       w.KOS.fetch('http://127.0.0.1:1/x', cb, { method: 'POST', headers: { 'X-A': 'b' }, body: 'hi' });
@@ -809,11 +891,58 @@
     }, { timeout: 90000 });
   });
 
+  // The Kindle's browser leaves a box's white under its last line out of
+  // what can be scrolled to once the box's bar has moved (KOS.forgetsFoot):
+  // the SDK has the box counted anew, as the shell does. Chrome doesn't
+  // forget; here its way is walked as if it did, and nothing may differ. (That
+  // the white is there on the Kindle is the next test's to say, run there.)
+  T('A long sheet ends with its own white under its last line, also where the browser forgets a box\u2019s foot', function (t) {
+    t.openApp(TEST_APP, function () { return allIn(); }, 15000)
+      .fdo('a hundred and fifty lines, to the end and back, in this browser and the Kindle\u2019s way', function (d, w) {
+        var said = [], own = w.KOS.forgetsFoot;
+        function sheet() {
+          var old = d.getElementById('panel'), p = d.createElement('div'), h = '<div class="sheet" style="padding:12px 0 24px;-webkit-box-sizing:border-box;box-sizing:border-box">';
+          if (old) old.parentNode.removeChild(old);
+          for (var i = 1; i <= 150; i++) h += '<div class="btn block">Line ' + i + '</div>';
+          p.id = 'panel'; p.className = 'overlay'; p.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;background:#fff;padding:1.5rem 1.1rem;z-index:9';
+          p.innerHTML = h + '</div>'; d.body.appendChild(p);
+          w.KOS.sheet(p);
+          return p.querySelector('.sheet');
+        }
+        function walk(name) {
+          var s = sheet(), l = s.querySelectorAll('.btn'), r = s.getBoundingClientRect(), x = Math.round(r.left + r.width / 2), y = Math.round(r.top + r.height * 0.8), n, was;
+          function m(type, to) { var e = d.createEvent('MouseEvents'); e.initMouseEvent(type, true, true, w, 1, x, to, x, to, false, false, false, false, 0, null); l[5].dispatchEvent(e); }
+          function drag(by) { m('mousedown', y); m('mousemove', y + by); m('mouseup', y + by); }
+          for (var round = 1; round < 3; round++) {
+            for (n = 0; n < 90; n++) { was = s.scrollTop; drag(-200); if (s.scrollTop === was) break; }
+            var under = Math.round(s.getBoundingClientRect().bottom - l[l.length - 1].getBoundingClientRect().bottom), foot = Math.round(s.kosBar.getBoundingClientRect().bottom - s.getBoundingClientRect().bottom);
+            if (n < 3 || n === 90) said.push(name + ', round ' + round + ': ' + n + ' moves to its end');
+            if (Math.abs(under - 24) > 1) said.push(name + ', round ' + round + ': ' + under + ' px under its last line, not its own 24');
+            if (Math.abs(foot) > 1.5) said.push(name + ', round ' + round + ': its bar ends ' + foot + ' px from its foot');
+            for (n = 0; n < 90; n++) { was = s.scrollTop; drag(200); if (s.scrollTop === was) break; }
+            if (s.scrollTop) said.push(name + ', round ' + round + ': back at ' + s.scrollTop + ', not at its first line');
+          }
+          return s;
+        }
+        if (typeof own !== 'function') said.push('KOS.forgetsFoot is no function');
+        else {
+          var s = walk('this browser');
+          if (!own() && s.style.minHeight) said.push('a box touched where nothing is forgotten: min-height ' + s.style.minHeight);
+          w.KOS.forgetsFoot = function () { return true; };
+          try { s = walk('the Kindle\u2019s way'); if (!/^[01]px$/.test(s.style.minHeight)) said.push('the box was not counted anew: its min-height is \u201C' + s.style.minHeight + '\u201D'); } finally { w.KOS.forgetsFoot = own; }
+        }
+        var p = d.getElementById('panel'); if (p) p.parentNode.removeChild(p);
+        w.kosFoot = said.join('; ') || 'as it should';
+      })
+      .fok(function (d, w) { return w.kosFoot === 'as it should' || w.kosFoot; }, 'its last line stands 24 px over the sheet\u2019s edge, each time');
+  });
+
   T('A sheet longer than the screen scrolls; with room again it stands as before', function (t) {
     var K = ST.kit;
     t.openApp(TEST_APP, function () { return allIn(); }, 15000)
       .fdo('a sheet with two hundred lines', function (d, w) {
-        var p = d.createElement('div'), h = '<div class="sheet">';
+        // (with white of its own above its first line and under its last: the Kindle's browser left the second out)
+        var p = d.createElement('div'), h = '<div class="sheet" style="padding:12px 0 24px;-webkit-box-sizing:border-box;box-sizing:border-box">'; // (its size with its padding, as kos-app.css gives every box)
         for (var i = 1; i <= 200; i++) h += '<div class="btn block">Line ' + i + '</div>';
         p.id = 'panel'; p.className = 'overlay'; p.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;background:#fff;padding:1.5rem 1.1rem;z-index:9';
         p.innerHTML = h + '</div>'; d.body.appendChild(p);
@@ -832,12 +961,17 @@
         m('mousemove', y - 120); m('mousemove', y - 200); m('mouseup', y - 200); m('click', y - 200);
         if (Math.abs(s.scrollTop - 200) > 1) said.push('200 px moved it ' + s.scrollTop);
         if (taps) said.push('the finger’s lift was a tap');
-        if (s.kosBar.offsetTop <= s.scrollTop) said.push('its bar stayed at the top');
+        if (s.kosBar.getBoundingClientRect().top - s.getBoundingClientRect().top < 4) said.push('its bar stayed at the top');
         m('mousemove', y - 400); if (Math.abs(s.scrollTop - 200) > 1) said.push('it moved with no finger on it');
         var e = d.createEvent('Event'); e.initEvent('mousewheel', true, true); e.wheelDelta = -120; s.dispatchEvent(e);
         if (Math.abs(s.scrollTop - 320) > 1) said.push('the wheel moved it to ' + s.scrollTop);
         m('mousedown', y); m('mousemove', y + 9999); m('mouseup', y + 9999); if (s.scrollTop) said.push('it didn’t go back to its beginning: ' + s.scrollTop);
-        m('mousedown', y); m('mousemove', y - 99999); m('mouseup', y - 99999); if (Math.abs(s.scrollTop - (s.scrollHeight - s.clientHeight)) > 1) said.push('its last line isn’t reached');
+        m('mousedown', y); m('mousemove', y - 99999); m('mouseup', y - 99999); if (Math.abs(s.scrollTop - (s.scrollHeight - s.clientHeight)) > 1) said.push('its last line isn’t reached: at ' + s.scrollTop + ' of ' + s.scrollHeight + ' - ' + s.clientHeight + ', the last line ends ' + Math.round(l[l.length - 1].getBoundingClientRect().bottom - s.getBoundingClientRect().bottom) + ' px under its foot');
+        // (the white under its last line is the sheet's own: on the Kindle the last line stood on the sheet's edge, found by its run of 27 Dec 2026)
+        var cs = w.getComputedStyle(s), under = s.getBoundingClientRect().bottom - l[l.length - 1].getBoundingClientRect().bottom, own = (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+        if (Math.abs(under - own) > 1) said.push('under its last line stand ' + Math.round(under * 10) / 10 + ' px, not the sheet’s own ' + Math.round(own * 10) / 10);
+        var foot = s.kosBar.getBoundingClientRect().bottom - (s.getBoundingClientRect().bottom - (parseFloat(cs.borderBottomWidth) || 0));
+        if (Math.abs(foot) > 1.5) said.push('at the end its bar ends ' + Math.round(foot * 10) / 10 + ' px from the sheet’s foot (' + s.kosBar.style.cssText + ')');
         w.kosMoved = said.join('; ') || 'as it should';
       })
       .fok(function (d, w) { return w.kosMoved === 'as it should' || w.kosMoved; }, 'it follows the finger');

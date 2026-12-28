@@ -1,0 +1,178 @@
+# A second set of requests written by hand, kept apart: the models and the
+# maker of training sentences (gen/) are NEVER mended to make one of these
+# pass. This is the figure that is told; said.txt is the one to work with.
+# intent | text | part=words …
+task | could you remind me to ring the electrician on wednesday | what=ring the electrician | when=on wednesday
+task | i mustn't forget to post the letter tomorrow
+task | add dog food and bin bags to the shopping list | list=shopping list
+task | remind me at 6pm to start dinner | what=start dinner | when=at 6pm
+task | need to book the MOT before the 15th
+task | reminder: hand in the essay on friday
+task | get a birthday present for Luke by saturday
+task | remind me tonight to charge my phone | what=charge my phone | when=tonight
+event | physio on tuesday at 4 | what=physio | when=on tuesday at 4
+event | add dinner at Helen's on saturday at 8pm to the calendar | what=dinner at Helen's
+event | i've got a meeting with the bank manager next monday at 11
+event | parents evening 12 march 6pm
+event | put Jack's football game in the calendar, sunday 10am
+event | the wedding is on 20 June in Sintra | place=Sintra
+note | note: the cat's medicine is in the fridge door | what=the cat's medicine is in the fridge door
+note | please write down that the car is parked on level 3 | what=the car is parked on level 3
+note | take a note - Olivia's flight lands at 22:40
+note | keep in mind that the bakery is closed on mondays
+timer | timer for 7 minutes please | dur=7 minutes
+timer | 20 min timer
+timer | can you set a timer for an hour and a half | dur=an hour and a half
+timer | 4 minutes for the eggs | dur=4 minutes | what=the eggs
+alarm | wake me at 7:15 | when=at 7:15
+alarm | alarm for 6am tomorrow
+alarm | can you wake me up in 40 minutes | when=in 40 minutes
+agenda | what am I doing on thursday?
+agenda | anything in my calendar this evening
+agenda | what's happening next week
+agenda | when's the dentist?
+tasks | what's left on my list
+tasks | what have i got to do tomorrow | when=tomorrow
+tasks | show the groceries | list=groceries
+tasks | do i have any tasks due today
+weather | is it going to rain this afternoon
+weather | what's the forecast for the weekend
+weather | how cold will it be tonight
+weather | weather in Faro tomorrow | place=Faro | when=tomorrow
+weather | should i bring an umbrella on friday
+define | what's the meaning of obstinate | what=obstinate
+define | look up the word quagmire | what=quagmire
+define | what does resilient mean | what=resilient
+wiki | who is Malala Yousafzai | what=Malala Yousafzai
+wiki | wikipedia Great Barrier Reef | what=Great Barrier Reef
+wiki | i want to read about the Moorish castle
+wiki | when was the Lisbon earthquake
+calc | what's 144 divided by 12 | what=144 divided by 12
+calc | 18% of 250
+calc | how many miles is 42 km
+calc | calculate 3.5 times 12
+find | find my notes about the garden
+find | where did i write down the alarm code
+find | search for the plumber's number | what=the plumber's number
+find | what did I highlight about patience
+open | open my journal | what=my journal
+open | launch the clock
+open | bring up the store
+open | settings
+light | brightness 70
+light | can you make it less bright
+light | turn the front light off
+light | i can barely see, turn up the light
+theme | dark theme please
+theme | turn on night mode
+theme | switch back to paper
+wifi | disable wifi
+wifi | turn wifi back on
+wifi | i want to go offline
+read | resume my book
+read | let's keep reading
+read | open Treasure Island | what=Treasure Island
+focus | focus for 45 minutes | dur=45 minutes
+focus | start a pomodoro
+focus | do not disturb for two hours
+translate | translate where is the bathroom to spanish | what=where is the bathroom | lang=spanish
+translate | how do I say sorry in german | what=sorry | lang=german
+translate | what's borboleta in english | what=borboleta | lang=english
+lock | lock the screen
+lock | put the kindle to sleep
+habit | i did my stretches
+habit | log my run
+habit | mark vitamins done
+chat | what's your favourite colour
+chat | i'm so tired of this week
+chat | write me a limerick about a cat
+chat | do you think the hero survives?
+chat | hello there
+chat | explain black holes simply
+task | podes lembrar-me de ligar ao eletricista na quarta | what=ligar ao eletricista | when=na quarta
+task | não me posso esquecer de pôr a carta no correio amanhã
+task | acrescenta comida do cão e sacos do lixo à lista de compras | list=lista de compras
+task | lembra-me às 18h de começar o jantar | what=começar o jantar | when=às 18h
+task | tenho de marcar a inspeção antes do dia 15
+task | lembrete: entregar o trabalho na sexta
+task | arranjar uma prenda de anos para o Tiago até sábado
+task | lembra-me logo à noite de carregar o telemóvel | what=carregar o telemóvel
+event | fisioterapia na terça às 16h | what=fisioterapia | when=na terça às 16h
+event | adiciona jantar em casa da Helena no sábado às 20h ao calendário
+event | tenho reunião com o gestor do banco na próxima segunda às 11
+event | reunião de pais 12 de março 18h
+event | põe o jogo de futebol do Tiago no calendário, domingo às 10h
+event | o casamento é a 20 de junho em Sintra | place=Sintra
+note | nota: o remédio do gato está na porta do frigorífico | what=o remédio do gato está na porta do frigorífico
+note | escreve aí que o carro está no piso 3
+note | toma nota - o voo da Beatriz chega às 22:40
+note | não te esqueças que a padaria fecha à segunda | what=a padaria fecha à segunda
+timer | temporizador de 7 minutos por favor | dur=7 minutos
+timer | timer 20 min
+timer | podes pôr um temporizador de uma hora e meia | dur=uma hora e meia
+timer | 4 minutos para os ovos | dur=4 minutos | what=os ovos
+alarm | acorda-me às 7:15 | when=às 7:15
+alarm | alarme para as 6h amanhã
+alarm | podes acordar-me daqui a 40 minutos | when=daqui a 40 minutos
+agenda | o que vou fazer na quinta?
+agenda | tenho alguma coisa no calendário esta noite
+agenda | o que há para a semana
+agenda | quando é o dentista?
+tasks | o que falta na minha lista
+tasks | o que tenho de fazer amanhã | when=amanhã
+tasks | mostra a lista das compras
+tasks | tenho tarefas para hoje
+weather | vai chover esta tarde
+weather | qual é a previsão para o fim de semana
+weather | vai estar frio logo à noite
+weather | tempo em Faro amanhã | place=Faro | when=amanhã
+weather | levo guarda-chuva na sexta
+define | qual é o significado de obstinado | what=obstinado
+define | procura a palavra atoleiro | what=atoleiro
+define | o que quer dizer resiliente | what=resiliente
+wiki | quem é Malala Yousafzai | what=Malala Yousafzai
+wiki | wikipédia Grande Barreira de Coral | what=Grande Barreira de Coral
+wiki | quero ler sobre o Castelo dos Mouros
+wiki | quando foi o terramoto de Lisboa
+calc | quanto é 144 a dividir por 12 | what=144 a dividir por 12
+calc | 18% de 250
+calc | quantas milhas são 42 km
+calc | calcula 3,5 vezes 12
+find | encontra as minhas notas sobre o jardim
+find | onde é que apontei o código do alarme
+find | procura o número do canalizador | what=o número do canalizador
+find | o que sublinhei sobre a paciência
+open | abre o meu diário | what=o meu diário
+open | abre o relógio
+open | vai à loja
+open | definições
+light | brilho 70
+light | podes pôr menos brilho
+light | desliga a luz frontal
+light | quase não vejo, aumenta a luz
+theme | tema escuro por favor
+theme | liga o modo noturno
+theme | volta ao papel
+wifi | desativa o wifi
+wifi | volta a ligar o wifi
+wifi | quero ficar offline
+read | retoma o meu livro
+read | vamos continuar a ler
+read | abre A Cidade e as Serras | what=A Cidade e as Serras
+focus | foco durante 45 minutos | dur=45 minutos
+focus | começa um pomodoro
+focus | não incomodar durante duas horas
+translate | traduz onde fica a casa de banho para espanhol | what=onde fica a casa de banho | lang=espanhol
+translate | como digo desculpa em alemão | what=desculpa | lang=alemão
+translate | o que é butterfly em português | what=butterfly | lang=português
+lock | bloqueia o ecrã
+lock | põe o kindle a dormir
+habit | fiz os alongamentos
+habit | regista a minha corrida
+habit | marca as vitaminas como feitas
+chat | qual é a tua cor preferida
+chat | estou tão farto desta semana
+chat | escreve-me uma quadra sobre um gato
+chat | achas que o herói sobrevive?
+chat | olá, bom dia
+chat | explica os buracos negros de forma simples

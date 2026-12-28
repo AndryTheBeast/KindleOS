@@ -185,7 +185,7 @@ If you leave a page that has a button to save it (a new event, a task, a recipe,
 
 ### Quick settings
 
-Tap the clock area of the bottom bar, or swipe down from the top edge. A sheet opens with the time, the date, the battery level and the Wi-Fi network at the top. If there are notifications, a **bell button** with their number sits at the top right; tap it to open the Notifications page.
+Tap the clock area of the bottom bar, or swipe down from the top edge. A sheet opens with the time, the date, the battery level and the Wi-Fi network at the top; they go on with the Kindle while the sheet is open, and so does the sign on the Wi-Fi tile (crossed out until the Kindle has joined a network). If there are notifications, a **bell button** with their number sits at the top right; tap it to open the Notifications page.
 
 The tiles:
 
@@ -248,11 +248,11 @@ A tap beside the panel closes it.
 
 **In a text field** (a note you are writing, a task, the search) hold a word too: **Copy**, **Cut**, **Paste**, **Mark all**, and the Dictionary and Wikipedia. Hold an empty field to paste.
 
-**Translate** asks once which language you want; **Language** changes it. A word that a dictionary on the Kindle explains in that language is translated there, without Wi-Fi. Everything else is translated by Gemini (your own free key) or by Claude on your computer: whichever you connected, and a button for the other one when you have both. **Copy**, **Add note** and **Add card** keep the translation.
+**Translate** asks once which language you want; **Language** changes it. A word that a dictionary on the Kindle explains in that language is translated there, without Wi-Fi. Everything else is translated by your computer's own AI, by Gemini (your own free key) or by Claude on your computer: whichever you set up, and a button beside the answer that asks the next one. **Copy**, **Add note** and **Add card** keep the translation.
 
-**Ask** has three ready questions (**What does this mean?**, **Explain simply**, **Who is this?**) and a line for your own. The answer comes as it is written; **Stop** ends it. Then **Copy**, **Keep as a note**, or go on with it as a chat in Gemini or Claude.
+**Ask** has three ready questions (**What does this mean?**, **Explain simply**, **Who is this?**) and a line for your own. The answer comes as it is written; **Stop** ends it. Then **Copy**, **Keep as a note**, or go on with it as a chat in Local AI, Gemini or Claude.
 
-The marked words stay on the Kindle until you tap **Translate** or ask a question, and both say who gets them: Google, or your computer and from there Anthropic. **Settings → AI assistants** has the language and who is asked first. The Kids profile has neither.
+The marked words stay on the Kindle until you tap **Translate** or ask a question, and both say who gets them: your computer and no further (its own AI), Google, or your computer and from there Anthropic. **Settings → AI assistants** has the language, who is asked first, and **Only my computer**. The Kids profile has neither.
 
 ### E-Ink refresh
 
@@ -320,7 +320,7 @@ Tap **All ▾** to show only one kind of app. Only categories that have apps are
 | Category | Examples |
 |---|---|
 | **All** | Every app. |
-| **Essentials** | Calendar, Clock, Notes, Sketch, To-Do, Weather |
+| **Essentials** | Calendar, Clock, Companion, Notes, Sketch, To-Do, Weather |
 | **Productivity** | Cooking, Flashcards, Focus, Habits, Highlights, Journal, Receive, Today, Wallet |
 | **AI** | Claude, Gemini |
 | **Reading** | Library, Dictionary, Wikipedia, Browser, News |
@@ -369,6 +369,7 @@ While there are fewer than three, an **Add widget** tile lets you add one. You c
 | **Today** | Events, due tasks and habits left. |
 | **Wikipedia today** | Today's featured article (or, in a Wikipedia without one, a day's event); **Look something up** when there's neither. It keeps today's once it has it, so it shows offline too. |
 | **News** | The newest article you haven't read, whose it is, and how many wait. |
+| **Companion** | Your pet: its name, how it is in a word, and the day you are on together. A tap opens its room. See [Companion](#companion). |
 
 A widget for an app you locked with [App lock](#app-lock) only says **Locked**. There are no widgets in the [Kids profile](#kids-profile).
 
@@ -414,7 +415,9 @@ Tap **Find** (the magnifier) in the bottom bar. Type at least two letters to sea
 | **News** | Titles of the articles of the sites you follow. |
 | **Web** | Bookmarks and the last pages you visited in the Browser. |
 
-Days are written as you say them: “Today”, “Tomorrow”, “Sun 27 Dec”.
+Days are written as you say them: “Today”, “Tomorrow”, “Yesterday”, “Sun 27 Dec”.
+
+A task, a note, a sketch, an event and a day of the Journal open alone, without their app's list under them: one **Back** and you are at your results again.
 
 What is inside an app locked with App lock is left out of the results (the app itself is still found). In the Kids profile, Find shows only the profile's apps.
 
@@ -429,7 +432,10 @@ Find also *does* things. When what you type is a command, a **Do** row appears a
 | `light`, `paper`, `day mode` | Switches to the Paper theme. |
 | `contrast`, `high contrast` | Switches to the High contrast theme. |
 | `task buy milk friday` (also `todo …`, `remind me to …`, `add task …`) | Adds a task to To-Do. A due date at the end is understood: `today`, `tonight`, `tomorrow`, a day's name, `next week`, `in 3 days`. End with `!` for High priority or `!!` for Urgent. |
+| `add milk`, `add stamps to work tomorrow`, `put eggs on the shopping list` | Adds the task to a list. With no list named it goes to your list for shopping (Shopping, Groceries, Errands and the like) where you have one, else to your first list. A list you name must exist. A day at the end, or before the list, is its due date. |
 | `event dentist friday 10:00` | Adds an event to the Calendar. `10:00-11:30` sets its end too. |
+| `focus 25`, `start 25 minutes`, `focus for 45 min`, `pomodoro` | Starts a Focus session of that many minutes (1 to 180; without a number, your usual length) and opens Focus. A session or break already running is replaced, and the row says so first. |
+| `good night`, `bedtime`, `going to bed` | Opens the **Good night** sheet: what would be changed for the night, each with a switch. Nothing is changed before you tap **Good night** there. See [Ask your Companion](#ask-your-companion). |
 | `note call mum about Sunday` (also `new note …`, `write …`) | Makes a new note and opens it so you can go on writing. |
 | `define lantern` | Opens the word in the Dictionary. |
 | `wiki lisbon` (also `wikipedia …`, `look up …`) | Searches Wikipedia, in the language you read it in. |
@@ -444,6 +450,106 @@ Find also *does* things. When what you type is a command, a **Do** row appears a
 | `plot sin(x)/x`, `derivative of x^3 at 2`, `integral of x^2 from 0 to 3` | Opens the graph in the Calculator. |
 
 In the Kids profile, only commands for the profile's own apps are offered.
+
+### A request in your own words
+
+You don't have to know the commands. Write what you want as a sentence, in English or Portuguese, and the Kindle's own small AI works out what it is:
+
+| Write | The **Do** row offers |
+|---|---|
+| `remind me to call the dentist tomorrow at 9` | Add the task “Call the dentist (09:00)”, due tomorrow. |
+| `lunch with Ana on Friday at one` | Add the event to the Calendar. |
+| `note that the heating was serviced today` | Make that note. |
+| `could you set a timer for ten minutes` | Start the timer. |
+| `wake me at 7 tomorrow` | Set the alarm. |
+| `it is too dark in here`, `turn the light down a bit` | The front light, a step up or down. | <!--only light-->
+| `what is on my calendar on Friday`, `what does lantern mean` | Opens that day, or the word in the Dictionary. |
+| `lembra-me de ligar ao dentista amanhã às 9` | The same task, from Portuguese. |
+
+- Nothing is done until you tap the row, and the row says exactly what would happen.
+- When it isn't sure enough, it offers nothing and Find searches as always. It never guesses.
+- It understands 22 kinds of request, works with Wi-Fi and the computer off, and nothing you write leaves the Kindle. It is a part of KindleOS: there is nothing to download for it.
+
+### By meaning
+
+With a **model of meanings** on the Kindle (see [This Kindle's own AI](#this-kindles-own-ai)), Find adds a group **By meaning**: notes, tasks and events that say what you meant in other words. “Something for my teeth” finds the note about the dentist. Each row says where it is from. Without such a model the group isn't there, and nothing else changes.
+
+### Ask your Companion
+
+Once your pet is out of its egg, Find is its page too. The title says **Ask Pip** (with your pet's name), and under what you type the pet answers in one line, with its face beside it. Everything above still holds: words are searched as before, and commands and sums work as they did.
+
+What it adds is questions about your own things. It reads them by rules, on this Kindle: the kind of thing, the day or the days, somebody's name, and whether you mean what is due or what is done.
+
+| Ask | It shows |
+|---|---|
+| `what's tomorrow`, `today`, `next friday`, `this week`, `the next 3 days` | The events of those days and the tasks due then. Today has what is overdue too. |
+| `yesterday`, `last week`, `what did I do on friday`, `the last 3 days` | For days that are over: what was on, the tasks, the notes written and the Journal. |
+| `notes from last week`, `events in january`, `highlights from november`, `books I read last month`, `journal 3 march` | One kind of thing, by its day. |
+| `notes about paint`, `tasks about paint`, `recipes` | One kind of thing, by a word, or all of it. |
+| `anything with Maria`, `events with Maria next week` | Whatever names that person. |
+| `what is due`, `tasks due this week` | Open tasks with a day. |
+| `what did I finish yesterday` | Tasks ticked off then. |
+| `what did I write last month` | Notes and the Journal. |
+| `what does quay mean`, `meaning of quay` | The word, from the dictionaries on this Kindle. |
+| `who was Ada Lovelace`, `what is a quay`, `tell me about Lisbon` | The article, from the Wikipedia pack on this Kindle; without one, the dictionary. |
+| `hello`, `how are you`, `who are you`, `how old are you`, `what can you do`, `what time is it` | It answers. `good morning` is a greeting and today. |
+
+- **Its line** says what it found: “Tomorrow: 2 events and 1 task due.”, “I found 1 note about “paint”.”, “In 2019: no notes.” The rows under it are Find's own: a tap opens the thing in its app, and **Back** is the answer again.
+- The days it understands: today, tonight, tomorrow, yesterday, the day after tomorrow and the day before yesterday; a weekday, also with “last” or “next”; this, next and last week, weekend, month and year; the last or the next few days; a month's name; a date such as `3 march`, `march 3, 2025` or `2026-12-24`; a year. Asked about what you wrote, marked or read, a day without a year is the one that has been; asked about events and tasks, the next one.
+- **More than fits:** it shows the first 20 of a kind and says how many there are: “I found 25 notes about “meter”. Here are the first 20.”
+- **A word alone** that is in none of your things is looked up in the dictionaries on this Kindle. A word that finds an app, a setting or something of yours is not.
+- A word that no dictionary here has: it says so, and offers **Look it up in the Dictionary**, which asks Wiktionary when there is Wi-Fi.
+- You can call it by its name, at the start or the end: “Pip, what's tomorrow”.
+- **Tell it something:** `remember that my sister is called Ana` offers a row that keeps the sentence on its page **What I know about you**. Ask later with its words, `what do you know about my sister`, and what you told it answers first, under **You told me**. `what do you know about me` opens the page.
+- **In its own words:** with a model chosen in **Settings → Companion → Its voice**, a question that is not about your own things gets the row **What do you think, Pip?** (see [Companion](#companion)).
+- **Asleep at night** it says so when spoken to, and looking for things works all the same.
+- A command stays a command. `task buy milk friday` adds the task; it is not a question about Friday's tasks. Under a sum it says “That makes 84.”
+
+**The web and an assistant.** The pet asks nobody by itself. For words that are not about your own things, two rows can stand at the very end, under **Elsewhere**:
+
+- **Search the web**, when there is Wi-Fi. The row says that your words go to the search engine, and opens the Browser.
+- **Shall I ask Claude?** (or **your computer**, or **Gemini**: whichever is set up). It opens that chat with your question written in its field. Nothing is sent until you tap Send there.
+
+Neither is offered under a question about your own things (“what's tomorrow” is nothing for a search engine), under a command, or in the Kids profile.
+
+**Small jobs.** `focus 25`, `add milk` and `good night` are commands like the others above, and the pet says a word over them: “Shall I? One tap, and I work beside you.” Nothing is done before you tap the row.
+
+**Good night.** Type `good night` and tap the row. A sheet shows what the Kindle would do for the night, each line with a switch:
+
+| Line | What it does | Offered when |
+|---|---|---|
+| **Alarm at 07:00 on** | Switches on tomorrow morning's first alarm. | You have an alarm and it is off. Starts switched off. |
+| **Quiet hours on** | Switches quiet hours on, every night from now on. | They are off. Starts switched off. |
+| **Pip to bed** | Tucks your pet in and turns its lamp off. | It is still up. |
+| **Front light off** | Turns the front light off until you turn it up. | The light is on. | <!--only light-->
+| **Lock the Kindle** | Locks it, as the power button does. Always the last thing done. | Always. |
+
+- Under the lines it says what stands as it is: “Your alarm rings tomorrow at 07:00; its light starts at 06:40.”, “Quiet hours are on, 22:00 to 07:00.”, and what tomorrow holds: “Tomorrow: Dentist at 10:00, and 2 tasks due.”
+- **Not now** closes the sheet and changes nothing. **Good night** does what is still switched on, in that order, and says what was done.
+- It never switches an alarm or quiet hours on by itself: those two start switched off, and you switch them on if you want them.
+- How you left the switches is remembered for the next evening.
+- By day a rested pet doesn't go to bed: the Kindle tells you “Pip isn't tired.” and does the rest.
+- It works without a pet too: the sheet then has the lines that are not the pet's. In the Kids profile `good night` is only a greeting.
+
+**A suggestion.** One a day at most. Sometimes, when you open **Ask Pip** and nothing is typed yet, the pet has noticed something in your own things and says so in its line. Under it are two rows: the first opens the place, the second is **Not this kind again**.
+
+| It may say | When |
+|---|---|
+| “Tomorrow starts early: Swimming at 07:15, and no alarm is set for the morning.” | From three in the afternoon, when tomorrow has an event before 09:30 and no alarm rings before it. Opens Clock's alarms. |
+| “‘Pay the rent’ has waited since 15 December. Shall we look at it?” | A task three days or more past its day; the one that has waited longest first. Opens the task. |
+| “Six days of ‘Read’ in a row. Today makes it a week.” | A habit kept six days running and not yet today. Opens Habits. |
+| “‘Emma’ is waiting at 42 %. A page or two?” | The book you are in has lain for three days or more. Opens the book. |
+| “Your journal's last page is from 19 December. A line about today?” | A journal you keep has had no page for a week. Opens today's page. |
+| “Daily backups are off, and the last one is from 12 December.” | Only with **Back up every day** switched off, and no backup for two weeks. Opens Settings → Backup & restore. |
+
+- **One a day at most, and each only once.** The same task, book or early day is never brought up twice. It is not the same kind two days running where another kind has something to say.
+- **It changes nothing.** The row opens the place; what happens there is yours to do.
+- **Only there.** Never a notification, never on the lock screen, never over a page. Start typing and it is gone; empty the field and the day's one is back.
+- **Not this kind again** switches that kind off. **Settings → Companion → Suggestions** has a switch for each kind and one for all of them, so a kind comes back there.
+- None while the pet is asleep, in its egg, kept **Quiet**, or locked with App lock. Nothing of an app locked with App lock is brought up, and in the Kids profile only what opens one of the profile's apps.
+- It works by rules on this Kindle. Nothing is sent anywhere, and no AI is asked.
+
+What an app locked with App lock holds is neither shown nor counted, and in the Kids profile the pet looks only through the profile's apps. A locked Companion, **Quiet**, or **Settings → Companion → Find** switched off give you Find as it was, without the pet.
 
 ---
 
@@ -569,6 +675,7 @@ Choose what fills the card at the bottom:
 | **Book** | The book you read last: its cover, how far you are and a progress bar. Hidden while Library is locked with App lock. |
 | **Habits** | Your habits. |
 | **Word** | The word of the day. |
+| **Pet** | Your Companion: its picture and a line. Asleep at night; by day it keeps your place in the book you are reading, or waits for you. Empty with no pet, in Quiet, and while the Companion is locked with App lock. |
 | **None** | Nothing. |
 
 An event about to start (or a timer that finished) takes the bottom card's place when **Settings → Notifications → Show alerts** is on.
@@ -581,6 +688,8 @@ Turn on **Morning brief** and, every morning until noon, the bottom card shows t
 - The Kindle wakes when it starts and at noon, so the card is right even with **Live clock** off.
 - An alert, or the **Return QR code**, still comes first.
 - A locked app (App lock) adds nothing to it: no events while Calendar is locked, no tasks while To-Do is.
+- **In sentences** has [your computer's own AI](#local-ai) write the line in words ("Partly cloudy, up to 15°. The dentist is at 09:30, and 2 tasks are due."). It is written the evening before, while the Kindle is awake and the computer is on, and kept on the Kindle: in the morning it needs neither the computer nor Wi-Fi. Only the day's forecast, its first event, how many more there are and how many tasks are due go to your computer, and no further. **Write it now** shows what the lock screen will say.
+- A line in words is checked before it is kept: every number in it must be one of the day's own. If the day changes afterwards (a new event, another forecast), or its first event has begun, the plain line stands there again.
 - Find: "morning brief".
 
 What is in an app locked with App lock (its tasks, events, habits or highlights) is never drawn on the lock screen.
@@ -590,6 +699,130 @@ What is in an app locked with App lock (its tasks, events, habits or highlights)
 ## The built-in apps
 
 Every app opens from Home (or Find, or a favourite in the bottom bar).
+
+### Companion
+
+A pet that lives on this Kindle. You choose it once, it comes in an egg, and it grows with the days. You feed it, wash it, play with it and put it to bed. It needs no computer and no Wi-Fi, and nothing about it leaves the Kindle.
+
+It never dies and never runs away. Left alone for a week it is hungry, dusty and glad to see you, and a meal and a bath put it right.
+
+1. Open **Companion**. Ten animals stand there: owl, fox, ink drop, cat, hedgehog, tortoise, bookworm, songbird, hamster and rabbit. Tap one to see it in large, with what it is like; the button under it chooses it.
+2. Give it a name (24 letters at most) and tap **Bring its egg**.
+3. The egg wants warmth: tap **Warm it**, or the egg itself, six times. It cracks, opens, and says hello.
+
+**Its room.** The pet stands in the middle. Under the room is what it says, then six small bars (food, energy, clean, fun, closeness, health), then five buttons. Tap the bars for **How it is**: each one with its word, such as "Peckish" or "Wide awake".
+
+- **Feed** opens the larder: twelve things in four groups, meals, garden, snacks and treats. Every pet loves some and turns away from others, and each one is different; under a food stands what you have found out so far. A full pet eats nothing more. More than three treats in an afternoon give it a tummy ache.
+- **Wash** has four things. **Bath** takes it to the bathroom and puts it in the tub: **Soap** (up to three times, or rub it with a finger: the more foam, the cleaner it gets), **Rinse**, then **Dry**, once for the towel and once more to rub it dry. Left wet in the tub for more than ten minutes, it climbs out by itself and catches a cold. **Brush teeth** is best after a meal. **Tidy up** clears what lies on the floor; a tap on it does the same. **Potty**: some time after a meal it has to go, and says so. Taken in time five times, it goes by itself from then on.
+- **Play**: a **Ball** (fun, and tiring), **Peekaboo** (a quiet game), **Tickle**, and **Pick up**, and one more game for each toy it has got: **Blocks**, a **Kite**, a **Teddy**. The game it has played most becomes its favourite, and the list says so. A tired or ill pet doesn't play. The last line, **Games**, opens the games with turns (see below).
+- **Heal**: the **Thermometer** says what it has. **Medicine** is against a cold, **Tea** is good for the tummy. Kept clean and fed, it is rarely ill, and it gets well by itself too, only later.
+- **Sleep** puts it to bed and turns the lamp off; the button is **Wake** until morning. A tap on the lamp does the same. It sleeps through your quiet hours (Settings › Notifications), or else from 21:00 to 07:00. Up long after bedtime it falls asleep on the rug, which rests it less than its bed. Woken in the night it is grumpy for half an hour; up again within two minutes of going to bed, it had not fallen asleep yet, and nothing is the matter.
+
+You can touch it too: a tap on its head strokes it, a tap on its tummy tickles it, and a held finger picks it up.
+
+**Games.** **Play → Games** has eight games with turns. Nothing in them moves and nothing runs against a clock: a tap changes a square or a line, and what must be looked at stays until your next tap.
+
+- **Rock, paper, scissors**: first to three.
+- **Noughts and crosses**: three in a row. You have the crosses; who begins changes with each game.
+- **Pairs**: sixteen cards, eight pairs, turn about. Two cards that are no pair stay open until you tap **Go on**.
+- **Catch**: it throws left, high, low or right, and you throw back in the same order. Each round is one throw longer.
+- **Guess the word**: letter by letter, with seven misses to spare. The words you looked up in your books are among them.
+- **Hide and seek**: it hides in one of your apps and leaves a clue that does not name it. Open the app you think it is in: you have five looks, and a message says whether it was there. While it hides its room is empty and it cannot be fed or washed; **Call out** brings it back at once, and after half an hour it comes out by itself, with nothing counted.
+- **Fetch**, in the garden: swing your arm step by step, then throw. Three throws; past twelve steps the stick lands in the hedge and counts for nothing.
+- **Riddle of the day**: one a day, with three answers to choose from.
+
+How well it plays goes with its age: a baby plays by chance, a wise one is never beaten at noughts and crosses and remembers every card. It never gloats, and a game it wins is still a game played together. Each game brings a leaf, three a day at most. Asleep it does not play; too tired to run, it still plays the quiet ones (not catch, fetch or hide and seek).
+
+**Scores** (in the corner of the games' page) has yours and its own for every game: won, lost and drawn, and the best so far with its day. The Store's games you play with it stand there too (see [Store apps and games](#store-apps-and-games)).
+
+- It lives by the clock, whether KindleOS is open or not, and nothing runs for it meanwhile: what happened since you last looked is worked out when you look. An open room asks the Kindle again only when the pet's look changes by itself.
+- It grows by the calendar: a baby for its first three days, a child until day 10, young until day 30, grown until day 120, and wise from then on. Each age has its own look.
+- What it grows up to be depends on you. At ten days and again at thirty it takes after what you did most: well fed makes it round, much play quick and strong, washing neat, cuddling soft-hearted, much reading together a reader, much time to itself a dreamer, a bit of everything bright. **About** says which, and why.
+- **About** (the i in the corner) has its kind, its age, the day it hatched and what it grew up to be. **Rename** gives it another name. **Say goodbye** lets it move away, to a friend's garden: it asks twice, and everything that was the pet's goes with it. For 30 days you can call it back (see **In a friend's garden** below).
+
+**Leaves.** The pet earns leaves from what you do on this Kindle, and they are the only money there is: nothing here is ever bought with real money. The number in the bar is what it has to spend. Leaves come once a day for looking in (2), for each time you look after it (1, up to 6 a day), for reading (6), for each habit kept (2, up to 8), for a focus session (4), for writing in the journal (3), for reviewing flashcards (3), for a round of questions about a chapter (3), for a game together (1, up to 3 a day), and on a feast day (20). The first look of the day says what came in. Leaves are spent by you alone: none is taken away for a day you were not there.
+
+**Its things.** A tap on the leaves opens **Things**: hats, glasses, things round its neck, wallpapers, rugs, things for the shelf and the window, and toys. Tap one to see it in large with its price. **Get it** takes the leaves; **Put it on** or **Put it in its room** uses it, one of each kind at a time, and **Take it off** or **Put it away** puts it back. What is its own stays its own. Some things are in the shop for one season only: a flower and a window box in spring, a straw hat in summer, a garland of leaves in autumn, a woolly hat, a scarf and a string of lights in winter. The leaf in the corner of Things opens **Leaves**: what there is to spend, what was earned so far, day by day, and the ways leaves come.
+
+**Its places.** The door in the bar asks where to. Besides its room there are four places:
+
+- **The kitchen**, where it eats. A meal takes it there from wherever it is.
+- **The bathroom**, with the tub, the towel and the toothbrush. A bath, the potty and brushing its teeth take it there.
+- **The garden**, out of doors, under the sky of the last forecast on this Kindle (clear, clouds, fog, rain, snow or a storm), by day and at night, in the season of the calendar. Nothing is fetched for it: with no forecast the sky is a plain one. An ill pet stays in.
+- **The library**, with your own books on its shelves: a spine for each book in your Library, as many as its two cases hold.
+
+It sleeps in its own room, and the lamp is there. What it wears goes with it everywhere.
+
+**Friends.** The last line of its places is **A friend's**: a visit to another Kindle with KindleOS. Two Kindles get to know each other when you Beam something from one to the other and leave **Remember this Kindle** on; from then on the page **Friends** lists that Kindle. Tap it, then **Send**: your pet walks over for an hour, with 5 leaves as a present.
+
+- While it is out its room is empty, its line says where it is and when it is back, and nothing can be done for it; its needs wait for it. **Call home** (the tile in its room, or the button on the Friends page) brings it back at once.
+- It comes home with a postcard of the two of them, and the day's page in its diary says whom it went to see.
+- On the other Kindle a notification says who is visiting. The pet there says so too, keeps the leaves and a postcard of its own, and stays at home while it has a visitor.
+- Its news waits for you. Who came, who went home, and that it is back itself are said when you next look into its room, also hours later, and at once if you are looking. A visitor that came and went while you were elsewhere is one line: who was here, and with what.
+- One visit a day. It stays at home when it is asleep, not well, in the tub or hiding, and when the pet over there is asleep, not well, out itself or has a visitor already. The page says which.
+- **Postcards**, at the foot of the Friends page, keeps the last 40.
+
+Only the pet's name and its look, and this Kindle's name, go to the other Kindle, and only to one you paired yourself.
+
+**Its book.** The book in the bar has five things:
+
+- **Diary** is the days together, in its own words: a card a day, the newest first. Today's card grows through the day; when the day is over it is written down and does not change again. A day you did not look in has no page. **On this day**, at the top, has the page of a week, a month and a year ago when there is one, and a Sunday's card ends with a short letter about the week. After the first thirty days, **Earlier days** shows more. Tap a card and **Tear this page out** to remove a day for good: a torn day is not written again.
+- **Album** keeps one picture of each age, and up to 24 of your own: the camera in the corner takes one, and a tap on yours can take it out again.
+- **Growth** shows its height and weight, day by day.
+- **Reading together** is its page about your books (see below).
+- **Collection** is everything it has found so far, 77 things in all: what it owns, by where it goes, and its days: the foods it has tasted, the games it has played, the places it has been, the skies over its garden, the seasons, its ages and the feast days it has kept. It fills by living with the pet. It names what was found and only counts the rest, and what is in it stays in it.
+
+**What it knows about you.** **About → What I know about you** is one page with every line the pet holds about you, each with where it has it from: Settings, Weather, your reader, what it noticed, what you told it. Tap a line and **Strike out**: the question says what follows from it, and then the pet forgets that and stops using it. What is struck out stands at the foot of the page, each with **Know again**. The field at the top tells it a sentence in your own words, up to 40 of them. It keeps them word for word and finds them again by their words (see [Ask your Companion](#ask-your-companion)); it does not act on them. Nothing on this page leaves the Kindle.
+
+**Its voice.** By its own rules the pet's lines are sentences KindleOS has for it: that is how it comes, and it needs nothing else. In **Settings → Companion → Its voice** you can let a model write for it instead: **This Kindle's model** (the small one from [This Kindle's own AI](#this-kindles-own-ai)) or **Local AI** (your computer's model: see [Local AI](#local-ai)). Ask then has one more row under a question that is not about your own things: **What do you think, Pip?** Tap it and the model writes the pet's answer, in the pet's character, whole sentences at a time; under it stands who wrote it. On the Kindle that takes about a minute, and the keyboard steps aside meanwhile. The row is not there while the pet is asleep, in the Kids profile, or when the model is missing (no model on the Kindle, no computer connected): Settings says which. The model gets your words and a short card about the pet: its name, kind, age and mood, the day and the hour. Sentences you told the pet go only to the Kindle's own model, never to the computer; nothing of your notes, books or calendar goes to either, and no service on the internet is asked.
+
+**In a friend's garden.** After a goodbye the Companion's first page has this heading above the ten animals: the pet that left, and how many days are left. **Call back** brings it home with everything that was its own: its things, its diary, what it knows, its postcards. It comes home rested and well, whatever it was like when it left, and its diary says how long it was away. **Let it stay** lets it go for good at once, after one question: what the Kindle kept of it is deleted then. After 30 days that happens by itself. One pet lives here at a time: while another does, nobody is called back. The same pet stands in **Settings → Recently deleted** for those 30 days, with the same two things to do.
+
+**Feast days.** On its birthday (the day it hatched, each year), on every hundredth day together and on New Year's Day the pet says so and the day brings 20 leaves, once. On a birthday a cake stands beside it, wherever it is. What it needs still comes first: a hungry pet says that it is hungry, also on its birthday.
+
+**Your birthday.** In About, **Your birthday** shows a month and its days: tap yours. Only the day and the month are kept, no year. The pet has a cake for you on that day and greets you by the name in Settings › Name & device, if there is one. **Forget it** takes the day back. A birthday on 29 February is kept on the 28th in years without one. The leaves for your birthday come once a year, whatever day you call yours.
+
+**Around KindleOS.** The pet shows itself in a few other places, with one line each. It asks for nothing there, opens no message of its own and never comes over a page by itself.
+
+- **Home**: a widget, **Companion**, with its name, how it is in a word ("Content", "Hungry", "Asleep") and the day you are on together. A tap opens its room. Add it like any widget.
+- **Today**: a section with what it says, and the way to its room.
+- **Focus**: under Today's minutes it works beside you, waits when you pause and has its break with yours. When a session ends, the message that comes anyway says that it is proud of you.
+- **Habits**: under the list, how many of today's it did with you.
+- **Journal**: today's question comes from it, "Pip asks: …".
+- **Find**: with a pet, Find is “Ask Pip”: it answers questions about your notes, tasks, events, journal, highlights and books (see [Ask your Companion](#ask-your-companion)).
+- **Weather**: for your own city, what it makes of the day: its umbrella is out when it rains or rain is likely (50% and more), it would take one from 30%, and otherwise it has a word for thunder, snow, fog, a hot day, frost or a clear sky.
+- **Lock screen**: the bottom card can be the pet's (Settings → Lock screen → Bottom card → **Pet**): its picture, with a line. At night it is asleep. By day it keeps your place in the book you are reading, or simply waits for you. It never says there that it is hungry.
+  - **A morning word**, from your first alarm (or 07:00) until noon: “Good morning! 12°, partly cloudy.”, and under it the first event still to come and what is due: “09:30 Dentist · 3 due”.
+  - **An evening look back**, from 20:00 until 04:00: the day by its name with what you did, “Tuesday: 3 tasks done, 25 min of focus and a page in your journal.”, and under it the day to come, “Wednesday: 10:00 Dentist · 2 due”. A day with nothing done is “a quiet day”, and nothing more is said about it.
+  - Asleep, it says only that it is asleep, and the line under it stands all the same.
+  - Nothing of an app locked with App lock is named. With the **morning brief** on, the morning is the brief's and the pet's card gives way to it.
+  - **Settings → Companion** has a switch for each (**Morning word**, **Evening look back**), shown while the card is the pet's.
+  - With the **live clock** on, the card is drawn when the clock is and costs nothing more. With it off, the Kindle wakes for the card at most three times a day: at the morning's start, at noon and at 20:00.
+
+**In your books.** The pet reads along in KindleOS's own reader. A page read from top to foot is a page read together; leafing through is not counted, nor is a page left open for a long while. It counts for the pet whether you see it or not, also in Quiet.
+
+- **Its button** is in a book's menu (tap the top of the page), with the pet's face. Where the bar is narrow, with large text and larger targets, it is behind the three dots, with Text. It has three lines:
+  - **Who is who** lists the people of the book, and under them places and other names, each with how often it was named and with whom. It knows them up to the page you are on and no further: nothing from later in the book is ever shown. Tap a name for the sentence where it was first met and the one where it was last seen; a tap on either goes there in the book. The names are found by rules in the book's own text, on this Kindle. No list of characters is fetched, and a rule can be wrong: somebody who is only ever called "the keeper" is not in the list.
+  - **Ask me about this chapter** asks up to five questions from what you have read of the chapter: who it was (the name is left out of a sentence), which word stood in a gap, and which of two sentences came first. After an answer it says whether it was right, and **Read it there** opens that sentence in the book. The first round of a day brings the pet 3 leaves. With only a few pages read it says so, and asks nothing.
+  - **Reading together** opens the page of that name.
+- **Reading together** has the book in hand, with how far you are and about how long is left, and opens it. Under it: your **days in a row**, this week's days and minutes, pages and time in all, and the pet's name as a reader: New to books, Page-turner (20 pages), Chapter-chaser (100), Bookworm (300), Shelf-climber (1,000), Librarian (3,000) and Keeper of the library (10,000). The streak forgives one day without reading in any seven, and says when it did. It is the pet's own count: the Library's streak is the strict one, and stays as it is. **Finished together** keeps a note of the pet's about each book you finished, and **What next?** is its idea for the next one from your Library, with **Another idea** beside it.
+- **Words.** A word you look up in a book (hold it) is kept by the pet, with its meaning and the book it came from. With three words it starts asking: **Ask me** gives the word and a few meanings to choose from. A word answered right three times is **Known**; looked up again, it is asked again. **To Flashcards** puts the words into a deck called "Words". Tap a word for its meaning in full and **Forget it**; **Forget all words** asks first. It keeps up to 300 words.
+- **Under the page** seats the pet at the foot of the page, where the chapter's name begins. On the last page of a chapter it has a word about it, and at the end of the book. At night it has fallen asleep there. Its word is never cut short: in a narrow line it says less, or leaves the chapter's name.
+- A pet that reads a great deal with you can grow up to be **a reader**, the seventh of the ways it can turn out.
+
+In a book of pages (a PDF, a comic) each page read counts as one. "Who is who" and the questions need words: they work in a PDF that has its text in it, and a scan has none. The pet sits under such a page too, without a word of its own.
+
+**Settings → Companion** has a switch for each app, one for **Find**, **Suggestions** (see [Ask your Companion](#ask-your-companion)), **Reading along** and **Under the page** for your books, and says whether it is on Home and on the lock screen. **Quiet** keeps it to its room: nothing of it anywhere else, its Home widget says "Quiet" and its card on the lock screen stays empty. In its room it is as ever, and it lives on by the clock. **About → Around KindleOS** opens the same page.
+
+Looking at the pet from outside is no visit: the widget and these lines bring no leaves and don't count as looking in. Nothing of it is shown while the Companion asks for the PIN (App lock), before it has hatched (Home and Today show the egg), or in a Kids profile it is not part of.
+
+On the charger it says, now and then, that it has a taste of electricity; with the battery low (15% or less) it is a little tired too. Words only, in its room and in a quiet moment: the battery changes nothing about how it is.
+
+With larger text the bar has no room for all four buttons: the ones that don't fit are behind **More** (the three dots), About first.
+
+In the Kids profile a child looks after the pet, plays with it, dresses it, takes pictures, reads its diary, sends it on a visit and can call one back from a friend's garden. Saying goodbye, letting one stay for good, renaming it, taking a picture out of the album, tearing a page out of its diary, the page of what it knows about you and your birthday are yours alone: they are not offered there. Its voice is its own rules there.
+
+The pet is part of every backup and comes back with a restore: with its diary, what it knows about you, its postcards and whoever is in a friend's garden.
 
 ### Today
 
@@ -603,6 +836,7 @@ Your day on one page. At the top, the date and a greeting, and a line to add som
 Then:
 
 - **Weather**: the temperature, high and low, and chance of rain (or "Set your city"; without Wi-Fi, "The forecast needs Wi-Fi").
+- **Companion**: what your pet says, and the day you are on together; a tap opens its room. Only when you have one (Settings → Companion turns it off).
 - **Schedule**: today's events.
 - **Tasks**: overdue, due today and undated tasks. Tap the circle to tick one off right there (**Undo** in the message takes it back).
 - **Habits**: today's check-ins with streaks. Tap the circle to check one off (or **Undo**).
@@ -803,6 +1037,7 @@ The forecast for your city and saved places, from Open-Meteo (no account or key 
 - The first time, search for your city: type its name, tap **Search**, and tap it in the list. The same search is in the first setup, in **Settings → Weather & location** and in the Clock's **World**; your time zone follows the city you choose.
 - A forecast holds for a week. Without Wi-Fi, Home, Today, the Wall, the desk clock and the lock screen show what the last one says about this hour and this day. When there is none, or it is more than a week old, they name your city and say that the forecast comes with Wi-Fi.
 - The page shows the temperature and conditions, the high and low, **Feels like**, **Wind**, **Humidity**, the **Next 12 hours**, the coming days, and **Sunrise** and **Sunset**.
+- With a [Companion](#companion), your own city's page has one line from it under the sky: whether it takes its umbrella today.
 - **A day by the hour**: tap a day of the **7-day forecast**. **Temperature**, **Rain**, **Wind** and **Humidity** each have a bar and a figure for every hour, with the small figures below: how it feels, how much rain falls, the gusts and where the wind comes from. The arrows at the top go to the day before and after. Of today, the hours that have passed are gray, and a part of the day that is over is left out. Tapping the **Feels like**, **Wind** or **Humidity** card opens the same page on its hours.
 - **Refresh** fetches it again. Offline, it goes on with the last forecast, by the hour too, and says when that came.
 - **⋯ More**: **Change home city**, **Use °F and mph** (or **Use °C and km/h**), **Saved places**.
@@ -842,7 +1077,9 @@ Your books, sorted and searchable.
 - **Refresh** looks for new books.
 - **Receive from your phone** opens [Receive](#receive).
 
-Tap a book to open it. KindleOS's own reader opens EPUB, PDF, MOBI, AZW and AZW3, comics (CBZ), Word documents (`.docx`), FictionBook (`.fb2`), RTF and text files (`.txt`); from Files also Markdown and web pages (`.md`, `.html`). Two kinds go to the Kindle's own reader, and their line in the list says so before you tap: **locked** books (bought with DRM, or a PDF with a password), which only Amazon's reader may open, and Amazon's KFX. CBR comics and DjVu aren't read yet. Books show by their own title and author; a file that has none shows by its name.
+Tap a book to open it. KindleOS's own reader opens EPUB, PDF, MOBI, AZW and AZW3, comics (CBZ), Word documents (`.docx`), FictionBook (`.fb2`), RTF and text files (`.txt`); from Files also Markdown and web pages (`.md`, `.html`). Books show by their own title and author; a file that has none shows by its name.
+
+**What isn't listed.** The Library lists the books KindleOS reads itself. Two kinds are left out: **locked** books (bought with DRM, or a PDF with a password), which only Amazon's reader may open, and Amazon's KFX. A line under the list says how many there are. They are still on the Kindle, in its own Library: [leave KindleOS](#leaving-kindleos-and-coming-back) to read them there. KindleOS never starts Amazon's reader by itself: doing so started all of Amazon's programs, which took over a minute and left the Kindle slow. CBR comics and DjVu aren't read yet either. In Files such a book is a file like any other: you can beam, rename or delete it, and a tap says why it doesn't open.
 
 A book's line says how far it is read (**34%**, or **Finished**). **⋯** beside a book has **Read**, **Beam to another Kindle**, **About this book** (its kind, size, date and file) and **Delete**.
 
@@ -863,7 +1100,7 @@ A book begun in the Kindle's reader or in KOReader opens in KindleOS's reader as
 - A chapter starts on a fresh page, a title keeps the text that follows it, and no line is cut, also in books that are badly set.
 - Your place is kept, and counts for Continue reading, the Reading page and the lock screen.
 
-To add books, copy them into the `documents` folder over USB, download them from the Kindle store, or send them with Receive.
+To add books, copy them into the `documents` folder over USB, or send them with Receive.
 
 PDFs and comics open as pages, as they were printed, with their empty margins cut off.
 
@@ -873,7 +1110,7 @@ PDFs and comics open as pages, as they were printed, with their empty margins cu
 - **Shown as** → **Text** turns a PDF's words into running text, in your own size and font, at the same place; **Pages** goes back. A scan is only pictures and has no text to show.
 - **Contents** → **Go to a page** takes the number of the page.
 - In the dark theme the paper is black and photos keep their own light.
-- A few PDFs hold pictures of a kind KindleOS doesn't know yet (JBIG2, some faxes). The page says so and offers the Kindle's reader.
+- A few PDFs hold pictures of a kind KindleOS doesn't know yet (JBIG2, some faxes). The page says so; the pages around it read as usual.
 
 **The Reading page** shows your **Streak**, **Best streak** and **Finished** books, the **Last 4 weeks** of reading days, and every book **In progress** and **Finished**. A reading day is one where any book moved forward. Progress shows here within half an hour of reading. It is also on Home (the Continue reading widget) and on Today.
 
@@ -999,6 +1236,7 @@ Build routines with daily check-ins.
 
 - Tap **+** (**New habit**). Give it a name (for example "Read 20 pages"), an **Icon**, a **Weekly goal** (**Every day**, or a number of days a week) and, if you like, **Ticks itself**.
 - In the list, tap the circle to check off today. Each row shows your streak and this week. The message that says *Checked in* has **Undo** for 5 seconds, in case of a slip.
+- With a [Companion](#companion), a line under the list says how many of today's it did with you.
 - Tap a habit for its history: **Streak**, **Best streak**, **Completion**, and a month map. Use the arrows for the previous and next month; tap a past day to fill in or undo a check-in (**Undo** in the message takes a tap back too). **Edit** and **Delete** are there too.
 
 #### Habits that tick themselves
@@ -1016,7 +1254,7 @@ To set it: **Habits → a habit → Edit → Ticks itself**, and pick the source
 
 A daily journal with moods and prompts.
 
-- Today's page shows a **prompt** to get you started, **How was the day?** (Awful, Bad, Okay, Good, Great) and a page to write on. It saves as you go.
+- Today's page shows a **prompt** to get you started, **How was the day?** (Awful, Bad, Okay, Good, Great) and a page to write on. It saves as you go. If you like, your pet asks it ("Pip asks: …"): Settings → Companion → **Journal**.
 - **On this day** shows what you wrote on this date in earlier years.
 - **History** lists every entry; tap one to read or edit it.
 - After midnight the page is the new day's. If you are still writing then, your words stay with the evening you began in.
@@ -1030,7 +1268,7 @@ A Pomodoro timer and focus log.
 - **Pause** / **Resume**, **Skip** (to the next session or break) and **Reset**.
 - **Do not disturb** (moon button) shows only the time left, in big type; tap anywhere to return.
 - **Timer lengths**: **Focus**, **Short break**, **Long break**, **Long break after** a number of sessions, and **Reset session count**.
-- Below: **Today**'s minutes and sessions, and **Last 7 days (minutes)** as a chart.
+- Below: **Today**'s minutes and sessions, and **Last 7 days (minutes)** as a chart. With a [Companion](#companion), one more line there says what it does meanwhile: it works beside you.
 
 ### Highlights
 
@@ -1185,6 +1423,27 @@ If the Store says it can't be reached, check that Wi-Fi is on. An optional **Git
 
 See [Store apps and games](#store-apps-and-games) for what's in it.
 
+### Local AI
+
+Chat with a small AI that runs on your own computer's processor. There is no account, no key and no subscription, it works with the internet unplugged, and what you ask goes to your computer and no further. kosbridge on the computer runs it: see [The local AI](#the-local-ai) for setting it up.
+
+1. Open **Local AI**. If the Kindle doesn't know your computer yet, **Connect your computer** asks for kosbridge's address and its code.
+2. If it says **Set up the local AI**, open kosbridge on the computer and choose a model there; then **Look again**.
+3. **New chat**, type, and tap **Send**. The answer comes whole sentences at a time; **Stop** ends it.
+
+- The model sleeps until you ask. The first answer after a while takes longer (**The model is starting on your computer…**), and when somebody else's question is before yours, the chat says how many.
+- How quick it is depends on your computer and on the model you chose. On a four-core laptop of 2019 without a graphics card, the smallest model of kosbridge's list woke in about three seconds, began to write after less than one and wrote about seven words a second; the largest wrote two.
+- Under an answer stand the model's name, **on your computer**, where it looked and how long it took.
+- **Your To-Do, Calendar and Notes.** Ask "What is in my calendar this week?" or "Add milk to my to-do for tomorrow". What it reads, it reads on the Kindle, and the answer says where it is from. Every change shows a dialog first with exactly what will be written, like Claude's; **Back** on it is a no. A sum is worked out on the Kindle itself, so its figures are right.
+- Tap a message for **Copy to Notes**, **Try again** or **Delete**. Chat options: **Rename chat**, **New chat**, **Settings**, **Delete chat**.
+- If the computer is asleep, off, or on another network, the chat says so and nothing is lost: **Try again** when it is back.
+
+**Its settings:** the model and whether it is awake, **Look again**, **Your To-Do, Calendar and Notes** (off: it only talks), **Persona**, and **Delete all chats**.
+
+In the [Kids profile](#kids-profile), when you picked this app for it, it only talks: it never looks at your To-Do, Calendar or Notes, there is no switch for that, and nothing but a chat is asked of your computer.
+
+A small model is quick and private, and it knows less than Claude or Gemini: it is good at short answers, rewording, summing up and your own lists, and it can be wrong about facts.
+
 ### Claude
 
 Chat with Claude, watch your Claude Code sessions and approve their requests, through **kosbridge** on your computer. See [Claude and kosbridge](#claude-and-kosbridge).
@@ -1213,6 +1472,25 @@ The key is stored only on this Kindle and is never shown again.
 | **Delete all chats** | Removes every chat from this Kindle. |
 
 You can also reach it from **Settings → AI assistants**.
+
+### This Kindle's own AI
+
+A small AI that runs on the Kindle itself, with the computer and Wi-Fi off. Nothing it reads leaves the Kindle. **Settings → AI assistants → This Kindle** shows what it can do here:
+
+- **Understands a request.** Always there: see [A request in your own words](#a-request-in-your-own-words). **Try it** on that page shows what it would make of a sentence, and how sure it is, without doing anything.
+- **Finds by meaning.** Needs a model of meanings (a few megabytes): see [By meaning](#by-meaning).
+- **Writes short answers.** Needs a speaking model. **Ask it a test question** shows a sentence of its own and how long it took.
+
+**Get a model** lists the models that can be downloaded, with what each does, its languages, its size, where it is from and its licence. **Download** fetches it over Wi-Fi and checks it; **Stop** ends a download, and a damaged one is thrown away. Tap a model under **Models on this Kindle** to see what it takes, and **Remove it**.
+
+What to expect of the speaking model:
+
+- It is small. It writes about six words a second, a sentence in three to eight seconds; the first answer after a while takes some seconds more, while the model is read from the storage.
+- It writes plain English, and it can wander off the question or be wrong about facts. It is asked only where a page names it; everything else asks your computer, Gemini or Claude as before.
+- It needs free memory: its own size and 60 MB more. With less free, it says so and does nothing; close an app or two and try again. It leaves the memory again a minute after its last answer.
+- Should it ever get too slow to be of use, it stops itself and says so. Nothing else is harmed.
+
+In the [Kids profile](#kids-profile) a sentence in Find does only what the profile's own apps do; nothing is looked for by meaning, and no model can be downloaded or removed.
 
 ### Settings
 
@@ -1259,7 +1537,8 @@ Open **Settings** from Home, quick settings or Find. The card at the top shows y
 | | **Date & time** | **24-hour clock**, **Week starts on** (Monday or Sunday), **Time zone** (tap it and choose from the list, or **The Kindle's own**; choosing your city in Weather sets it too). |
 | | **Weather & location** | **Current location**, **City name** with **Search** (tap your city in the list; your time zone follows it), **Units** (°C, km/h or °F, mph). |
 | | **Wi-Fi** | Turn Wi-Fi on or off. To join a new network, use the Kindle's own Wi-Fi settings (Leave KindleOS › Settings › Wi-Fi); KindleOS uses it automatically. **Stay online while locked** (off at first) brings new weather, news and calendars to the locked Kindle, see [Fresh data while locked](#fresh-data-while-locked). **Share this Wi-Fi** shows a QR code a phone scans to join the network (see below). |
-| Apps | **AI assistants** | Claude (connected to kosbridge or not) and Gemini (key set or not). Tap either to open it. **Translate and Ask**: the language for [words you hold](#hold-a-word), and who is asked first. |
+| Apps | **AI assistants** | **Local AI** (your computer's own AI: the model and whether it is awake), Claude (connected to kosbridge or not) and Gemini (key set or not). Tap one to open it. **This Kindle**: [its own small AI](#this-kindles-own-ai), with what it understands, its models and **Get a model**. **Only my computer**: Gemini and Claude are never asked, anywhere in KindleOS. **Translate and Ask**: the language for [words you hold](#hold-a-word), and who is asked first. **Ask it a test question** shows the answer and the time it took (**Stop** ends it); **Asked this week** counts the questions and the words, never what was asked. **The morning brief → In sentences**: see [Morning brief](#morning-brief). |
+| | **Companion** | Where your pet shows itself outside its room: **Today**, **Focus**, **Habits**, **Journal**, **Weather**, and whether it is on **Home** and the **Lock screen**. **Quiet** keeps it to its room. See [Companion](#companion). |
 | | **Kids profile** | See [Kids profile](#kids-profile). |
 | | **App lock** | See [App lock](#app-lock). |
 | | **Store** | The **Main catalog** address, an optional **GitHub token** (**Save token**), **Open Store**. |
@@ -1274,7 +1553,7 @@ Open **Settings** from Home, quick settings or Find. The card at the top shows y
 | | **About** | **Update KindleOS** (see [Updating](#updating)), Version, Device, **What this Kindle has** (the light, warm light, light sensor, pen, page buttons, Bluetooth, mobile network and screen KindleOS found: a setting your Kindle has no use for isn't shown), Firmware, Battery, Storage free, Uptime, Kernel, and the source code address. |
 | | **Advanced** | **Full screen** (hide the Kindle's status bar, on by default), **Stay on top** (beta), **Start with the Kindle** (beta), **Memory** (below), and the **Danger zone**: **Run setup again**, **Reset all settings** (theme, Home, lock screen, your name and every other preference go back to defaults and setup runs again; your notes, tasks, backups and apps are kept), **Reload KindleOS**, **Restart Kindle** (takes about a minute). |
 
-**Memory** (Settings → Advanced → Memory) shows how much memory is free, and what each of Amazon's programs holds. **Stop Amazon's Home** (beta) stops them, two minutes after KindleOS opened, so big pages and long sessions run better and the Kindle's own lock picture never shows; going back to the Kindle, or opening a book in its reader, then takes about a minute longer. Nothing is removed: restarting the Kindle brings everything back.
+**Memory** (Settings → Advanced → Memory) shows how much memory is free, and what each of Amazon's programs holds. **Stop Amazon's Home** is on unless you turn it off: it stops them two minutes after KindleOS opened, and they stay stopped for as long as KindleOS is open, so KindleOS has about half of the Kindle's memory more, big pages and long sessions run better, and the Kindle's own lock picture never shows. Nothing in KindleOS starts them again. Should one start by itself, KindleOS stops it once more; one that keeps coming back is left running, and its line says so. They start when you leave KindleOS (that takes about a minute), and if KindleOS ever stops answering. Nothing is removed: restarting the Kindle brings everything back.
 
 In the Kids profile, Settings is not available.
 
@@ -1342,6 +1621,7 @@ A deleted note, task, event, journal entry, sketch, habit (with its history), pa
 - **Empty** deletes everything in it for good.
 - Each app's list ends with a quiet **Recently deleted · N** button while it has something there; it opens just that app's items (the Journal's is at the end of its History).
 - What a locked app deleted shows after its PIN (see [App lock](#app-lock)).
+- A Companion that said goodbye waits here too, under its own heading, with the day it left and the days that are left. Tap it for **Call back** or **Let it stay**, the same two as on the Companion's own first page (see [Companion](#companion)). **Empty** leaves it where it is, and says so: a pet is let go one at a time, after its own question. With nothing else deleted, Settings' line for this page shows its name instead of "Empty".
 
 A note put back keeps its history. Files deleted in the Files app are different: they go to the `.trash` folder on the Kindle drive (see [Files](#files)).
 
@@ -1526,6 +1806,19 @@ At most two tasks run at once, and each is stopped after one hour. A task's perm
 
 **⋯ → How this works** sums all this up on the Kindle.
 
+### The local AI
+
+kosbridge can also run a small AI on the computer itself, for the **Local AI** app, **Translate** and **Ask**, and the morning brief in sentences. It needs no Claude and no account.
+
+1. Open kosbridge's window on the computer and choose **Set up the local AI**.
+2. Under **Its model**, pick one. The window says its size, where it comes from and its licence before anything is fetched, and with the first model comes the program that runs it. The fetch shows how far it is; it can be stopped and gone on with later, and the file is checked against the one we know before it is used.
+3. When it says **ready for the Kindle**, open **Local AI** on the Kindle.
+
+- The model runs on the computer's own processor and listens only on the computer itself; the Kindle reaches it through kosbridge, with its pairing token. Nothing is sent anywhere else, with or without the internet.
+- It sleeps until it is asked and goes to sleep again after a while, so it costs no memory when idle. One question is answered at a time.
+- A model that is already on the computer (served by Ollama or LM Studio) can be used instead: the window lists what it finds.
+- **Use** changes the model, the bin beside one removes it, **Remove the local AI** removes all of it. The switch turns it off without removing anything.
+
 ### kosbridge on the computer
 
 | Command | What it does |
@@ -1592,15 +1885,17 @@ The official Store has these apps and games, each made for E-Ink:
 
 | App | What it is |
 |---|---|
-| **Sudoku** | Endless puzzles with exactly one solution, easy to hard, pencil mode, undo, hints, optional mistake highlighting, best times. |
+| **Sudoku** | Endless puzzles with exactly one solution, easy to hard, pencil mode, undo, hints, optional mistake highlighting, best times. With a Companion, **Hint** first points at a square and says why; the next tap fills it. |
 | **Solitaire** | Klondike, draw 1 or draw 3, tap to move, double-tap to send a card home, undo, Auto. |
 | **Word Search** | Puzzles in ten themes, three sizes, timer and best times. |
-| **2048** | Swipe or use the arrows; undo; your game and best score are saved. |
+| **2048** | Swipe or use the arrows; undo; your game and best score are saved. With a Companion there is a **Hint** key: it says which way it would go. |
 | **Minesweeper** | Three square boards (9 × 9, 12 × 12 and 15 × 15), a safe first tap, long press or Flag mode, undo for the last tap, best times. |
 | **Nonograms** | Picture logic puzzles made on the Kindle, each solvable by logic alone; drag to fill rows, undo, hints. |
-| **Chess** | Play against KindleOS's own engine at four strengths (Beginner to Strong), as white or black, with hints, undo, the move list and the full rules. |
+| **Chess** | Play against KindleOS's own engine at four strengths (Beginner to Strong), as white or black, with hints, undo, the move list and the full rules. With a Companion you can play against it: it is the first of the opponents and plays as well as its age allows. |
 
 The games share one layout, keep every move as you make it (leave whenever you like, or lock the Kindle), and work in the Paper and Ink themes. Apps from the Store run in their own frame under the title tab; the **‹** in the tab takes you back.
+
+Three of the games know your **Companion**, if you have one: it plays Chess against you, and looks on in 2048 and Sudoku with a word for a new biggest tile or a number finished. A game ended with it counts in its **Scores** and brings a leaf like its own games. Without a pet, and in an older KindleOS, the games are as they were.
 
 For writing and publishing your own apps, see `store/README.md`.
 
@@ -1622,8 +1917,10 @@ For writing and publishing your own apps, see `store/README.md`.
 | App downloads and the catalog | GitHub | When you use the Store. |
 | A request for the day's exchange rates (nothing about you, not even which currencies) | exchangerate-api.com, or the European Central Bank | Once a day at most, after you have used Currency. |
 | Calendar subscription addresses | The calendar's server | Every 3 hours on Wi-Fi, and when you refresh. |
+| What you ask **Local AI**, and what it reads of your tasks, events and notes for an answer | kosbridge on your computer (plain HTTP on your network), and no further: its AI runs there | When you chat with it, tap **Translate** or **Ask** with it, or try the test question. |
+| The day's forecast, its first event, how many more and how many tasks are due | Your computer, and no further | The evening before, if the morning brief is **In sentences**. |
 | Your Gemini messages and key | Google | When you chat with Gemini. |
-| Words you marked, your question, and where they are from | Google (Gemini), or your computer and from there Anthropic (Claude) | When you tap **Translate** or ask a question. |
+| Words you marked, your question, and where they are from | Your computer alone (its own AI), Google (Gemini), or your computer and from there Anthropic (Claude) | When you tap **Translate** or ask a question. With **Only my computer** on, never Google or Anthropic. |
 | What a background should show | Google, or your computer and from there Anthropic | When you tap **Draw it with…** or **Make a picture with Gemini**. |
 | What a photo should show, and the photo you choose | Wikimedia Commons | When you search in **Find a photo**. |
 | A report you wrote | GitHub, where only the developer reads it | When you tap **Send** in Support. |
@@ -1635,6 +1932,8 @@ For writing and publishing your own apps, see `store/README.md`.
 | The pages you open in the Browser, and what you type into them; your searches | Those sites; DuckDuckGo for searches | When you use the Browser. Sites see your internet address and that it is KindleOS. |
 | A link you send with Receive, or a recipe link | That web page | When you send or fetch it. |
 | Notes, decks, recipes and books you Beam | Another Kindle on your home network | When you beam. |
+| Your pet's name and how it looks, and this Kindle's name | A Kindle you paired (Beam, **Remember this Kindle**), on your home network | When you send the pet on a visit, or call it home. |
+| What you typed to your pet, and a short card about the pet (its name, kind, age and mood, the day and the hour) | Your computer, and no further: its AI runs there | When **Its voice** is **Local AI** and you tap **What do you think, …?** Nothing of your notes, books or calendar goes, and nothing of what you told the pet. |
 | Words you look up that no dictionary on the Kindle has, or when you ask for Wiktionary | Wiktionary | When you look such a word up. |
 | Store apps' own requests | The services those apps use | When you use them. |
 
@@ -1646,7 +1945,7 @@ For writing and publishing your own apps, see `store/README.md`.
 
 ## Troubleshooting
 
-**First place to look:** the log file `kindleos/logs/kosd.log` on the Kindle drive (and `kindleos/logs/start.log` for start-up). Plug the Kindle into a computer and open it with any text editor.
+**First place to look:** the log file `kindleos/logs/kosd.log` on the Kindle drive (and `kindleos/logs/start.log` for start-up). Plug the Kindle into a computer and open it with any text editor. The log keeps its newest megabyte: once it is over two, the older lines are cut, and its first line says when.
 
 | Problem | What to try |
 |---|---|
@@ -1689,10 +1988,16 @@ No. It runs on top of the stock firmware. Choose **Kindle UI** in quick settings
 Yes. KindleOS's own reader opens EPUB, PDF, MOBI, AZW3, comics, Word documents and texts. Locked books bought from Amazon, and KFX, open in the Kindle's. Highlights and reading progress from both are in KindleOS.
 
 **Do I need an internet connection?**
-No. Most apps work offline. Wi-Fi is needed for the weather, the Store, calendar subscriptions, Receive, Beam, Claude and Gemini.
+No. Most apps work offline. Wi-Fi is needed for the weather, the Store, calendar subscriptions, Receive, Beam, Local AI, Claude and Gemini.
 
 **Do I need a Claude API key?**
 No. Claude works through Claude Code on your own computer, with your own Claude sign-in, through kosbridge. Gemini does need your own Gemini API key.
+
+**Is there an AI that works with the computer and Wi-Fi off?**
+Yes, a small one: see [This Kindle's own AI](#this-kindles-own-ai). It understands a request written in Find without anything to download; finding by meaning and writing short answers each need a model on the Kindle.
+
+**Is there an AI that needs no account at all?**
+Yes: **Local AI**. kosbridge runs a small model on your computer's own processor, and nothing you ask leaves your home. **Settings → AI assistants → Only my computer** keeps Gemini and Claude out of everything.
 
 **Can Claude change my notes without asking?**
 No. Every change shows a dialog on the Kindle with exactly what will be written, and nothing happens until you tap the button. You can also turn the tools off in **Claude → ⋯**.

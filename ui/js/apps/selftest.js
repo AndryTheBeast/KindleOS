@@ -168,6 +168,29 @@
         if (no) ui.tap(no, function () { if (done) done(); });
       }
 
+      // Remote testing ends after four hours with nobody near, and its row
+      // was drawn once: the switch stayed on, so the first tap turned off what
+      // was off already and only the second asked (the owner, 26 Dec 2026).
+      // The row follows by itself: when the kernel says so, and each minute
+      // (the end passes before the kernel's word, or the Kindle slept on it).
+      // Only what changed is redrawn, in place: a list scrolled down stays put.
+      var labRow = null;
+      function labOn() { return !!(KOS.lab && KOS.lab.on()); }
+      function labLine(on) { return on ? 'On until ' + KOS.time.clock(KOS.time.of(+KOS.settings.get('lab.until', 0))) : 'Claude tests this Kindle from your computer'; }
+      function labFollow() {
+        if (closed || !labRow) return;
+        var on = labOn(), line = labLine(on);
+        if (on === labRow.on && line === labRow.line) return;
+        labRow.on = on;
+        labRow.line = line;
+        labRow.sw.setOn(on);
+        var sub = labRow.row.querySelector('.r-sub');
+        if (sub) ui.line(sub, line);
+        p.refreshPager();
+      }
+      var labHeard = KOS.settings.onChange(function (patch) { if ('lab' in patch || 'kids' in patch) labFollow(); });
+      var labMinute = KOS.time.everyMinute(labFollow);
+
       function section(title) { p.body.appendChild(h('div', { cls: 'caps section-title', text: title })); }
 
       function paint() {
@@ -184,11 +207,11 @@
         // Remote testing first, one tap away: below a long run it was hard to
         // reach on the Kindle (the owner asked for a shortcut, 2026-12-19)
         var rl = h('div', { cls: 'list' });
-        var on = KOS.lab && KOS.lab.on();
-        rl.appendChild(ui.row({ icon: 'remote', title: 'Remote testing',
-          sub: on ? 'On until ' + KOS.time.clock(KOS.time.of(+KOS.settings.get('lab.until', 0))) : 'Claude tests this Kindle from your computer',
-          end: ui.switchEl(on, function (want) { if (want) labAsk(paint); else labSet(false, paint); }), endCls: 'narrow', wrap: true,
-          onclick: openRemote }));
+        var on = labOn(), line = labLine(on);
+        var sw = ui.switchEl(on, function (want) { if (want) labAsk(paint); else labSet(false, paint); });
+        var row = ui.row({ icon: 'remote', title: 'Remote testing', sub: line, end: sw, endCls: 'narrow', wrap: true, onclick: openRemote });
+        labRow = { on: on, line: line, sw: sw, row: row };
+        rl.appendChild(row);
         p.body.appendChild(rl);
         if (report) {
           var by = {};
@@ -247,10 +270,22 @@
       function openRemote() {
         var rp = ui.page({ title: 'Remote testing', subtitle: 'Self-test' });
         var st = null, gone = false;
-        function draw() {
+        // on only until its end: the kernel's word may come a moment later
+        function isOn() { return !!(st && st.on && st.until > Date.now()); }
+        // what the page shows of it: drawn again only when that changed (two
+        // answers saying the same are one redraw on E-Ink, not two)
+        var drawn = '';
+        function shows() {
+          var on = isOn();
+          return st ? JSON.stringify([on, on && st.until, st.paired, st.bridge, st.error, on && [st.count, st.last, st.at]]) : 'loading';
+        }
+        function draw(again) {
           if (gone) return;
+          var now = shows();
+          if (now === drawn && again !== true) return;
+          drawn = now;
           var b = ui.clear(rp.body);
-          var on = !!(st && st.on);
+          var on = isOn();
           b.appendChild(h('p', { cls: 'muted', style: 'margin-bottom:1rem', text: 'Let Claude test this Kindle from your computer: it runs the self-test here, takes pictures of the screen and installs new builds, so you don’t have to. Only the computer paired through kosbridge can.' }));
           var l1 = h('div', { cls: 'list boxed' });
           l1.appendChild(ui.row({ icon: 'remote', title: 'Remote testing',
@@ -273,12 +308,19 @@
           rp.refreshPager();
         }
         function refresh() { KOS.get('/api/lab', function (err, s) { if (!err) { st = s; draw(); } }); }
-        function after(err, s) { if (s) st = s; draw(); }
+        // after a tap on the switch: drawn again whatever came of it (the
+        // switch moved under the finger; "Cancel" and a refusal put it back)
+        function after(err, s) { if (s) st = s; draw(true); }
         function set(want) { labSet(want, after); }
         function ask() { labAsk(after); }
         function onLab() { refresh(); }
         KOS.events.on('lab', onLab);
-        rp.onClose = function () { gone = true; KOS.events.off('lab', onLab); };
+        // it ends by itself (four hours, the Kids profile): the page asks the
+        // kernel again when it says so, and each minute it looks at the end it
+        // was told (the switch stayed on here too, 26 Dec 2026)
+        var heard = KOS.settings.onChange(function (patch) { if ('lab' in patch || 'kids' in patch) refresh(); });
+        var minute = KOS.time.everyMinute(function () { if (st) draw(); });
+        rp.onClose = function () { gone = true; KOS.events.off('lab', onLab); heard(); minute(); };
         rp.onShow = refresh;
         ctx.show(rp);
         draw();
@@ -454,14 +496,35 @@
           var d = e.data;
           if (typeof d === 'string') { try { d = JSON.parse(d); } catch (x) { return; } }
           if (!d || !d.st) return;
-          if (d.type === 'ready') frame.contentWindow.postMessage(JSON.stringify({ st: 1, type: 'start', only: only || null, skip: skip, counted: !!window.KOS_COUNTED }), '*');
+          if (d.type === 'ready') frame.contentWindow.postMessage(JSON.stringify({ st: 1, type: 'start', only: only || null, skip: skip, counted: !!window.KOS_COUNTED, tour: !!window.KOS_TOUR }), '*');
           else if (d.type === 'test') { togo = d.total - d.i; current = { suite: d.suite, name: d.name }; progress(); status('Test ' + (d.i + 1) + ' of ' + d.total + ' · ' + d.suite); }
           else if (d.type === 'result') { results.push(d.res); current = null; togo--; progress(); }
           else if (d.type === 'ask') answer(d);
+          else if (d.type === 'measured') { if (window.KOS_SHOW) window.KOS_SHOW.items = placed(d.res); }
           else if (d.type === 'done') finish(null, d);
+        }
+        // (what the lab's collector found in the sandbox's page, moved to where that page is on the screen)
+        function placed(res) {
+          var o, r = frame.getBoundingClientRect();
+          try { o = JSON.parse(res); } catch (x) { return String(res); }
+          U.each(o.items || [], function (i) { i.x += r.left; i.y += r.top; if (i.ic) { i.ic.x += r.left; i.ic.y += r.top; } if (i.end) i.end += r.left; if (i.first) i.first += r.top; if (i.pair) { i.pair[0][0] += r.left; i.pair[1][0] += r.left; i.pair[2] += r.top; i.pair[3] += r.top; } }); // (every place the collector gives as the window's: a tile's sign stood 63 px over its tile without the last, 27 Dec 2026)
+          o.w = window.innerWidth; o.h = window.innerHeight;
+          return JSON.stringify(o);
         }
         function answer(d) {
           function reply(res) { if (frame) frame.contentWindow.postMessage(JSON.stringify({ st: 1, type: 'reply', rid: d.rid, res: res }), '*'); }
+          // a screen held for its picture (suite "On show", for the lab, which sets window.KOS_TOUR before the run):
+          // window.KOS_SHOW says which, .measure(js) has the sandbox's page measured (the answer comes into .items),
+          // .go() lets the run go on
+          if (d.what === 'show') {
+            if (!window.KOS_TOUR) return reply({ state: 'pass' }); // (nobody is there to take a picture)
+            var held = { name: String(d.args.name || ''), items: '' };
+            var limit = setTimeout(function () { held.go(); }, 120000);
+            held.measure = function (js) { held.items = ''; if (frame) frame.contentWindow.postMessage(JSON.stringify({ st: 1, type: 'measure', js: String(js) }), '*'); };
+            held.go = function () { clearTimeout(limit); if (window.KOS_SHOW === held) window.KOS_SHOW = null; reply({ state: 'pass' }); };
+            window.KOS_SHOW = held;
+            return;
+          }
           if (d.what === 'kernel') {
             return KOS.post('/api/selftest/kernel/' + d.args.id, d.args.args || {}, function (err, r) {
               reply(err ? { state: 'fail', detail: err.message } : r);
@@ -476,6 +539,12 @@
         var keepAlive = setInterval(function () { KOS.get('/api/selftest/coverage', function () {}); }, 5 * 60000);
         status('Loading…');
         var bodyH = rp.scroller.clientHeight || (window.innerHeight - 60);
+        // Never taller than a Kindle's own screen of this width. The simulator's window is 200 px
+        // taller than the Kindle's so that this strip does not make the page under test smaller;
+        // but the frame then came out 1538 high, 90 more than any Kindle has, and whatever was
+        // "on one screen" in the tests had 90 px to spare that are not there: the pet's larder
+        // and its room at the biggest text scrolled on the Kindle and nowhere else (28 Dec 2026).
+        bodyH = Math.min(bodyH, Math.round(window.innerWidth * 1448 / 1072));
         frame = h('iframe', { cls: 'stt-frame', src: s.url, style: 'height:' + bodyH + 'px' });
         rp.body.appendChild(frame);
 
@@ -529,7 +598,7 @@
         }, []);
       }
 
-      p.onClose = function () { closed = true; };
+      p.onClose = function () { closed = true; labHeard(); labMinute(); };
       p.onShow = function () { paint(); }; // back from Remote testing: its row says on or off
       ctx.show(p);
       paint();

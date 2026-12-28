@@ -35,7 +35,8 @@ type bookHit struct {
 type bookLetters struct {
 	fold, show []rune
 	at         []int
-	u          int // how far we are, in UTF-16
+	u          int   // how far we are, in UTF-16
+	breaks     []int // where a paragraph or a heading ends, in show (bookwho.go)
 }
 
 func (t *bookLetters) gap() {
@@ -94,12 +95,14 @@ func bookPartText(h string) *bookLetters {
 		case atom.P, atom.H1, atom.H2, atom.H3, atom.H4, atom.H5, atom.H6, atom.Li, atom.Td, atom.Th, atom.Tr, atom.Pre, atom.Br, atom.Blockquote, atom.Hr:
 			block = true
 			t.gap()
+			t.breaks = append(t.breaks, len(t.show))
 		}
 		for k := n.FirstChild; k != nil; k = k.NextSibling {
 			walk(k)
 		}
 		if block {
 			t.gap()
+			t.breaks = append(t.breaks, len(t.show))
 		}
 	}
 	for _, n := range l {

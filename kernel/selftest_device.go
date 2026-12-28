@@ -63,7 +63,6 @@ func deviceChecks() []deviceCheck {
 		{"push-live", "Your backup destination answers (read only, nothing is copied)", "auto", "", devPushLive},
 		{"wifi", "Wi‑Fi turns off and back on", "auto", "Wi‑Fi is off for a few seconds.", devWifi},
 		{"power", "Lock, sleep, wake-up alarm and unlock", "person", "The Kindle locks. Wait until the clock on the lock screen moves on (up to 2 minutes), then unlock it.", devPower},
-		{"book", "A book opens in the Kindle reader", "leave", "Your most recent book opens in the Kindle reader. Come back with Home, then KindleOS.", devBook},
 		{"leave", "Leaving to the Kindle Home and coming back", "leave", "The Kindle Home opens. Come back by starting KindleOS from KUAL.", devLeave},
 		{"restart", "The Kindle restarts and KindleOS comes back", "leave", "The Kindle restarts (about 2 minutes). Start KindleOS again to see the result.", devRestart},
 	}
@@ -217,7 +216,7 @@ func (k *Kernel) selftestOnHello() {
 	all := k.deviceResults()
 	changed := false
 	now := time.Now()
-	for _, id := range []string{"leave", "restart", "book"} {
+	for _, id := range []string{"leave", "restart"} {
 		r, ok := all[id]
 		if !ok || r.State != "pending" {
 			continue
@@ -819,27 +818,6 @@ func devPower(k *Kernel, args map[string]any) (string, error) {
 func (k *Kernel) pendingLeave(id string) error {
 	k.saveDeviceResult(checkResult{ID: id, State: "pending", Detail: "waiting for KindleOS to come back", Data: float64(time.Now().UnixMilli())})
 	return errPending("left")
-}
-
-func devBook(k *Kernel, _ map[string]any) (string, error) {
-	kd, err := k.kindle()
-	if err != nil {
-		return "", err
-	}
-	books, _ := kindleBooks(k.userRoot())
-	if len(books) == 0 {
-		return "", errSkip("no book with reading progress to open")
-	}
-	_ = kd
-	p := filepath.Join(k.userRoot(), filepath.FromSlash(books[0].Path))
-	if _, err := os.Stat(p); err != nil {
-		return "", fmt.Errorf("%s isn't there", books[0].Path)
-	}
-	if err := k.pendingLeave("book"); err != nil {
-		go func() { time.Sleep(500 * time.Millisecond); _ = openInReader(p) }()
-		return "", err
-	}
-	return "", nil
 }
 
 func devLeave(k *Kernel, _ map[string]any) (string, error) {

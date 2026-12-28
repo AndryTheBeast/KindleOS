@@ -114,11 +114,55 @@ the runner continues with `after` once the page is back. Without `reloads`,
 `after()` runs at the end of the test, passed or failed; `KOS.get`, `KOS.post` and
 `KOS.api` a test put something else in place of are put back by the runner itself.
 
-Each test has two minutes (`{timeout: ms}` changes that); past it, it fails
-with the step it was on. Something that throws after the last step (the
+Each test has two minutes (`{timeout: ms}` changes that). **At its limit a
+test is asked whether a step of it has ended since the last look.** If so it
+gets the same time once more, four times at the most, and says in its notes
+that it needed more ("took 310 s, more than its 120 s, and never stood
+still"); if not, it stood still, and fails with the step it stood at ("took
+longer than 120 s, at: …", or "stood still for 120 s, after 240 s of work, at:
+…"). The Kindle does the same work several times slower than a computer: in
+its first whole run with the Odd suites (28 Dec 2026) 28 tests were ended in
+the middle of their work and said nothing about what they test. A longer
+`timeout` is still right for a test with one long step. Something that throws after the last step (the
 coverage sweep, or the cleanup that closes dialogs and goes Home) fails that
 test with the error and the first lines of its stack, and the run goes on.
 Before, such a throw stopped the whole run without a word.
+
+**What the Kindle's whole run of 28 Dec 2026 taught about writing a test:**
+
+- *Catch your own request, not "the first one".* A test that puts something in
+  place of `KOS.post` or `KOS.api` passes every other path on to the real one:
+  a tap posts `/api/system/activity` (the shell's sign of life, once a minute
+  at most), and two tests of KOReader and one of News took it for theirs.
+- *Between two steps the Kindle takes its time.* "Two page turns at once" were
+  two turns with a read page between them; a click "right after" a touch came
+  after the guard's time. Do in one step what has to happen at once.
+- *A guard that counts time can't count from when the page began to move:* the
+  Kindle draws for longer than the guard waits (`ui.secondTap`, which counts
+  only while the page is at rest). To play that in the simulator, make the
+  page slow in the same turn, as "The same on a Kindle that needs longer to
+  draw the new page than the guard waits" does, **and in the turns after it**,
+  as "And on a Kindle that goes on working in the turns after the move" does:
+  the first mend passed the first of the two and fell on the Kindle again.
+- *A cursor is only what a field with the focus says it is.* On the Kindle a
+  field that has lost the focus reads `selectionStart` 0 (a writing box) or an
+  old place (a one-line field), and a writing box that was only given its text
+  has its cursor at the beginning. A test that sets or reads a cursor does it
+  on a field that has the focus; to play the Kindle in the simulator, put the
+  cursor at 0 before the focus comes, as "A field with words in it gets the
+  focus and then its cursor at the end" does.
+- *Two hundred presses are not one turn.* "Fast thumbs" pressed 200 keys in one
+  turn: 12.8 s on the Kindle once, and 13.8 s the next time, when the browser
+  ended it in the middle. Ten presses a turn.
+- *Two taps on the pet's tiles need a third of a second between them* while the
+  first is still being answered: the page takes a quicker one for the same
+  touch (`quickBath` in 65-petcare.js).
+- *Something of the test's own on the page* (a field under the bar, to scroll
+  to) is seen by the runner as the page's: make it a thing the runner does not
+  count as a control, or take it away within the same step.
+- *A failure says its figures.* "64 to 1341 of 1338" and two strings whose
+  last sixty letters were the same told nothing of why; the message carries
+  the boxes it compared and the place where two strings part.
 
 `K.save` keeps a setting that isn't set as `null`, and `K.restore` puts the
 `null` back. `KOS.settings.get(path, def)` reads a stored `null` as unset (it
@@ -151,6 +195,14 @@ line that shows has no room for its tails (g, j, p, q, y). It uses the Kindle
 font's own measures, so the simulator finds the same faults. A one-line label
 needs a line height of 1.15 or more, or `padding-bottom: 0.12em`.
 
+When that look itself throws, the test fails with "looking at the screen (the
+dots) before “…” broke: …": the words in brackets say which of its checks was
+at work (`window.KOS_REACH.part`, 00-reach.js). The Kindle's errors carry no
+line and no stack, so this is all there is to go by: a new check there sets
+its name first. (The Kindle measured a space at a line's end as `null`, and the
+look threw at it for two evenings before it could say where: 27 Dec 2026. The
+fault itself is mended in `kos.js`, `KOS.boxed`.)
+
 ## Side by side
 
 `node tools/sim-parallel.js "Suite,Suite" "Suite" [--min=20]` runs each group
@@ -160,10 +212,86 @@ suite's name, a part of it (`"Notes 2/3"`), or `"~words"`: every test whose
 gives no tests, and no line: look at the count. Coverage still
 needs one whole run (`node tools/sim-selftest.js ""`).
 
-The page under test has the Kindle's own size, 1072 × 1448: the window is 110 px higher,
-for the strip at its top. (Until 25 Dec 2026 the strip took them from the page, all letters
-stood 7 % smaller, and what had no room on the Kindle had room in the tests.)
-`SIM_FRAME=1` gives the small page, as on a Kindle that tests itself.
+The page under test has the Kindle's own size, 1072 × 1448, exactly: the window is 200 px
+higher, for the strip at its top (110 px, 180 at the biggest text), and the Self-test app makes
+its frame never taller than a Kindle's screen of that width. (Until 25 Dec 2026 the strip took
+its pixels from the page, all letters stood 7 % smaller, and what had no room on the Kindle had
+room in the tests. From then until 28 Dec the frame was 1538 high, 90 px more than any Kindle
+has: whatever was "on one screen" had 90 px to spare.)
+`SIM_FRAME=1` gives the small page, as on a Kindle that tests itself: 1072 × 1338, the letters
+8 % smaller, and what goes by the page's width (a square picture, the pet's room) not. Such a
+page is taller for its frame than it is for the screen, so a check of "all on one screen" allows
+for the pixels that frame lacks (`ST.lack()`, 0 in the simulator) and decides nothing on the
+Kindle: it is proved in the simulator.
+
+What is seen for a few seconds only (a meal, a line that is said) is watched for from before
+the tap that brings it (`watch` and `watched` in 67-petplaces.js): between a tap and the next
+look of a test lie three steps, before each the runner reads the whole screen, and on the
+Kindle that takes longer than the six seconds.
+
+What a test makes itself has to be right on the Kindle too. Its browser told us, 28 Dec 2026:
+- A canvas turned into a picture (`toDataURL`) comes out larger than it was made: 1072 × 1338
+  became 1926 × 2404, after 3.3 s. A picture of an exact size is an SVG data address (15 ms).
+- A part of an app has no width before that app's style is there: open the app once first
+  (Focus's dots measured 0 px).
+- A test's typing leaves the caret before the first letter: a check of "the caret is inside
+  its field" allows the caret its own width at either edge.
+- A word's width in a hidden span is the word's; `scrollWidth` of its button is not, by a
+  pixel or two (a dialog's long button).
+- Letters are whole pixels high there: 35 px at 100 % in the test frame, 49 at 140 %; the
+  simulator's are fractions. Use `ST.fullText` for a check that depends on the largest letters.
+- It rewrites a request's body into composed letters: "o" and U+0301 leave as U+00F3. A path
+  in the address is left alone. `KOS.api` sends such signs as `\uXXXX` (`KOS.exact`); a test
+  that sends a body by hand (`XMLHttpRequest`) must do the same. And a helper that forgives a
+  404 ("already gone") hides exactly this: check afterwards that the file is gone.
+- An array has no `entries` there, and has one in the simulator's browser: `d.entries || d`
+  is the array on the Kindle and a function on the PC.
+- **A script may run for about ten seconds there.** Then the browser ends it in the middle,
+  without a word: no `catch`, no `finally`, and nothing after that point. A step that does a lot
+  at once (five changes of the look in one turn) is ended so; the runner says "… was ended by
+  the browser in the middle". Do the work in turns (`step`, `until`), and never loop for long.
+  Measuring is the usual way there: a sign's ink takes the Kindle a second the first time, so
+  a step measures one font or one number, never a table of them (three tests were ended so
+  in the night's run of 28 Dec 2026). The runner names a step that came back late in the
+  test's notes ("… ran 0.6 s in one turn": over 400 ms on a computer, over 6 s on the Kindle):
+  read the notes of a whole run for them.
+- **What the page was told a moment ago is not what the Kindle says now.** A test that asks the
+  kernel itself and compares with the page is wrong whenever the figure moved in between (the
+  battery on a charger: 99 on the page, 100 in the answer). Have the page ask anew, or say the
+  figure yourself: `KOS.events.emit('system', …)` is the Kindle's word about itself, on the
+  Kindle too.
+  A chain of timers that arms its next turn last dies with such an end: arm first, then work.
+- **A wait of a fixed length is a guess about the Kindle's speed.** "The kernel answers a second and
+  a half late, and meanwhile the page shows…" held in the simulator and fell on the Kindle two
+  hours into a whole run, when opening the page took longer than the wait. Keep the answer back
+  and let it go when the test has seen what it wanted to see (`28-weather.js`, "Saved places
+  from the kernel").
+- **An svg's box is its drawing on the Kindle.** `ST.icBox(svg)` gives its square there; a page
+  asks `KOS.ui.boxOf`. A page that measured an icon by `getBoundingClientRect` passes every test
+  in the simulator: to see it there, make up the Kindle's answer (`28-weather.js`, "The week's
+  pictures stand on their row's middle by their square", gives `SVGSVGElement` a
+  `getBoundingClientRect` of the drawing and takes it away in `after`). The unmended page fell
+  there with the same words as on the Kindle.
+- **`K.iconIs(el, name)` asks which picture it is,** not where it stands: a picture moved by a pixel
+  (a style of its own) is still that picture.
+- **Where a word stands, to the pixel.** Its pages are laid out in whole pixels, and a word in the
+  middle of its block is said to begin at the pixel under its true place (300 for 300.5) and painted
+  at the next: with an odd number of pixels to spare, the paint is one pixel right of what
+  `getBoundingClientRect` says. And its canvas keeps 1.8 pixels for each of the screen's: a word
+  drawn there plainly has the letters of a larger size. A test that measures ink draws through
+  `scale(1 / own)` and adds that pixel (`ST.inkSides` in 00-runner.js, written apart from the
+  page's `ui.inkSpan` on purpose). Until 28 Dec 2026 the test measured as the page did, passed on
+  the Kindle, and the word stood a pixel out in the Kindle's picture.
+- **A test of the page's own that passes there is not the Kindle's picture.** Pixels are judged on
+  its pictures (`tools/pixel-audit.js`, "On show" below). And the Self-test's frame has letters of
+  35 px where the owner's pages have 38: a real page is pictured too where one exists
+  (`sh _lab/helpers/pic.sh NAME 4 'KOS.shell.quickSettings()'`).
+
+What a test expects must hold for every pet, clock and day. A companion's taste comes from the
+moment its egg came: one in eleven loves porridge and then says "Now you know: Pip loves
+porridge!", not "Pip eats the porridge." (a test that fell once in a dozen runs, 28 Dec 2026).
+When a test falls "now and then", run it alone a dozen times before anything else
+(`node tools/sim-parallel.js "~words" "~words" "~words"`), and give its watcher a trail.
 
 `SIM_SLOW=6` before either command slows the browser down six times and makes every
 answer of the kernel come later, as on the Kindle. Run a new suite that way once:
@@ -220,3 +348,30 @@ screen's layout (text past the side, cut letters, controls out of their box or
 over one another, script errors). `--keep` keeps every picture: look at them,
 half of what it was built for was found by eye. Run it after a change to a
 shared control (ui.js, os.css), at both sizes.
+
+## On show: pictures from the Kindle
+
+The suite "On show" (98-onshow.js) builds screens in the sandbox and holds each
+one until its picture is taken: the room, the egg, the games, and (since 27
+Dec 2026) its things, its places, the garden, its book, the collection, the
+diary, what it knows, its friends, Ask before a question, who waits in a
+friend's garden and Recently deleted, in three looks.
+It is how a page that needs a pet is pictured and measured on a real Kindle
+without giving its owner a pet. In an ordinary run every one of its tests
+passes at once: a screen is held only when the shell's `window.KOS_TOUR` is
+true, which the lab sets.
+
+- A test calls `ST.show(name, done)`; the Self-test app keeps it in
+  `window.KOS_SHOW` (`name`, `measure(js)`, `items`, `go()`).
+- The lab's side asks `KOS_SHOW.name`, has the sandbox's own page measured by
+  `tools/pixel-audit-collect.js` (`measure`; the answer comes into `items`,
+  every place moved from the sandbox's frame to the window), takes the Kindle's
+  picture, runs `tools/pixel-audit.js` over both, and calls `go()`.
+- In the simulator: `SIM_TOUR=DIR node tools/sim-parallel.js "~On show: its things"`
+  plays the same watched run, keeps each held screen's picture in DIR and lets it
+  go on. A new screen is tried there before the Kindle's time is spent on it.
+- A button of the pet's title bar is reached with `viaBar(t, label)`: at the
+  larger looks it stands behind "More".
+- An icon's box is asked for with the collector's `drawingBox` (in a test:
+  `ST.icBox`): the Kindle's browser answers an `<svg>`'s rectangle with its
+  shapes, not its square.

@@ -106,6 +106,7 @@
   var best = {};           // level -> seconds
   var undo = [];
   var sel = -1, pencil = false, timer = null, paused = true, saveTimer = null;
+  var PET = null;          // the Companion, when there is one: it watches, and knows where to look next
   var cells = [], cellHtml = [], baseCls = [], padCells = [], padDone = [];
 
   function $(id) { return document.getElementById(id); }
@@ -285,6 +286,7 @@
       if (S.notes[p] & bit) { snap(changes, p); S.notes[p] &= ~bit; }
     }
     commit(changes);
+    ticked(n);
   }
 
   function toggleNote(i, n) {
@@ -315,9 +317,68 @@
     scheduleSave();
   }
 
+  // ---- The Companion beside you -------------------------------------------
+  // The numbers that still fit a square, by what stands in its row, column and box (bit n: the number n).
+  function fits(i) {
+    var m = 0x3FE;
+    for (var k = 0; k < PEERS[i].length; k++) { var v = S.vals[PEERS[i][k]]; if (v) m &= ~(1 << v); }
+    return m;
+  }
+  // Where it would look next: a square only one number fits; else one whose number can go nowhere else in its
+  // row, column or box; else the square with the fewest numbers left. {i, why} or null (nothing is open).
+  function lookHere() {
+    var open = [], i, k, m, best = -1, bestN = 10;
+    for (i = 0; i < 81; i++) if (!S.vals[i]) open.push(i);
+    if (!open.length) return null;
+    for (k = 0; k < open.length; k++) {
+      m = fits(open[k]);
+      if (bitCount(m) === 1 && (m & (1 << S.sol[open[k]]))) return { i: open[k], why: 'one' };
+    }
+    var units = [[ROW, 'row'], [COL, 'column'], [BOX, 'box']];
+    for (k = 0; k < open.length; k++) {
+      var c = open[k], bit = 1 << S.sol[c];
+      if (!(fits(c) & bit)) continue;
+      for (var u = 0; u < units.length; u++) {
+        var alone = true;
+        for (i = 0; i < open.length && alone; i++) {
+          if (open[i] !== c && units[u][0][open[i]] === units[u][0][c] && (fits(open[i]) & bit)) alone = false;
+        }
+        if (alone) return { i: c, why: units[u][1], n: S.sol[c] };
+      }
+    }
+    for (k = 0; k < open.length; k++) {
+      m = bitCount(fits(open[k]));
+      if (m && m < bestN) { bestN = m; best = open[k]; }
+    }
+    return best < 0 ? null : { i: best, why: 'few' };
+  }
+  // It points at a square and says why; nothing is filled in, and it is no hint on the score.
+  function point() {
+    var l = lookHere();
+    if (!l) return false;
+    select(l.i);
+    KOS.toast(l.why === 'one' ? PET.name + ' points: only one number fits here.'
+      : l.why === 'few' ? PET.name + ' would look here next.'
+      : PET.name + ' points: the ' + l.n + ' of this ' + l.why + ' can only go here.');
+    return true;
+  }
+  // A number has all its nine: it ticks them off (once a number, and not the one that ends the puzzle).
+  var TICKS = ['All nine %ns. %p ticks them off.', 'The %ns are done, says %p.', '%p counts nine %ns.'];
+  function ticked(n) {
+    if (!PET || !S) return;
+    var bit = 1 << n, i, c = 0, left = 0;
+    if ((S.told || 0) & bit) return;
+    for (i = 0; i < 81; i++) { if (S.vals[i] === n && S.sol[i] === n) c++; if (S.vals[i] !== S.sol[i]) left++; }
+    if (c < 9 || !left) return;
+    S.told = (S.told || 0) | bit;
+    KOS.toast(TICKS[bitCount(S.told) % TICKS.length].replace(/%n/g, n).replace(/%p/g, PET.name));
+  }
+
   function hint() {
     var target = -1, i;
     if (sel >= 0 && !S.given[sel] && S.vals[sel] !== S.sol[sel]) target = sel;
+    // with a Companion, the first tap is its own hint: where to look, and why. A tap on a square that is open fills it, as ever.
+    if (target < 0 && PET && point()) return;
     if (target < 0) {
       var open = [];
       for (i = 0; i < 81; i++) if (S.vals[i] !== S.sol[i]) open.push(i);
@@ -334,12 +395,13 @@
     snap(changes, target);
     S.vals[target] = S.sol[target];
     S.notes[target] = 0;
-    var bit = 1 << S.sol[target];
+    var bit = 1 << S.sol[target], n = S.sol[target];
     for (var k = 0; k < PEERS[target].length; k++) {
       var p = PEERS[target][k];
       if (S.notes[p] & bit) { snap(changes, p); S.notes[p] &= ~bit; }
     }
     commit(changes);
+    ticked(n);
   }
 
   function checkWin() {
@@ -358,7 +420,12 @@
     }
     S = null;
     KOS.storage.put('game', null);
-    showPanel('Well done!', msg, false);
+    // with a Companion: it was there, and has a word about it
+    if (!PET || !KOS.pet) return showPanel('Well done!', msg, false);
+    KOS.pet.played('sudoku', {}, function (err, r) {
+      if (S) return; // (a new puzzle was begun meanwhile)
+      showPanel('Well done!', msg + (!err && r && r.say ? ' ' + r.say : ''), false);
+    });
   }
 
   // ---- Timer & saving -----------------------------------------------------
@@ -514,6 +581,7 @@
             showPanel('Sudoku', 'Pick a difficulty to start.', false);
           }
           if (KOS.shown) KOS.shown(); // (an older KindleOS has no such thing)
+          if (KOS.pet) KOS.pet.who(function (who) { PET = who; }); // (nor a Companion)
         }, null);
       }, {});
     }, prefs);

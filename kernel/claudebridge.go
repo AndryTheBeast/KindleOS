@@ -103,11 +103,13 @@ func (k *Kernel) claudeRoutes(mux *routeMux) {
 		}
 		k.Settings.Merge(map[string]any{"claude": map[string]any{"bridge": base}})
 		k.Events.Publish("settings", map[string]any{"claude": map[string]any{"bridge": base}})
+		k.Door.forget() // (another computer, another local AI)
 		writeJSON(w, map[string]any{"ok": true, "bridge": base})
 	})
 
 	mux.HandleFunc("/api/claude/unpair", func(w http.ResponseWriter, r *http.Request) {
 		k.Secrets.Set(bridgeSecret, nil)
+		k.Door.forget()
 		writeJSON(w, map[string]any{"ok": true})
 	})
 

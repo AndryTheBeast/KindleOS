@@ -939,3 +939,905 @@ The PC AI, the tiny AI and the Companion Pet have their own lists in NEXT-SESSIO
     the daily look for updates.
 16. **A page "This computer"** on the Kindle: is it on, what does kosbridge allow, wake it up
     (Wake-on-LAN).
+
+## From building the computer's own AI (27 December 2026, item 76)
+
+Done unasked while building it (rule 11), and told in the briefing: a computer that is
+switched off or asleep says so instead of handing the words to a cloud; questions that can
+wait are kept and asked when the computer is back; the morning line is thrown away when a
+number in it is not in the day; a round button in Translate and Ask for three ways.
+
+### What the door makes possible (each is one question to `POST /api/ai/ask`)
+1. **"What did I mean?"** A note written in a hurry, tidied into sentences, shown beside
+   the old one; nothing is changed until you tap Keep.
+2. **Tags that suggest themselves**: three for a new note, from the tags you already use
+   (a list in a JSON shape, checked), asked later when the computer is off.
+3. **A week in two sentences** on top of Week in review, written on Sunday evening and
+   kept, as the morning line is.
+4. **The chapter so far**: a summary of what you read since you last opened the book, in
+   parts, with "Reading part 2 of 5…"; never the pages ahead.
+5. **A task out of a sentence**: "dentist Thursday half past nine" → the dialog with the
+   date filled in (a yes or no first: is this a task or an event?).
+6. **A recipe from what is in the house**: Cooking's list of what you have, one question.
+7. **Find by a description**: "the note about the boat trip" when no word of it matches
+   (item 77's finding-by-meaning does this without the computer; this is the big brother).
+8. **A highlight explained in its book's own words**: the paragraph before and after go
+   along, and nothing else.
+
+### The computer and its window
+9. **A model that fits the moment**: a small one for a yes or no, the larger one for a
+   summary, chosen by the kind of question; only one in memory at a time.
+10. **"While you sleep"**: what can wait is done when the computer is idle, shown in
+    kosbridge's window as a short list with Stop.
+11. **The figures on the Kindle**: Settings › AI assistants keeps the last five test
+    questions with their times, so one sees a computer getting slower.
+12. **Wake the computer** (Wake-on-LAN) from the page that says it doesn't answer, where
+    the computer allows it.
+13. **A second computer**: the laptop when the desktop is off, asked in the order you set.
+
+### On the lock screen
+14. **The morning line in the owner's language**, where the model can (item 77 measures
+    European Portuguese).
+15. **An evening line**: what is left of today, in one sentence, from 18:00.
+
+Not suggested: letting the model write to the owner's things without the dialog, however
+small the change. A small model is sure of itself more often than it is right.
+
+## From putting a real model on the Kindle (27 December 2026, item 77)
+
+Done unasked while building it, and told in the briefing: the helper stops itself when the
+Kindle's memory is too full for its model, instead of bringing the whole Kindle to a
+standstill; a model's memory need is reckoned from its own size; kosd is the last program
+the Kindle would close when memory is short.
+
+1. **Weights of 4 bits.** The 135-million model is 130 MB at 8 bits a weight and leaves
+   the Kindle little spare. At 4 bits it would be near 70 MB: room for it and a book at once.
+   To measure first: how much worse it writes.
+2. **A vocabulary cut to what is used.** Most of a small model's file is its table of word
+   pieces; pieces of languages nobody here writes can go. English and European Portuguese
+   only would cut the table to a fraction.
+3. **A model of 8 million weights, trained for a pet's voice.** The size a hobbyist ran on a
+   chip with 300 KB of memory. Here it would answer in a second or two, and it only has to
+   say short, kind things in the pet's own words: the right size for item 75. Its
+   training sentences can be made up by the PC AI. (The weights of the TinyTalk model that
+   showed it can be done are CC BY-NC-SA: they may be tried, not shipped; one trained here
+   is ours.)
+4. **Two models, one in memory:** the small voice stays ready, the larger one is fetched
+   for a summary and let go.
+5. **"How sure" under an answer:** the helper knows how likely each word was; an answer it
+   was unsure of gets a quiet "may be wrong".
+6. **Models as Store packs**, with their size and what they need said before the download,
+   as dictionaries are.
+7. **Finding by meaning with a real meaning model** (the made-up one finds by shared
+   words): the smallest sentence-embedding models are 20 to 30 MB.
+
+Not suggested: a larger model than fits with 60 MB to spare. The standstill of 26 December
+is what happens then.
+
+## From building the pet's look and room (27 December 2026, item 75)
+
+Done unasked while building it, and told in the briefing: ten animals instead of three
+(the owner asked for more, and named three of them); every picture written in the
+screen's own pixels, after the Kindle showed scaled dots as grey; a pet that is wise wears
+glasses; a save that was damaged or written by hand is taken as far as it makes sense; a
+clock that fell back never puts the pet back in its egg; the picture in a sheet shrinks at
+the biggest text so its button stays on the screen.
+
+### Its look
+1. **Seasons in the window:** snow in December, leaves in October, by the Kindle's date;
+   rain when Weather says rain (only what the Kindle already knows; nothing is fetched for it).
+2. **The owner's own books on its shelf:** as many spines as books were finished, the last
+   one lying open.
+3. **A way of sitting for each kind:** the cat loafs, the owl turns its head, the tortoise
+   pulls in: three poses a kind, chosen by the hour, never moving while you look.
+4. **Markings:** a patch over one eye, socks, a striped tail: one of a few, by chance, when
+   it hatches, so no two foxes are alike. A sibling Kindle's fox looks different.
+5. **It looks where you touched last:** its eyes follow the side of the screen the last
+   tap was on (one new picture, no animation).
+6. **A portrait to keep:** its picture as a file in Backgrounds, for the lock screen, at
+   each age: an album of how it grew.
+
+### Its room
+7. **A room that fills with what it did with you:** a lamp after a week of evening
+   reading, a globe after ten words looked up, a kettle after the first recipe.
+8. **Day's light on the floor:** the window's light falls as a pale shape on the floor,
+   long in the morning and evening.
+9. **The room is the Kindle:** when the battery is low the lamp dims; while charging, a
+   little plug shows by the wall; with Wi-Fi off the window's cloud is gone.
+
+### The egg
+10. **An egg that tells:** hold it to your ear (hold a finger on it) and it says one thing
+    about who is inside, a different thing each day.
+11. **A second egg, much later:** found in the room at a hundred days; a friend for the
+    first one, or a gift to another Kindle by Beam.
+
+Not suggested: any change of the picture by itself while it is looked at (blinking,
+breathing). On E-Ink every one is a flash of the screen and a sip of the battery.
+
+## From building its care and growing up (27 December 2026, item 75)
+
+Done unasked while building it, and told in the briefing: every pet has its own taste (two
+foxes love different things), found out by offering; what it grows up to be follows what
+was done with it most; a finger rubs the foam on, a held finger picks it up, a tap on the
+lamp puts it to bed; potty training (five times in time, and it goes by itself); a bath
+left half done has a consequence that passes (a cold), never a punishment; bedtime follows
+the owner's quiet hours; the album takes a picture by itself at each age; a growth chart;
+a kept state with one value of the wrong kind no longer costs the pet.
+
+### Care
+1. **A rest cure:** an ill pet that sleeps gets well faster; "tuck it in" as the kindest
+   medicine. (Thought of while building, not built.)
+2. **Cooking:** two foods together make a dish (porridge and berries), and a dish it
+   loves is remembered in a little recipe book of its own, next to Recipes.
+3. **A favourite spot:** it sits somewhere else in the room by the hour: by the window in
+   the morning, under the lamp at night. One picture a look, nothing moves.
+4. **Seasons of its coat:** thicker in winter, and a bath takes longer to dry.
+5. **It learns its owner's hours:** after two weeks it is sleepy when you usually stop
+   reading and awake when you usually start, whatever the clock says.
+6. **A weighing day:** once a week it steps on the scale by itself; the chart gets a
+   little flag, and its line that day is about how it grew.
+
+### Growing up
+7. **A report at each age:** one page, kept in the album: what it loved, what it learnt,
+   how many baths, its longest day awake. Written by the tiny AI on the Kindle when there
+   is one, by fixed sentences when not.
+8. **Milestones it tells about once:** its first night through, its first word looked up
+   with you, the day it went by itself. Each is a line in its diary (the diary is part 8).
+9. **Traits that show in small things:** a neat one tidies a crumb by itself now and then;
+   a sporty one brings the ball; a dreamy one is found looking out of the window.
+10. **A second shape at a hundred and twenty days:** what the wise one is known for, from
+    the whole of its life and not the last weeks.
+
+### The page
+11. **One-hand care:** in One hand mode the five tiles move to the thumb's side as a
+    column, the room keeps its width.
+12. **A care day at a glance:** hold the level bars for a strip of the last 24 hours
+    (when it ate, slept, was washed), drawn as a line of pictograms.
+
+Not suggested: anything that makes the owner come back out of fear (a pet that falls ill
+because nobody opened the app, a counter of days missed). It is glad to see you; that is all.
+
+## From building its things, its places and its book (27 December 2026, item 75)
+
+Done unasked, with part 3 (each is told in the briefing):
+
+- A home of five places instead of five rooms to scroll through: the pet stays where it
+  stands, the place is drawn round it, and a meal, a bath and the potty take it to the
+  kitchen and the bathroom by themselves.
+- The garden under the sky of the forecast the Kindle already has; nothing is fetched.
+- The library with a spine for each of the owner's own books (the Library has no covers).
+- A collection of 77 finds that names what was found and only counts the rest.
+- Feast days: both birthdays with a cake, every hundredth day, New Year's Day, 20 leaves
+  each, once. The owner's birthday is a day and a month, and can be forgotten again.
+- "Its book" in the bar (Album, Growth, Collection), so About fits the screen again.
+- `ui.pickDay`: a day of the year without a year, for any app that keeps a birthday.
+- In the Kids profile the pet can't be sent away, renamed or robbed of a picture.
+- Two rules for every title bar: its buttons stand on its middle in every font, and a
+  button with words keeps the icons' own distance.
+- The lint refuses a function declared twice in one scope.
+
+### Its things
+1. **Things found, not only bought:** now and then something lies in the garden after a
+   storm, or behind a book in the library: a feather, a shell, a bookmark. A row of its
+   own in the collection ("Found things"), and never in the shop.
+2. **A present on your birthday:** on the owner's day the pet has made something (a
+   drawing for the wall), given once, and kept in the collection under the year.
+3. **A wardrobe that remembers outfits:** three sets ("for the garden", "for bed"), put
+   on with one tap, and it picks one by itself for a feast day.
+4. **Things that do something:** the clock on its shelf shows the Kindle's hour, the globe
+   turns a little with each look, the window box grows from day to day in spring.
+5. **Hand-me-downs:** what a baby wore is too small for a grown one and goes into a box in
+   the album, drawn small.
+
+### Its places
+6. **The garden grows:** what is planted in spring (with leaves) is a flower in summer and
+   seeds in autumn: one picture a look, by the calendar, no watering to forget.
+7. **The library knows what you read:** the book you have open lies on the little table,
+   and a finished one gets a ribbon on its spine.
+8. **A sixth place by the season:** a beach in summer, a hill with a sledge when snow lies
+   in the forecast; in the list only then.
+9. **The kitchen's shelf fills with what it loves:** the three foods it has turned out to
+   like most stand there, drawn small.
+10. **Rain on the window of its own room** when the forecast says rain, and a line about it.
+
+### Its book and its feasts
+11. **The collection's pages as pictures:** a tap on a row shows the found things drawn,
+    the missing ones as grey outlines without a name.
+12. **More feasts, picked by the owner:** a list of days of the year in About ("Our
+    anniversary", a friend's birthday) with `ui.pickDay`; the pet remembers them for you
+    the evening before. Stays on the Kindle.
+13. **Half-birthdays for the young:** in its first year a small candle every month.
+14. **A feast table:** on a feast day the larder has one dish that is there only that day.
+15. **The year in review on New Year's Day:** one page from its own records (days
+    together, baths, favourite food and game, places, pictures taken), kept in the album.
+
+Not suggested: things for real money, things that wear out, a shop that changes its prices,
+or a collection that can only be completed on certain dates of one year.
+
+## From taking the pet around the OS (27 December 2026, item 75)
+
+Done without being asked, while building it:
+
+- **A glance is no visit.** Home's widget and the lines in other apps read how the pet is
+  without greeting anybody: no leaves, no "looked in", nothing in its book. A widget can't
+  keep it company by being there, and nobody can farm leaves by opening Home.
+- **It asks for nothing on the lock screen.** Hungry is said on Home and in its room. On
+  the lock screen it is asleep at night and keeps your place in your book by day, drawn calm.
+- **Quiet**, one switch that keeps it to its room, and a switch for each place besides.
+- **Its lock screen card is its own height** and its portrait is drawn in its own dots: the
+  kernel's drawing learnt the pet's patterns (`svgRasterTones`) for it.
+- **The charger and a low battery are felt, in words only**, in a quiet moment.
+- **The Journal's question is off until asked for**, as the plan said: "if wanted".
+- **Its pride rides in Focus's own dialog.** No message of its own, anywhere.
+- **The lock screen's eight cards stand four and four** (`ui.seg` learnt "at most so many
+  to a line"): side by side their words had 6 px of room at 100 %.
+- **Mended on the way:** with the highlight of the day chosen, the morning brief's card stood
+  44 px too high; a lock screen line was cut after a space ("Pip …"); the icons `pet` and
+  `bubbles` stood 0.2 and 0.1 off their grid.
+
+Ideas it left:
+
+1. **It keeps your place by name in the reader too:** closing a book, one line in the
+   toast that is shown anyway ("Pip keeps your place, page 112").
+2. **Its card shows what it wears** on the lock screen at a size where a hat can be read
+   (it does already; a party hat on a birthday would be the day's only hint there).
+3. **A second widget, its portrait alone,** for people who want to see it rather than read
+   about it. Needs a widget that is a picture: a new kind of tile.
+4. **To-Do:** when the last task of the day is ticked, the toast that comes anyway says so
+   with it ("All done. Pip noticed.").
+5. **Calendar:** on a day with nothing in it, the empty state has its line ("A free day:
+   Pip has plans.").
+6. **The standby clock** (charging, on a desk): asleep beside the time at night.
+7. **Its line in Weather knows tomorrow** in the evening ("Rain tomorrow: Pip puts the
+   umbrella by the door.").
+8. **A weekly word in Week in review:** how many days you looked in, what it liked best.
+9. **Quiet for a while:** "until tomorrow" or "this week", for a week of exams.
+10. **It notices a long reading night** in the reader's own end-of-chapter line, never over
+    the page: "Pip fell asleep two chapters ago."
+
+Not suggested: a pet that sends notifications, a badge on its icon when it wants something,
+or a line that comes over what you are reading.
+
+## From making it a reading companion (27 December 2026, item 75)
+
+Done without asking, each for a reason:
+
+- **"Who is who" is made by rules on the Kindle, from the text before your page only.** No
+  list of characters is fetched and no model is asked: it works with Wi-Fi off, it cannot
+  spoil a book, and it answers in the time a page takes. It says so on the page.
+- **A streak of its own that forgives one day in seven.** The Library's streak stays the
+  strict one. A pet that never blames cannot break a streak over one evening out.
+- **Levels by pages together** (New to books … Keeper of the library), and a seventh way to
+  grow up: **a reader**.
+- **A round of questions about the chapter brings 3 leaves, once a day,** right or wrong:
+  it is for looking back, not an exam.
+- **Words looked up are kept only where "Reading along" is on;** the counting of pages goes
+  on in Quiet and behind the PIN, because the pet lives on whether it is seen or not.
+- **Under the page it is off until asked for,** a portrait of 1.8 × 2 rem, and its word at
+  a chapter's end is never cut: a long one, a short one, or the chapter's name as ever.
+- **One part for every round of questions** (`KOS.pet.round`): the first page in the OS with
+  answers to choose from, described in DESIGN.md so the games can use it.
+- **"What next?" comes when the book in hand is at 90 %,** not only when nothing is open.
+- **Mended on the way** (each found on a picture or by a test of this part):
+  - a book read by finger stood at the top of its chapter after Contents, a note's page or
+    any page over it (the browser forgets a hidden page's scroll);
+  - a chapter that arrived while another page lay over the book was measured there and
+    stayed one empty page;
+  - a text of a book between quotation marks that itself begins with somebody speaking
+    stood between two pairs of marks, in Highlights, Today, the widget, the lock screen,
+    held words and Ask (`KOS.util.quote`, `quoted`);
+  - the name of the chapter under a page kept 9.5 rem free for the right side whatever
+    stood there, and was cut beside "3 of 9 · 12%";
+  - the menu's "Page 1 of 10 · 34% of the book" broke inside "of the book" in Mono at
+    140 %;
+  - the sweep counted text that is not drawn (the chapter laid out ahead) as lying behind
+    the page;
+  - a chapter laid out above the one on the screen, after another page had lain over the
+    book, moved the page by its own height (the place is put back first now);
+  - a page that looked at the Companion and was left (a book, most of all) was kept in
+    memory with all that was on it until the next look: 310 parts of a page for each book
+    opened, thirty in a minute if one tried. It is let go when the next one comes;
+  - at 140 % with larger targets, the answer to a question left "Not this time." and
+    "Next" two pages further down, and nothing said so: the page goes to its end now;
+  - "Which came first?" asked about two lines of a refrain that differed in one number.
+- **For finding such things:** `tools/scene.js --kept` says, with each weighing of the
+  page's memory, what is held without being on the page ("2 x div.page.home (245 in
+  it)"). It found the kept book pages in one run, and showed the rest to be one page each.
+- **The sample book** of the pictures has an afterword of two sentences (the empty state
+  of the questions) and 28 different sentences instead of one line said nineteen times.
+
+Ideas it left:
+
+1. **"Where was I?"** One line when a book is opened after a week away: the last sentence
+   read, and who was in it ("You left Marta at the quay."), from the same tally.
+2. **A family tree for long books:** who is named with whom is known already; a page that
+   draws it (three rows of names with lines) would need a small layout of its own.
+3. **Its questions for a whole finished book,** ten of them, with the note in its diary
+   saying how it went.
+4. **The words of one book as a list of their own** ("The words of Walden"), and a word's
+   sentence from the book on its card in Flashcards.
+5. **A place's map of mentions:** under "Places", how often by chapter, as a row of dots.
+6. **Read to it:** with a Bluetooth speaker the Kindle has no voice of its own, so not this;
+   but "read me the last page again" could show that page as a card, large, for a child.
+7. **A reading goal the pet keeps,** pages a day chosen by the owner, shown only on
+   "Reading together": never a reminder.
+8. **The pet's shelf in its library room shows the finished books first,** with a ribbon.
+9. **A word of the day from the owner's own words** on the lock screen's word card.
+10. **Portuguese rules for "Who is who"** beyond the verbs it knows now: "o senhor", "a
+    senhora" before a name, "D." as a title, names joined by "de" and "dos".
+
+Not suggested: asking a model about the book (the owner's books go to no cloud), a streak
+that sends a reminder, or a quiz that takes leaves away.
+
+## From making it a search companion and a helper (27 December 2026, item 75)
+
+Done without asking, each for a reason:
+
+- **"Ask <name>" is Find's own page, not a second one.** One field for everything; the pet
+  adds a line and questions about your own things. Find stays "Find" where there is no pet.
+- **Questions are read by rules, never by a model.** Days, kinds and people are a closed
+  set, a rule can be tested for every case, and it answers at once with Wi-Fi off.
+- **The web and an assistant are rows to tap, at the very end, and nothing is sent by
+  itself.** The assistant's chat opens with the question written in its field, unsent.
+- **It answers to its own name,** whatever that is, at the start or the end of a sentence.
+- **"focus 25" says first when it replaces a running session,** and "add milk" finds the
+  list for shopping by itself (Shopping, Groceries, Errands…).
+- **"Good night" never switches a lasting thing on by default.** An alarm that waits and
+  quiet hours are offered switched off; its own bed, the light and the lock switched on.
+  How the switches were left is remembered. It works without a pet.
+- **The lock card's two ends of the day are called by the weekday,** because the card
+  drawn at eight is still there after midnight; a day with nothing done is "a quiet day".
+- **With the live clock off the card costs three wake-ups a day at most,** and Settings
+  says so where the card is chosen (it said "never one more wake-up" before, which would
+  no longer have been true).
+- **Suggestions only on the empty Ask page:** no notice, no badge, nothing on the lock
+  screen. One a day, each once, never the same kind two days running, and "Not this kind
+  again" is a switch in Settings, so the way back is the same switch.
+- **In the Kids profile "good night" is a greeting,** and no job is promised that a
+  child's Kindle doesn't offer.
+- **Long suggested words on the keyboard shrink together** instead of being cut.
+
+Ideas for later, the best first:
+
+1. **The day's suggestion in Today as well,** as a second row of the Companion's section:
+   the same one, counted as shown once. Today is opened more often than an empty Ask page.
+2. **"Remind me at 18:00 to call Ana"** as a real reminder with an hour: a task with a
+   notice at that time (To-Do has days, not hours, today).
+3. **"What did I read last week"** answered from "Reading together" with pages and days.
+4. **A suggestion from the weather:** "Rain tomorrow morning, and the laundry is on your
+   list" is too clever; "Frost tonight" beside a task that names the garden is not.
+5. **"Good night" learns the hour:** when the sheet is used at about the same time for a
+   week, the pet's own bedtime follows it.
+6. **A "good morning" sheet** to match: the light up, quiet hours' end, today's first
+   three things, the pet woken.
+7. **Suggest a list for a task** by the words in it, once enough tasks are in each list.
+8. **"Undo" in the toast** of a job done from the Ask page (add milk, focus 25).
+9. **The evening look back as a page** in the pet's diary (part 8): the same sentence,
+   kept by the day.
+10. **A suggestion when the storage is nearly full,** opening Settings › Storage.
+
+Not suggested: suggestions as notifications (they would nag), a suggestion made by a
+model from the owner's notes (nothing of them goes anywhere, and a rule can be switched
+off by its name), or jobs that run without the tap.
+
+## From giving it games (27 December 2026, item 75)
+
+Done without asking, each for a reason:
+
+- **Eight games, and none with a clock.** E-Ink shows a turn well and a race badly, so
+  every game is one of turns: a tap changes a square or a line, and what must be looked at
+  stays until the next tap.
+- **It plays as well as its age.** A baby by chance, a wise one never beaten at noughts
+  and crosses. A child's first games are winnable, and there is something left to beat
+  after four months.
+- **It never gloats.** Its word about a game is the kernel's, the same few sentences in
+  every game: "Pip wins this one, and is glad you played."
+- **A game is worth one leaf, three a day at most:** enough to be glad of, too little to
+  play for the leaves' sake.
+- **Hide and seek is played across the whole OS.** It hides in one of your apps, leaves a
+  clue that never names it, and the app you open says whether it was there. It is never
+  in a locked app, and after half an hour it is simply back, with nothing counted.
+- **While it hides, its room is empty and says so,** with "Call out" beside "Games":
+  nobody has to find it to feed it.
+- **The riddle is the same on every Kindle that day,** from a list of old ones that
+  belong to nobody.
+- **Guess the word uses the words its owner looked up** in their books, among its own.
+- **In the Store's games it is asked through a small part of the SDK** (`KOS.pet`): Chess
+  plays it as the first opponent, 2048 has a Hint key only with a pet, and in Sudoku the
+  first tap on Hint only points and says why, the next fills. A game counts once,
+  whatever is taken back.
+- **Its remarks in 2048 come only for a new biggest tile, from 64 on:** six in a whole
+  game, never one a move.
+- **The audit finds a title's baseline in the picture** where the reckoned one falls into
+  a letter's tail (a round capital is drawn shorter than it is measured), and a message's
+  button is no longer "over" the page under it.
+
+Ideas for later, the best first:
+
+1. **Draughts and Four in a row** against it, on the same boards of keys.
+2. **A game of the week:** one of the eight counts double leaves from Monday on, named in
+   its room.
+3. **Chess by post:** one move a day each, the board kept in its room, for owners who
+   find a whole game too long.
+4. **Its favourite game** from the scores (the one played most), said in About and
+   offered first in the list.
+5. **Hide and seek with a second clue** after three wrong looks, for a child.
+6. **"Your move" in Today** when a game of pairs or chess with it was left open.
+7. **A riddle book:** the riddles answered so far, with the day, in its book.
+8. **Solitaire, Minesweeper, Nonograms and Word Search look on too:** a word at the end,
+   and the game in its Scores.
+9. **Two players on one Kindle** for noughts and crosses and pairs, the pet keeping
+   score.
+10. **A game against a friend's pet** over Beam's pairing (part 8): one move each when
+    the two Kindles meet.
+
+Not suggested: games against a clock (E-Ink, and a pet that hurries its owner), leaves
+staked on a game, a pet that sulks after losing, or remarks on every move.
+
+## From its diary, what it knows, its voice and its friends (27 December 2026, item 75)
+
+Done without asking, each for a reason:
+
+- **The diary costs nothing while the day goes on.** Nothing is noted when something
+  happens: the kernel reads what a save changed, and writes the day down once, the next
+  morning. A page never changes afterwards, so "a year ago" is what was written then.
+- **A day nobody looked in has no page,** and the diary never says so: no "you were away".
+- **Never the same sentence two days running,** and four to a day at the most, so that a
+  day reads like a note and not like a log.
+- **A Sunday's page ends with a letter** of five lines about the week.
+- **A page can be torn out, and a torn day is not written again.** The diary is its
+  owner's, not a record kept about them.
+- **Everything it knows about its owner is one page,** each line with where it has it
+  from, each can be struck out, and the question says what follows from striking it.
+- **It can be told a sentence,** on its page or in Ask ("remember that …"), and finds it
+  again by its words. It keeps the words and understands nothing of them: said so.
+- **Its voice is a row to tap, never by itself,** and never a service on the internet.
+  The answer comes whole sentences at a time, with who wrote it under it.
+- **What its owner told it goes only to the Kindle's own model,** never to the computer;
+  nothing of notes, books or the calendar goes to either.
+- **The keys step aside when a model is asked,** so the answer has the page.
+- **A visit sends a name and a look, nothing else,** and only to a Kindle paired by hand.
+  What comes in is drawn only as far as this Kindle knows it.
+- **Its needs wait while it is out,** it is back after an hour by the clock without a
+  timer, and "Call home" brings it at once: nobody is kept from their pet.
+- **A postcard on both Kindles,** and a line in both diaries. The host gets a
+  notification, the leaves, and stays at home while it has a visitor.
+- **A child's pet may visit too:** only its name and its look go, to a Kindle its
+  parents paired.
+- **A goodbye is no end for 30 days.** It moves to a friend's garden and can be called
+  back with everything that was its own; it comes home well, whatever it was like when it
+  left. "Let it stay" deletes what was kept at once, for whoever wants it gone.
+- **A long Kindle name is never cut** on the Friends page, in Beam and in Settings ›
+  Known Kindles (it was, with "…").
+- **The pet that said goodbye stands in Settings › Recently deleted too,** as the plan's
+  own line had it: under its own heading, with the day it left and the days that are
+  left. Empty leaves it, and says so in its question: a pet is let go one at a time.
+  Behind the App lock it is counted and not named.
+- **What was just done is never drawn over by an older look.** The room asks again by
+  itself each time a line has been said for six seconds; a tap at that moment could be
+  answered first, and the older look after it put the room back as it had been. Found by
+  reading, while looking for why a test of the room fell now and then; a test that holds
+  a look back shows it. (The falls themselves had another cause, and it was the test's
+  own: one of the pet's five games is its favourite by the millisecond its egg came, and
+  in one run of five that was the game the test played and compared word for word.)
+- **About fits its screen again:** the day it hatched stands under its age, since the
+  row "What I know about you" made the sheet one row too tall.
+- **The same fault, looked for in every page, and mended where it was** (rule 16: "then
+  look for the whole class of it"). Wherever an answer could arrive after something newer:
+  - *Chess:* a new game begun while the engine was thinking got the old game's moves put
+    back on its board, and kept.
+  - *The Wall:* a light switched while the wall's own five-minute look was on its way
+    stood there as it had been before, until the next look.
+  - *The chat with your computer (and Gemini's):* Stop before the question's first word,
+    then Try again: the first question's late answer was taken for the second.
+  - *Weather:* a home city chosen while a forecast was on its way was passed over, and the
+    city of before was shown and kept.
+  - *The pet's glance* (Home, Today, Focus): a new name stood there a minute late.
+  Each has a test that holds an answer back, does the newer thing, and lets the old answer
+  arrive.
+- **What the sweeps of all 28 looks found, each with its test first** (28 Dec, after midnight):
+  - *A long name in the field of Find:* "Ask Pip that goes on for muc, or search everything" was 2 px
+    wider than its field at the usual text, where the hint was never measured. It is measured at every
+    size now, against the field itself, with a third and shortest hint ("Ask, or search") for the
+    widest name at the biggest text; and chosen again when the text size or the font changes.
+  - *Larger tap targets cut what explains a switch:* "Hide the Kindle's own status bar while KindleOS
+    is op…", "…the Kindle's own Home (b…", "From the left: ba…". A larger switch leaves less room, and
+    only the big text let a row take a second line. With larger targets it does too. A new test opens
+    every section of Settings that has a switch, in four looks (128 switches).
+  - *"…and how far you / are."* Four explanations in the OS were written straight onto their page,
+    past the rule that keeps a sentence's last two words together. All four go through `ui.line` now.
+  - *"Your compu…" on Home:* the new app's name was wider than its tile at 105 to 119 % and in the
+    serif font. Home sets all its names a little smaller where the longest does not fit (down to
+    three quarters, the line keeping its height), so they are whole and of one size. A new test looks
+    at every name in three fonts, four sizes, three and four in a row.
+  - *The measuring tool was wrong four times,* and is mended: a letter that ends on the last column of
+    a block was taken for a border; a line that ends in a comma counted as off-centre (centred words
+    are judged line by line now, by the middle one); Mono's bold degree sign and the overshoot of a
+    round letter put a label's baseline 2 to 4 rows low. Each measured on the picture by hand first.
+- **What the Kindle's own long run found, each with its test first** (28 Dec, 00:40 to 02:00):
+  - *News that nobody saw.* "Momo has gone home." was said for six seconds from the moment it
+    happened, wherever its owner was; so were "Momo is here", "Back from Momo's!" and "I am back!".
+    News waits for the next look into its room now (hours, if need be), a room that is being looked
+    at is told at once (the kernel says "door"), and a guest that came and went unseen is one line:
+    "Momo was here, and brought 5 leaves."
+  - *A dialog's button 2 px too wide.* "Stop following" and "Start this one" at the biggest text on
+    the Kindle, whose letters are wider than the simulator's. A long button gets what its words need
+    as long as "Cancel" keeps its own; where both can't be had, the two stand one under the other.
+  - *"Used in 24 h" cut under its figure* from 105 to 119 % (sans): three figures in a row had
+    cards with sides for one. A test sets every size from the smallest to the biggest, in three fonts.
+  - *A picture 2 px under the ticks' middle* (To-Do and Today, 90 %): mended in the style, and the
+    test's measure follows the text size.
+  - *A Kindle that slept exactly a day* drew yesterday's Weather and yesterday's Wall: both knew
+    the hour by its number. They know it with its day now; a test sleeps 24 hours to the minute.
+  - *The tests' page was 90 px taller than any Kindle.* The simulator's window has room for the
+    Self-test's strip; the frame took all of it. "All on one screen" was proved on a screen nobody
+    has: the pet's room at the biggest text and its larder passed there. The frame is a Kindle's
+    screen now, exactly; both still fit, and the whole run was made again at that size.
+  - *Seen for six seconds, looked for after seven.* Three steps lie between a tap and a test's next
+    look, and before each the runner reads the whole screen: on the Kindle that is longer than a
+    meal lasts. Such tests watch from before the tap now. (I first took it for a fault of the page,
+    began to mend the page, and was wrong: the kernel's own test said so.)
+  - *A tile's word a pixel beside its middle.* The mend of 27 Dec moved the word by the side room
+    of its first and last letter, an estimate. On the Kindle's own page it was right for four
+    words and a pixel out for "Wash" (54/52 with the move, 53/53 without). The word is drawn once
+    on a hidden canvas now, its real ink measured, and it is moved by whole screen pixels until at
+    most half a pixel is left (`ui.inkSpan`). The test demands half a pixel; it passed on the Kindle.
+  - *What a test made itself was wrong on the Kindle:* a canvas of 1072 × 1338 comes out of the
+    Kindle's browser as a picture of 1926 × 2404 (the lock picture's test made one so, and the
+    cover rightly refused it); Focus's dots have no width before Focus was opened once; a test's
+    typing leaves the caret before the first letter there. All three were the tests' own.
+- **A file named with an accent of its own could not be deleted on the Kindle** (28 Dec, 02:45,
+  found by the Kindle's run of the Library's tests: a book named "Robótica" stayed after its
+  test had removed it, and spoilt the next test's order). The Kindle's browser rewrites what a
+  page sends: "o" and the accent as a sign of its own leave as the one letter "ó", so the
+  kernel was asked for a file that isn't there. I asked the Kindle: sent `6f 301`, got `f3`.
+  It was true of every path and every kept text that went in a request's body: Delete,
+  Rename and Beam in Files and the Library, and a book's place, kept under its path. Mended in
+  the one place every request passes (`KOS.exact`, and the same in the SDK for Store apps):
+  such signs go as `\uXXXX`. The test fails without it in the simulator too, and it deletes
+  and renames such a file. (My first guess, that the Kindle's storage changes the name, was
+  wrong: I asked the storage, and it keeps the name as written.)
+- **A tile's word a pixel to the right on the Kindle, though the page's own check said "in the
+  middle".** The Kindle's pictures of the pet's room after the mend of 28 Dec, 01:50: "Wash" 59 left
+  and 57 right, "Heal" 65/63, four of five in the serif at 140 %. Two facts of its browser, each
+  asked of it and compared with its picture: it says a centred word begins at the pixel under its
+  true place and paints it at the next (whole-pixel layout), and its canvas is 1.8 times finer than
+  its screen, so the letters measured there are not the screen's. `ui.inkSpan` reckons with both
+  now, and so does the test's own measure. The pixel audit had put icon and word together and
+  judges the word alone now (it says OFF for those pictures). The same two facts wait in
+  `ui.inkShift`, `ui.inkAcross` and `ui.midInk` (buttons, chips, `ui.seg`, titles): next.
+- **A tile's content two pixels nearer its top on the Kindle** (41 px above, 43 below on its real
+  page). The Kindle drops every fraction of a pixel, the simulator keeps them, and the two paddings
+  were 0.02rem off to begin with: 0.98 and 1.02rem now, 42 and 42 on the Kindle's picture. Where
+  a gap is made of several lengths in rem, the Kindle's sum is up to a pixel a length smaller than
+  the simulator's: `ui.wholeShapes` exists for that, and tiles could go there too.
+- **The bottom bar was fitted anew for the battery's figure, not for the Wi-Fi sign** (the sweep of
+  28 Dec, 140 %: "Notes" 69 px wide under an icon of 77 px, 14 px from one separator and 6 from the
+  other, after Wi-Fi was switched off and on in Quick settings). The fit was asked where the battery
+  had changed; the Wi-Fi sign coming or going changed the status's width too. `drawStatus` asks for
+  whichever changes it now. The test switches Wi-Fi at 140 % with and without the dot and compares
+  the bar with a fresh fit each time.
+- **An open Quick settings sheet kept what it said when it opened** (the Kindle's night run, 28 Dec:
+  on the charger the sheet said 99 % while the Kindle said 100; and the sweep's picture of a Wi-Fi
+  tile, switched on, with the crossed-out sign). Its first line followed the clock already. The
+  second line (battery, charging, the network) and the Wi-Fi tile's sign follow the Kindle's word now
+  (`qsFollow` in `ui/js/shell.js`); the tile's black stays the finger's, it is the switch.
+- **"acknowledg / ed" in a widget tile** (the Kindle's night run, the book font at 140 %; in the
+  simulator already at 120 % with a capital). A tile's value takes smaller letters before a word is
+  broken, down to 0.75rem whatever the text size: at 130 % that has room for ten letters. The floor
+  is the normal size's smallest now (0.7rem divided by the text scale: 0.55rem at 140 %, as large on
+  the screen as 0.77rem at 100 %). A word of sixteen letters is still broken: see idea 34.
+- **Three tests did more than ten seconds of work in one turn on the Kindle** and were ended there
+  (the bar's "rows a letter fills" twice, 126 measurings in one step; Weather's big number, seven
+  signs measured for the first time at a second each). Each is a turn a font or a number now. And the
+  runner names every step that came back late (over 6 s on the Kindle, over 400 ms on a computer) in
+  the test's notes, so the next one is seen before a slower day ends it.
+- **"KindleOS 0.3.0-" with "dev" under it** (the sweep of 28 Dec, Settings' card in Mono at 140 %
+  with larger targets). A browser may part a line after a hyphen; the card's facts were plain words
+  with a dot between them. They go through `ui.line` now, as a row's second line does: each fact
+  stays whole and the line breaks between facts. The same could happen wherever a version, a date
+  with hyphens or a file's name stands in a line that isn't `ui.line`'s: idea 39.
+- **A line of facts began with its dot** ("… · FW 5.17.1.0.3" and under it "· KindleOS 0.3.0-dev":
+  Settings' card at 140 % with larger targets, seen on the sweep's picture by eye; no check had
+  said so). `ui.dots` keeps a dot with the fact before it; a line with a hyphen in it was built
+  fact by fact from the plain words, past `ui.dots`, since the day "6-day streak" was kept whole.
+  `ui.line` builds it from what `ui.dots` made now. The test puts three facts into a narrow place
+  at every width, in every font, and looks where each dot stands.
+- **The week's rain cloud was put on its row's middle by its ink** (the Kindle's whole run of
+  28 Dec: the words of the two rainy days 1.9 px off their picture, and "day 3 should show rain").
+  The Kindle's browser gives an svg's drawing where it is asked for the svg's box. The self-test
+  knew (`ST.icBox`); Weather's `level()` did not, and moved the rain cloud and the storm, whose
+  drawing is not on the middle of its square. Found by making up such a browser in the simulator
+  (a test gives `SVGSVGElement` the Kindle's answer): the unmended page fails there with the
+  Kindle's own words. `ui.boxOf(el)` is an element's box, an icon's too, and `level()` asks it.
+  **Not yet seen on the Kindle.** Weather was the only page that measured an icon by its rect.
+- **"No saved places" was never on the Kindle's screen** (the same run). The test let the kernel
+  answer a second and a half late and looked for the empty page meanwhile; two hours into a whole
+  run, with the swap full, opening the page of places took longer than that. The kernel of that
+  test answers when the test says so now. That this was the cause is **not proved**: it is what
+  fits, and the test no longer depends on how fast the Kindle is.
+- **Found by the same sweeps and not mended** (all outside the session's three items; each is an
+  OPEN line in `docs/SWEEP.md`): a row's title that gives way to its value ("Appeara… High
+  contrast", Mono at 140 % with larger targets); the Clock's big time 3 px left of the middle at
+  140 % with larger targets; words 2 px above or below their middle (Weather's last days of the
+  week at 140 %, a dialog's title in one-hand mode, the Calendar's month in its box, the Wall's
+  "Updated", the value at the end of a tall row in the Companion's "How it is", the keyboard's "?"
+  at 140 %).
+- **A test that fell once in eleven runs, and was wrong each of those times.** "It eats in the
+  kitchen" expected "Pip eats the porridge"; a pet that loves porridge says so instead, and which
+  pet does is decided by the moment its egg came. Found by running it alone a dozen times with a
+  trail of what the page asked and what its picture was told (the page was right all along).
+- **What is fitted a turn after it is drawn can be seen unfitted.** A Home tile measured its words
+  one turn after Home was drawn (before that it is not on the page). "Drawn once" moved the kernel's
+  answer into that turn, and the self-test's look at the whole screen found "Everythin / g" (the whole
+  run in the simulator, 28 Dec 2026, 04:00). Home asks each tile to fit itself the moment it is on the
+  page now (`box.kosFit`). The same kind, not yet looked at: `ui.midInk` and `ui.leftInk` centre a word
+  a turn later when their element is not on the page yet (a pixel or two for one turn), and a pager's
+  `update` waits a turn. On E-Ink a turn can be a drawn picture: fit in the turn of the drawing.
+- **The Kindle's browser ends a script after about ten seconds, without a word** (28 Dec, 03:00 to
+  03:30, found by the Kindle's run of the Storage suite, which had passed there a week before).
+  Nothing after that point runs, no `catch` and no `finally`. I asked the Kindle: a loop of 8 s came
+  back, one of 12 s never did. Three things followed from it:
+  - *A look that changed five times in one turn was drawn five times:* four fonts and a text size
+    took over nine seconds (2.6 s for a font the Kindle hadn't measured yet), the browser ended the
+    script in the middle, the last change was never drawn and its callbacks never ran. The page's
+    classes and letter size are set at once now; what is measured and written by them follows
+    once, in the same moment's next turn (`lookSoon` in `ui/js/shell.js`). On the Kindle the five
+    changes are set in under three seconds now (the test demands it) and drawn once; the whole
+    test takes ten seconds there, where it never ended.
+  - *The page went deaf.* The next question to the kernel was asked after an answer's events had
+    been handled. One handler ended by the browser, and the page never heard the kernel again: no
+    lock, no news; kosd took KindleOS for gone and, after a minute, started Amazon's programs. My
+    own probe did exactly that to the owner's Kindle (its page was begun anew with `lab crash`,
+    and Amazon's programs were stopped again when KindleOS started with the next build). The next question is on its way
+    before anything is done with an answer now, and a line that is quiet for a minute and a half
+    is taken up again (`KOS.events.watch`).
+  - *The runner said "took longer than 120 s"* for a step the browser had ended, two minutes
+    later and without a hint. It says so at once and by its name now.
+- **No book of Amazon's library, and Amazon stays closed** (the owner's wish, 28 Dec, after showing
+  the OS to someone: a tap on a library book started Amazon's reader, which started all of
+  Amazon's programs; over a minute, and the Kindle slow from then on).
+  - The Library lists what KindleOS reads itself. Locked books and Amazon's own kind are left out,
+    and one quiet line under the list says how many there are and where they are. Find doesn't
+    offer them, the pet doesn't suggest them, the lock screen's book and "Continue reading" are
+    never one of them (one that was is forgotten when KindleOS starts).
+  - Nothing in KindleOS starts Amazon's reader: the kernel's way to it is gone, and so are the
+    three buttons that led there (Library, Files, a PDF page that can't be drawn).
+  - "Stop Amazon's Home" is on from the start, without "beta". What is stopped stays stopped:
+    once a minute KindleOS looks, and a program that Amazon's side started again is stopped once
+    more. One that comes back three times in an hour is left alone (KindleOS doesn't wrestle
+    with the Kindle), and its line in Settings › Memory says so.
+  - They still start when KindleOS is left, when it stops, when another program is in front,
+    and when KindleOS doesn't answer for a minute: the way back to a working Kindle stays.
+- **Its question is whole at any size, and "model" never stands alone.** Mono at 140 %
+  cut the OS's own row "What do you think, Pi…", and left the last word of "Written by
+  your computer's own model" on a line by itself. Seen in the pictures of the voice's
+  scenes; both mended, with a test that fails without either.
+- **The pages of parts 3 to 8 can be held for the Kindle's own picture:** eleven more
+  screens in the suite "On show" (its things, its places, the garden, its book, the
+  collection, the diary, what it knows, its friends with postcards, Ask before a question,
+  who waits in a friend's garden, Recently deleted), each in three looks; and the
+  simulator can play such a watched run too (`SIM_TOUR=DIR`).
+- **The Kindle's own log had no end.** Found while listing its folder for the
+  cleanup: 17.5 MB after nine days, and nothing that ever made it shorter. It
+  keeps its newest megabyte now (looked at when KindleOS starts and once an hour);
+  on the Kindle it went from 17.5 MB to 1 MB at the next start.
+- **A space where a line ends measures as "null" on the Kindle.** Its browser answers
+  null where every other answers an empty box, and whatever asked for the width threw.
+  That was every unexplained "'null' is not an object" of two days, in the test tool's
+  own look at a screen, and it could be in any page that measures words. Asked of the
+  Kindle itself, mended in one place for every page and for the Store's apps.
+- **Every stroke counts on a slow Kindle.** There a stroke takes most of a second to come
+  back, and the next one, tapped before that, did nothing at all: the Kindle found it
+  (five leaves for six strokes). What is tapped meanwhile waits its turn now, up to six,
+  and nothing is done after the room was left.
+
+New ideas, for the user to cross out or keep:
+
+1. **The visitor in the room's picture:** the two side by side on the rug for the hour,
+   instead of a line and a card on the Friends page.
+2. **A visit both ways at once:** two pets that visit each other on the same day meet
+   "half way", in the garden.
+3. **A game against a friend's pet** over the same door: one move each time the Kindles
+   meet (from the games' list, still open).
+4. **A present chosen by its owner:** a thing from its shelf instead of five leaves, and
+   the other pet may wear it for a week.
+5. **The postcard as a lock-screen picture** for the day after a visit.
+6. **The diary as a book:** "Export" writes the year as an EPUB into the Library, on the
+   Kindle only.
+7. **A page of its own in "Week in review"** (Today): the letter of the last Sunday.
+8. **"On this day" on the lock screen** once a week, one sentence, when there is one.
+9. **"Send to KindleOS" for a library book that has no lock:** many books bought from Amazon
+   carry none. A row in Files, "Read in KindleOS", for an AZW3 or KFX-free file that only has
+   an odd name, would bring some of the left-out ones back without Amazon's reader.
+10. **The left-out line as a page:** a tap on "12 more books here…" lists their titles, so
+    that nobody wonders which ones. (Titles only: nothing opens.)
+11. **Memory on Home:** a tiny widget, "258 MB free", that turns into a warning under 60 MB
+    with the one thing to do about it.
+12. **Leave KindleOS for one book:** "Read in the Kindle's Library" as a deliberate, slow way
+    out, with the honest minute said before it, for the one who wants a locked book tonight.
+    (Out for now: the owner asked for no way from here to Amazon's reader.)
+13. **A page that went deaf is begun anew before Amazon is called:** when KindleOS's page stops
+    asking the kernel, kosd waits a minute and starts Amazon's programs. It could first begin
+    the page's browser anew (twenty seconds, as `lab crash` does), and only start Amazon's if
+    that page stays quiet too: nearer to "Amazon stays closed".
+14. **A guard for long turns:** the Kindle's browser ends a script at about ten seconds. `KOS.long(list, each)`
+    would do a long job in slices of a quarter of a second, and a lint could name every loop
+    over a whole list that measures or draws.
+15. **The self-test's own stopwatch:** every step that takes over three seconds on the Kindle
+    listed at the end of a run, with its test: the next script that nears the ten seconds is
+    seen before it gets there.
+9. **Told sentences with a day:** "remember that Ana's birthday is on 3 May" becomes a
+   line it brings up on 2 May ("Tomorrow, you said…"), by rules.
+10. **Its voice for the diary's letter:** with a model chosen, Sunday's five lines are
+    written by it from the same facts, and the page says who wrote them.
+11. **A voice that reads its line aloud** needs a speaker the Kindle hasn't got; with
+    Bluetooth audio set up (not on this model) it could.
+12. **ui.empty's sentences centred line by line on their ink:** a bold line that begins
+    with "P" and ends with "f" reads 3 px off in High contrast (known, not mended).
+13. **The garden as a place to look at:** those who were said goodbye to are seen there,
+    small, behind the fence, for their 30 days.
+14. **A second pet from level 20,** as its friend at home (the user's own idea, open):
+    the garden's card would then say "Call back as a friend".
+15. **One helper for every page that asks by itself:** the room's fault (an older look
+    drawn over what was just done) was looked for everywhere and mended in five places,
+    each in its own few lines. A small helper in `kos.js` ("the newest answer wins":
+    `KOS.latest()` gives a ticket, an answer asks whether its ticket still holds) would
+    say it once, and the self-test could hold back every GET of a page by itself, one
+    after the other, instead of a test written by hand for each. Not looked at yet: Today,
+    Focus, Journal, Translate, Timer, the bridge's window.
+16. **A postcard from the garden:** a pet that waits there sends one line on its tenth and
+    its last day, as a notification that can be switched off: never a reproach, only
+    where it is and how long the door stays open.
+17. **"Put back" for a whole day:** a diary page torn out by mistake waits in Recently
+    deleted for 30 days too, as the pet does.
+18. **"What KindleOS holds" in Settings › About:** its folders with their sizes (the
+    packs, the model, backups, the log) and "Tidy up" for what can be made again. The
+    list I drew up by hand for the cleanup of 27 December, as a page.
+19. **The self-test's look says where it broke:** when its own look at a screen throws
+    on the Kindle, the message names the check and the words it was looking at. The
+    Kindle's errors carry no line and no stack: the "null" of a space at a line's end
+    cost two evenings to find for want of this.
+20. **A probe of the Kindle's browser, kept as a suite:** every way it measures
+    otherwise than the simulator (a range with no box, an svg's box, a font's ascent
+    over its line, a fraction of a pixel) asked of it in one suite "This browser",
+    so that the next such difference is a failing line and not a riddle.
+21. **Names on two lines:** an app's name that is too wide for its tile even at three
+    quarters ("Your computer" with six in a row) takes a second line instead of "…", every
+    tile of the row keeping the same height. Until then: a shorter name for that app.
+22. **A lint for sentences written past `ui.line`:** `x.textContent = 'A sentence of the
+    OS.'` in a page is how four explanations lost the rule of the last two words. A check
+    that refuses it finds the fifth before a sweep at 140 % does.
+23. **The look reads what explains a setting:** the sweep's rule "an explanation cut
+    short" as part of the self-test's own look at every step, so that it also runs on the
+    Kindle, where the letters are other ones than the simulator's.
+24. **Remote testing that says when it ends:** the lab's command line says "the Kindle
+    isn't asking" for hours after the four hours are up. It should say "Remote testing
+    ended at 00:06" once, and the Kindle's own run should be fetched when it is on again
+    (it was, by itself: 134 tests, run alone through the night).
+25. **"This week" under last week's review:** on a Monday the week in review opens on
+    the week just over, and its last section, "Next week", lists the week that begins
+    today. Under "Last week" that section should be called "This week". (Seen while
+    mending a test that fell every Monday; the words are as they were.)
+26. **The day with the hour, everywhere:** Weather and the Wall knew the hour by its
+    number, and a Kindle that slept exactly a day saw none pass. A `KOS.time.hourStamp()`
+    for every page that draws by the hour, and a lint for `getHours() !==` beside it.
+27. **"On show" for the real pages:** the tour pictures the Companion in the Self-test's
+    frame, whose letters are 35 px; the owner's pages have 38, and a pixel falls
+    otherwise there. A second tour in the shell itself (Home, Quick settings, Settings,
+    the keyboard, a dialog, a menu), each pictured and measured, with a test pet in the
+    sandbox for the Companion's pages. Quick settings alone was done so by hand tonight.
+28. **Every word placed as the tile's is:** buttons, chips, tabs, keys and titles go by an
+    estimate that knows neither of the Kindle's two facts (a finer canvas, a word painted
+    a pixel right of where the page says). One `ui.inkSpan` for all of them, and the
+    picture check's allowance for words down from 4 px to 2.
+29. **Lengths in whole pixels for whatever is stacked:** the Kindle drops the fraction of
+    every length, so a tile of five lengths is 2.5 px lower than the simulator's and its
+    middle moves. `ui.wholeShapes` already writes whole pixels for switches and dots: a
+    tile's paddings, its pictogram and its gap belong there, and then both browsers lay
+    it out alike.
+30. **A test run a dozen times, by one word:** `--times=12` for `tools/sim-parallel.js`,
+    and "now and then" becomes a number in five minutes. Tonight's two (a tile fitted a
+    turn late, a pet that loves porridge) were each found that way by hand.
+31. **A trail for whatever a test watches:** the runner keeps, for the step that fails,
+    what the page asked of the kernel and what it was answered, and which attributes
+    changed meanwhile. The Kindle's errors carry no stack; a trail says in one line
+    whether the page or the test was wrong.
+32. **The egg's moment as a fixture:** a test names the pet's tastes ("loves porridge",
+    "doesn't like soup") and the sandbox gives it an egg whose moment makes them so:
+    both lines of a meal are then tested, each on purpose.
+33. **kosd watches the minute:** a clock whose listener threw stood still until the page
+    was opened again, and nobody was told. kosd knows the time: a page whose last
+    "minute seen" is two minutes old could be told so, and begin its clocks anew.
+34. **A word no tile has room for:** sixteen letters at 140 % are still broken where the line
+    ends. Part it at a syllable with a hyphen (a small table of English and Portuguese
+    endings is enough for "-tion", "-mente", "-ing"), or let such a tile take the next
+    tile's room for that day.
+35. **The sheet as a live page:** Quick settings follows the battery and the Wi-Fi sign now.
+    The same for its other tiles: Wi-Fi saver switched off by Settings in another session,
+    Stay on top ended by its hour, the light changed by the sunrise alarm under the sheet.
+36. **A budget for a turn:** the runner names a step that ran long. The OS could do the same
+    for itself on the Kindle: `KOS.events` and `ui.tap` time their listeners, and one over
+    three seconds is written to the log with its name, long before the browser ends one.
+37. **The whole run in parts by memory:** two hours into the night's run the Kindle's browser
+    held 187 MB and 73 MB of swap (117 MB when it began). The Self-test app could begin its
+    page anew between suites when the browser passes a size, as kosd does after a crash, so
+    a run of six hours never meets the kernel's out-of-memory killer.
+38. **A sweep that knows how busy the computer is:** four looks of the pet's sweep opened no
+    page because other simulators ran beside it ("its settings never came back"). The sweep
+    could wait and try again when the computer is free, and say so, not go on to the next.
+
+39. **A lint for a hyphen in a line of facts:** every text a page writes with " · " between
+    facts could be found by the self-test's lint and asked to go through `ui.line`, so a version
+    or a date is never parted at its hyphen in a font nobody looked at.
+41. **A made-up Kindle for the whole self-test:** one test now gives the simulator's browser the
+    Kindle's answer for an svg's box. The same for the Kindle's other known ways, behind one
+    switch (`SIM_KINDLE=1`): letters on whole pixels, a script ended after ten seconds, a body
+    rewritten on its way out, a canvas 1.8 times finer than the screen. Then a whole run in the
+    simulator says most of what the Kindle's five hours say.
+42. **No page measures an svg by its rect:** a lint for `getBoundingClientRect` on an icon in
+    `ui/js` (Weather's was the only one, found by hand); `ui.boxOf` is the way.
+40. **A row that puts its value under its title when both don't fit:** "Appearance" and "High
+    contrast" both whole at Mono 140 % with larger targets, the value on a second line as a
+    row's facts are; no title cut to make room for a value.
+
+From the afternoon of 28 December (Local AI's name and icon, the computer's real models, the
+temporary folder):
+
+43. **A tool's folder says whose it is:** each folder a tool makes in the temporary folder gets a
+    small file with the tool's name, its process and the time. `tools/temp-clean.js` then tells a
+    run that is going from one that was left behind by asking whether that process lives, not by
+    three hours of quiet, and a left-behind folder goes at the next start, not hours later.
+44. **A model's figures, measured on this computer:** kosbridge's "Try it" already knows the
+    seconds to load, to the first words, the words a second and the memory. Its window could keep
+    them beside each model, and Local AI's settings on the Kindle could say them ("Qwen3.5 2B ·
+    first words after 0.6 s"), so the choice is made by what this computer does, not by a table.
+45. **The model by the question:** with a small and a large model fetched, a sentence to
+    translate goes to the small one and "think about this" to the large one; one is loaded at a
+    time, and the chat says which answered.
+46. **Every icon on one page:** a page of the Self-test app with all icons at Home's size and at
+    a row's size, each with its drawing's size under it. One picture from the Kindle then shows
+    the whole class of "this icon looks small", and a new icon is judged beside all the others.
+47. **The Companion learns where it is not wanted:** it speaks everywhere as it comes now. A line
+    of its own that is closed three times in one place could ask once, "Shall I keep quiet in the
+    Journal?", and switch that place off on a yes.
+48. **Its line read aloud:** this Kindle has no speaker, and Bluetooth is the owner's plan for
+    the next session. With a Bluetooth speaker or headphones paired, the Companion's line (and a
+    book's page) could be spoken; to look into first: what the Kindle's own Bluetooth and its
+    VoiceView voice let a program of ours do, without touching a file of Amazon's.
+49. **How fast is this Kindle, in the report:** a whole run begins with the same small piece of
+    work (a list of forty rows drawn and measured) and writes down how long it took. A report then
+    says "this Kindle did it in 610 ms, the simulator in 30", and a test that needed more than its
+    time is read against that figure instead of against a guess (from the evening of 28 December,
+    when 28 tests were ended in the middle of their work).
+50. **The second tap, shown:** a tap that the double-tap guard drops is dropped without a sign.
+    While Remote testing is on, the log could count them ("3 second taps dropped on Home today"),
+    so a guard that drops too much, or too little, is seen on the real Kindle and not guessed.
+51. **A run that goes on after the browser was ended knows what it lost:** the Kindle's browser was
+    ended once in the night's run, and the coverage of the whole run was gone with it. The runner
+    could write what was used so far into the kernel's store after every suite, as it does with the
+    results, and put the pieces together at the end.
+52. **The page says when it is at rest:** the double-tap guard now knows it (a look every 40 ms
+    after a move; one that comes late found the page at work). The same could be offered as
+    `ui.rested(fn)`: a test's step waits for the page's rest instead of a fixed wait that is too
+    long in the simulator and too short on the Kindle, and a needed full refresh is done once the
+    page rests, not in the middle of its drawing.
+53. **The slowest ten, in every report:** the Self-test's report could end with its ten slowest
+    tests and every test that needed more than its time. On the Kindle a test of 157 seconds is a
+    page that takes long there, and the list says where to look first (from the evening of
+    28 December: Home's "Every app has a tile" took 125 s, "Three figures in a row" 157 s).
+54. **The keyboard remembers a field's cursor itself:** the Kindle's browser forgets the cursor
+    of a field that loses the focus (a writing box says 0, a one-line field an old place). The
+    keyboard draws its own caret and knows where it was: `KOSField` could keep that place at
+    every key and at the blur, and `F.caret` could answer with it for a field without the focus.
+    A note that gets the focus back by a program (after a dialog, after Paste) would go on where
+    its owner was, and nothing would have to know which browser it runs in.
+55. **How long a key takes:** 200 presses took the Kindle 13 seconds in the tests, 65 ms a key
+    before anything is drawn. The keyboard could time each key's own work (the letter, the
+    suggestions, the caret, the page's `input` listeners) and keep the slowest of the day for
+    the Self-test's report: it would say whether typing in a long note is slower than in an
+    empty one, and which part to make lighter first.
+
+Not suggested: a diary that counts the days its owner was away, a feed of other people's
+pets, visits to Kindles nobody paired by hand, anything of the diary or of what it knows
+leaving the Kindle, or a model that speaks for the pet without being asked.

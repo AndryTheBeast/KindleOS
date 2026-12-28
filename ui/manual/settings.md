@@ -19,7 +19,8 @@ Open **Settings** from Home, quick settings or Find. The card at the top shows y
 
 ### Apps
 
-- **AI assistants**: Claude (connected to kosbridge or not) and Gemini (key set or not). Tap either to open it. **Translate and Ask**: the language for words you hold, and who is asked first.
+- **AI assistants**: **Local AI** (your computer's own AI: the model and whether it is awake), Claude (connected to kosbridge or not) and Gemini (key set or not). Tap one to open it. **This Kindle**: its own small AI, with what it understands, its models and **Get a model**. **Only my computer**: Gemini and Claude are never asked, anywhere in KindleOS. **Translate and Ask**: the language for words you hold, and who is asked first. **Ask it a test question** shows the answer and the time it took (**Stop** ends it); **Asked this week** counts the questions and the words, never what was asked. **The morning brief → In sentences**: see Morning brief.
+- **Companion**: Where your pet shows itself outside its room: **Today**, **Focus**, **Habits**, **Journal**, **Weather**, and whether it is on **Home** and the **Lock screen**. **Quiet** keeps it to its room. See Companion.
 - **Kids profile**: See Kids profile.
 - **App lock**: See App lock.
 - **Store**: The **Main catalog** address, an optional **GitHub token** (**Save token**), **Open Store**.
@@ -37,7 +38,7 @@ Open **Settings** from Home, quick settings or Find. The card at the top shows y
 - **About**: **Update KindleOS** (see Updating), Version, Device, **What this Kindle has** (the light, warm light, light sensor, pen, page buttons, Bluetooth, mobile network and screen KindleOS found: a setting your Kindle has no use for isn't shown), Firmware, Battery, Storage free, Uptime, Kernel, and the source code address.
 - **Advanced**: **Full screen** (hide the Kindle's status bar, on by default), **Stay on top** (beta), **Start with the Kindle** (beta), **Memory** (below), and the **Danger zone**: **Run setup again**, **Reset all settings** (theme, Home, lock screen, your name and every other preference go back to defaults and setup runs again; your notes, tasks, backups and apps are kept), **Reload KindleOS**, **Restart Kindle** (takes about a minute).
 
-**Memory** (Settings → Advanced → Memory) shows how much memory is free, and what each of Amazon's programs holds. **Stop Amazon's Home** (beta) stops them, two minutes after KindleOS opened, so big pages and long sessions run better and the Kindle's own lock picture never shows; going back to the Kindle, or opening a book in its reader, then takes about a minute longer. Nothing is removed: restarting the Kindle brings everything back.
+**Memory** (Settings → Advanced → Memory) shows how much memory is free, and what each of Amazon's programs holds. **Stop Amazon's Home** is on unless you turn it off: it stops them two minutes after KindleOS opened, and they stay stopped for as long as KindleOS is open, so KindleOS has about half of the Kindle's memory more, big pages and long sessions run better, and the Kindle's own lock picture never shows. Nothing in KindleOS starts them again. Should one start by itself, KindleOS stops it once more; one that keeps coming back is left running, and its line says so. They start when you leave KindleOS (that takes about a minute), and if KindleOS ever stops answering. Nothing is removed: restarting the Kindle brings everything back.
 
 In the Kids profile, Settings is not available.
 

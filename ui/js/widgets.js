@@ -32,7 +32,12 @@
     box.innerHTML = KOS.icon(icon) + '<div class="w-label">' + U.esc(label) + '</div>' +
       '<div class="w-value">' + KOS.ui.times(value) + '</div><div class="w-sub">' + KOS.ui.times(KOS.ui.dots(sub || '')) + '</div>';
     room(box);
-    setTimeout(function () { room(box); }, 0); // drawn before Home was on the page
+    // Drawn before Home was on the page, it can't be measured yet. Home asks each tile to fit
+    // itself the moment it is on the page (shell.js, renderHome: `kosFit`); the turn after is
+    // for whoever fills a tile elsewhere. (Only the turn after, until 28 Dec 2026: an answer
+    // of the kernel's that landed in between found “Everythin / g” on the screen.)
+    box.kosFit = function () { room(box); };
+    setTimeout(function () { room(box); }, 0);
   }
   KOS.widgets.fill = fill; // (News, Today and Wikipedia have theirs in their own files)
   // "Calendar" is not cut to "Calen…" for its picture (the largest text)
@@ -54,7 +59,12 @@
     // nine letters of 0.85rem and ten of 0.75)
     if (v && v.clientWidth && window.getComputedStyle(v).display !== 'inline') {
       v.style.wordWrap = 'normal';
-      for (var size = 1.05; size > 0.7 && v.scrollWidth > v.clientWidth + 1; size -= 0.05) v.style.fontSize = size.toFixed(2) + 'rem';
+      // The smallest letters are the normal text size's smallest (0.75rem there), not 0.75rem of
+      // a larger one: at 130 % a tile has room for ten such letters and broke a highlight's
+      // “acknowledg / ed” (the Kindle's night run, 28 Dec 2026). At 140 % they go down to 0.55rem,
+      // which is as large on the screen as 0.77rem at the normal size.
+      var least = 0.7 / Math.max(1, Number(KOS.settings.get('textScale')) || 1) + 0.01;
+      for (var size = 1.05; size > least && v.scrollWidth > v.clientWidth + 1; size -= 0.05) v.style.fontSize = size.toFixed(2) + 'rem';
       // (it stays whole when it fits: “Everythin / g” in serif at 120 % was one
       // pixel over, on the Kindle)
       if (v.scrollWidth > v.clientWidth + 1) v.style.wordWrap = '';
@@ -127,6 +137,7 @@
         fill(box, KOS.sky(f), f.place || 'Weather', U.deg(f.temp) + ' ' + f.text,
           d ? hi + ' / ' + lo + (rain ? ' · ' + rain : '') : '', line);
         whole();
+        box.kosFit = function () { room(box); whole(); }; // (as fill's own: the moment Home is on the page)
         setTimeout(whole, 0); // drawn before Home was on the page
         function whole() {
           var sub = box.querySelector('.w-sub'), val = box.querySelector('.w-value'), i, sky,
@@ -233,7 +244,7 @@
     render: function (box) {
       var H = KOS.highlightsUtil;
       function paint(s) {
-        if (s && s.daily) return fill(box, 'highlight', 'Highlight', '“' + s.daily.text + '”', s.daily.book);
+        if (s && s.daily) return fill(box, 'highlight', 'Highlight', KOS.util.quote(s.daily.text), s.daily.book);
         fill(box, 'highlight', 'Highlight', 'None yet', ['Highlight in a book', 'In your books']);
       }
       if (!H) return paint(null);

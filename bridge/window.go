@@ -14,6 +14,7 @@ package main
 //	POST /api/code                        a new pairing code
 //	POST /api/claude|autostart|run {on}   the three switches
 //	POST /api/forget                      all Kindles need a new code
+//	POST /api/ai {do, id}                 the local AI: fetch, pause, use, on, off, try, stop, remove (ai.go)
 //	POST /api/remove                      take it all away again
 //
 // `kosbridge window --trial DIR` is for tests and pictures: everything is
@@ -71,6 +72,7 @@ type winState struct {
 	OS        string    `json:"os"`
 	Program   string    `json:"program"`
 	Settings  string    `json:"settings"`
+	AI        *aiView   `json:"ai"` // the local AI, as the bridge that runs sees it (nil: none runs, or an older one)
 	Now       int64     `json:"now"`
 }
 
@@ -123,6 +125,7 @@ func (w *window) look() winState {
 			if a, ok := info["asked"].(float64); ok {
 				s.Asked = int64(a)
 			}
+			s.AI = bridgeAI(cfg)
 		}
 	}
 	for _, a := range lanAddresses() {
@@ -230,6 +233,51 @@ func (w *window) post(path string, body any, without func(*Config)) error {
 	return nil
 }
 
+// bridgeAI asks the bridge that runs about the local AI: it fetches, starts
+// and stops it, so that all of it goes on when this window is closed.
+func bridgeAI(cfg *Config) *aiView {
+	req, _ := http.NewRequest("GET", localURL(cfg, "/admin/ai"), nil)
+	req.Header.Set("X-Bridge-Token", cfg.Token)
+	resp, err := (&http.Client{Timeout: 3 * time.Second}).Do(req)
+	if err != nil {
+		return nil
+	}
+	defer resp.Body.Close()
+	var v aiView
+	if resp.StatusCode != 200 || json.NewDecoder(resp.Body).Decode(&v) != nil {
+		return nil
+	}
+	return &v
+}
+
+// ai passes one thing to do with the local AI on to the bridge, and its answer back.
+func (w *window) ai(what, id string) error {
+	cfg, err := loadConfig(false)
+	if err != nil {
+		return err
+	}
+	if serverInfo(cfg) == nil {
+		return errors.New("kosbridge isn't running: start it first")
+	}
+	b, _ := json.Marshal(map[string]string{"do": what, "id": id})
+	req, _ := http.NewRequest("POST", localURL(cfg, "/admin/ai"), bytes.NewReader(b))
+	req.Header.Set("X-Bridge-Token", cfg.Token)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := (&http.Client{Timeout: 60 * time.Second}).Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == 200 {
+		return nil
+	}
+	var e struct{ Error string }
+	if json.NewDecoder(resp.Body).Decode(&e) != nil || e.Error == "" || resp.StatusCode == 404 {
+		return fmt.Errorf("the bridge that runs is an older one: update it first (it said %d)", resp.StatusCode)
+	}
+	return errors.New(e.Error)
+}
+
 func (w *window) claude(on bool) error {
 	if err := w.post("/admin/claude", map[string]bool{"on": on}, func(c *Config) { c.ClaudeOff = !on }); err != nil {
 		return err
@@ -320,6 +368,18 @@ func (w *window) handler() http.Handler {
 			writeJSON(rw, 200, map[string]bool{"ok": true})
 		})
 	}
+	mux.HandleFunc("POST /api/ai", func(rw http.ResponseWriter, r *http.Request) {
+		var in struct{ Do, ID string }
+		if !readJSON(rw, r, &in) {
+			return
+		}
+		if err := w.do("", func() error { return w.ai(in.Do, in.ID) }); err != nil {
+			fail(rw, 409, err.Error())
+			return
+		}
+		w.refresh()
+		writeJSON(rw, 200, map[string]bool{"ok": true})
+	})
 	act("setup", "Setting up", func(_, claude, auto bool) error {
 		_, err := setUp(setup{Autostart: auto, Start: true, Claude: claude}, func(string, string) {})
 		return err
