@@ -29,7 +29,7 @@
   var ALL = {
     own: ['cap', 'party', 'nightcap', 'flower', 'straw', 'beanie', 'tophat', 'wizard', 'crown', 'square', 'winged', 'halfmoon', 'monocle', 'bell', 'kerchief', 'key', 'scarf', 'garland',
       'stripes', 'dots', 'checks', 'stars', 'waves', 'rugstripes', 'rugdots', 'rugstar', 'cactus', 'globe', 'clock', 'cup', 'curtains', 'box', 'lights', 'blocks', 'kite', 'teddy'],
-    foods: ['porridge', 'soup', 'fish', 'apple', 'berries', 'carrot', 'nuts', 'cheese', 'seeds', 'cake', 'honey', 'biscuit'],
+    foods: ['porridge', 'soup', 'fish', 'pancakes', 'pizza', 'sandwich', 'apple', 'berries', 'carrot', 'banana', 'melon', 'mushroom', 'nuts', 'cheese', 'seeds', 'cake', 'honey', 'biscuit'],
     games: ['ball', 'peekaboo', 'blocks', 'kite', 'teddy']
   };
 
@@ -66,14 +66,14 @@
       if (!m) return 'the row \u201c' + k + '\u201d ends in \u201c' + b[k].end + '\u201d';
       n += +m[1]; of += +m[2];
     }
-    return !!bar && +bar[1] === n && +bar[2] === of && of === 77 || 'the bar says \u201c' + D.bar() + '\u201d, the rows make ' + n + ' of ' + of;
+    return !!bar && +bar[1] === n && +bar[2] === of && of === 83 || 'the bar says \u201c' + D.bar() + '\u201d, the rows make ' + n + ' of ' + of;
   }
   // About; and its book, with the collection in it
   function about(t) { return t.tap('About').until(function () { return title() === 'Pip' && !!rows().Kind || '\u201c' + title() + '\u201d'; }, 'About', 6000); }
   function itsBook(t) { return t.tap('Its book').until(function () { return title() === 'Pip\u2019s book' && menu()._ === 'Diary,Album,Growth,Collection,Reading together' || '\u201c' + title() + '\u201d: ' + menu()._; }, 'its book: album, growth, collection', 6000); }
   function open(t, bar) {
     itsBook(t);
-    return t.tap(/^Collection/).until(function () { return (bar ? D.bar() === bar : /^Collection \d+ of 77$/.test(D.bar())) && book()._ === ROWS || '\u201c' + D.bar() + '\u201d: ' + book()._; }, bar ? '\u201c' + bar + '\u201d' : 'its collection', 8000);
+    return t.tap(/^Collection/).until(function () { return (bar ? D.bar() === bar : /^Collection \d+ of 83$/.test(D.bar())) && book()._ === ROWS || '\u201c' + D.bar() + '\u201d: ' + book()._; }, bar ? '\u201c' + bar + '\u201d' : 'its collection', 8000);
   }
   // the pet's own clock at a day of the calendar, at noon (nothing else on the Kindle moves)
   function toDay(t, y, m, d) {
@@ -172,12 +172,12 @@
     given(t, { kind: 'fox', name: 'Pip', out: true });
     clock(t, { sky: 'none' });
     t.api('GET', '/api/pet/collection', null, function (d, st) {
-      return st === 200 && d.name === 'Pip' && d.have === 3 && d.of === 77 && d.groups.length === 2 && d.groups[0].rows.length === 8 && d.groups[1].rows.length === 7 || st + ' ' + JSON.stringify(d).slice(0, 160);
-    }, 'the kernel\u2019s book of a new one: 3 of 77, in two groups');
+      return st === 200 && d.name === 'Pip' && d.have === 3 && d.of === 83 && d.groups.length === 2 && d.groups[0].rows.length === 8 && d.groups[1].rows.length === 7 || st + ' ' + JSON.stringify(d).slice(0, 160);
+    }, 'the kernel\u2019s book of a new one: 3 of 83, in two groups');
     t.launch('pet');
     there(t, 'baby', 'calm');
-    itsBook(t).ok(function () { var m = menu(); return m.Collection === '3 of 77' && m.Album === '1 picture' && /^\d+(\.\d)? cm \u00B7 \d+ g$/.test(m.Growth) || JSON.stringify(m); }, 'its book: one picture in the album, its size, and \u201c3 of 77\u201d');
-    t.tap(/^Collection/).until(function () { return D.bar() === 'Collection 3 of 77' && book()._ === ROWS || '\u201c' + D.bar() + '\u201d: ' + book()._; }, 'the book: fifteen rows in their order', 8000)
+    itsBook(t).ok(function () { var m = menu(); return m.Collection === '3 of 83' && m.Album === '1 picture' && /^\d+(\.\d)? cm \u00B7 \d+ g$/.test(m.Growth) || JSON.stringify(m); }, 'its book: one picture in the album, its size, and \u201c3 of 83\u201d');
+    t.tap(/^Collection/).until(function () { return D.bar() === 'Collection 3 of 83' && book()._ === ROWS || '\u201c' + D.bar() + '\u201d: ' + book()._; }, 'the book: fifteen rows in their order', 8000)
       .ok(function () {
         var heads = [], lists = ST.layer().querySelectorAll('.list.boxed');
         U.each(ST.layer().querySelectorAll('.pt-ch'), function (x) { heads.push(ST.norm(x.textContent)); });
@@ -207,11 +207,11 @@
       .api('POST', '/api/pet/do', { what: 'buy', thing: 'cap' }, function (d, st) { return st === 200 || 'a cap: ' + st; }, 'a cap from the shop');
     later(t);
     there(t, 'baby');
-    itsBook(t).ok(function () { n = +(/^(\d+) of 77$/.exec(menu().Collection) || [0, 0])[1]; return n === 9 || menu().Collection; }, 'its book: 9 of 77 now');
-    t.tap(/^Collection/).until(function () { return D.bar() === 'Collection 9 of 77' || D.bar(); }, 'the collection again', 8000)
+    itsBook(t).ok(function () { n = +(/^(\d+) of 83$/.exec(menu().Collection) || [0, 0])[1]; return n === 9 || menu().Collection; }, 'its book: 9 of 83 now');
+    t.tap(/^Collection/).until(function () { return D.bar() === 'Collection 9 of 83' || D.bar(); }, 'the collection again', 8000)
       .ok(function () { return has('Places it has been', '3 of 5', 'Its room, The kitchen, The garden'); }, 'three places, in the book\u2019s order')
       .ok(function () { return has('Skies over its garden', '1 of 6', 'Rain'); }, 'rain over its garden')
-      .ok(function () { return has('Foods tasted', '1 of 12', 'Porridge'); }, 'porridge tasted')
+      .ok(function () { return has('Foods tasted', '1 of 18', 'Porridge'); }, 'porridge tasted')
       .ok(function () { return has('Games played', '1 of 5', 'Peekaboo'); }, 'peekaboo played')
       .ok(function () { return has('On its head', '1 of 9', 'Cap'); }, 'a cap')
       .ok(addsUp, 'and it adds up')
@@ -269,9 +269,9 @@
       K.set(t, set);
       back(t);
       there(t, 'wise');
-      open(t, 'Collection 77 of 77')
+      open(t, 'Collection 83 of 83')
         .ok(function () { return has('On its head', '9 of 9', 'Cap, Party hat, Nightcap, Flower, Straw hat, Woolly hat, Top hat, Wizard\u2019s hat, Crown'); }, what + ': nine hats by name')
-        .ok(function () { return has('Foods tasted', '12 of 12', 'Porridge, Soup, Fish, Apple, Berries, Carrot, Nuts, Cheese, Seeds, Cake, Honey, Biscuit'); }, what + ': twelve foods')
+        .ok(function () { return has('Foods tasted', '18 of 18', 'Porridge, Soup, Fish, Pancakes, Pizza, Sandwich, Apple, Berries, Carrot, Banana, Melon, Mushroom, Nuts, Cheese, Seeds, Cake, Honey, Biscuit'); }, what + ': eighteen foods')
         .ok(function () { return has('Feast days kept', '4 of 4', 'Your birthday, Its birthday, A hundredth day, New Year\u2019s Day'); }, what + ': four feast days')
         .ok(whole, what + ': every row whole, nothing cut, nothing out of its row')
         .ok(addsUp, what + ': it adds up');
@@ -305,8 +305,8 @@
     t.tap(/^Collection/).see('The collection didn\u2019t open').see('The Kindle is busy')
       .ok(function () { return D.bar() === 'Collection' && !book()._ || D.bar() + ': ' + book()._; }, 'no rows, and the bar says no number');
     K.unfake(t);
-    t.tap('Try again').until(function () { return D.bar() === 'Collection 77 of 77' && book()._ === ROWS || D.bar(); }, 'one more try: the book', 8000).back();
-    K.fake(t, '/api/pet/collection', null, { name: 'Pip', have: 1, of: 77, groups: 'none' });
+    t.tap('Try again').until(function () { return D.bar() === 'Collection 83 of 83' && book()._ === ROWS || D.bar(); }, 'one more try: the book', 8000).back();
+    K.fake(t, '/api/pet/collection', null, { name: 'Pip', have: 1, of: 83, groups: 'none' });
     itsBook(t);
     t.tap(/^Collection/).see('The collection didn\u2019t open').back();
     K.unfake(t);
@@ -414,7 +414,7 @@
     about(t).ok(function () { return rows()['Your birthday'] === 'Not told' || JSON.stringify(rows()); }, 'a day that is none is not told');
     t.tap(/^Your birthday/).until(function () { return title() === 'Your birthday' && shown() === MONTHS[KOS.time.now().getMonth()] && !document.querySelector('#overlay .pk td.on') || shown(); }, 'and its days open at this month, none marked', 6000)
       .tap('$.scrim', 'tap outside the sheet').noOverlay();
-    itsBook(t).ok(function () { return /^\d+ of 77$/.test(menu().Collection) || menu().Collection; }, 'and its book opens all the same')
+    itsBook(t).ok(function () { return /^\d+ of 83$/.test(menu().Collection) || menu().Collection; }, 'and its book opens all the same')
       ['do'](function () { KOS.ui.closeSheets(); }, 'the sheet shut').noOverlay();
     // an egg is told nothing
     given(t, { kind: 'cat', name: 'Pip', warm: 1 });

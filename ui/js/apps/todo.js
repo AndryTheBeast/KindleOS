@@ -243,7 +243,7 @@
       p.body.appendChild(adder);
 
       function render() {
-        var b = p.body, el = b.firstChild, next;
+        var b = p.body, el = b.firstChild, next, top = p.scroller.scrollTop;
         for (; el; el = next) { next = el.nextSibling; if (el !== adder) b.removeChild(el); }
         var list = visible();
         clearBtn = null;
@@ -266,9 +266,8 @@
           p.refreshPager();
           return;
         }
-        var ul = h('div', { cls: 'list' });
-        U.each(list, function (it) { ul.appendChild(taskRow(it)); });
-        b.appendChild(ul);
+        // (a task as it is now: ticked, its row alone is drawn anew)
+        ui.longList(p, b, list.length, function (i) { return taskRow(items.filter(function (x) { return x.id === list[i].id; })[0] || list[i]); }, { top: top });
         // it clears what is seen here: from one list, the done tasks of all the
         // others went too (24 Dec 2026)
         clearBtn = h('button', { cls: 'btn small', text: 'Clear completed', onclick: function () {

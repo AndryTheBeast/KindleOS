@@ -44,6 +44,7 @@
     if (msg && msg.type === 'kos-settings') {
       if (isReady) {
         if (msg.theme) info.theme = msg.theme;
+        if (msg.contrast) info.settings.contrast = msg.contrast;
         if (msg.scrollMode) info.settings.scrollMode = msg.scrollMode;
         if (msg.font) info.settings.font = msg.font;
         if (msg.lift) info.settings.lift = msg.lift;
@@ -101,13 +102,78 @@
     };
   }
 
-  // The theme (t-paper, t-ink, t-contrast) and the serif font (f-serif) as
-  // classes on <html>; both follow Settings while the app is open.
+  // --- tone: the same in ui/js/tone.js and ui/sdk/kos-sdk.js
+  // words: what a colour of theirs becomes at steps 1 to 5 (0: as written). On white no step is
+  // under 4.5 to 1, nor on black; all are among the 16 greys the screen has.
+  var WORDS = {
+    '0,0,0': ['#333', 0, 0, 0, 0], // words on white
+    '255,255,255': ['#ccc', 0, 0, 0, 0], // words on black
+    '68,68,68': ['#666', 0, '#333', '#000', '#000'], // the quiet ones on white
+    '187,187,187': ['#999', 0, '#ddd', '#fff', '#fff'], // ... and on black
+    '221,221,221': ['#bbb', 0, '#eee', '#fff', '#fff'] // ... on the black tab of a light page
+  };
+  var LINES = { // the thin lines, by the look they are seen in
+    paper: { '119,119,119': ['#aaa', 0, '#444', '#000', '#000'] },
+    ink: { '119,119,119': ['#555', 0, '#aaa', '#fff', '#fff'] }
+  };
+  var SIDES = ['border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color'];
+  function rgb(v) {
+    var m = /^rgb\((\d+), ?(\d+), ?(\d+)\)$/.exec(v), h;
+    if (m) return m[1] + ',' + m[2] + ',' + m[3];
+    if (v === 'white') return '255,255,255';
+    if (v === 'black') return '0,0,0';
+    m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v);
+    if (!m) return '';
+    h = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
+    return parseInt(h.slice(0, 2), 16) + ',' + parseInt(h.slice(2, 4), 16) + ',' + parseInt(h.slice(4), 16);
+  }
+  // the greys of one sheet: [style, property, as written, its colour, a line?]
+  function greys(sheet) {
+    var out = [];
+    function note(st, prop, table, line) {
+      var v = st.getPropertyValue(prop), c = v && rgb(v);
+      if (c && table[c]) out.push([st, prop, v, c, line]);
+    }
+    (function walk(rules) {
+      for (var i = 0; rules && i < rules.length; i++) {
+        var r = rules[i], st = r.style;
+        if (!st) { walk(r.cssRules); continue; }
+        // (the keyboard's keys are drawn in black and white, quickly: they stay as they are)
+        if (/\.kb[d-]/.test(r.selectorText || '')) continue;
+        note(st, 'color', WORDS);
+        note(st, 'fill', { '68,68,68': 1, '187,187,187': 1 });
+        for (var k = 0; k < 4; k++) note(st, SIDES[k], LINES.paper, true);
+      }
+    })(sheet.cssRules);
+    return out;
+  }
+  // tone(step, dark): every sheet of the page as that step has it. Gives how many greys it set.
+  function tone(step, dark) {
+    var n = 0, sheets = document.styleSheets, lines = LINES[dark ? 'ink' : 'paper'];
+    for (var i = 0; i < sheets.length; i++) {
+      var own = sheets[i].ownerNode, key = step + (dark ? 'i' : 'p'), l;
+      if (!own || own.kosTone === key || step === 2 && !own.kosGreys) continue;
+      try { l = own.kosGreys = own.kosGreys || greys(sheets[i]); } catch (e) { continue; } // (a sheet of another place can't be read)
+      own.kosTone = key;
+      for (var j = 0; j < l.length; j++) {
+        var x = l[j], to = (x[4] ? lines : WORDS)[x[3]][step - 1] || x[2];
+        x[0].setProperty(x[1], to, x[0].getPropertyPriority(x[1]));
+        n++;
+      }
+    }
+    return n;
+  }
+  // --- end of tone
+
+  // The theme (t-paper, t-ink, t-contrast), the step of the contrast (c1 to c5) and the serif
+  // font (f-serif) as classes on <html>; all follow Settings while the app is open.
   function look() {
+    var step = Math.max(1, Math.min(5, info.settings.contrast || 2));
+    tone(step, info.theme === 'ink');
     var el = document.documentElement, was = el.className;
     if (liftEl) liftEl.textContent = '.kos-tc { position: relative; top: -' + (info.settings.lift || 0.09) + 'em; }';
-    var now = was.replace(/(^|\s)(t-(paper|ink|contrast)|f-serif)(?=\s|$)/g, '').replace(/^\s+/, '') +
-      ' t-' + (info.theme || 'paper') + (info.settings.font === 'serif' ? ' f-serif' : '');
+    var now = was.replace(/(^|\s)(t-(paper|ink|contrast)|c[1-5]|f-serif)(?=\s|$)/g, '').replace(/^\s+/, '') +
+      ' t-' + (info.theme || 'paper') + ' c' + step + (info.settings.font === 'serif' ? ' f-serif' : '');
     if (now === was) return;
     el.className = now;
     if (isReady) resized(); // letters of another width: the app fits itself again

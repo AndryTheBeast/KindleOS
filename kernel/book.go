@@ -131,6 +131,12 @@ type opfFile struct {
 		Title   []string `xml:"title"`
 		Creator []string `xml:"creator"`
 		Lang    []string `xml:"language"`
+		Metas   []struct {
+			Name    string `xml:"name,attr"`
+			Content string `xml:"content,attr"`
+			Prop    string `xml:"property,attr"`
+			Text    string `xml:",chardata"`
+		} `xml:"meta"`
 	} `xml:"metadata"`
 	Manifest []struct {
 		ID    string `xml:"id,attr"`
@@ -192,6 +198,34 @@ func (o *opfFile) names() (title, author string) {
 		}
 	}
 	return firstWord(o.Meta.Title), strings.Join(who, ", ")
+}
+
+// series: the row of books this one stands in, and its number there: as Calibre writes it,
+// or as EPUB 3 does.
+func (o *opfFile) series() (name string, no float64) {
+	for _, m := range o.Meta.Metas {
+		text := strings.Join(strings.Fields(m.Content+m.Text), " ")
+		switch {
+		case text == "":
+		case m.Name == "calibre:series", m.Prop == "belongs-to-collection" && name == "":
+			name = clip(text, 150)
+		case m.Name == "calibre:series_index", m.Prop == "group-position" && no == 0:
+			no = seriesNo(text)
+		}
+	}
+	if name == "" {
+		no = 0
+	}
+	return name, no
+}
+
+// seriesNo: "3", "2.5"; 0 for what is no number.
+func seriesNo(s string) float64 {
+	n, err := strconv.ParseFloat(strings.TrimSpace(s), 64)
+	if err != nil || !(n > 0 && n < 100000) {
+		return 0
+	}
+	return n
 }
 
 func openBook(z bookBox) (*book, error) {

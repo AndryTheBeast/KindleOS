@@ -239,7 +239,8 @@ func powerSupplyFacts() map[string]map[string]string {
 	dirs, _ := filepath.Glob(sysRoot + "/sys/class/power_supply/*")
 	for _, d := range dirs {
 		m := map[string]string{}
-		for _, f := range []string{"type", "online", "status", "capacity", "charge_now", "charge_full", "current_now", "current_avg", "voltage_now"} {
+		for _, f := range []string{"type", "online", "status", "capacity", "charge_now", "charge_full", "current_now", "current_avg", "voltage_now",
+			"temp", "cycle_count", "charge_full_design", "usb_type"} {
 			if b, err := os.ReadFile(filepath.Join(d, f)); err == nil {
 				m[f] = strings.TrimSpace(string(b))
 			}

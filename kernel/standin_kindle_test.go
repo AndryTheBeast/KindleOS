@@ -348,7 +348,11 @@ func TestKindleCrashAndHang(t *testing.T) {
 	}
 	var recent []time.Time
 	for i := 1; i <= crashMax+1; i++ {
+		k.Stock.Back()
 		recent = k.crashLine(line, recent)
+		if k.Stock.coming.IsZero() == (i <= crashMax) {
+			t.Fatalf("crash %d: Amazon's programs must stay stopped while KindleOS starts again, and only then", i)
+		}
 		if started := strings.Contains(s.calls(), "start app://"+AppID); started != (i <= crashMax) || len(recent) != i {
 			t.Fatalf("crash %d: started again %v, %d counted", i, started, len(recent))
 		}
@@ -401,6 +405,14 @@ func TestKindleCrashAndHang(t *testing.T) {
 	if !k.hangLook() || k.hangLook() {
 		t.Fatal("a hang is ended once")
 	}
+	if time.Since(k.hang.poll) < hangAfter {
+		t.Fatal("ending it counted as a sign of life: Amazon's programs would never come back to a KindleOS that doesn't")
+	}
+	k.hang.tried = now.Add(-hangAfter - time.Minute)
+	if !k.hangLook() {
+		t.Fatal("and once more when it still doesn't answer three minutes later")
+	}
+	k.shellPolled()
 	// the watch itself hears of it
 	log(time.Now(), "1")
 	s.set("events-com.lab126.appmgrd", line+"\n")
@@ -486,6 +498,25 @@ func TestPopupsHeldBack(t *testing.T) {
 	next.popupsStart()
 	if c := s.calls(); c != "" {
 		t.Fatalf("nothing was off: %q", c)
+	}
+
+	// the screen server crashed, and Amazon's init started it again without the
+	// program that shows the dialogs: nobody answers, so that one is started too
+	o, wasStarts := newStockPretend(0), popupStarts
+	popupStarts = 20 * time.Millisecond
+	defer func() { popupStarts = wasStarts }()
+	o.jobs = append(o.jobs, stockJob{Name: "pillow"})
+	next.Stock.os = o
+	s.set("fail-lipc-set-prop", pillow)
+	next.holdPopups()
+	next.releasePopups()
+	if !runs(o, "pillow") {
+		t.Fatal("the dialog program wasn't started again")
+	}
+	_ = os.Remove(filepath.Join(s.dir, "fail-lipc-set-prop"))
+	s.waitFor("the popups on again once it runs", func() bool { return !noted() })
+	if next.pillowBack() {
+		t.Fatal("it runs: nothing to start")
 	}
 }
 

@@ -28,6 +28,7 @@ type packFetch struct {
 	client   *http.Client
 	url      string
 	size     int64 // as its catalog says, 0 when it doesn't
+	at       int64 // where in the file it goes: a later part of one that comes in parts (what stands before it stays)
 	max      int64
 	tooLarge string
 	what     string            // "The pack" in its messages, or what else it is
@@ -53,7 +54,16 @@ func (k *Kernel) downloading(by int32) {
 	k.Awake("download", k.downloads.Add(by) > 0)
 }
 
-// to downloads into the file and answers its SHA-256.
+// begin puts the file to where this download starts, with nothing after it.
+func (f *packFetch) begin(out *os.File) error {
+	if err := out.Truncate(f.at); err != nil {
+		return err
+	}
+	_, err := out.Seek(f.at, io.SeekStart)
+	return err
+}
+
+// to downloads into the file and answers the SHA-256 of what came.
 func (f *packFetch) to(ctx context.Context, path string) (string, error) {
 	if f.stall <= 0 {
 		f.stall = wikiPackStall
@@ -64,11 +74,14 @@ func (f *packFetch) to(ctx context.Context, path string) (string, error) {
 	if f.what == "" {
 		f.what = "The pack"
 	}
-	out, err := os.Create(path)
+	out, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY, 0o666)
 	if err != nil {
 		return "", err
 	}
 	defer out.Close()
+	if err := f.begin(out); err != nil {
+		return "", err
+	}
 	if f.k != nil {
 		f.k.downloading(1)
 		defer f.k.downloading(-1)
@@ -154,10 +167,7 @@ func (f *packFetch) once(parent context.Context, out *os.File, h hash.Hash, done
 	case resp.StatusCode == http.StatusPartialContent && *done > 0 && strings.HasPrefix(resp.Header.Get("Content-Range"), fmt.Sprintf("bytes %d-", *done)):
 	case resp.StatusCode == http.StatusOK:
 		if *done > 0 { // this server only gives it whole: from the start again
-			if _, err := out.Seek(0, io.SeekStart); err != nil {
-				return false, err
-			}
-			if err := out.Truncate(0); err != nil {
+			if err := f.begin(out); err != nil {
 				return false, err
 			}
 			h.Reset()

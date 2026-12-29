@@ -214,6 +214,38 @@
     return bad || true;
   }
 
+  // How fast an everyday thing is (kernel/pace.go): the shell goes to where each begins and says
+  // where to touch. What it does with the finger is the Kindle's; the way there is tried here.
+  function pace(args, check, name) {
+    return function (t) { return t.step('the way to “' + (name || args.id || args.step) + '”', function (done) { KOS.lab.pace(args, function (err, d) { var r; try { r = check(err, d); } catch (e) { r = String(e.message || e); } done(r === true ? null : String(r)); }); }); };
+  }
+  T('How fast things are: the way to each, a place on the screen to touch, and nothing left behind', function (t) {
+    var lib = KOS.kv('library'), sys = KOS.kv('system'), names = null, before = null;
+    pace({ step: 'list' }, function (err, d) { names = d && d.names; return names && names.length > 18 ? true : 'the list: ' + JSON.stringify(err || d); }, 'the list')(t);
+    ST.kit.set(t, { keyboard: { on: true } });
+    t.do('what stands in the stores', function () { before = JSON.stringify([lib.peek('places', {}) || {}, lib.peek('pace', null), sys.peek('recent', []), sys.peek('lastApp', ''), lib.peek('lastBook', null)]); });
+    // (the page needs the book that kosd makes on the Kindle: here it says that it didn't open)
+    U.each(['home', 'back', 'section', 'quick', 'quick-close', 'find', 'letter', 'find-letter', 'key', 'scroll', 'open-today', 'open-settings', 'open-pet'], function (id) {
+      pace({ id: id, step: 'ready' }, function (err, d) {
+        if (err || d.none) return id + ': ' + (err || d.none);
+        if (!(d.x > 0 && d.x < window.innerWidth && d.y > 0 && d.y < window.innerHeight && d.w === window.innerWidth)) return id + ' is touched at ' + JSON.stringify(d);
+        var el = document.elementFromPoint(d.x, d.y), l = ST.norm(KOS.drive.labelOf(el) || '');
+        if (id === 'scroll') return d.to.length === 2 && d.to[1] < d.y ? true : 'a drag: ' + JSON.stringify(d);
+        if (id === 'quick-close') return document.querySelectorAll('#overlay .sheet').length === 1 ? true : 'no sheet to close';
+        return el ? true : 'nothing under ' + JSON.stringify(d) + l;
+      })(t);
+      t.ok(function () { return names.indexOf(id) >= 0 ? true : id + ' is not in the list'; }, id + ' is in the list');
+    });
+    pace({ id: 'open-nothing', step: 'ready' }, function (err) { return /^no such thing to measure/.test(err) ? true : String(err); }, 'a thing nobody knows')(t);
+    pace({ id: 'page', step: 'ready' }, function (err) { return err === 'the book did not open' ? true : 'without its book: ' + err; }, 'a page without its book')(t);
+    pace({ step: 'done' }, function (err) { return !err ? true : String(err); }, 'the end')(t);
+    t.until(function () {
+      var now = JSON.stringify([lib.peek('places', {}) || {}, lib.peek('pace', null), sys.peek('recent', []), sys.peek('lastApp', ''), lib.peek('lastBook', null)]);
+      return now === before ? true : 'left behind: ' + now + ' (it was ' + before + ')';
+    }, 'the stores are as they were').noOverlay()
+      .ok(function () { return !KOS.apps.get('pace') && !KOS.shell.current; }, 'on Home, and its hidden app is gone');
+  }, { timeout: 240000 });
+
   T('Remote testing: only when paired, asks first, the antenna by the clock, the computer’s commands, off', function (t) {
     var bridge = KOS.settings.get('claude.bridge', '');
     t.api('POST', '/api/claude/unpair', {})

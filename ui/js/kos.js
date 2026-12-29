@@ -345,6 +345,7 @@
     /** Takes in a change the kernel already made (the Kids profile), without
      *  posting it back: updates the local copy and tells the listeners. */
     apply: function (patch) {
+      oldLook(patch);
       mergeInto(settingsData, patch);
       try { localStorage.setItem('kos.settings', JSON.stringify(settingsData)); } catch (e) {}
       U.each(settingsListeners.slice(0), function (fn) { fn(patch); });
@@ -382,6 +383,7 @@
         for (var i = 0; i < parts.length - 1; i++) { cur[parts[i]] = {}; cur = cur[parts[i]]; }
         cur[parts[parts.length - 1]] = value;
       }
+      oldLook(patch);
       mergeInto(settingsData, patch);
       try { localStorage.setItem('kos.settings', JSON.stringify(settingsData)); } catch (e) {}
       U.each(settingsListeners.slice(0), function (fn) { fn(patch); });
@@ -395,6 +397,11 @@
       };
     }
   };
+  // Until 29 Dec 2026 High contrast was a third theme beside Paper and Ink; it is the fifth step
+  // of the contrast now (tone.js). A Store app, an old backup or a word in Find may still say so.
+  function oldLook(patch) {
+    if (patch && patch.theme === 'contrast') { patch.theme = 'paper'; patch.contrast = 5; }
+  }
   // One settings POST at a time: on the Kindle quick changes (Serif, Mono,
   // Sans) reached the kernel out of order and an older value won (the
   // Settings checks, 2026-12-21; KOS.kv had the same, 2026-12-18). A change
@@ -615,12 +622,14 @@
       },
       put: function (key, value, cb) {
         try { localStorage.setItem(lsKey(key), JSON.stringify(value)); } catch (e) {}
+        if (KOS.live) KOS.live.soon(); // (a timer begun, a round of Focus paused)
         // sent as it is now: a later change to the same object is a new put
         write(key, false, value === undefined || value === null ? null : JSON.parse(JSON.stringify(value)), cb);
       },
       del: function (key, cb) {
         try { localStorage.removeItem(lsKey(key)); } catch (e) {}
         write(key, true, null, cb);
+        if (KOS.live) KOS.live.soon();
       }
     };
   };

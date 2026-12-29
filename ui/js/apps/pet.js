@@ -37,7 +37,10 @@
       '.pt-pic{border:2px solid #000;border-radius:0.55rem;background:#fff;overflow:hidden;line-height:0;-webkit-box-sizing:border-box;box-sizing:border-box}' +
       '.pt-pic svg{display:block}' +
       // its room, and the places in it a finger can go to
+      // (the room is placed, for what can be touched in it: there the Kindle's browser cuts a drawing
+      // straight, over the frame's own corners; in a round box of its own it is cut round)
       '.pt-room{position:relative}' +
+      '.pt-in{border-radius:0.47rem;overflow:hidden}' +
       '.pt-spot{position:absolute}' +
       // so many to a row, as the pictures of Backgrounds
       '.pt-grid{font-size:0;margin-top:1rem}' +
@@ -57,12 +60,30 @@
       '.pt-on{font-weight:bold}' +
       // (what a thing takes, under the line about it: as far from that as the way on is from it)
       '.pt-take{margin-top:0.7rem}' +
-      // the larder: a shelf is a column, its name above it
-      '.pt-heads{font-size:0;white-space:nowrap}' +
-      '.pt-heads>span{display:inline-block;overflow:hidden;text-overflow:ellipsis;vertical-align:top}' +
-      // (twelve things on one screen at the usual text size: a little closer than an album's rows)
-      '.pt-larder{margin-top:0.4rem;margin-bottom:-0.6rem}' +
-      '.pt-larder .pt-tile{margin-bottom:0.6rem}' +
+      // the larder: a shelf is a row, its name in bold above it; a food is a low box, its picture on
+      // the left, its name and what it thinks of it in the middle of the room beside that
+      '.pt-larder .section-title{margin:1rem 0 0.45rem}' +
+      '.pt-larder .section-title:first-child{margin-top:0.5rem}' +
+      '.pt-foods{font-size:0;white-space:nowrap}' +
+      '.pt-foods+.pt-foods{margin-top:0.55rem}' + // (as far under each other as beside)
+      '.pt-food{display:inline-block;position:relative;vertical-align:top;font-size:1rem;white-space:normal;border:2px solid #000;border-radius:0.55rem;overflow:hidden;-webkit-box-sizing:border-box;box-sizing:border-box}' +
+      '.pt-food>.pt-fpic{position:absolute;left:0;top:0;bottom:0;background:#fff;line-height:0}' +
+      '.pt-fpic svg{display:block;margin:0 auto}' +
+      // (on Paper nobody sees where the picture’s square ends, only its drawing, half a letter’s height
+      // before that: the middle is that much, halved, further to the left)
+      '.pt-fwords{display:table;position:relative;left:-0.25rem;width:100%;height:100%;-webkit-box-sizing:border-box;box-sizing:border-box}' +
+      '.pt-fwords>div{display:table-cell;vertical-align:middle;text-align:center;padding:0 0.25rem}' +
+      '.pt-food .pt-cap{margin-top:0;white-space:nowrap}' +
+      '.pt-food .pt-sub{white-space:nowrap;height:1.3em}' +
+      // (a heart as high as the line it stands in, under the middle of the name)
+      '.pt-food .pt-sub .ic{display:block;width:0.9rem;height:1.3em;margin:0 auto;fill:currentColor}' +
+      // (big letters: the picture above, the words under it)
+      '.pt-larder.tall .pt-fwords{height:auto;left:0}' +
+      '.pt-larder.tall .pt-fwords>div{padding:0 0.1rem}' +
+      'body.t-ink .pt-food{border-color:#fff}' +
+      // (on Ink the picture has a white ground, and the word keeps off its edge)
+      'body.t-ink .pt-fwords{left:0}' +
+      'body.t-ink .pt-larder:not(.tall) .pt-fwords>div{padding:0 0.4rem}' +
       // what it does just now, in the middle of the room two lines take: nothing under it moves
       '.pt-line{display:table;width:100%;height:2.7em;margin:0.6rem 0;line-height:1.35}' +
       '.pt-line>span{display:table-cell;vertical-align:middle;text-align:center}' +
@@ -170,7 +191,7 @@
   // So many tiles to a row in whole pixels (the Kindle's browser drops each
   // length's fraction: Backgrounds' evenTiles). tall: a picture's height for
   // its width. Gives a tile's width.
-  function even(grid, cols, tall, heads) {
+  function even(grid, cols, tall) {
     var W = Math.floor(grid.getBoundingClientRect().width), ts = grid.children;
     if (!W) return 0;
     var w = Math.floor(W * (cols === 4 ? 0.22 : 0.31)), spare = W - cols * w, gaps = [], i;
@@ -181,11 +202,48 @@
       ts[i].style.marginRight = gaps[i % cols] + 'px';
       if (ts[i].firstChild) ts[i].firstChild.style.height = (Math.round((w - 4) * tall) + 4) + 'px';
     }
-    for (i = 0; heads && i < heads.children.length; i++) {
-      heads.children[i].style.width = w + 'px';
-      heads.children[i].style.marginRight = gaps[i % cols] + 'px';
-    }
     return w;
+  }
+
+  // The larder's boxes: as many to a row as the longest shelf has, in whole pixels, edge to edge;
+  // the picture on the left, as high as the box. Where a name has no room beside it (big letters)
+  // all have it above their words. Gives the picture's width.
+  function foodBoxes(box, rows, cols) {
+    var W = Math.floor(box.getBoundingClientRect().width), rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
+    if (!W) return 0;
+    // (the picture's ground is round where the box is: the Kindle's browser cuts it straight, and it lay over the corner's line)
+    var round = Math.round(rem * 0.55) - 2 + 'px', gap = Math.round(rem * 0.55), w = Math.floor((W - (cols - 1) * gap) / cols), spare = W - cols * w - (cols - 1) * gap, side = Math.round(rem * 2.35), fits = true; // (as high as six rows of them leave room for on one screen)
+    U.each(rows, function (row) {
+      U.each(row.children, function (b, i) {
+        b.style.width = w + (i < spare ? 1 : 0) + 'px';
+        b.style.marginRight = i < cols - 1 ? gap + 'px' : '0';
+        b.style.height = side + 4 + 'px';
+        b.firstChild.style.width = side + 'px';
+        b.firstChild.style.borderRadius = round + ' 0 0 ' + round;
+        b.lastChild.style.paddingLeft = side + 'px';
+      });
+    });
+    U.each(box.querySelectorAll('.pt-cap, .pt-sub'), function (x) { if (x.scrollWidth > x.clientWidth + 1) fits = false; });
+    // (a table grows with a word too long for it, and then its middle is no longer the box’s)
+    U.each(box.querySelectorAll('.pt-fwords'), function (x) { if (x.offsetWidth > x.parentNode.clientWidth + 1) fits = false; });
+    if (fits) return side;
+    box.className += ' tall';
+    U.each(rows, function (row) {
+      var high = 0;
+      U.each(row.children, function (b) {
+        var pic = b.firstChild, words = b.lastChild;
+        pic.style.width = '100%'; // (a band across the box: on Ink its ground is white)
+        pic.style.borderRadius = round + ' ' + round + ' 0 0';
+        pic.style.bottom = 'auto';
+        pic.style.height = side + 'px';
+        words.style.paddingLeft = '0';
+        words.style.paddingTop = side + 'px';
+        b.style.height = 'auto';
+        high = Math.max(high, b.offsetHeight);
+      });
+      U.each(row.children, function (b) { b.style.height = high + Math.round(rem * 0.3) + 'px'; });
+    });
+    return side;
   }
 
   KOS.apps.register({
@@ -364,7 +422,7 @@
       function build(kind) {
         mode = kind;
         ui.clear(p.body);
-        picEl = h('div');
+        picEl = h('div', { cls: 'pt-in' });
         // (data-scene: a drawing of a place, for the pixel audit: nothing in it is "centred in its box")
         room = h('div', { cls: 'pt-pic pt-room', 'data-scene': 'room' }, picEl);
         // (its words in a span of their own, put on the middle of the place
@@ -462,6 +520,7 @@
 
       function show(v) {
         view = v;
+        KOS.pet.wears(!v.pet ? '' : v.pet.age === 'egg' ? 'egg' : v.pet.kind);
         if (!v.pet) { later(0); return choose(); }
         var f = v.pet, egg = f.age === 'egg', want = egg ? 'egg' : 'pet';
         if (!room || mode !== want) { // another room: its picture is asked for at that size
@@ -505,38 +564,48 @@
 
       // ---------------------------------------------------------- caring
 
-      // The larder: a shelf is a column. What it thinks of a thing is known
-      // once it was offered.
+      // The larder: a shelf is a row under its name (until 29 Dec 2026 a column, and read as rows
+      // a line said "Porridge, Apple, Nuts, Cake"). What it loves has a heart, what it was never
+      // offered says "New", what it likes has its name alone. Above them, when it is hungry, the
+      // one thing it would like now.
       function larder() {
         var f = view && view.pet;
         if (!f) return;
         ask('/api/pet/larder', function (err, l) {
           if (err || !l || !(l.groups instanceof Array)) return ui.toast(ui.said(err ? err.message : 'The larder is shut'));
           ui.sheet('Feed ' + f.name, function (el, close) {
-            var heads = h('div', { cls: 'pt-heads' }), grid = h('div', { cls: 'pt-grid pt-larder' }), pics = {}, rows = 0, r;
-            function shelfRow(n) { U.each(l.groups, function (g) { grid.appendChild(tile(g.foods[n])); }); }
-            U.each(l.groups, function (g) {
-              heads.appendChild(h('span', { cls: 'caps', text: g.name }));
-              rows = Math.max(rows, g.foods.length);
-            });
-            function tile(fd) {
-              if (!fd) return h('div', { cls: 'pt-tile' });
-              var taste = TASTE[String(fd.taste || 0)], pic = h('div', { cls: 'pt-pic' });
-              var t = h('div', { cls: 'pt-tile tap', role: 'button', 'aria-label': capital(fd.name) + ', ' + taste.toLowerCase(), 'data-kind': 'a food', 'data-food': fd.id }, [
-                pic, h('div', { cls: 'pt-cap', text: capital(fd.name) }), h('div', { cls: 'pt-sub muted', text: taste })
+            var box = h('div', { cls: 'pt-larder' }), pics = {}, rows = [], loved = [], fresh = [];
+            function food(fd, wish) {
+              var n = fd.taste || 0, words = [h('div', { cls: 'pt-cap', text: capital(fd.name) })];
+              if (n === 2) words.push(h('div', { cls: 'pt-sub', html: KOS.icon('heart') }));
+              else if (n !== 1) words.push(h('div', { cls: 'pt-sub muted', text: n ? 'No thanks' : 'New' }));
+              var pic = h('div', { cls: 'pt-fpic' });
+              var t = h('div', { cls: 'pt-food tap' + (wish ? ' pt-wish' : ''), role: 'button', 'aria-label': capital(fd.name) + ', ' + TASTE[String(n)].toLowerCase(), 'data-kind': 'a food', 'data-food': fd.id }, [
+                pic, h('div', { cls: 'pt-fwords' }, h('div', null, words))
               ]);
               ui.tap(t, function () { close(); act({ what: 'feed', food: fd.id }); });
-              pics[fd.id] = pic;
+              (pics[fd.id] = pics[fd.id] || []).push(pic);
               return t;
             }
-            for (r = 0; r < rows; r++) shelfRow(r);
-            el.appendChild(heads);
-            el.appendChild(grid);
-            var w = even(grid, l.groups.length, 1, heads);
+            function shelf(name, foods, wish) {
+              // (three to a row; a shelf with more of them has a second row)
+              var row = null;
+              box.appendChild(h('div', { cls: 'caps section-title', text: name }));
+              U.each(foods, function (fd, i) {
+                if (i % 3 === 0) { row = h('div', { cls: 'pt-foods' }); rows.push(row); box.appendChild(row); }
+                row.appendChild(food(fd, wish));
+              });
+            }
+            U.each(l.groups, function (g) { U.each(g.foods, function (fd) { if (fd.taste === 2) loved.push(fd); else if (!fd.taste) fresh.push(fd); }); });
+            if (!loved.length) loved = fresh; // (nothing it loves is known yet: something it never had)
+            if (f.wish === 'food' && loved.length) shelf('What it would like now', [loved[KOS.time.now().getDate() % loved.length]], true);
+            U.each(l.groups, function (g) { shelf(g.name, g.foods); });
+            el.appendChild(box);
+            var w = foodBoxes(box, rows, 3);
             if (!w) return;
-            KOS.get('/api/pet/larder?w=' + Math.round((w - 4) * ratio()), function (err2, withPics) {
-              if (err2 || !withPics || !grid.parentNode) return;
-              U.each(withPics.groups || [], function (g) { U.each(g.foods, function (fd) { if (pics[fd.id]) put(pics[fd.id], fd.picture); }); });
+            KOS.get('/api/pet/larder?w=' + Math.round(w * ratio()), function (err2, withPics) {
+              if (err2 || !withPics || !box.parentNode) return;
+              U.each(withPics.groups || [], function (g) { U.each(g.foods, function (fd) { U.each(pics[fd.id] || [], function (x) { put(x, fd.picture); }); }); });
             });
           }, OVER);
         });

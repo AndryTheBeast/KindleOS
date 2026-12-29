@@ -39,7 +39,7 @@
       // large text and the keyboard: the room goes to the writing (Link and Sketch are in the menu too)
       'body.big-text.kb-on .nts-foot { display: none; }' +
       'body.big-text.kb-on .with-foot.nts-sc { bottom: 0; }' +
-      'body.big-text.kb-on .nts-tw { top: 4.4rem; bottom: 0.6rem; }' +
+      'body.big-text.kb-on .nts-tw { top: 4.6rem; bottom: 0.6rem; }' + // (as far from the title's line as from the keyboard)
       '.nts-ck { display: table; width: 100%; table-layout: fixed; padding: 0.3rem 0; }' +
       '.nts-ck > span { display: table-cell; vertical-align: middle; }' +
       '.nts-ck .nts-cb { width: 2.4rem; }' +
@@ -217,7 +217,7 @@
       }
 
       function renderList() {
-        var b = ui.clear(listBox);
+        var top = p.scroller.scrollTop, b = ui.clear(listBox);
         var term = trim(q.value).toLowerCase().replace(/^#/, '');
         var list = items.filter(function (n) { return matches(n, term); });
         list.sort(function (a, b2) {
@@ -235,32 +235,22 @@
           p.refreshPager();
           return;
         }
-        var pinned = list.filter(function (n) { return n.pinned; });
-        var rest = list.filter(function (n) { return !n.pinned; });
-        if (pinned.length) {
-          b.appendChild(h('div', { cls: 'caps section-title', text: 'Pinned' }));
-          b.appendChild(section(pinned));
-          if (rest.length) b.appendChild(h('div', { cls: 'caps section-title', text: 'Notes' }));
-        }
-        if (rest.length) b.appendChild(section(rest));
+        ui.longList(p, b, list.length, function (i) { return noteRow(list[i]); },
+          { top: top, head: list[0].pinned && function (i) { return list[i].pinned ? 'Pinned' : 'Notes'; } });
         KOS.bin.foot('notes', b);
         p.refreshPager();
       }
 
-      function section(list) {
-        var ul = h('div', { cls: 'list' });
-        U.each(list, function (n) {
-          var t = displayTitle(n);
-          var sub = firstLine(n.body, t);
-          var sk = sketchesFor(n.id).length;
-          if (sk) sub = plural(sk, 'sketch page', 'sketch pages') + (sub ? '  ·  ' + sub : '');
-          if (n.tags && n.tags.length) sub = '#' + n.tags.join(' #') + (sub ? '  ·  ' + sub : '');
-          ul.appendChild(ui.row({
-            icon: n.pinned ? 'pin' : 'notes', title: t, sub: sub || 'No additional text',
-            end: dateLabel(n.updated), onclick: function () { openNote(n); }
-          }));
+      function noteRow(n) {
+        var t = displayTitle(n);
+        var sub = firstLine(n.body, t);
+        var sk = sketchesFor(n.id).length;
+        if (sk) sub = plural(sk, 'sketch page', 'sketch pages') + (sub ? '  ·  ' + sub : '');
+        if (n.tags && n.tags.length) sub = '#' + n.tags.join(' #') + (sub ? '  ·  ' + sub : '');
+        return ui.row({
+          icon: n.pinned ? 'pin' : 'notes', title: t, sub: sub || 'No additional text',
+          end: dateLabel(n.updated), onclick: function () { openNote(n); }
         });
-        return ul;
       }
 
       // ---------------------------------------------------------- link picker

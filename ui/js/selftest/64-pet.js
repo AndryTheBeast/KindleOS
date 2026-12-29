@@ -60,7 +60,9 @@
     var svg = box && box.querySelector('svg');
     if (!svg) return 'no picture in ' + (box ? box.className : 'a frame that is missing');
     var k = KOS.ui.panelRatio(), w = +svg.getAttribute('width') / k, h = +svg.getAttribute('height') / k;
-    if (Math.abs(w - box.clientWidth) > 0.01 || Math.abs(h - box.clientHeight) > 0.01) return 'the picture is ' + w + ' x ' + h + ' in a frame of ' + box.clientWidth + ' x ' + box.clientHeight;
+    // (a food's band above its words is wider than its picture: that stands in the middle of it)
+    var a = svg.getBoundingClientRect(), b = box.getBoundingClientRect(), band = /pt-fpic/.test(box.className) && box.clientWidth > w && Math.abs((a.left - b.left) - (b.right - a.right)) <= 1.1;
+    if (!band && Math.abs(w - box.clientWidth) > 0.01 || Math.abs(h - box.clientHeight) > 0.01) return 'the picture is ' + w + ' x ' + h + ' in a frame of ' + box.clientWidth + ' x ' + box.clientHeight;
     if (parseFloat(svg.style.width) !== w || parseFloat(svg.style.height) !== h) return 'the picture is shown at ' + svg.style.width + ' x ' + svg.style.height + ', not at its own ' + w + ' x ' + h;
     return /transform|<g[ >]/.test(box.innerHTML) ? 'the picture has something scaled in it' : true;
   }

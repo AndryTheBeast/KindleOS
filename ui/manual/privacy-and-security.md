@@ -6,12 +6,12 @@
 
 **What goes on the network, and when:**
 
-- **Your location's coordinates**: Open-Meteo (weather, and city search). When the weather refreshes or you search a city.
+- **Your location’s coordinates**: Open-Meteo (weather, and city search). When the weather refreshes or you search a city.
 - **App downloads and the catalog**: GitHub. When you use the Store.
-- **A request for the day's exchange rates (nothing about you, not even which currencies)**: exchangerate-api.com, or the European Central Bank. Once a day at most, after you have used Currency.
-- **Calendar subscription addresses**: The calendar's server. Every 3 hours on Wi-Fi, and when you refresh.
+- **A request for the day’s exchange rates (nothing about you, not even which currencies)**: exchangerate-api.com, or the European Central Bank. Once a day at most, after you have used Currency.
+- **Calendar subscription addresses**: The calendar’s server. Every 3 hours on Wi-Fi, and when you refresh.
 - **What you ask **Local AI**, and what it reads of your tasks, events and notes for an answer**: kosbridge on your computer (plain HTTP on your network), and no further: its AI runs there. When you chat with it, tap **Translate** or **Ask** with it, or try the test question.
-- **The day's forecast, its first event, how many more and how many tasks are due**: Your computer, and no further. The evening before, if the morning brief is **In sentences**.
+- **The day’s forecast, its first event, how many more and how many tasks are due**: Your computer, and no further. The evening before, if the morning brief is **In sentences**.
 - **Your Gemini messages and key**: Google. When you chat with Gemini.
 - **Words you marked, your question, and where they are from**: Your computer alone (its own AI), Google (Gemini), or your computer and from there Anthropic (Claude). When you tap **Translate** or ask a question. With **Only my computer** on, never Google or Anthropic.
 - **What a background should show**: Google, or your computer and from there Anthropic. When you tap **Draw it with…** or **Make a picture with Gemini**.
@@ -21,11 +21,11 @@
 - **Chat, sessions and approvals**: kosbridge on your computer (plain HTTP on your network). While the Claude app is open, or a task is running.
 - **Backups**: Your WebDAV folder or private GitHub repository. Only if you set up Copy off the Kindle.
 - **Home Assistant requests**: Your Home Assistant. While the Wall shows.
-- **What you search and the articles you open**: Wikipedia (and Wikimedia's feed for the featured article and On this day). When you use Wikipedia, or the Wikipedia widget is on Home. Only the words and titles go, with KindleOS's name, never yours.
+- **What you search and the articles you open**: Wikipedia (and Wikimedia’s feed for the featured article and On this day). When you use Wikipedia, or the Wikipedia widget is on Home. Only the words and titles go, with KindleOS’s name, never yours.
 - **The pages you open in the Browser, and what you type into them; your searches**: Those sites; DuckDuckGo for searches. When you use the Browser. Sites see your internet address and that it is KindleOS.
 - **A link you send with Receive, or a recipe link**: That web page. When you send or fetch it.
 - **Notes, decks, recipes and books you Beam**: Another Kindle on your home network. When you beam.
-- **Your pet's name and how it looks, and this Kindle's name**: A Kindle you paired (Beam, **Remember this Kindle**), on your home network. When you send the pet on a visit, or call it home.
+- **Your pet’s name and how it looks, and this Kindle’s name**: A Kindle you paired (Beam, **Remember this Kindle**), on your home network. When you send the pet on a visit, or call it home.
 - **What you typed to your pet, and a short card about the pet (its name, kind, age and mood, the day and the hour)**: Your computer, and no further: its AI runs there. When **Its voice** is **Local AI** and you tap **What do you think, …?** Nothing of your notes, books or calendar goes, and nothing of what you told the pet.
 - **Words you look up that no dictionary on the Kindle has, or when you ask for Wiktionary**: Wiktionary. When you look such a word up.
 - **Store apps' own requests**: The services those apps use. When you use them.

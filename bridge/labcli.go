@@ -9,6 +9,7 @@ package main
 //	kosbridge lab screenshot name=home-paper [note="…"]   (PNG + caption saved)
 //	kosbridge lab shell op=launch app=notes | op=tap label="New note" | op=type text=hi
 //	kosbridge lab touch x=600 y=800 [ms=800] | swipe x1= y1= x2= y2= [ms=300]
+//	kosbridge lab pace [ids=home,quick] [times=10] [against=<file>] [by=glass] | slow [over=50]
 //	kosbridge lab lock [wake=60] [online=1] | wake | device [ids=status,fbink]
 //	kosbridge lab selftest [suites=Notes,To-Do]   (waits for the run, prints the summary)
 //	kosbridge lab install <release zip or kindleos folder>
@@ -46,11 +47,18 @@ and this bridge running: kosbridge run)
   shell op=<op> …              drive the shell: launch app= [params=…], home, back,
                                tap label=… | match=<regexp> | sel=<css> | x= y=,
                                hold label=…, type text= [field=] [enter=true],
-                               theme value=paper|ink|contrast, textscale value=1.2,
+                               theme value=paper|ink, contrast value=1..5, textscale value=1.2,
                                page dir=1|-1, where, text, eval js=…
-  touch x= y= [ms=]            a real touch on the touchscreen (screen pixels)
+  touch x= y= [ms=]            a real touch on the touchscreen (screen pixels). Seldom: about one
+                               in a hundred crashes the Kindle's own screen server, and after
+                               some crashes the Kindle restarts itself. shell op=tap is safe
   swipe x1= y1= x2= y2= [ms=]  a real drag
   cpu [ms=3000]                what keeps the processor busy, and how fast it runs
+  pace [ids=home,quick] [times=10] [against=<file>] [by=glass]
+                               how fast everyday things are: a tap by the page itself, then the
+                               screen's own memory watched until it rests; kept as a file, and
+                               laid beside an earlier one with against=. by=glass: a real touch
+  slow [over=50]               kosd's own answers that took so many milliseconds or more
   proc pid=                    what one program is doing: its threads, children, open files
   touchrec [ms=5000]           record what a real finger sends (to calibrate touch)
   dns [name=] [n=4]            how kosd's DNS lookups go, and each server's raw answer
@@ -306,6 +314,11 @@ func cmdLab(words []string, out io.Writer) error {
 			return errors.New("pack what? kosbridge lab pack <model.ktm|model.kte> [as=<name on the Kindle>]")
 		}
 		return c.pack(rest[0], args)
+	case "pace":
+		if len(rest) > 0 {
+			return fmt.Errorf("unexpected %q: arguments are key=value", rest[0])
+		}
+		return c.pace(args)
 	case "selftest":
 		if len(rest) > 0 {
 			return fmt.Errorf("unexpected %q: a full run takes no words, a part is suites=\"Notes,To-Do\"", rest[0])
@@ -504,6 +517,9 @@ figcaption{margin-top:.5rem}figcaption b{display:block}figcaption span{color:#44
 		}
 		if t, ok := cap["textScale"].(float64); ok && t != 1 {
 			bits = append(bits, fmt.Sprintf("text %d%%", int(t*100+0.5)))
+		}
+		if c, ok := cap["contrast"].(float64); ok && c != 2 {
+			bits = append(bits, fmt.Sprintf("contrast %d", int(c)))
 		}
 		if s := str("at"); s != "" {
 			bits = append(bits, s)

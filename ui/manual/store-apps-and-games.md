@@ -6,7 +6,7 @@ The official Store has these apps and games, each made for E-Ink:
 - **2048**: Swipe or use the arrows; undo; your game and best score are saved. With a Companion there is a **Hint** key: it says which way it would go.
 - **Minesweeper**: Three square boards (9 × 9, 12 × 12 and 15 × 15), a safe first tap, long press or Flag mode, undo for the last tap, best times.
 - **Nonograms**: Picture logic puzzles made on the Kindle, each solvable by logic alone; drag to fill rows, undo, hints.
-- **Chess**: Play against KindleOS's own engine at four strengths (Beginner to Strong), as white or black, with hints, undo, the move list and the full rules. With a Companion you can play against it: it is the first of the opponents and plays as well as its age allows.
+- **Chess**: Play against KindleOS’s own engine at four strengths (Beginner to Strong), as white or black, with hints, undo, the move list and the full rules. With a Companion you can play against it: it is the first of the opponents and plays as well as its age allows.
 
 The games share one layout, keep every move as you make it (leave whenever you like, or lock the Kindle), and work in the Paper and Ink themes. Apps from the Store run in their own frame under the title tab; the **‹** in the tab takes you back.
 

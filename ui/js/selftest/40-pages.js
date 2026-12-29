@@ -129,6 +129,8 @@
       .tap('Darker').until(function () { return img() && /dark=1/.test(img().src); }, 'drawn darker', 15000)
       ['do']('the dark theme', function () { KOS.settings.set({ theme: 'ink' }); }).until(function () { return img() && /turn=1/.test(img().src) && img().naturalWidth > 10; }, 'white on black at once', 15000)
       ['do']('and back', function () { KOS.settings.set({ theme: 'paper' }); }).until(function () { return img() && !/turn=1/.test(img().src); }, 'black on white', 15000)
+      ['do']('more contrast', function () { KOS.settings.set({ contrast: 4 }); }).until(function () { return img() && /tone=4/.test(img().src) && img().naturalWidth > 10; }, 'the page’s picture has it at once', 15000)
+      ['do']('the usual one', function () { KOS.settings.set({ contrast: 2 }); }).until(function () { return img() && !/tone=/.test(img().src); }, 'as printed', 15000)
       .tap('As it is').until(function () { return img() && !/dark=1/.test(img().src); }, 'and not', 15000)
       .tap('As printed').until(function () { return !!q('.rd-pages.edges'); }, 'with its margins', 15000)
       .tap('Cut off').until(function () { return !q('.rd-pages.edges'); }, 'without', 15000)

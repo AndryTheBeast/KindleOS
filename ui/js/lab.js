@@ -11,7 +11,7 @@
  * Ops: where, text, launch {app, params}, home, back, tap {label | match |
  * sel | x, y}, hold {label | match | sel}, type {text, field, enter}, theme {value}, textscale {value},
  * page {dir}, touch {points, ms, screen} (the simulator's stand-in for a real
- * touch), eval {js}.
+ * touch), pace {id, step} (how fast an everyday thing is: pace.js), eval {js}.
  */
 (function (KOS) {
   'use strict';
@@ -51,13 +51,13 @@
     U.each(pts, function (q) { p.push([q[0] * k, q[1] * k]); });
     var el = document.elementFromPoint(p[0][0], p[0][1]);
     if (!el) return done('nothing at ' + Math.round(p[0][0]) + ',' + Math.round(p[0][1]));
-    var ms = a.ms || 60, steps = p.length > 1 ? Math.max(2, Math.round(ms / 16)) : 0, i = 0;
+    var ms = a.ms || 60, steps = p.length > 1 ? Math.max(2, Math.round(ms / 16)) : 0, i = 0, down = Date.now();
     D.mouse(el, 'mousedown', p[0][0], p[0][1]);
     function end() {
-      var last = p[p.length - 1];
+      var last = p[p.length - 1], up = Date.now();
       D.mouse(el, 'mouseup', last[0], last[1]);
       if (p.length === 1 || Math.abs(last[0] - p[0][0]) < 10 && Math.abs(last[1] - p[0][1]) < 10) D.click(el);
-      done(null, { at: [Math.round(p[0][0]), Math.round(p[0][1])], on: D.norm(D.labelOf(el)).slice(0, 60) });
+      done(null, { at: [Math.round(p[0][0]), Math.round(p[0][1])], on: D.norm(D.labelOf(el)).slice(0, 60), down: down, up: up });
     }
     if (!steps) return setTimeout(end, ms);
     (function move() {
@@ -116,7 +116,12 @@
     },
     theme: function (a, done) {
       if (!/^(paper|ink|contrast)$/.test(a.value)) return done('theme is paper, ink or contrast');
-      KOS.settings.set('theme', a.value, function () { done(null, where()); });
+      KOS.settings.set(a.value === 'contrast' ? { theme: 'paper', contrast: 5 } : { theme: a.value, contrast: 2 }, function () { done(null, where()); });
+    },
+    contrast: function (a, done) {
+      var v = +a.value;
+      if (!(v >= 1 && v <= 5 && v === Math.round(v))) return done('contrast is a whole number from 1 (low) to 5 (high)');
+      KOS.settings.set('contrast', v, function () { done(null, where()); });
     },
     textscale: function (a, done) {
       var v = +a.value;
@@ -130,6 +135,21 @@
       setTimeout(function () { done(null, where()); }, 200);
     },
     touch: play,
+    // the way to an everyday thing, and the place to touch for it (kernel/pace.go does the rest);
+    // its half of the shell is fetched the first time it is asked for
+    pace: function (a, done) {
+      function go() {
+        if (a.step === 'list') return done(null, { names: KOS.pace.names() });
+        if (a.step === 'done') return KOS.pace.done(done);
+        KOS.pace.ready(String(a.id || ''), done);
+      }
+      if (KOS.pace) return go();
+      var s = document.createElement('script');
+      s.src = 'js/pace.js';
+      s.onload = go;
+      s.onerror = function () { done('js/pace.js did not load'); };
+      document.getElementsByTagName('head')[0].appendChild(s);
+    },
     // anything else the computer needs to read or do; only the paired bridge
     // can send it, and only while Remote testing is on
     eval: function (a, done) {
@@ -157,6 +177,7 @@
     return !!KOS.settings.get('lab.on', false) && until > Date.now() && !KOS.kids.on();
   }
   KOS.lab.on = on;
+  KOS.lab.pace = function (a, done) { ops.pace(a, done); }; // (for the self-test)
   KOS.lab.refresh = function () { KOS.shell.setLab(on()); };
 
   KOS.lab.start = function () {

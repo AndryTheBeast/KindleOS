@@ -235,7 +235,7 @@
         busy = true;
         var hp = ui.page({ title: 'History' });
         function render() {
-          var b = ui.clear(hp.body);
+          var top = hp.scroller.scrollTop, b = ui.clear(hp.body);
           var keys = [];
           for (var k in entries) if (entries.hasOwnProperty(k)) keys.push(k);
           keys.sort().reverse();
@@ -245,24 +245,16 @@
             KOS.bin.foot('journal', b);
             return hp.refreshPager();
           }
-          var month = '', ul = null;
-          U.each(keys, function (k) {
-            var d = U.parseYmd(k), en = entries[k];
-            var m = KOS.time.MONTHS[d.getMonth()] + ' ' + d.getFullYear();
-            if (m !== month) {
-              month = m;
-              b.appendChild(h('div', { cls: 'caps section-title', text: m }));
-              ul = h('div', { cls: 'list' });
-              b.appendChild(ul);
-            }
-            ul.appendChild(ui.row({
+          ui.longList(hp, b, keys.length, function (i) {
+            var k = keys[i], d = U.parseYmd(k), en = entries[k];
+            return ui.row({
               title: KOS.time.DAYS[d.getDay()] + ' ' + d.getDate(),
               sub: firstLine(en.text) || 'No text',
               end: en.mood ? MOODS[en.mood - 1] : '',
               chevron: true,
               onclick: function () { ctx.show(entryPage(k, false)); }
-            }));
-          });
+            });
+          }, { top: top, head: function (i) { var d = U.parseYmd(keys[i]); return KOS.time.MONTHS[d.getMonth()] + ' ' + d.getFullYear(); } });
           KOS.bin.foot('journal', b);
           hp.refreshPager();
         }

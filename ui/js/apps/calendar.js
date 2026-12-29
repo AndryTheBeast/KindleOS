@@ -296,9 +296,7 @@
           ]));
           return;
         }
-        var ul = h('div', { cls: 'list' });
-        U.each(list, function (ev) { ul.appendChild(eventRow(ev)); });
-        dayBox.appendChild(ul);
+        ui.longList(p, dayBox, list.length, function (i) { return eventRow(list[i]); });
       }
 
       function eventRow(ev, on) {

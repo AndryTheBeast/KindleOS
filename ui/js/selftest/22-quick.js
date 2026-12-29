@@ -8,7 +8,7 @@
   if (!window.ST) return;
   var U = KOS.util, A = ST.sa;
   var T = function (name, fn, o) { ST.test('Quick settings', name, function (t) { A.adult(t); return fn(t); }, o); };
-  var TILES = ['Wi-Fi', 'Wi-Fi saver', 'Dark', 'Contrast', 'Refresh', 'Lock', 'Screenshot', 'Stay on top', 'Today', 'Battery', 'Settings', 'Kindle UI'];
+  var TILES = ['Wi-Fi', 'Wi-Fi saver', 'Dark', 'Night light', 'Refresh', 'Lock', 'Screenshot', 'Stay on top', 'Today', 'Battery', 'Settings', 'Kindle UI'];
 
   function open(t) {
     return t.tap(A.stat).until(function () { return !!sheet(); }, 'quick settings open');
@@ -107,6 +107,7 @@
       }, 'every tile’s pictogram and label are in its middle')
       .ok(function () { return isOn('Wi-Fi') === (st.wifiOn !== false); }, 'the Wi-Fi tile shows Wi-Fi is on')
       .see('Front light')
+      .ok(function () { var s = sheet().getBoundingClientRect(), l = document.querySelector('#overlay .slider[aria-label="Contrast"]').getBoundingClientRect(), f = document.querySelector('#overlay .slider[aria-label="Front light"]').getBoundingClientRect(); return f.bottom < l.top && l.bottom <= s.bottom - 10 && !document.querySelector('#overlay .sheet-body') || st.hasWarmth || 'the sheet ends at ' + Math.round(s.bottom) + ', the contrast at ' + Math.round(l.bottom); }, 'the contrast under it, and all of the sheet on the screen without scrolling')
       .ok(function () { return ST.textIn(sheet()).indexOf(Math.round(st.frontlight / st.frontlightMax * 100) + '%') >= 0; }, 'the front light level')
       .ok(function () { return st.hasWarmth || ST.textIn(sheet()).indexOf('Warmth') < 0; }, 'no warmth on a Kindle without warm light')
       // a tap outside closes it
@@ -211,25 +212,34 @@
       .tap('$#overlay .scrim').noOverlay();
   });
 
-  T('Dark and Contrast tiles: the look changes, is saved, and goes back to Paper', function (t) {
-    A.set(t, 'theme', 'paper').home();
+  T('The Dark tile and the Contrast slider: each for itself, together too; saved, and back to Paper', function (t) {
+    function word() { var s = document.querySelector('#overlay .slider[aria-label="Contrast"]'); return s ? ST.norm(s.parentNode.querySelector('.sl-h b').textContent) : 'no slider'; }
+    A.set(t, 'theme', 'paper');
+    A.set(t, 'contrast', 2).home();
     countFlashes(t);
     open(t)
       .tap({ text: 'Dark', 'in': '#overlay' })
       .until(function () { return /(^| )t-ink( |$)/.test(document.body.className); }, 'the dark look is on')
-      .ok(function () { return isOn('Dark') && !isOn('Contrast'); }, 'Dark shows on')
+      .ok(function () { return isOn('Dark') && word() === 'Normal' || word(); }, 'Dark shows on, the contrast is Normal')
       .ok(function () { return cleans() > 0 && flashes === 0 || cleans() + ' clean, ' + flashes + ' flashes'; }, 'the whole screen cleaned, without a black flash')
       .setting('theme', function (v) { return v === 'ink'; })
-      // Contrast from dark: contrast, and Dark no longer on after reopening
-      .tap({ text: 'Contrast', 'in': '#overlay' })
-      .until(function () { return /(^| )t-contrast( |$)/.test(document.body.className); }, 'the high-contrast look is on')
-      .setting('theme', function (v) { return v === 'contrast'; })
+      // High contrast while it is dark (until 29 Dec 2026 one put an end to the other)
+      .slide('Contrast', 5, { touch: true })
+      .until(function () { return /(^| )t-ink c5( |$)/.test(document.body.className) && word() === 'High' || document.body.className; }, 'dark, and high contrast')
+      .setting('theme', function (v) { return v === 'ink'; }).setting('contrast', function (v) { return v === 5; })
       .tap('$#overlay .scrim').noOverlay();
     open(t)
-      .ok(function () { return isOn('Contrast') && !isOn('Dark'); }, 'reopened: Contrast on, Dark off')
-      .tap({ text: 'Contrast', 'in': '#overlay' })
-      .until(function () { return /(^| )t-paper( |$)/.test(document.body.className); }, 'Contrast off: Paper again')
-      .setting('theme', function (v) { return v === 'paper'; })
+      .ok(function () { return isOn('Dark') && word() === 'High' || word(); }, 'reopened: both as they were left')
+      .tap({ text: 'Dark', 'in': '#overlay' })
+      .until(function () { return /(^| )t-contrast c5( |$)/.test(document.body.className) || document.body.className; }, 'Dark off: black on white, still high contrast')
+      .setting('theme', function (v) { return v === 'paper'; }).wait(900)
+      .slide('Contrast', 2, { tap: true })
+      .until(function () { return /(^| )t-paper c2( |$)/.test(document.body.className) && word() === 'Normal' || document.body.className; }, 'and Normal again by a tap')
+      // changed from elsewhere while the panel is open: it follows, bar and word
+      ['do']('from elsewhere', function () { KOS.settings.set({ contrast: 4 }); })
+      .until(function () { return word() === 'Strong' || word(); }, 'the slider says so')
+      .ok(function () { var s = document.querySelector('#overlay .slider[aria-label="Contrast"]'), f = s.querySelector('.sl-f').getBoundingClientRect(); return f.width > 0.6 * s.offsetWidth || 'the bar is ' + Math.round(f.width) + ' of ' + s.offsetWidth; }, 'and its bar')
+      ['do']('back', function () { KOS.settings.set({ contrast: 2 }); }).until(function () { return word() === 'Normal' || word(); }, 'and back')
       .tap({ text: 'Dark', 'in': '#overlay' })
       .until(function () { return /(^| )t-ink( |$)/.test(document.body.className); }, 'dark again')
       .tap({ text: 'Dark', 'in': '#overlay' })
@@ -397,6 +407,22 @@
       .noOverlay()
       .until(function () { var p = posted('/api/system/home'); return p && p.answer && p.answer.ok === true; }, 'the kernel was asked to show the Kindle Home, and agreed');
     unwatchPosts(t);
+  });
+
+  T('Night light: on from sunset to sunrise where the place is known, else by the hours of Settings; off again', function (t) {
+    ST.kit.save(t, [], ['nightLight', 'location']);
+    U.each([[{ lat: 38, lon: 23.7, name: 'Athens' }, 'sun', 'Night light: from sunset to sunrise'], [{ lat: 0, lon: 0, name: '' }, 'custom', 'Night light: 21:00 to 07:00']], function (c) {
+      ST.kit.set(t, { location: c[0], nightLight: { mode: 'off', from: '21:00', to: '07:00' } });
+      open(t).ok(function () { return !isOn('Night light'); }, 'off')
+        .tap({ text: 'Night light', 'in': '#overlay' }).toast(c[2])
+        .ok(function () { return isOn('Night light'); }, 'the tile shows on').setting('nightLight.mode', function (v) { return v === c[1]; })
+        .tap('$#overlay .scrim').noOverlay();
+      open(t).ok(function () { return isOn('Night light'); }, 'still on when reopened')
+        .tap({ text: 'Night light', 'in': '#overlay' }).toast('Night light is off')
+        .ok(function () { return !isOn('Night light'); }, 'off again').setting('nightLight.mode', function (v) { return v === 'off'; })
+        .tap('$#overlay .scrim').noOverlay();
+    });
+    ST.kit.restore(t);
   });
 
   T('Front light: the slider, by a drag, a tap and a touch; Off and 100%; a scroll over it changes nothing', function (t) {

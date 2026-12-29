@@ -30,7 +30,7 @@ To run the assistant again later: **Settings → Advanced → Run setup again**.
 
 ### Leaving KindleOS and coming back
 
-To go back to the Kindle's own home screen:
+To go back to the Kindle’s own home screen:
 
 1. Open quick settings (tap the clock at the right of the bottom bar).
 2. Tap **Kindle UI**.
@@ -47,30 +47,30 @@ By default, KindleOS starts when you open it. To have it open by itself after th
 - **Settings → Advanced → Start with the Kindle**, or **KUAL → KindleOS → Start with the Kindle: on**.
 - To undo it, switch it off in the same place.
 
-This writes one small start-up job to the Kindle's system folder, as other jailbreak tools do. Nothing of Amazon's is changed.
+This writes one small start-up job to the Kindle’s system folder, as other jailbreak tools do. Nothing of Amazon’s is changed.
 
-If something goes wrong, the Kindle still starts as usual: after three starts that didn't go well, KindleOS stops trying. You can also put an empty file called `NOBOOT` in the `kindleos` folder over USB; KindleOS then doesn't start by itself.
+If something goes wrong, the Kindle still starts as usual: after three starts that didn’t go well, KindleOS stops trying. You can also put an empty file called `NOBOOT` in the `kindleos` folder over USB; KindleOS then doesn’t start by itself.
 
 ### Stay on top (beta)
 
-With **Stay on top** on, KindleOS reopens itself whenever the Kindle's own Home screen appears. Turn it on or off from quick settings (**Stay on top** tile) or **Settings → Advanced → Stay on top**. Choosing **Kindle UI** pauses it until KindleOS starts again. This feature is experimental.
+With **Stay on top** on, KindleOS reopens itself whenever the Kindle’s own Home screen appears. Turn it on or off from quick settings (**Stay on top** tile) or **Settings → Advanced → Stay on top**. Choosing **Kindle UI** pauses it until KindleOS starts again. This feature is experimental.
 
 ### Updating
 
-**Settings → About → Update KindleOS.** KindleOS looks once a day whether a new version is out, when the Wi-Fi is on anyway, and tells you with a notification. It never installs by itself. The page shows what's new and how large it is; tap **Update now**.
+**Settings → About → Update KindleOS.** KindleOS looks once a day whether a new version is out, when the Wi-Fi is on anyway, and tells you with a notification. It never installs by itself. The page shows what’s new and how large it is; tap **Update now**.
 
 1. The new version is downloaded, 5 to 10 MB. You can go on using the Kindle, and **Stop** ends it: nothing has changed yet.
-2. Each file is checked against a list that KindleOS's maker has signed. Without the right signature nothing is installed.
+2. Each file is checked against a list that KindleOS’s maker has signed. Without the right signature nothing is installed.
 3. If a page has something unsaved in it, the update waits until you close that page.
 4. A backup is made, then KindleOS starts again by itself: about a minute. Your notes, settings and apps stay as they are.
 
-If the new version doesn't come up, KindleOS puts the old one back by itself and tells you. The power going off in the middle does no harm: the next start goes on where it was.
+If the new version doesn’t come up, KindleOS puts the old one back by itself and tells you. The power going off in the middle does no harm: the next start goes on where it was.
 
 - **Look now** asks at once. **Look every day** (on) can be switched off.
-- **Go back to KindleOS …** puts the version before the last update back, also without Wi-Fi. If that version can't read what the newer one keeps, your things go back to that day too: the page says so first, and what came after stays in a backup.
+- **Go back to KindleOS …** puts the version before the last update back, also without Wi-Fi. If that version can’t read what the newer one keeps, your things go back to that day too: the page says so first, and what came after stays in a backup.
 - The update needs 30% battery or the charger, and some free space. The page says when something is missing.
 - The question goes to GitHub, where KindleOS is published, and says nothing about you or your Kindle.
-- **Updates come by cable** means that this KindleOS was built by hand, without the maker's key. It is updated as below.
+- **Updates come by cable** means that this KindleOS was built by hand, without the maker’s key. It is updated as below.
 
 **By cable**
 
@@ -88,4 +88,4 @@ There is no uninstall command yet. To take KindleOS off:
 2. Copy `kindleos/backups` to your computer if you want to keep your data.
 3. Delete `kindleos/`, `extensions/kindleos/` and `documents/KindleOS.sh` from the Kindle drive.
 
-A copy of the shell stays in the Kindle's own system storage; it does nothing once the files above are gone.
+A copy of the shell stays in the Kindle’s own system storage; it does nothing once the files above are gone.

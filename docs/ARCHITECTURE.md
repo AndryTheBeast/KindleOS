@@ -154,6 +154,19 @@ kinds, `/api/books/others` says how many and which, the reading report and the p
 shelves leave them out too, and `forgetOtherBook` drops one of them as the book to go
 on with when kosd starts.
 
+**Where it looks** (`bookfolders.go`): every folder at the top of the internal storage, with
+what lies in it. Until 29 Dec 2026 it was `documents/` alone, Amazon's folder, and a folder
+of the owner's own beside it was only seen in Files. Left alone by themselves: the folders of
+the Kindle, the jailbreak, KOReader and KindleOS (`notBooks`), hidden ones, `.sdr`, and a
+program's folder (more program files than books in it: its manuals are nobody's books). The
+owner's ticks are the setting `books.folders` (path → yes or no, also further down). What
+the walk found last is kept in memory and given at once (`/api/books?kept=1`): the page opens
+with it, asks again without `kept`, and is drawn once more only when something is different. A
+book that lies in two places (`onceEach`: the same size, and the same name or title and author)
+is listed once, with the other places in `also`, for *About this book*. The reading report counts
+it once too (`shelfNames`): the copy that was read last says how far it is, under the path the
+Library shows, and its pace is taken from that copy's days in the log.
+
 ## Lockscreen
 
 kosd listens with `lipc-wait-event -m com.lab126.powerd goingToScreenSaver,
@@ -414,7 +427,9 @@ not read.
 **PDFs and comics** (`kernel/bookpages.go`, `kernel/pdf`): a page is one part of the book.
 Its HTML has only the words, unseen, each piece with its place, so that they can be held,
 marked, found and followed as in any book; `reader.js` puts the pictures in
-(`/api/book/page`), cut to the screen, the next page ahead. Package `pdf` was written for
+(`/api/book/page`), cut to the screen, the next page ahead. Contrast holds for them too:
+`pageCurve` makes one table of 256 greys of the step and *Darker pages*, and a changed step draws the
+page anew. Package `pdf` was written for
 this Kindle: gray only, a page or a part of one at a time, plain Go, about 11 000 lines and
 no other library than `golang.org/x/image` (MuPDF is AGPL and 40 MB; PDFium wants a C
 cross-build or a download; both compared in NEXT-SESSION item 65). It draws text (Type 1,
@@ -561,6 +576,7 @@ on every call and the kernel keeps no state:
 | `/api/system[/frontlight\|wifi\|refresh\|lock\|exit\|reboot\|time\|hello\|home]` | device |
 | `POST /api/system/screenshot` | saves the screen to `documents/screenshots/<date time>.png` (fbgrab on the Kindle, a labelled stand-in image in the simulator) |
 | `GET /api/system/battery`, `POST /api/system/activity` | battery report (24 h of samples, use, time left, saver state); the shell reports use at most once a minute |
+| `GET /api/system/battery/details` | what the battery's chip says now and what KindleOS counted over the days (`kernel/batterylife.go`): only the fields this Kindle answers. Charge, capacity (`full`, `new`), current, voltage, temperature, `cable {kind, volts, state, fullAt}`, `lasts` in hours, `days` with what used it (`locked`, `light`, `dark`), `fulls` over time, the last long discharge counted (`run`, `running`). Kept in `config/battery.json`, written about once an hour |
 | `/api/lockscreen/preview.png`, `/show`, `/state` | lockscreen |
 | `GET /api/backgrounds` (`?drafts=1`), `POST /api/backgrounds` | the kept pictures `{items, max, current, width, height}`; add one: JSON `{svg \| image (base64), name, maker, prompt, draft}` or the PNG/JPEG/SVG itself as the body (`?name=`) |
 | `GET /api/backgrounds/<id>.png` (`?thumb=1`, `?w=N`), `DELETE /api/backgrounds/<id>` | a picture, its thumbnail or a smaller copy; delete it (the lock screen's own: back to Tab) |
@@ -614,8 +630,8 @@ on every call and the kernel keeps no state:
 | `GET /api/alarm`, `POST /api/alarm/stop\|snooze\|try` | alarms: `{active, next}` (`active`: `{id, label, at, level, state: sunrise\|ring, try, snooze}`; `next`: `{id, label, at, start, snooze}`); stop (also cancels a snooze); snooze `{minutes}` (409 when nothing rings); try `{level}` |
 | `GET /api/applock`, `POST /api/applock/pin\|check\|apps\|off` | App lock: state `{apps, hasPin, wait}`; set the PIN `{pin, old}` (the old one when there is one); check `{pin}`; the locked apps `{pin, apps}`; off `{pin}` (forgets the PIN and the list). 403 wrong, 429 while resting, both with `wait` |
 | `GET /api/kids`, `POST /api/kids/pin\|start\|leave` | the Kids profile: state `{on, apps, hasPin, wait}`, set the PIN `{pin}`, start `{apps}`, leave `{pin}` (403 wrong, 429 while resting, both with `wait` in seconds) |
-| `/api/fs/*`, `/api/books`, `/api/books/others`, `/api/net/fetch` | files and network. `/api/books` holds only the books KindleOS reads; `/api/books/others` is `{count, paths}` of the ones it leaves out. `/api/fs/read?path=&limit=N` gives the first N bytes (never half a letter) and the file’s whole size in `X-Whole-Size`: a text of 500 MB opens with its beginning. `POST /api/fs/delete {path}` moves to `.trash/<time>/`; `GET /api/fs/trash` counts what is there (`{files, bytes}`); `POST /api/fs/erase {path}` deletes for good, and only `.trash` or something in it, however the path is written (refused in the Kids profile) |
-| `GET /api/book/page?path=&n=&k=&x=&y=&w=&h=[&dark=1][&turn=1]` | a piece of a PDF's or a comic's page, drawn when the page is `k` dots wide |
+| `/api/fs/*`, `/api/books`, `/api/books/others`, `/api/books/folders`, `/api/net/fetch` | files and network. `/api/books` holds only the books KindleOS reads (with their author, series and folder); `/api/books/others` is `{count, paths}` of the ones it leaves out; `/api/books/folders` is `{folders: [{path, books, on, why}]}`, where the Library looks. `/api/fs/read?path=&limit=N` gives the first N bytes (never half a letter) and the file’s whole size in `X-Whole-Size`: a text of 500 MB opens with its beginning. `POST /api/fs/delete {path}` moves to `.trash/<time>/`; `GET /api/fs/trash` counts what is there (`{files, bytes}`); `POST /api/fs/erase {path}` deletes for good, and only `.trash` or something in it, however the path is written (refused in the Kids profile) |
+| `GET /api/book/page?path=&n=&k=&x=&y=&w=&h=[&dark=1][&turn=1][&tone=1…5]` | a piece of a PDF's or a comic's page, drawn when the page is `k` dots wide; `tone` is the contrast's step (2, as drawn, when it is left out) |
 | `GET /api/book/search?path=&q=[&from=part]` | words in a book: `{hits: [{part, at, len, before, hit, after}], next}`; `next` is the part to ask from again, -1 at the end (400: under two letters; 404: no such part) |
 | `GET /api/book?path=`, `/api/book/part?path=&n=`, `/api/book/image?path=&f=` | the book reader: `{title, author, lang, parts: [bytes], toc: [{title, level, part, id}]}`; one part `{n, html}`; a picture in the book |
 | `GET /api/news[?feed=]`, `GET /api/news/article?id=`, `POST /api/news/add\|feed\|remove\|refresh` | News: `{feeds, items, updated, busy}` (the newest 200, or one feed's); an article `{title, by, at, html, links, pics, words, short, why}`; follow `{url, name}`, change `{id, name, whole}`, stop following `{id}`, ask now |
@@ -913,7 +929,8 @@ with the computer and Wi-Fi off. All of it is pure Go in `kernel/tiny` (no C, no
   program's own memory; what was said is kept (`KV`), and a beginning that is always the
   same (who it is) is kept on disk (`cache/tiny/begin-*.kts`). The sums are hand-written
   NEON (`dot_arm.s`, tried in a program of its own first: `kosd -ai dot`), and both
-  processors work on every table (`team.go`: helpers that stay awake between pieces).
+  processors work on every table (`team.go`: helpers that stay awake between pieces;
+  nobody waits for one that hasn't begun, whoever is done takes its part).
   Asked only by name: the door's brain `"kindle"` (kinds chat, sentence, text).
 
 **The helper** is kosd itself, started as `kosd -ai CACHE` at a low priority, asked one
@@ -945,6 +962,11 @@ the repo's branch `models`) with name, kind, size, SHA-256, source, licence and 
 download; `GET /api/tiny/offers`, `GET|POST /api/tiny/get` (one at a time, into
 `.<file>.coming`, checked, then renamed), `POST /api/tiny/remove`. Settings › AI assistants ›
 This Kindle shows them. The Kids profile can use none of the changing ones (`kids.go`).
+GitHub takes no file over 100 MB in a branch, and a speaking model is larger: instead of
+`download` its entry has `parts` (`[{size, download}]`, in their order, up to 64, together the
+whole size). Each is fetched to its place in the one file (`packFetch.at`): a line that drops
+goes on in that part, a part of the wrong length ends it at once, and the SHA-256 is that of
+the whole. The branch holds SmolLM2-135M-Instruct in three parts of 45 MB, with its licence.
 
 **Measuring** (`lab ai …`, `tinyMeasure`): `shape=` a model of chance in a known shape
 (`tiny.Shapes`), or `model=` a file in `packs/ai`; `pieces=`, `rounds=` (so many answers
@@ -1304,6 +1326,12 @@ five hours under the cover: nothing answered any more, and only the long press h
   picture a new address each time. New code that draws often is measured on the Kindle:
   the page's memory before and after, `kosbridge lab facts` (`processesMB`), also after
   hours on the lock screen.
+- **A long list has only the rows near the screen** (`ui.longList`). A folder of 5,000 files
+  drew 5,000 rows, the page grew to 247 MB, and the Kindle's own kernel ended the browser
+  ("Out of memory: Kill process … (mesquite)", in the self-test's "Thousands", 29 December
+  2026). Files, Notes, To-Do, a day in Calendar, Journal's history, Cooking, a deck of cards and
+  the Library use the part now: blocks of twelve rows, each of which keeps its height when its
+  rows are taken away.
 - **The net** (`kernel/memwatch.go`). kosd reads the page's memory once a minute (an
   ordinary page has about 85 MB; each step of 50 MB is written to the log). From 200 MB
   on, while the Kindle is locked or untouched for ten minutes, it asks the page to begin
@@ -2157,7 +2185,7 @@ the rest of the OS, come on top of the same files.
   `seasons` and `feasts`. `notes()` writes into them on a look (a `view` with a size, and an
   action done from the room): the place it is seen in, the sky when it is in the garden and
   the weather is known, the season, the day's feasts. `GET /api/pet/collection` gives two
-  groups and fifteen rows `{id, name, have, of, found}` (77 in all): the names of what was
+  groups and fifteen rows `{id, name, have, of, found}` (83 in all): the names of what was
   found, and a count of the rest, never its names. `finds` and `findsOf` ride on every view.
 - **Feast days are days of the calendar** (`feasts(t)`): `yours` (the owner's birthday,
   `do yours {day: "MM-DD"}`, kept as day and month only; 29 February is the 28th in a year
@@ -2596,6 +2624,17 @@ tools/temp-clean.js [hours] [--dry]`.
   `rid`, `ui/js/lab.js` does it with `KOS.drive` (the self-test runner's own
   find / label / textIn / events, moved to `ui/js/drive.js` so both find a
   control the same way) and answers `POST /api/lab/reply`.
+- **How fast it is.** `pace` (`kernel/pace.go`, `ui/js/pace.js`, `bridge/labpace.go`) does
+  everyday things ten times over (Home, Back, a section, Quick settings, a letter, a page of a
+  book …) and watches the screen's own memory: from the tap to the first change, and until it
+  rests, with the number of bursts it was drawn in. The table is kept as a file; `against=` lays
+  it beside an earlier one. `slow [over=50]` lists kosd's own answers that took long.
+- **A real touch is seldom.** `touch`, `swipe` and `pace by=glass` write to the touchscreen's
+  own device. Twice in 185 such taps the Kindle's screen server (Xorg, Amazon's) ended with a
+  segmentation fault, right after a tap that followed another within some 60 ms (29 Dec 2026).
+  Amazon's watcher starts it again, and restarts the whole Kindle after some of them; after
+  three such ends `injectTouch` refuses. `shell op=tap`, the self-tests and `pace` without
+  `by=glass` never touch that device.
 - **Install.** `kosbridge lab install` stages a release zip or a `kindleos/`
   folder (only `ui/`, `bin/`, `store/`; never `token.js`). The Kindle reads the
   manifest, fetches only the files whose SHA-256 differs from its own, checks
@@ -2614,6 +2653,13 @@ tools/temp-clean.js [hours] [--dry]`.
   woken in the last 3 minutes, and has not asked for 3 minutes, kosd ends its
   browser and the crash watch starts KindleOS again (2026-12-21: at 160% text
   the old `inkOf` kept the shell busy for minutes). Test: `TestHangDue`.
+  It comes before the watch over Free memory (`stock.go`): that one starts Amazon's
+  programs again when KindleOS gives no sign of life without them, which costs half a
+  gigabyte. It waited one minute, so a page that was only busy got them beside it, and
+  the Kindle ran out of memory (29 Dec 2026). Now it waits one minute right after a
+  program was stopped, and five otherwise (`patience`): by then the hang watch has
+  begun a hung page anew. After the framework was stopped `clearPopups` takes away a
+  message of its that lies over KindleOS.
 - **The pixel audit** (`tools/pixel-audit-collect.js` in the page,
   `tools/pixel-audit.js` on the PC; `_lab/audit.sh`, `_lab/auditall.sh`).
   The collector lists every visible control (switches, checks, segments,
@@ -2689,6 +2735,10 @@ tools/temp-clean.js [hours] [--dry]`.
 | `KOS.petask.parse(text, now, weekStart, name)`, `.look(q, add, finders)`, `.says(o)` | "Ask <name>" (`ui/js/petask.js`): a question about the owner's things read by rules, looked up, and said in a line. A new kind of thing becomes askable by its Find group's name in `KINDS`. |
 | `KOS.cats` | Home's categories as the user has them (setting `homeCats`, a LIST: settings merge objects): `list()`, `apps(id)`, `of(app)`, `put(app, id)`, `add`, `rename`, `remove`, `move`, `reset`, `ask(cb)`. |
 | `ui.slider(value, {min, max, step, icon, label, format}, onchange)`, `ui.level(title, value, opts, onchange)` | A level to slide; the same under its name, with the level in words. `el.put(v)` moves it without telling anybody. |
+| `ui.longList(page, into, count, row, {head, cls, top})` | The rows of a list that may be very long: `row(i)` makes row i as the thing is now, `head(i)` the name it stands under. Up to forty are drawn as they are; more stand in blocks of twelve that have their rows only near the screen. Every list whose length the owner decides uses it. |
+| `KOS.live` | What is going on, in the bar at the top (`ui/js/live.js`): `add({id, name, app, also, icon, off, kids, get(now)})` makes a new kind of it (it gets its switch in Settings by itself; its default stands in `storage.go`, `live`); `ai.set(id, {app, title, state, open})` and `ai.clear(id)` are an answer whose chat was left (`aichat.js` › `AWAY`, `claude.js` › `follow`: it is followed without drawing, and a change it asks for waits for its chat); `soon()` says that something began or ended; `list()` is all of it now. `page.setLive(el, told)` puts the button before the page's own ones where the title keeps all its words; elsewhere `shell.liveMark(icon)` stands beside the clock at the bottom. Drawn only when its words change: whole minutes, the last minute in tens of seconds. |
+| `KOS.tone` | Contrast (`ui/js/tone.js`; the setting `contrast`, 1 to 5, 2 as the styles are written): `step()`, `apply()`, `cls()`. The Kindle's browser knows no CSS variables, so a step changes the few greys where they stand in the style sheets; what is no grey (bold words, thicker lines) is in os.css under `body.c3`, `.c4`, `.c5`. `t-contrast` still stands on the page at Paper with step 5. The Store's apps do the same with the same lines (`ui/sdk/kos-sdk.js`; `tools/check-css.js` holds the two alike). A theme "contrast" from before 29 Dec 2026 becomes paper and 5 when the settings are opened (`oldLook`). |
+| `KOS.face` | The Companion's icon (`ui/js/icons.js`): `KOS.icon('pet')` draws the animal that was chosen (`pet-fox`, or `pet-egg` while it is one) if there is a drawing for it in `KOS.icons`, else the general one; locked or in Kids, always the general one. `of(kind)` is the name of an animal's icon, `now()` of the one worn, `wear(kind)` changes it where it stands on the page (each such svg carries `data-face`). Who lives here comes from `petaround.js` (`KOS.pet.wears(kind)`) and is kept in the page's own store (`kos.face`), so Home is right from its first drawing. |
 | `ui.soon(box, icon, title)` | "Opening…" on a page whose text is on its way, only when it takes longer than a moment. |
 | `ui.pour(box, parts, done)` | A long text without the wait: the first screens at once, the rest behind them. → `{all(), stop()}`. |
 | `KOS.pet.here(place)`, `.watch(el, fn)`, `.words`, `.around(place)` | The pet outside its room (`ui/js/petaround.js`): one line where it has to do with what the page is about, drawn from the last glance. Ask `here('yourplace')` and show nothing when it is null: Quiet, a locked Companion, an egg and nobody are all in that. Never a dialog, never a timer of its own. |

@@ -23,7 +23,7 @@ var USE = "window.again=function(){KOS.shell.home();setTimeout(function(){KOS.sh
 var WELL = "v.at=v.seen=v.touched=now;v.food=v.rest=v.clean=v.fun=v.close=90;v.mess=[];v.bed=0;v.sick='';v.well=0;v.grumpy=0;v.due=0;v.bath=0;v.did='';v.say='';delete v.found;";
 var NEW = "v.own=[];v.on={};v.tastes={};v.toys={};v.been=[];v.skies=[];v.seasons=[];v.feasts=[];delete v.yours;delete v.where;";
 var FULL = "v.own=['cap','party','nightcap','flower','straw','beanie','tophat','wizard','crown','square','winged','halfmoon','monocle','bell','kerchief','key','scarf','garland','stripes','dots','checks','stars','waves','rugstripes','rugdots','rugstar','cactus','globe','clock','cup','curtains','box','lights','blocks','kite','teddy'];" +
-  "v.tastes={porridge:1,soup:1,fish:1,apple:1,berries:1,carrot:1,nuts:1,cheese:1,seeds:1,cake:1,honey:1,biscuit:1};v.toys={ball:2,peekaboo:2,blocks:2,kite:2,teddy:2};" +
+  "v.tastes={porridge:1,soup:1,fish:1,pancakes:1,pizza:1,sandwich:1,apple:1,berries:1,carrot:1,banana:1,melon:1,mushroom:1,nuts:1,cheese:1,seeds:1,cake:1,honey:1,biscuit:1};v.toys={ball:2,peekaboo:2,blocks:2,kite:2,teddy:2};" +
   "v.been=['room','kitchen','bath','garden','library'];v.skies=['clear','cloud','fog','rain','snow','storm'];v.seasons=['spring','summer','autumn','winter'];v.feasts=['yours','its','days','newyear'];";
 var LINE = "document.querySelector('#view .pt-line').textContent+' | '+document.querySelector('#view .pt-room').getAttribute('data-place')+' | '+document.querySelector('#view .pt-room').getAttribute('data-mood')";
 var SHEET = "(document.querySelector('#overlay .sheet')||{}).textContent";

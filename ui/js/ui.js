@@ -1092,6 +1092,30 @@
       // on screen: fit now, in the same frame (no flash of buttons on E-Ink)
       if (api.bar && api.bar.clientWidth) fitTab(); else setTimeout(fitTab, 0);
     };
+    // What is going on elsewhere (live.js): a button before the page's own, where the tab keeps
+    // all its words and every button stays. told(): it may have gone, or come back, since.
+    var live = null, liveTold = null;
+    api.setLive = function (el, told) {
+      if (live && live.parentNode) live.parentNode.removeChild(live);
+      live = el;
+      liveTold = told;
+      if (api.bar && api.bar.clientWidth) fitTab();
+    };
+    function fitLive() {
+      if (!live) return;
+      if (live.parentNode) live.parentNode.removeChild(live);
+      var small = titleEl.lastChild; // (all of the line after the title, before a part of it was given up)
+      if (small && small.nodeName === 'SMALL') { small.style.display = ''; ui.put(small, subText); }
+      var want = Math.min(tab.offsetWidth, api.bar.clientWidth * 0.86);
+      right.insertBefore(live, right.firstChild);
+      liveIn = null;
+      if (room() < want || right.childNodes.length - 1 < acts.length) right.removeChild(live);
+      else liveIn = liveFor();
+    }
+    // what the button's place depends on: while this is the same it stays where it is, untouched
+    // (taken out and put back it is drawn again, at every row a page adds)
+    var liveIn = null;
+    function liveFor() { return [api.bar.clientWidth, document.body.className, document.documentElement.style.fontSize, titleText, subText].join('|'); }
     function actionBtn(a, onclick) {
       var b = h('button', { cls: 'btn-ic' + (a.on ? ' on' : ''), html: KOS.icon(a.icon), onclick: onclick || a.onclick, 'aria-label': actionLabel(a) });
       if (a.text) { b.className = 'btn small'; b.innerHTML = ui.times(a.text); }
@@ -1182,11 +1206,15 @@
     function fitTab() {
       if (!api.bar || !api.bar.clientWidth) return;
       var bw = api.bar.clientWidth;
+      if (live && live.parentNode && liveIn === liveFor()) return fitWidth();
+      if (live && live.parentNode) live.parentNode.removeChild(live);
       if (right.childNodes.length < acts.length) showActions(acts.length);
       tab.style.maxWidth = 'none';
       var want = Math.min(tab.offsetWidth, bw * (opts.wide ? 0.8 : 0.45));
       for (var k = acts.length; k > 1 && room() < want; k--) showActions(k - 1);
+      fitLive();
       fitWidth();
+      if (liveTold) liveTold();
     }
     api.setTitle(opts.title || '', opts.subtitle);
     api.setActions(opts.actions);
@@ -1203,7 +1231,8 @@
     api.body = inner;
     api.scroller = body;
     var pg = ui.pager(body, { paged: opts.paged, lines: opts.lines });
-    api.refreshPager = function () { fitTab(); ui.fitBoxes(page); pg.update(); };
+    // (api.firstSize: a long list drawn before its page was on the screen gets its height now)
+    api.refreshPager = function () { fitTab(); ui.fitBoxes(page); if (api.firstSize) api.firstSize(); pg.update(); };
     api.pager = body.kosPager = pg;
     // A page to fill in (called once it is built): leaving it by hand with
     // something changed asks first (KOS.shell). What counts is what can be
@@ -1888,7 +1917,8 @@
     on('#silk, .kbd, #overlay .sheet', H * 0.2);
     // (a chat's writing box stands on the keyboard while one types; the page
     // buttons can go on being pressed, and none of them looks out behind it)
-    on('#view .foot, #view .composer', H * 0.05);
+    // (and a book's line at its foot, with the chapter and the pet: its feet looked out under the message, 29 Dec 2026)
+    on('#view .foot, #view .composer, .rd-foot, .rd-line', H * 0.05);
     var pg = KOS.shell && KOS.shell.pager && KOS.shell.pager();
     if (pg && pg.bar) on([pg.bar], H * 0.05);
     return H - top;
@@ -2639,7 +2669,7 @@
     function draw() {
       fill.style.width = Math.round(value / max * 1000) / 10 + '%';
       // no room for the grip beside the icon
-      U.toggleClass(el, 'low', value / max < 0.16);
+      U.toggleClass(el, 'low', value / max < (KOS.settings.get('textScale', 1) > 1.15 ? 0.21 : 0.16));
       el.setAttribute('aria-valuenow', value);
       el.setAttribute('aria-valuetext', opts.format ? opts.format(value) : value);
     }
@@ -2651,10 +2681,16 @@
       return true;
     };
     // the bar's last bit at each end is all the way down, or up
+    // (opts.late: the change is told once, when the finger lifts; until then opts.say hears it)
+    var waits = false;
     function at(x) {
       var r = el.getBoundingClientRect(), e = r.height / 5;
-      if (el.put((x - r.left - e) / (r.width - 2 * e) * max)) onchange(value);
+      if (!el.put((x - r.left - e) / (r.width - 2 * e) * max)) return;
+      if (!opts.late) return onchange(value);
+      waits = true;
+      if (opts.say) opts.say(value);
     }
+    function told() { if (waits) { waits = false; onchange(value); } }
     var from = null, sliding = false, last = 0;
     function start(x, y) { from = { x: x, y: y, x1: x }; sliding = false; }
     function move(x, y, e) {
@@ -2673,11 +2709,12 @@
       if (from && !sliding) at(from.x1);
       if (sliding) KOS.screen.changed(0.3); // a drag leaves ghosts, as scrolling does
       from = null; sliding = false;
+      told();
     }
     el.addEventListener('touchstart', function (e) { last = Date.now(); if (e.touches.length === 1) start(e.touches[0].clientX, e.touches[0].clientY); else from = null; }, false);
     el.addEventListener('touchmove', function (e) { if (e.touches.length === 1) move(e.touches[0].clientX, e.touches[0].clientY, e); }, false);
     el.addEventListener('touchend', function () { last = Date.now(); end(); }, false);
-    el.addEventListener('touchcancel', function () { from = null; sliding = false; }, false);
+    el.addEventListener('touchcancel', function () { from = null; sliding = false; told(); }, false);
     el.addEventListener('mousedown', function (e) {
       if (e.button !== 0 || Date.now() - last < 800) return; // (the mouse events made up after a touch)
       start(e.clientX, e.clientY);
@@ -2701,6 +2738,7 @@
     o.label = title;
     o.format = opts.format || function (v) { return v ? Math.round(v / o.max * 100) + '%' : 'Off'; };
     function say(v) { said.textContent = o.format(v); }
+    o.say = say;
     say(value);
     sl = ui.slider(value, o, function (v) { say(v); onchange(v); });
     var el = h('div', { cls: 'level' }, [h('div', { cls: (opts.head || 'caps section-title') + ' sl-h' }, [said, title]), sl]);
@@ -3020,6 +3058,113 @@
     ui.tap(next, function () { go(1); });
     p.redraw();
     return p;
+  };
+
+  /**
+   * ui.longList(page, into, count, row, o): the rows of a list that may be very long. row(i) makes
+   * row i (as the thing is now: a row that was scrolled away is made again when it comes back).
+   * Up to forty are drawn as they are. More stand in blocks of twelve, and only the blocks near the
+   * screen have their rows: what isn't drawn keeps its place by its height, so the scroll bar and
+   * the number of pages are right from the start. (Files drew 5,000 rows at once: the page grew to
+   * 247 MB and the Kindle ended its browser, 29 Dec 2026.)
+   * o.head(i): the name row i stands under; o.cls: the list's class; o.top: how far down the page
+   * was before its list was drawn anew (it stays there).
+   */
+  ui.longList = function (page, into, count, row, o) {
+    o = o || {};
+    var sc = page.scroller, N = 12, blocks = [], drawn = 0, timer = 0, all = count <= 40, k;
+    if (into.longOff) into.longOff();
+    function draw(el, from, to) {
+      var ul = null, was = o.head && from ? o.head(from - 1) : null;
+      for (var i = from; i < to; i++) {
+        var head = o.head ? o.head(i) : null;
+        if (!ul || head !== was) {
+          if (o.head && (head !== was || !i)) el.appendChild(h('div', { cls: 'caps section-title', text: head }));
+          el.appendChild(ul = h('div', { cls: (o.cls || 'list') + (from && !ul && head === was ? ' goes-on' : '') }));
+        }
+        was = head;
+        ul.appendChild(row(i));
+      }
+    }
+    function off() { clearTimeout(timer); sc.removeEventListener('scroll', onScroll, false); into.longOff = null; }
+    // the first block whose end lies below y (they stand under each other)
+    function at(y) {
+      var lo = 0, hi = blocks.length - 1;
+      while (lo < hi) { var m = (lo + hi) >> 1; if (blocks[m].el.getBoundingClientRect().bottom <= y) lo = m + 1; else hi = m; }
+      return lo;
+    }
+    function fill(b, top) {
+      var before = b.el.offsetHeight;
+      b.el.style.height = '';
+      draw(b.el, b.from, b.to);
+      b.on = true;
+      drawn++;
+      // above the screen and not as high as was thought: what is seen stays where it is
+      var more = b.el.offsetHeight - before;
+      if (more && b.el.getBoundingClientRect().bottom - more <= top) sc.scrollTop += more;
+      return more;
+    }
+    function empty(b) {
+      b.el.style.height = b.el.offsetHeight + 'px';
+      ui.clear(b.el);
+      b.on = false;
+      drawn--;
+    }
+    // Draws what stands from `up` screens above the screen to `down` below it; tidy: and takes away
+    // the rows that are far from it.
+    function look(up, down, tidy) {
+      var r = sc.getBoundingClientRect(), high = sc.clientHeight, changed = false, i;
+      if (!high) return;
+      for (i = at(r.top - up * high); i < blocks.length && blocks[i].el.getBoundingClientRect().top < r.top + down * high; i++) if (!blocks[i].on) changed = fill(blocks[i], r.top) !== 0 || changed;
+      if (tidy) U.each(blocks, function (b) {
+        if (!b.on) return;
+        var q = b.el.getBoundingClientRect();
+        if (q.bottom < r.top - 7 * high || q.top > r.top + 8 * high) empty(b);
+      });
+      if (changed) page.pager.update();
+    }
+    function bare(up, down) {
+      var r = sc.getBoundingClientRect(), high = sc.clientHeight;
+      for (var i = at(r.top - up * high); i < blocks.length && blocks[i].el.getBoundingClientRect().top < r.top + down * high; i++) if (!blocks[i].on) return true;
+      return false;
+    }
+    function onScroll() {
+      if (blocks[0].el.parentNode !== into) return off(); // (drawn anew since)
+      if (!sc.clientHeight) return; // (another page lies over it)
+      if (bare(0.3, 1.5)) look(1.2, 3, drawn > 24); // (a finger that never rests: 1,500 rows were there at its end)
+      clearTimeout(timer);
+      timer = setTimeout(function () { if (blocks[0].el.parentNode) look(3, 4, true); }, 300);
+    }
+    // How high the blocks are that have no rows yet, by the first rows. (To-Do draws its tasks before
+    // its page is on the screen: every block was 0 px high and the list grew by two at a time as one
+    // scrolled, 29 Dec 2026. page.refreshPager comes back here once there is something to measure.)
+    function measure() {
+      var each = (lastRow.getBoundingClientRect().bottom - firstRow.getBoundingClientRect().top) / N;
+      if (!(each > 0)) return false;
+      U.each(blocks, function (b) { if (!b.on) b.el.style.height = Math.round(each * (b.to - b.from)) + 'px'; });
+      return true;
+    }
+    if (all) draw(into, 0, count);
+    else {
+      var first = h('div'), firstRow, lastRow;
+      draw(first, 0, N); // (they stand as a short list does, in no block)
+      firstRow = first.querySelector('.' + (o.cls || 'list').split(' ')[0]).firstChild;
+      lastRow = first.lastChild.lastChild;
+      while (first.firstChild) into.appendChild(first.firstChild);
+      for (k = N; k < count; k += N) blocks.push({ from: k, to: Math.min(count, k + N), on: false, el: into.appendChild(h('div', { cls: 'long-b' })) });
+      into.longOff = off;
+      sc.addEventListener('scroll', onScroll, false);
+      if (!measure()) {
+        page.firstSize = function () {
+          var gone = blocks[0].el.parentNode !== into;
+          if (!gone && !measure()) return;
+          page.firstSize = null;
+          if (!gone) look(1, 1.7);
+        };
+      }
+    }
+    if (o.top && sc.scrollTop !== o.top) sc.scrollTop = o.top;
+    if (!all) look(1, 1.7);
   };
 
   // ------------------------------------------------------------ markdown

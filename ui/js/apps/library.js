@@ -1,6 +1,6 @@
 /*
- * Library — the books under documents/ that KindleOS reads (from /api/books),
- * searchable and sortable. A tap opens the book in KindleOS's own reader
+ * Library — the books on the Kindle's storage that KindleOS reads (from /api/books;
+ * where it looks: kernel/bookfolders.go, and "Where I look" here), searchable and sortable. A tap opens the book in KindleOS's own reader
  * (reader.js), a text in the simple one below. What is locked, or of Amazon's own
  * kind, is not listed: one line under the list says how many there are. Nothing
  * here opens Amazon's reader (the owner's wish, 28 Dec 2026: it started Amazon's
@@ -8,7 +8,7 @@
  *
  * kv library:
  *   lastBook   { title, path, at }       (Home "Continue reading" widget)
- *   prefs      { sort: 'recent'|'title', type: ''|'EPUB'|…, fontSize }
+ *   prefs      { sort: 'recent'|'title'|'author'|'series'|'folder', type: ''|'EPUB'|…, fontSize }
  *   pos        { <path>: fraction 0..1 } reading position in the text reader
  *   places, look, readerHint             the book reader's (reader.js)
  */
@@ -54,6 +54,7 @@
       'body.t-ink .lib-about td.k{color:#bbb}' +
       '.lib-chips{margin:0.8rem 0 0.4rem;white-space:normal}' +
       '.lib-chips .chip{padding:0.3rem 0.8rem;font-size:0.8rem}' +
+      '.lib-chips+div>.section-title:first-child{margin-top:1.1rem}' + // (the first author's name, under the kinds)
       'body.f-serif .lib-chips .chip{padding-top:0.25rem;padding-bottom:0.35rem}';
     var s = document.createElement('style');
     s.id = 'lib-css';
@@ -175,6 +176,7 @@
         actions: [
           { icon: 'download', label: 'Receive from your phone', onclick: function () { KOS.shell.launch('receive', null, { stack: true }); } },
           { icon: 'filter', label: 'Sort', onclick: chooseSort },
+          { icon: 'folder', label: 'Where I look', yields: true, onclick: wherePage },
           { icon: 'refresh', label: 'Refresh', onclick: function () { load(true); } }
         ]
       });
@@ -195,17 +197,35 @@
 
       function savePrefs() { db.put('prefs', prefs); }
 
-      var busy = false, others = 0, foreign = {};
+      // The list opens as it was found last (kept=1: at once), and then it is looked for again:
+      // drawn once more only when something is different.
+      var busy = false, others = 0, foreign = {}, shown = '';
       function load(manual) {
         if (busy) return; // one question at a time
         busy = true;
-        if (!books) ui.clear(listEl).appendChild(h('div', { cls: 'muted center', style: 'padding:2rem', text: 'Looking for books…' }));
+        if (books) return look(manual);
+        ui.clear(listEl).appendChild(h('div', { cls: 'muted center', style: 'padding:2rem', text: 'Looking for books…' }));
+        KOS.get('/api/books?kept=1', function (err, list) {
+          if (err) { busy = false; loadErr = err; return renderList(); }
+          took(list);
+          setTimeout(function () { look(manual); }, 0);
+        });
+      }
+      function took(list) {
+        var now = JSON.stringify(list || []);
+        loadErr = null;
+        if (books && now === shown) return;
+        shown = now;
+        books = [];
+        U.each(list || [], function (b) { var c = named(b); books.push({ book: b, title: c.title, author: c.author, series: b.series || '', no: b.no || 0, find: (c.title + ' ' + c.author + ' ' + (b.series || '') + ' ' + b.name).toLowerCase() }); });
+        cacheFind(list);
+        renderChips();
+        renderList();
+      }
+      function look(manual) {
         KOS.get('/api/books', function (err, list) {
           busy = false;
-          loadErr = err;
-          if (!err) { books = list || []; cacheFind(books); }
-          renderChips();
-          renderList();
+          if (err) { if (manual) ui.toast(ui.whole(err.message)); } else took(list);
           if (manual && !err) ui.toast(books.length + (books.length === 1 ? ' book' : ' books'));
           // the books that lie there and KindleOS doesn't read: how many is said under the
           // list, and one of them is no book to go on with (it was, when Amazon's reader
@@ -257,7 +277,7 @@
         ui.clear(chips);
         if (!books || !books.length) return;
         var counts = {};
-        U.each(books, function (b) { var t = typeOf(b.name); counts[t] = (counts[t] || 0) + 1; });
+        U.each(books, function (b) { var t = typeOf(b.book.name); counts[t] = (counts[t] || 0) + 1; });
         function chip(value, label) {
           chips.appendChild(h('span', { cls: 'chip' + (prefs.type === value ? ' on' : ''), text: label, onclick: function () {
             prefs.type = value;
@@ -270,23 +290,40 @@
         U.each(TYPES, function (t) { if (counts[t]) chip(t, t + ' ' + counts[t]); });
       }
 
+      // what a book stands under: its author, its series, or the folder it lies in
+      function under(e) {
+        if (prefs.sort === 'author' || prefs.sort === 'series') return e[prefs.sort];
+        if (prefs.sort !== 'folder') return '';
+        var at = e.book.path.lastIndexOf('/');
+        return at < 0 ? '' : e.book.path.slice(0, at);
+      }
+      var SORTS = { recent: 'Recent', title: 'By title', author: 'By author', series: 'By series', folder: 'By folder' };
+
       function visible() {
         var q = term.toLowerCase().replace(/^\s+|\s+$/g, '');
         var out = [];
-        U.each(books || [], function (b) {
-          if (prefs.type && typeOf(b.name) !== prefs.type) return;
-          var c = named(b);
-          if (q && (c.title + ' ' + c.author + ' ' + b.name).toLowerCase().indexOf(q) < 0) return;
-          out.push({ book: b, title: c.title, author: c.author });
+        U.each(books || [], function (e) {
+          if (prefs.type && typeOf(e.book.name) !== prefs.type) return;
+          if (q && e.find.indexOf(q) < 0) return;
+          out.push(e);
         });
         out.sort(function (a, b) {
-          if (prefs.sort === 'title') return a.title.toLowerCase() < b.title.toLowerCase() ? -1 : 1;
+          var x = under(a), y = under(b);
+          // (without an author, or beside the folders: at the end)
+          if (x !== y) return !x ? 1 : !y ? -1 : x.toLowerCase() < y.toLowerCase() ? -1 : 1;
+          if (prefs.sort === 'series' && x && a.no !== b.no) return a.no - b.no;
+          if (prefs.sort !== 'recent') return a.title.toLowerCase() < b.title.toLowerCase() ? -1 : 1;
           return (b.book.modified || 0) - (a.book.modified || 0);
         });
         return out;
       }
 
+      // what the rows say of how far each is read, as they were drawn
+      var drawnWith = '';
+      function progressNow() { return JSON.stringify([db.peek('places', {}), db.peek('pos', {}), rep && rep.books]); }
       function renderList() {
+        var top = p.scroller.scrollTop;
+        drawnWith = progressNow();
         ui.clear(listEl);
         renderCont();
         if (loadErr && !books) {
@@ -296,9 +333,10 @@
           return p.refreshPager();
         }
         if (!books) return;
-        p.setTitle('Library', books.length + (books.length === 1 ? ' book' : ' books') + '  ·  ' + (prefs.sort === 'title' ? 'By title' : 'Recent'));
+        p.setTitle('Library', books.length + (books.length === 1 ? ' book' : ' books') + '  ·  ' + (SORTS[prefs.sort] || SORTS.recent));
         if (!books.length) {
-          listEl.appendChild(ui.empty('book', 'No books yet', 'Copy EPUB, PDF, MOBI, AZW3, Word, FB2, RTF, CBZ or TXT files into the documents folder over USB.'));
+          listEl.appendChild(ui.empty('book', 'No books yet', 'Copy EPUB, PDF, MOBI, AZW3, Word, FB2, RTF, CBZ or TXT files onto the Kindle over USB, into “documents” or a folder of your own.',
+            { icon: 'folder', label: 'Where I look', onclick: wherePage }));
           left();
           return p.refreshPager();
         }
@@ -307,27 +345,29 @@
           listEl.appendChild(ui.empty('search', 'No matches', 'Try a different search or type filter.'));
           return p.refreshPager();
         }
-        var ul = h('div', { cls: 'list' });
-        U.each(list, function (e) {
-          var t = typeOf(e.book.name), sub = [t], far = readBy(e.book.path);
-          if (e.author) sub.unshift(e.author);
+        var none = { author: 'No author', series: 'In no series', folder: 'In no folder' }[prefs.sort];
+        ui.longList(p, listEl, list.length, function (i) {
+          var e = list[i], t = typeOf(e.book.name), sub = [], far = readBy(e.book.path);
+          if (e.author && prefs.sort !== 'author') sub.push(e.author);
+          if (e.series && prefs.sort !== 'series') sub.push(e.series + (e.no ? ' ' + e.no : ''));
+          else if (e.series && e.no) sub.push('Book ' + e.no);
+          sub.push(t);
           if (far) sub.push(far);
-          ul.appendChild(ui.row({
+          return ui.row({
             icon: t === 'TXT' ? 'notes' : 'book', title: e.title, sub: sub.join('  ·  '),
             end: h('button', { cls: 'btn-ic', html: KOS.icon('more'), 'aria-label': 'Options', onclick: function (ev) {
               ev.stopPropagation();
               options(e);
             } }), endCls: 'narrow',
             onclick: function () { openBook(e.book.path, e.title); }
-          }));
-        });
-        listEl.appendChild(ul);
+          });
+        }, { top: top, head: none && function (i) { return under(list[i]) || none; } });
         left();
         p.refreshPager();
       }
       // What isn't listed: one quiet line, so that nobody looks for a book that is there.
       function left() {
-        if (!others || term || prefs.type) return;
+        if (!others || term || prefs.type || KOS.settings.get('books.left', true) === false) return;
         var el = h('p', { cls: 'small muted lib-left' });
         ui.line(el, (others === 1 ? 'One more book here is' : others + ' more books here are') + ' locked, or of a kind KindleOS doesn\u2019t read. ' + (others === 1 ? 'It is' : 'They are') + ' in the Kindle\u2019s own Library, outside KindleOS.');
         listEl.appendChild(el);
@@ -336,8 +376,63 @@
       function chooseSort() {
         ui.menu('Sort books', [
           { icon: prefs.sort === 'recent' ? 'check' : 'clock', label: 'Recently added', onclick: function () { prefs.sort = 'recent'; savePrefs(); renderList(); } },
-          { icon: prefs.sort === 'title' ? 'check' : 'text', label: 'Title (A–Z)', onclick: function () { prefs.sort = 'title'; savePrefs(); renderList(); } }
+          { icon: prefs.sort === 'title' ? 'check' : 'text', label: 'Title (A–Z)', onclick: function () { prefs.sort = 'title'; savePrefs(); renderList(); } },
+          { icon: prefs.sort === 'author' ? 'check' : 'user', label: 'Author', onclick: function () { prefs.sort = 'author'; savePrefs(); renderList(); } },
+          { icon: prefs.sort === 'series' ? 'check' : 'list', label: 'Series', onclick: function () { prefs.sort = 'series'; savePrefs(); renderList(); } },
+          { icon: prefs.sort === 'folder' ? 'check' : 'folder', label: 'Folder', onclick: function () { prefs.sort = 'folder'; savePrefs(); renderList(); } }
         ]);
+      }
+
+      // ------------------------------------------------------------ where it looks
+
+      // Each folder with a switch. What is switched by hand stays as it is (settings: books.folders).
+      function wherePage() {
+        var wp = ui.page({ title: 'Where I look' }), note = h('p', { cls: 'muted', style: 'margin-top:0' }), l = h('div', { cls: 'list boxed' }), before = '';
+        ui.line(note, 'The Library shows the books in these folders. Folders of programs and of the Kindle itself are left alone.');
+        wp.body.appendChild(note);
+        wp.body.appendChild(l);
+        wp.body.appendChild(h('button', { cls: 'btn block', style: 'margin-top:0.8rem', text: 'Add a folder', onclick: function () { choose(''); } }));
+        wp.body.appendChild(h('div', { cls: 'caps section-title', text: 'Under the list' }));
+        wp.body.appendChild(h('div', { cls: 'list boxed' }, [ui.row({ title: 'Say what is left out', sub: 'How many books are locked, or not for KindleOS', wrap: true, endCls: 'narrow',
+          end: ui.switchEl(KOS.settings.get('books.left', true) !== false, function (v) { KOS.settings.set('books.left', v, function () { renderList(); }); }) })]));
+        function tick(path, on, then) {
+          var f = {};
+          f[path] = on;
+          KOS.settings.set({ books: { folders: f } }, function (err) {
+            if (err) ui.toast('Not saved: ' + err.message);
+            look();
+            load(false);
+            if (!err && then) then();
+          });
+        }
+        function look() {
+          KOS.get('/api/books/folders', function (err, d) {
+            if (err || !d) { ui.clear(l).appendChild(ui.row({ title: 'Couldn\u2019t look', sub: err ? ui.whole(err.message) : '', wrap: true })); before = ''; return wp.refreshPager(); }
+            var now = JSON.stringify(d.folders);
+            if (now === before) return;
+            before = now;
+            ui.clear(l);
+            U.each(d.folders, function (f) {
+              l.appendChild(ui.row({ icon: 'folder', title: f.path || 'In no folder', titleWrap: true, wrap: true, endCls: 'narrow',
+                sub: f.on ? (f.books === 1 ? '1 book' : f.books + ' books') : f.why === 'program' ? 'Left out: a program\u2019s folder' : 'Left out',
+                end: ui.switchEl(f.on, function (v) { tick(f.path, v); }) }));
+            });
+            wp.refreshPager();
+          });
+        }
+        // a folder further down, or one that is left alone by itself: from the storage's own list
+        function choose(path) {
+          KOS.get('/api/fs/list?path=' + encodeURIComponent(path), function (err, list) {
+            if (err) return ui.toast(err.message);
+            var items = path ? [{ icon: 'check', label: 'Look in \u201C' + path.replace(/^.*\//, '') + '\u201D', onclick: function () { tick(path, true, function () { ui.toast('The Library looks there too'); }); } }] : [];
+            U.each(list || [], function (f) { if (f.dir && !/\.sdr$/i.test(f.name)) items.push({ icon: 'folder', label: f.name, onclick: function () { choose(f.path); } }); });
+            if (!items.length) return ui.toast('No folders here');
+            ui.menu(path || 'Which folder?', items);
+          });
+        }
+        look();
+        ctx.show(wp);
+        ui.soon(l, 'folder', 'Looking\u2026');
       }
 
       // ------------------------------------------------------------ opening
@@ -358,7 +453,7 @@
       function known(path) {
         var out = path;
         if (foreign[path]) return { path: path, kind: 'x', opens: false }; // (left out of the list: locked, or not a kind for KindleOS)
-        U.each(books || [], function (b) { if (b.path === path) out = b; });
+        U.each(books || [], function (e) { if (e.book.path === path) out = e.book; });
         if (out === path) U.each(findList || [], function (b) { if (b.p === path && (b.x || isText(path))) out = { path: path, kind: 'x', opens: !b.x }; });
         return out;
       }
@@ -393,6 +488,7 @@
           line('Added', e.book.modified ? KOS.time.day(U.ymd(KOS.time.of(e.book.modified * 1000))) : '');
           line('Size', size(e.book.size));
           line('File', e.book.path.replace(/^documents\//, ''));
+          line('Also in', (e.book.also || []).join(', ').replace(/(^|, )documents\//g, '$1'));
           el.appendChild(h('table', { cls: 'lib-about' }, [t]));
         });
       }
@@ -410,7 +506,7 @@
       // at: a highlight to open it at (Highlights › Open in the book)
       function openBook(path, title, at, asked) {
         // a text that just came (Receive): long as a book, or short? The list knows
-        if (isText(path) && !asked && known(path) === path) return void KOS.get('/api/books', function (e, l) { if (!e) books = l || []; openBook(path, title, at, true); });
+        if (isText(path) && !asked && known(path) === path) return void KOS.get('/api/books', function (e, l) { if (!e) took(l); openBook(path, title, at, true); });
         if (KOS.reader.can(known(path))) {
           // begun in another reader: opened as far as it was read there
           var far = (isText(path) && db.peek('pos', {})[path] || 0) * 100;
@@ -623,7 +719,10 @@
       }
 
       // back from Receive or a reader: new books may have arrived
-      p.onShow = function () { renderCont(); p.refreshPager(); load(false); };
+      p.onShow = function () {
+        if (books && progressNow() !== drawnWith) renderList(); else { renderCont(); p.refreshPager(); }
+        load(false);
+      };
       renderCont();
       renderChips();
       // { open: {path, title} } opens that book over the list; with only: true

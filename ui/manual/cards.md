@@ -9,7 +9,7 @@ Decks of questions and answers, learned a few a day with the same spaced review 
 **To review**, tap **Review** (all decks) or open a deck and tap its **Review**. Think of the answer, tap **Show the answer**, then grade: **Again** (tomorrow), **Good** (in a few days) or **Easy** (later still). Each button says when the card comes back.
 
 - **Each day**: how many new cards join the review each day, across all decks (1 to 50; 10 by default).
-- A deck's **⋯**: **Add a card**, **Paste more cards**, **Beam to another Kindle**, **Rename**, **Delete deck**.
+- A deck’s **⋯**: **Add a card**, **Paste more cards**, **Beam to another Kindle**, **Rename**, **Delete deck**.
 - Tap a card in a deck to edit or delete it; an edited card keeps its progress.
 
-The Kids profile can have Flashcards: a child reviews with their own progress and can't change the decks.
+The Kids profile can have Flashcards: a child reviews with their own progress and can’t change the decks.

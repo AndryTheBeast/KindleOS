@@ -94,7 +94,12 @@
     clock = { real: real, was: was, stop: function () { if (stopA) stopA(); if (stopB) stopB(); } };
     function told(to) { // how many minutes were set while every clock was told, and what came out of it
       var n = 0, threw = '';
-      window.setTimeout = function (fn, ms) { if (ms > 1000) n++; return real.call(window, fn, ms); };
+      // (a next minute, and no other long wait: the 30 s a request may take was counted with them, 29 Dec 2026)
+      window.setTimeout = function (fn, ms) {
+        var d = KOS.time.now();
+        if (Math.abs(ms - ((60 - d.getSeconds()) * 1000 - d.getMilliseconds() + 50)) < 100 && ms !== 30000) n++;
+        return real.call(window, fn, ms);
+      };
       try { KOS.time.set(to); } catch (e) { threw = String(e && e.message || e); }
       window.setTimeout = real;
       return { set: n, threw: threw };

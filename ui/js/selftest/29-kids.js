@@ -247,7 +247,7 @@
       .ok(function () {
         var got = [];
         U.each(K.all('.qs-tile'), function (el) { got.push(ST.norm(el.textContent)); });
-        return got.join('|') === 'Wi-Fi|Wi-Fi saver|Dark|Contrast|Refresh|Lock|Screenshot|Leave Kids';
+        return got.join('|') === 'Wi-Fi|Wi-Fi saver|Dark|Night light|Refresh|Lock|Screenshot|Leave Kids';
       }, 'seven tiles and Leave Kids; no Settings, Battery, Today, Stay on top or Kindle UI')
       .tap('$.scrim').noOverlay();
     // the end of this test leaves the profile

@@ -8,6 +8,8 @@
 // --not=DIR: without the screens that another run shows already.
 // --changed=DIR[,DIR]: only what looks different there (or isn't there at all),
 // the most changed first; --least=N points (400) is a clock's worth of change.
+// --once: a screen that was reached by several ways is shown once (what differs by less than a
+// letter from a picture before it is left out; the bar at the bottom, with its clock, is not compared).
 // --beside: the old picture stands next to each changed one. Use it: a layout
 // that fell apart was looked at and passed over without it (24 Dec 2026).
 'use strict';
@@ -25,6 +27,7 @@ if (opt.not) { const o = JSON.parse(fs.readFileSync(path.join(opt.not, 'list.jso
 for (const app of Object.keys(L.apps)) for (const r of L.apps[app]) if (!known[r.where]) (r.files || []).slice(opt.rest ? 1 : 0, opt.first ? 1 : 99).forEach((f, j) => { const i = j + (opt.rest ? 1 : 0); if ((!opt.only || r.where.indexOf(opt.only) >= 0) && fs.existsSync(path.join(dir, f))) pics.push({ f, k: r.where + '|' + i, t: r.where.split(' › ').slice(-2).join(' › ') + (i ? ' (' + (i + 1) + ')' : ''), bad: (r.faults || []).length }); });
 (async () => {
 if (opt.changed) await changed();
+if (opt.once) once();
 for (const f of fs.readdirSync(dir)) if (/^sheet-\d+\./.test(f)) fs.unlinkSync(path.join(dir, f));
 let n = 0; const todo = [];
 for (let i = 0; i < pics.length; i += cols * rows) {
@@ -40,6 +43,19 @@ for (let i = 0; i < pics.length; i += cols * rows) {
   }));
   console.log(pics.length + ' pictures on ' + n + ' sheets in ' + path.resolve(dir));
 })();
+// each screen once: its squares of 8 points, their middle grey, against those of the pictures before it
+function once() {
+  const kept = [], all = pics.length, list = pics.splice(0);
+  for (const p of list) {
+    let P; try { P = require('./png.js').readPng(path.join(dir, p.f)); } catch (e) { pics.push(p); continue; }
+    const w = P.w >> 3, h = (P.h - 128) >> 3, s = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let n = 0; for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) n += P.g[(y * 8 + j) * P.w + x * 8 + i]; s[y * w + x] = n >> 6; }
+    const same = kept.some((k) => { if (k.length !== s.length) return false; let n = 0; for (let i = 0; i < s.length; i++) if (Math.abs(k[i] - s[i]) > 20 && ++n > 3) return false; return true; });
+    if (same && !/\u2717|\u2718|X\d/.test(p.t)) continue;
+    kept.push(s); pics.push(p);
+  }
+  console.log(all + ' pictures, ' + pics.length + ' of them different screens');
+}
 // what another run showed for the same screen, the same part of it
 async function changed() {
   const was = {}; opt.changed.split(',').forEach((d) => { const o = JSON.parse(fs.readFileSync(path.join(d, 'list.json'), 'utf8')).apps; for (const app of Object.keys(o)) for (const r of o[app]) (r.files || []).forEach((f, i) => { was[r.where + '|' + i] = path.join(d, f); }); });

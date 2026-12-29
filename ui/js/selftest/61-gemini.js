@@ -16,6 +16,20 @@
   var ANSWER = 'Hello from the self-test. This answer streams in **three** parts.';
   var LONG = 'Leave this chat while the answer is still coming in';
   var T = function (name, fn, o) { ST.test('Gemini', name, fn, o); };
+  // The rest of an answer is held back until it is let go: the stand-in is quicker than the Kindle
+  // draws its next page, and "Writing" was "Answered" before anybody could look (29 Dec 2026).
+  var held = null, plain = null;
+  function hold(t) {
+    return t['do']('the answer is held back', function () {
+      held = [];
+      plain = plain || KOS.get;
+      KOS.get = function (path, cb, o) {
+        if (String(path).indexOf('/api/ai/jobs/') !== 0) return plain.apply(KOS, arguments);
+        return plain.call(KOS, path, function () { var a = arguments; if (held) held.push(function () { cb.apply(null, a); }); else cb.apply(null, a); }, o);
+      };
+    });
+  }
+  function letGo(t) { return t['do']('and let go', function () { var l = held || []; held = null; if (plain) KOS.get = plain; plain = null; U.each(l, function (f) { f(); }); }); }
   var S = { t0: 0, job: null, polls: [] };
   // a chat's row in the list is made from data: one control (aichat.js)
   ST.alike('gemini', /^(Hello Gemini|Please take your time|Tell me something|Stop me|Which model\?|With a wrong key|Old chat|Renamed chat|Menu renamed|Copy this|Teach me|Ahoy|Chat one|Chat two|Leave this chat while the answer is stil…)$/, 'a chat');
@@ -284,28 +298,30 @@
           });
         });
       })
-      // leaving a chat while it answers stops it too, and keeps it
+      // leaving a chat while it answers doesn't stop it: the list says so, and the answer is kept
       .tap('Back')
       .tap('New chat')
       .type('Message Gemini…', LONG)
       .tap('Send')
-      .until(function () { return running(); }, 'it is answering', 3000)
-      .tap('Back')
-      .see(LONG.slice(0, 40) + '…')
+      .until(function () { return running(); }, 'it is answering', 3000);
+    hold(t).tap('Back')
+      .see(LONG.slice(0, 40) + '…').see('Still writing…');
+    letGo(t)
       .kv('gemini', 'convos', function (v) {
         var c = null;
         U.each(v || [], function (x) { if (x.title === LONG.slice(0, 40) + '…') c = x; });
         S.left = c && c.id;
         return !!c || 'a long first message names the chat with its first 40 characters: ' + JSON.stringify(v);
       })
-      .step('the chat left while answering is kept as stopped', function (done) {
+      .until(function () { return ST.textIn(ST.layer()).indexOf('Still writing…') < 0; }, 'it has come: the list says so by itself', 30000)
+      .step('the answer to the chat that was left is kept whole', function (done) {
         KOS.get('/api/kv/gemini/c-' + S.left, function (e, c) {
           var m = c && c.messages;
-          done(m && m.length === 2 && m[0].text === LONG && m[1].stopped === true ? null : JSON.stringify(c));
+          done(m && m.length === 2 && m[0].text === LONG && !m[1].stopped && !m[1].error && m[1].text.length > 20 && m[1].usage ? null : JSON.stringify(c));
         });
       })
       .tap(LONG.slice(0, 40) + '…')
-      .ok(function () { return /Stopped/.test(ST.textIn(lastAi())); }, 'reopened, it says Stopped');
+      .ok(function () { return !/Stopped/.test(ST.textIn(lastAi())) && ST.textIn(lastAi()).length > 20 || ST.textIn(lastAi()); }, 'reopened, it is there');
   });
 
   // ------------------------------------------------------------ models

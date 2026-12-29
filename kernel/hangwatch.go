@@ -19,8 +19,9 @@ import (
 const hangAfter = 3 * time.Minute
 
 type hangWatch struct {
-	mu   sync.Mutex
-	poll time.Time // the shell's last /api/events
+	mu    sync.Mutex
+	poll  time.Time // the shell's last /api/events
+	tried time.Time // when its browser was last ended for hanging
 }
 
 // shellPolled: the shell asked for events (it is alive).
@@ -46,11 +47,14 @@ func (k *Kernel) runHangWatch() {
 // hangLook ends the browser if it hangs with KindleOS open in it (true: it did).
 func (k *Kernel) hangLook() bool {
 	k.hang.mu.Lock()
-	poll := k.hang.poll
+	poll, tried := k.hang.poll, k.hang.tried
 	k.hang.mu.Unlock()
 	k.Lock.mu.Lock()
 	locked, power := k.Lock.saver, k.Lock.powerAt
 	k.Lock.mu.Unlock()
+	if !poll.IsZero() {
+		poll = latest(poll, tried) // one try per hangAfter
+	}
 	if k.KO.Open() || !hangDue(time.Now(), poll, power, locked, true) {
 		return false
 	}
@@ -64,6 +68,9 @@ func (k *Kernel) hangLook() bool {
 	} else {
 		log.Printf("kosd: ended the hung browser (%d)", pid)
 	}
-	k.shellPolled() // one try per hangAfter
+	// (not noted as a sign of life: the watch over Amazon's programs, stock.go, wants the real one)
+	k.hang.mu.Lock()
+	k.hang.tried = time.Now()
+	k.hang.mu.Unlock()
 	return true
 }

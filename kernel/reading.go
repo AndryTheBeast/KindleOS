@@ -52,6 +52,7 @@ type ReadingBook struct {
 	Source   string  `json:"source"`             // kindleos | kindle | koreader | sample
 	DaysLeft int     `json:"daysLeft,omitempty"` // 0: unknown (no pace yet)
 	PerDay   float64 `json:"perDay,omitempty"`   // percent per day, last 14 days
+	logged   string  // its path in the reading log, where that is another copy's
 }
 
 type readingDay struct {
@@ -93,11 +94,10 @@ var (
 	koMeta    = regexp.MustCompile(`^metadata\.([A-Za-z0-9]+)\.lua$`)
 )
 
-// koreaderBooks reads KOReader sidecars under documents/.
-func koreaderBooks(userRoot string) []ReadingBook {
+// koreaderBooks reads KOReader's sidecars beside the books, in the folders given.
+func koreaderBooks(userRoot string, folders ...string) []ReadingBook {
 	var out []ReadingBook
-	docs := filepath.Join(userRoot, "documents")
-	_ = filepath.WalkDir(docs, func(p string, d os.DirEntry, err error) error {
+	look := func(p string, d os.DirEntry, err error) error {
 		if err != nil || !d.IsDir() || !strings.HasSuffix(d.Name(), ".sdr") {
 			return nil
 		}
@@ -134,7 +134,10 @@ func koreaderBooks(userRoot string) []ReadingBook {
 			out = append(out, b)
 		}
 		return filepath.SkipDir
-	})
+	}
+	for _, f := range folders {
+		_ = filepath.WalkDir(filepath.Join(userRoot, filepath.FromSlash(f)), look)
+	}
 	return out
 }
 
@@ -423,7 +426,7 @@ func (r *Reading) scan(force bool) ([]ReadingBook, []string, readingLog) {
 			lists = append(lists, kb)
 			r.sources = append(r.sources, "kindle")
 		}
-		if ko := koreaderBooks(r.k.userRoot()); len(ko) > 0 {
+		if ko := koreaderBooks(r.k.userRoot(), r.k.bookRoots()...); len(ko) > 0 {
 			lists = append(lists, ko)
 			r.sources = append(r.sources, "koreader")
 		}
@@ -458,21 +461,32 @@ func (r *Reading) reportLog() (ReadingReport, readingLog) {
 	if rep.Sources == nil {
 		rep.Sources = []string{}
 	}
+	one, had := r.k.shelfNames(), map[string]bool{}
 	for _, b := range books {
 		// (what KindleOS doesn't read itself, a book of Amazon's library, is not offered to go on
 		// with: nothing here opens it any more. Its reading days still count: the log has them.)
 		if !r.k.readsBook(b.Path) {
 			continue
 		}
+		// A book that lies in two folders is one book here too, as in the Library: the copy read last says
+		// how far it is, under the Library's own path. (Of the owner's 32 books 19 were counted twice: "30 in
+		// progress", and the rows in the list knew nothing of it; 29 Dec 2026.)
+		b.PerDay, b.DaysLeft = lg.pace(b.Path, b.Percent, now)
+		if p := one[b.Path]; p != "" {
+			b.logged, b.Path = b.Path, p
+		}
+		if had[b.Path] {
+			continue
+		}
+		had[b.Path] = true
 		if b.Percent >= 99.5 {
-			b.Percent = 100
+			b.Percent, b.PerDay, b.DaysLeft = 100, 0, 0
 			rep.Finished = append(rep.Finished, b)
 			continue
 		}
 		if b.Percent <= 0 {
 			continue
 		}
-		b.PerDay, b.DaysLeft = lg.pace(b.Path, b.Percent, now)
 		rep.Books = append(rep.Books, b)
 	}
 	g := lg.gains()

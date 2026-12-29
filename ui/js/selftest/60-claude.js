@@ -594,10 +594,12 @@
           ta.value = 'Refused while busy';
           ST.typed(ta);
           sendBtn().click();
+          ta.value = 'and this'; // (typed on while it was on its way)
+          ST.typed(ta);
           var end = Date.now() + 5000;
           (function check() {
             if (toastSince(/^Claude is still answering$/, since)) {
-              return done(ta.value === 'Refused while busy' ? null : 'the refused message wasn’t put back (' + ta.value + ')');
+              return done(ta.value === 'Refused while busy\nand this' ? null : 'the refused message wasn’t put back before what was typed since (' + ta.value + ')');
             }
             if (Date.now() > end) {
               if (tries >= 4) return done('the bridge never answered busy');
@@ -1285,6 +1287,49 @@
     t.kv('notes', 'items', function (v) { return !itemsHave(v, function (n) { return n.title === 'Left open'; }); })
       .kv('todo', 'items', function (v) { return !itemsHave(v, function (n) { return n.text === 'Queued behind it'; }); });
   });
+
+  // Left while Claude answers: the answer goes on, on the computer, and the top bar says so. (The page is
+  // left in the turn in which it has heard that Claude is at it, before anything is asked of the Kindle.)
+  T('Left while Claude answers: the top bar says Writing, then Answered; what it reads is answered meanwhile; a change waits for its page; its button opens Claude', function (t) {
+    var get = KOS.get, kinds = KOS.settings.get('live', {});
+    function pill() { var p = document.querySelectorAll('#view > .page'); p = p[p.length - 1]; p = p && p.querySelector('.bar .lv'); return p ? ST.norm(p.textContent) : 'nothing'; }
+    function bar(want, what) { return t.until(function () { return pill() === want || 'the bar says ' + pill(); }, what, 15000); }
+    function leave() {
+      return t['do']('left as soon as it is at it', function () {
+        KOS.get = function (path, cb, o) {
+          if (String(path).indexOf(B + '/state') !== 0) return get.apply(KOS, arguments);
+          return get.call(KOS, path, function (e, d) {
+            cb.apply(null, arguments);
+            if (!e && d && d.busy && KOS.shell.current === 'claude') { KOS.get = get; KOS.shell.home(); }
+          }, o);
+        };
+      });
+    }
+    fresh(t);
+    seed(t);
+    t['do']('only the answers in the top bar', function () { KOS.settings.apply({ live: { timer: false, cook: false, stopwatch: false, focus: false, alarm: false, event: false, download: false, battery: false, ai: true, pet: false } }); });
+    open(t);
+    leave();
+    calls(t, [{ tool: 'list_tasks', args: {} }]);
+    t.until(function () { return KOS.shell.current === null; }, 'on Home', 8000);
+    bar('Answered', 'it has answered');
+    allAnswers(t, { 1: [true, /Water the plants/] });
+    t.noOverlay().tap('$#view > .page .bar .lv', 'its button').until(function () { return KOS.shell.current === 'claude' && !!lastAi() && /Hello from the self-test bridge/.test(words(lastAi())); }, 'Claude, with its answer', 10000).home();
+    bar('nothing', 'read, it is said no more');
+    // a change: asked in Claude's own page and nowhere else
+    open(t);
+    leave();
+    calls(t, [{ tool: 'add_note', args: { title: 'From afar', body: 'x' }, write: true }]);
+    t.until(function () { return KOS.shell.current === null; }, 'on Home', 8000);
+    bar('Asks you', 'it waits for a yes');
+    noDialog(t);
+    t.tap('$#view > .page .bar .lv', 'its button');
+    dialog(t, 'Add a note?', { Title: 'From afar' }, 'x').tap('Add note');
+    t.kv('notes', 'items', function (v) { return itemsHave(v, function (n) { return n.title === 'From afar'; }); })
+      .until(function () { return !busyIcon(); }, 'and it is done', 10000).home();
+    bar('nothing', 'nothing is left to say');
+    t['do']('the top bar as it was', function () { KOS.get = get; KOS.settings.apply({ live: kinds }); });
+  }, { timeout: 120000 });
 
   // ------------------------------------------------------------ the end
 

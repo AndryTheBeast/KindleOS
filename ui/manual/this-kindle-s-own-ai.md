@@ -13,4 +13,4 @@ What to expect of the speaking model:
 - It needs free memory: its own size and 60 MB more. With less free, it says so and does nothing; close an app or two and try again. It leaves the memory again a minute after its last answer.
 - Should it ever get too slow to be of use, it stops itself and says so. Nothing else is harmed.
 
-In the Kids profile a sentence in Find does only what the profile's own apps do; nothing is looked for by meaning, and no model can be downloaded or removed.
+In the Kids profile a sentence in Find does only what the profile’s own apps do; nothing is looked for by meaning, and no model can be downloaded or removed.

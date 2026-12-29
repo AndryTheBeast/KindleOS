@@ -131,6 +131,31 @@ func TestPDFBook(t *testing.T) {
 	if _, _, v := pic(whole + "&dark=1"); v >= light {
 		t.Error("darker is lighter:", v, light)
 	}
+	// the contrast's steps: 2 is the page as it is, 1 lighter, each other one darker than the one before,
+	// and Darker comes on top of each
+	was := 2.0
+	for step := 1; step <= 5; step++ {
+		tone := fmt.Sprintf("&tone=%d", step)
+		_, _, v := pic(whole + tone)
+		if v >= was || step == 1 && v == light || step == 2 && v != light {
+			t.Errorf("contrast %d: %.4f, the step before %.4f, the page as it is %.4f", step, v, was, light)
+		}
+		was = v
+		if _, _, d := pic(whole + tone + "&dark=1"); d >= v {
+			t.Errorf("contrast %d and Darker: %.4f, without Darker %.4f", step, d, v)
+		}
+	}
+	for step := 1; step <= 5; step++ { // white stays white, and no gray is lighter than a lighter one
+		for _, dark := range []bool{false, true} {
+			if l := pageCurve(step, dark); l != nil {
+				for i := 1; i < 256; i++ {
+					if l[i] < l[i-1] || l[255] != 255 || step > 1 && l[0] != 0 || step == 1 && l[0] != 51 {
+						t.Fatalf("contrast %d, darker %v: %v", step, dark, l)
+					}
+				}
+			}
+		}
+	}
 	if _, _, v := pic(whole + "&turn=1"); v > 0.4 {
 		t.Error("white on black is light:", v)
 	}
@@ -178,7 +203,7 @@ func TestPDFBook(t *testing.T) {
 		}
 	}
 	// a gone reader's page isn't drawn
-	if _, _, err := k.Books.page(func() bool { return true }, "documents/m.pdf", 5, 600, 0, 0, 600, 776, false, false); err == nil {
+	if _, _, err := k.Books.page(func() bool { return true }, "documents/m.pdf", 5, 600, 0, 0, 600, 776, 2, false, false); err == nil {
 		t.Error("drawn for nobody")
 	}
 	if _, err := k.Books.part(func() bool { return true }, "documents/m.pdf", "", 9); err == nil {
@@ -298,7 +323,7 @@ func TestPDFBookMemory(t *testing.T) {
 		if _, err := k.Books.part(no, "documents/m.pdf", "", i); err != nil {
 			t.Fatal(err)
 		}
-		if _, _, err := k.Books.page(no, "documents/m.pdf", i, 1072, 60, 60, 900, 1200, false, false); err != nil {
+		if _, _, err := k.Books.page(no, "documents/m.pdf", i, 1072, 60, 60, 900, 1200, 2, false, false); err != nil {
 			t.Fatal(err)
 		}
 		if i == 60 {

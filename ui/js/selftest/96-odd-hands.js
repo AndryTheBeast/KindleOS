@@ -1194,9 +1194,48 @@
     K.restore(t);
   });
 
+  // is the page as high as n rows, by the middle one of those that are there?
+  function asHigh(b, n) {
+    var l = b.querySelectorAll('.row'), hs = [], i, mid;
+    for (i = 0; i < l.length; i++) hs.push(l[i].offsetHeight);
+    mid = hs.sort(function (x, y) { return x - y; })[hs.length >> 1] || 0;
+    return b.scrollHeight > 0.85 * n * mid && b.scrollHeight < 1.4 * n * mid + 2 * b.clientHeight || b.scrollHeight + ' px for ' + n + ' rows of ' + mid + ', ' + l.length + ' of them drawn';
+  }
+  T('Three hundred recipes, cards and days of the journal: the list is as high as all of them at once, and its end is there at one leap, and its beginning again', function (t) {
+    var N = 300, l = [], c = [], e = {}, d = new Date(2025, 0, 1), i;
+    function b() { var x = ST.layer().querySelectorAll('.body'); return x[x.length - 1]; }
+    function on(word) {
+      var q = b().getBoundingClientRect(), r = b().querySelectorAll('.row'), i, y;
+      for (i = 0; i < r.length; i++) if (ST.norm(r[i].textContent).indexOf(word) >= 0) { y = r[i].getBoundingClientRect(); return y.top >= q.top - 1 && y.bottom <= q.bottom + 1 || word + ' is at ' + Math.round(y.top) + ' of ' + Math.round(q.bottom); }
+      return word + ' isn’t there: ' + r.length + ' rows, the last ' + (r.length ? ST.norm(r[r.length - 1].textContent).slice(0, 30) : '');
+    }
+    for (i = 1; i <= N; i++) {
+      l.push({ id: 'oh' + i, title: 'OH recipe ' + i + '.', serves: 2, minutes: 0, ingredients: ['1 egg'], steps: ['Boil'], site: '', source: '', added: 1e12 - i });
+      c.push({ id: 'c' + i, front: 'OH card ' + i + '.', back: 'b' });
+      e[U.ymd(d)] = { text: 'OH day ' + (N + 1 - i) + '.', mood: 0 };
+      d.setDate(d.getDate() + 1);
+    }
+    K.save(t, ['cook/recipes', 'cards/decks', 'journal/entries'], ['scrollMode']);
+    K.set(t, { scrollMode: 'finger' });
+    K.put(t, 'cook', 'recipes', l);
+    K.put(t, 'cards', 'decks', [{ id: 'ohd', name: 'OH deck', cards: c, created: 1, updated: 1 }]);
+    K.put(t, 'journal', 'entries', e);
+    U.each([['cook', 'OH recipe ', null], ['cards', 'OH card ', 'OH deck'], ['journal', 'OH day ', 'History']], function (a) {
+      t.launch(a[0]);
+      if (a[2]) t.tap(a[2]);
+      t.until(function () { return on(a[1] + '1.') === true || b().querySelectorAll('.row').length > 5 || 'not there yet'; }, a[0] + ' has its list')
+        .ok(function () { return asHigh(b(), N); }, a[0] + ' is as high as all of its rows')
+        .ok(function () { var n = b().querySelectorAll('.row').length; return n < 120 || n + ' rows'; }, 'and not all of them are drawn');
+      t['do']('to its end', function () { b().scrollTop = b().scrollHeight; }).until(function () { return on(a[1] + N + '.'); }, 'the last is on the screen');
+      t['do']('to its beginning', function () { b().scrollTop = 0; }).until(function () { return b().scrollTop === 0 && b().querySelectorAll('.row').length < 200 && ST.norm(b().textContent).indexOf(a[1] + '1.') >= 0; }, 'the first is there again');
+      clean(t);
+    });
+    K.restore(t);
+  }, { timeout: 120000 });
+
   T('Thousands: 2,000 notes, 3,000 tasks, 1,000 events on one day, 5,000 files: each opens, and its last can be reached', function (t) {
     function body() { var l = ST.layer().querySelectorAll('.body'); return l[l.length - 1]; }
-    var t0 = 0, took = [];
+    var t0 = 0, took = [], long = function (n) { return asHigh(body(), n); };
     K.save(t, KEYS, ['scrollMode']);
     empty(t);
     function many(n, one) { var l = []; for (var i = 0; i < n; i++) l.push(one(i)); return l; }
@@ -1244,6 +1283,8 @@
       t['do']('open ' + name, function () { t0 = Date.now(); KOS.shell.launch(a[0], a[1]); })
         .until(function () { return now() === a[0] && K.all('#view .page .r-title').length > 3; }, name + ' opens', 20000)
         ['do']('how long', function () { var d = Date.now() - t0; took.push(name + ' ' + d + ' ms'); if (d > 8000) bad.push(name + ' took ' + d + ' ms to open'); })
+        // (what isn’t drawn has its height all the same: the scroll bar and the number of pages say how much there is)
+        .ok(function () { return long(+a[2].replace(/\D/g, '')); }, name + ' is as high as all of its rows')
         // (a long list draws the rest as it is scrolled: down until it doesn’t grow)
         .step('to the end of ' + name, function (done) {
           var n = 0, last = -1;
@@ -1381,6 +1422,10 @@
     // two taps at Undo’s place, the second on whatever is there then
     function undoTwice(where) {
       t.until(function () { return !!undo() && toastNow() !== '' || 'the message is “' + toastNow() + '”, on ' + now() + ': ' + ST.textIn().slice(0, 90); }, where + ': Undo is offered')
+        // (a person came here by a tap somewhere else. Without one, this first tap is in the place where
+        // the last Undo stood, and while the page is still at work it counts as that one's second tap:
+        // on the Kindle, 29 Dec 2026)
+        ['do']('something else was tapped before', function () { ST.mouse(document.body, 'click', 0, 0); })
         .step('Undo, twice', function (done) { var p = mid(undo()); press(p[0], p[1]); setTimeout(function () { press(p[0], p[1]); setTimeout(done, 500); }, 130); });
     }
     K.save(t, KEYS);
@@ -1415,7 +1460,7 @@
     t.launch('today').wait(300).type('$input', 'OH from today', { enter: true });
     kept(t, 'added from Today', 'todo/items', function (l) { return l.length === 1 || l.length + ' tasks'; });
     undoTwice('Today');
-    kept(t, 'taken back in Today', 'todo/items', function (l) { return !l.length || l.length + ' tasks'; });
+    kept(t, 'taken back in Today', 'todo/items', function (l) { return !l.length || l.length + ' tasks, the last tap: ' + JSON.stringify(ui.tapSeen()); });
     clean(t);
     // put back from Recently deleted, twice
     K.put(t, 'notes', 'items', [{ id: 'oh1', title: 'OH back', body: 'x', pinned: false, tags: [], created: 1, updated: 1 }]);
@@ -1978,23 +2023,31 @@
           var tds = K.all('table.keys td'), key = {};
           U.each(tds, function (td) { key[ST.norm(td.textContent)] = td; });
           if (!key['='] || !K.one('.cd-val')) { bad.push(name + ': the Calculator didn’t open: ' + ST.textIn().slice(0, 60)); return done(); }
-          if (!whole) {
-            key.C.click();
-            for (var i = 0; i < s[0].length; i++) {
+          var limit = 4500, i = 0; // (the page opening is in it: 2 s until the Kindle has drawn it, 29 Dec 2026)
+          if (whole) return answered();
+          // (the keys by themselves, thirty in a turn: 501 of them took the Kindle 12 s, 24 ms each, and
+          // its browser ends a script that runs for ten: 29 Dec 2026)
+          key.C.click();
+          t0 = Date.now();
+          limit = 2500 + 60 * s[0].length;
+          (function some() {
+            for (var n = 0; n < 30 && i < s[0].length; n++, i++) {
               var k = key[s[0].charAt(i)];
               if (!k) { bad.push(name + ': no key ' + s[0].charAt(i)); return done(); }
               k.click();
             }
+            if (i < s[0].length) return setTimeout(some, 0);
             key['='].click();
-          }
-          setTimeout(function () {
+            answered();
+          })();
+          function answered() { setTimeout(function () {
             var d = Date.now() - t0, v = K.text('.cd-val') + ' | ' + K.text('.cd-expr'), r = K.one('.cd-val').getBoundingClientRect();
-            if (d > 3000) bad.push(name + ' took ' + d + ' ms');
+            if (d > limit) bad.push(name + ' took ' + d + ' ms');
             if (/NaN|undefined|Infinity|\[object/.test(v)) bad.push(name + ' shows “' + v.slice(0, 80) + '”');
             else if (s[1] && !s[1].test(K.text('.cd-val')) && !s[1].test(K.text('.cd-expr'))) bad.push(name + ' shows “' + v.slice(0, 80) + '”');
             if (r.right > window.innerWidth + 1) bad.push(name + ' runs off the page');
             done();
-          }, 120);
+          }, 120); }
         }, 120);
       });
     });

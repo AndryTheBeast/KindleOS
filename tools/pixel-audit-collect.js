@@ -261,6 +261,15 @@ for (var hi = 0; hi < hd.length; hi++) {
   }
   if (above && above.bottom <= hr.top + 1 && hr.top - above.bottom < 0.9 * px(window.getComputedStyle(document.documentElement).fontSize)) gapItem(hd[hi], 'only ' + say([hr.top - above.bottom]) + ' above this heading');
 }
+/* 5: a box with a frame doesn't touch the words above it ("Where I look", "Top bar": 29 Dec 2026) */
+var fr = root.querySelectorAll('.list.boxed, .card, .btn.block, .btn-row, .seg, textarea');
+for (var fi = 0; fi < fr.length; fi++) {
+  var fb = fr[fi].getBoundingClientRect(), fp = fr[fi].previousElementSibling;
+  while (fp && fp.getBoundingClientRect().height < 3) fp = fp.previousElementSibling;
+  if (!fp || fb.height < 3 || fb.top < 0 || fb.bottom > out.h || !/^(P|DIV|SPAN)$/.test(fp.tagName) || !/\S/.test(fp.textContent) || /absolute|fixed/.test(window.getComputedStyle(fp).position)) continue;
+  var fe = drawnEnd(fp);
+  if (fe && fb.top - fe > -1 && fb.top - fe < 0.35 * px(window.getComputedStyle(document.documentElement).fontSize)) gapItem(fr[fi], 'only ' + say([fb.top - fe]) + ' between this box and what stands above it');
+}
 for (var k = 0; k < KINDS.length; k++) {
   var els = document.querySelectorAll(KINDS[k][1]), n = 0;
   for (var i = 0; i < els.length && n < (KINDS[k][0] === 'box' || KINDS[k][0] === 'square' ? 300 : 40); i++) {

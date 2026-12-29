@@ -194,11 +194,10 @@ The tiles:
 | **Wi-Fi** | Turns Wi-Fi on or off. |
 | **Wi-Fi saver** | Turns the battery saver on or off (Wi-Fi turns off after some idle minutes). See [Battery and battery saver](#battery-and-battery-saver). |
 | **Dark** | Switches between the Ink (dark) and Paper themes. |
-| **Contrast** | Switches the High contrast theme on or off. |
+| **Night light** | Turns the [Night light](#night-light-and-wind-down) on or off: from sunset to sunrise where the Kindle knows your place, else by the hours in Settings. |
 | **Refresh** | A full E-Ink refresh to clear ghosting. |
 | **Lock** | Locks the Kindle and shows the lock screen. |
 | **Screenshot** | Saves the screen as a PNG in `documents/screenshots` (see [Files](#files)). |
-| **Full screen** | Hide the Kindle's own status bar while KindleOS is open (on by default; the bar comes back when you leave KindleOS). |
 | **Stay on top** | Reopen KindleOS whenever the Kindle Home appears (beta). |
 | **Today** | Opens [Today](#today). |
 | **Battery** | Opens **Settings → Battery**. |
@@ -207,7 +206,9 @@ The tiles:
 
 <!--if light-->Below the tiles: **Front light**<!--if warm--> and, on a Kindle with warm light, **Warmth**, each<!--end-->: a slider, a wide bar, black as far as the light goes. Tap anywhere on it, or draw your finger along it; all the way to the left is Off. The same slider sets the light in Settings, in Night light and for an alarm.<!--end-->
 
-In the [Kids profile](#kids-profile), the sheet shows only Wi-Fi, Wi-Fi saver, Dark, Contrast, Refresh, Lock, Screenshot and **Leave Kids**.
+**Contrast** is a slider too, with five steps: **Low** (soft grays), **Normal**, **Medium** (darker small print, whole lines), **Strong** (no gray words, thicker lines) and **High** (everything bold as well). It works for Paper and for Ink, and for books that are pages (PDF, comics), whose print it makes softer or darker. The screen is drawn once, when you lift the finger.
+
+In the [Kids profile](#kids-profile), the sheet shows only Wi-Fi, Wi-Fi saver, Dark, Night light, Refresh, Lock, Screenshot, **Leave Kids** and the sliders.
 
 ### Gestures
 
@@ -308,10 +309,13 @@ Keyboard settings are in **Settings → Keyboard**:
 Home is the launcher. From top to bottom:
 
 - **The title tab** shows the time.
+- **What is going on**, when something is: see below.
 - **The category picker** (**All ▾**) on the right.
 - **The date and a greeting**, with your name ("Good morning, Sam").
 - **Widgets**: up to three small live tiles.
 - **Your apps**, as a grid of icons or a list.
+
+**What is going on.** A timer, the stopwatch or a round of Focus goes on when you leave its app. A small button in the bar at the top says so, on Home and in every other app: **12 min**. It also tells of an alarm within the hour, an event that begins in the next half hour, a download, a cooking step's timer (with the dish and the step, and the way back to it), an AI's answer you didn't wait for (**Writing**, then **Answered**), and the battery at 15% or less. Tap it to open what it belongs to; hold it for **Pause** and **Stop**. With more than one, the most urgent shows with **+1**, and a tap lists them all. Where a page's bar has no room, a small sign stands beside the clock in the bottom bar instead. **Settings → Home screen → What is going on** turns each kind on or off, also what your Companion wants (off at first).
 
 ### Categories
 
@@ -430,7 +434,7 @@ Find also *does* things. When what you type is a command, a **Do** row appears a
 | `timer 10`, `timer 1h 30`, `25 min timer`, `set a timer for 5` | Starts a timer in Clock. A plain number means minutes; `1:30` means 1 hour 30. Up to 24 hours. |
 | `dark`, `night mode`, `ink` | Switches to the Ink theme. |
 | `light`, `paper`, `day mode` | Switches to the Paper theme. |
-| `contrast`, `high contrast` | Switches to the High contrast theme. |
+| `high contrast`, `more contrast`, `less contrast`, `contrast 3` | Changes the contrast: a step by its name or its number (1 to 5), or one more or less than now. |
 | `task buy milk friday` (also `todo …`, `remind me to …`, `add task …`) | Adds a task to To-Do. A due date at the end is understood: `today`, `tonight`, `tomorrow`, a day's name, `next week`, `in 3 days`. End with `!` for High priority or `!!` for Urgent. |
 | `add milk`, `add stamps to work tomorrow`, `put eggs on the shopping list` | Adds the task to a list. With no list named it goes to your list for shopping (Shopping, Groceries, Errands and the like) where you have one, else to your first list. A list you name must exist. A day at the end, or before the list, is its due date. |
 | `event dentist friday 10:00` | Adds an event to the Calendar. `10:00-11:30` sets its end too. |
@@ -559,7 +563,7 @@ KindleOS gathers what needs your attention in one list:
 
 - **Tasks** due today or overdue.
 - **Events** starting soon ("in 12 min").
-- **Timers**: a Clock timer that ran out while nobody was looking.
+- **Timers**: a Clock timer that ran out while nobody was looking. One begun in a recipe names the dish and the step, and opens it there.
 - **Backups**: a copy off the Kindle that failed.
 - **Claude**: a task on your computer that finished.
 - **Wind-down**: "Time to wind down" (see [Night light and wind-down](#night-light-and-wind-down)).
@@ -712,7 +716,7 @@ It never dies and never runs away. Left alone for a week it is hungry, dusty and
 
 **Its room.** The pet stands in the middle. Under the room is what it says, then six small bars (food, energy, clean, fun, closeness, health), then five buttons. Tap the bars for **How it is**: each one with its word, such as "Peckish" or "Wide awake".
 
-- **Feed** opens the larder: twelve things in four groups, meals, garden, snacks and treats. Every pet loves some and turns away from others, and each one is different; under a food stands what you have found out so far. A full pet eats nothing more. More than three treats in an afternoon give it a tummy ache.
+- **Feed** opens the larder: four shelves, **Meals**, **Garden**, **Snacks** and **Treats**, eighteen foods in all, three beside each other. When it is hungry, what it would like now stands above them. Every pet loves some and turns away from others, and each one is different; what you have found out so far stands with the food: a heart for what it loves, **No thanks**, or **New** for what it never had. A full pet eats nothing more. More than three treats in an afternoon give it a tummy ache.
 - **Wash** has four things. **Bath** takes it to the bathroom and puts it in the tub: **Soap** (up to three times, or rub it with a finger: the more foam, the cleaner it gets), **Rinse**, then **Dry**, once for the towel and once more to rub it dry. Left wet in the tub for more than ten minutes, it climbs out by itself and catches a cold. **Brush teeth** is best after a meal. **Tidy up** clears what lies on the floor; a tap on it does the same. **Potty**: some time after a meal it has to go, and says so. Taken in time five times, it goes by itself from then on.
 - **Play**: a **Ball** (fun, and tiring), **Peekaboo** (a quiet game), **Tickle**, and **Pick up**, and one more game for each toy it has got: **Blocks**, a **Kite**, a **Teddy**. The game it has played most becomes its favourite, and the list says so. A tired or ill pet doesn't play. The last line, **Games**, opens the games with turns (see below).
 - **Heal**: the **Thermometer** says what it has. **Medicine** is against a cold, **Tea** is good for the tummy. Kept clean and fed, it is rarely ill, and it gets well by itself too, only later.
@@ -770,7 +774,7 @@ Only the pet's name and its look, and this Kindle's name, go to the other Kindle
 - **Album** keeps one picture of each age, and up to 24 of your own: the camera in the corner takes one, and a tap on yours can take it out again.
 - **Growth** shows its height and weight, day by day.
 - **Reading together** is its page about your books (see below).
-- **Collection** is everything it has found so far, 77 things in all: what it owns, by where it goes, and its days: the foods it has tasted, the games it has played, the places it has been, the skies over its garden, the seasons, its ages and the feast days it has kept. It fills by living with the pet. It names what was found and only counts the rest, and what is in it stays in it.
+- **Collection** is everything it has found so far, 83 things in all: what it owns, by where it goes, and its days: the foods it has tasted, the games it has played, the places it has been, the skies over its garden, the seasons, its ages and the feast days it has kept. It fills by living with the pet. It names what was found and only counts the rest, and what is in it stays in it.
 
 **What it knows about you.** **About → What I know about you** is one page with every line the pet holds about you, each with where it has it from: Settings, Weather, your reader, what it noticed, what you told it. Tap a line and **Strike out**: the question says what follows from it, and then the pet forgets that and stops using it. What is struck out stands at the foot of the page, each with **Know again**. The field at the top tells it a sentence in your own words, up to 40 of them. It keeps them word for word and finds them again by their words (see [Ask your Companion](#ask-your-companion)); it does not act on them. Nothing on this page leaves the Kindle.
 
@@ -1072,14 +1076,17 @@ Your books, sorted and searchable.
 
 - **Continue reading** at the top shows the book you're in, with its real progress (from KindleOS's own reader, the Kindle reader's records and KOReader) and how long it will take at your pace over the last two weeks. Tap it to open the book.
 - **Reading** opens your reading page (below).
-- **Search titles, authors**, and the chips (**All**, EPUB, PDF and so on) filter the list.
-- **Sort**: **Recently added** or **Title (A–Z)**.
-- **Refresh** looks for new books.
+- **Search titles, authors** (and series), and the chips (**All**, EPUB, PDF and so on) filter the list.
+- **Sort**: **Recently added**, **Title (A–Z)**, **Author**, **Series** (in their order) or **Folder**. The last three stand under their names.
+- **Where I look** lists the folders the Library shows, each with a switch (below).
+- **Refresh** looks for new books. The list opens as it was the last time, and looks again by itself.
 - **Receive from your phone** opens [Receive](#receive).
 
 Tap a book to open it. KindleOS's own reader opens EPUB, PDF, MOBI, AZW and AZW3, comics (CBZ), Word documents (`.docx`), FictionBook (`.fb2`), RTF and text files (`.txt`); from Files also Markdown and web pages (`.md`, `.html`). Books show by their own title and author; a file that has none shows by its name.
 
-**What isn't listed.** The Library lists the books KindleOS reads itself. Two kinds are left out: **locked** books (bought with DRM, or a PDF with a password), which only Amazon's reader may open, and Amazon's KFX. A line under the list says how many there are. They are still on the Kindle, in its own Library: [leave KindleOS](#leaving-kindleos-and-coming-back) to read them there. KindleOS never starts Amazon's reader by itself: doing so started all of Amazon's programs, which took over a minute and left the Kindle slow. CBR comics and DjVu aren't read yet either. In Files such a book is a file like any other: you can beam, rename or delete it, and a tap says why it doesn't open.
+Your books may lie anywhere on the Kindle: in `documents`, or in a folder of your own beside it, with folders inside it. The Library finds them by itself. It leaves out the folders of the Kindle and of KindleOS, and a program's folder (one with more program files than books, whose manuals aren't your books). **Where I look** shows every folder it found, with how many books are in it; switch one off, switch a left-out one on, or choose **Add a folder**. A book that lies in two places is listed once, and **About this book** names both.
+
+**What isn't listed.** The Library lists the books KindleOS reads itself. Two kinds are left out: **locked** books (bought with DRM, or a PDF with a password), which only Amazon's reader may open, and Amazon's KFX. A line under the list says how many there are (**Where I look** → **Say what is left out** turns it off). They are still on the Kindle, in its own Library: [leave KindleOS](#leaving-kindleos-and-coming-back) to read them there. KindleOS never starts Amazon's reader by itself: doing so started all of Amazon's programs, which took over a minute and left the Kindle slow. CBR comics and DjVu aren't read yet either. In Files such a book is a file like any other: you can beam, rename or delete it, and a tap says why it doesn't open.
 
 A book's line says how far it is read (**34%**, or **Finished**). **⋯** beside a book has **Read**, **Beam to another Kindle**, **About this book** (its kind, size, date and file) and **Delete**.
 
@@ -1100,7 +1107,7 @@ A book begun in the Kindle's reader or in KOReader opens in KindleOS's reader as
 - A chapter starts on a fresh page, a title keeps the text that follows it, and no line is cut, also in books that are badly set.
 - Your place is kept, and counts for Continue reading, the Reading page and the lock screen.
 
-To add books, copy them into the `documents` folder over USB, or send them with Receive.
+To add books, copy them to the Kindle over USB, into `documents` or a folder of your own, or send them with Receive.
 
 PDFs and comics open as pages, as they were printed, with their empty margins cut off.
 
@@ -1316,7 +1323,7 @@ To add a recipe, tap **+** (**Add a recipe**):
 - **Servings**: the ingredients scale to the servings you want.
 - Tap an ingredient when you have it out.
 - **To the shopping list** puts the ingredients you haven't ticked on the list **Shopping** in To-Do.
-- **Start cooking** shows the steps one by one, with **Previous** and **Next** always in the same place at the bottom. The words are as large as the longest step allows, and **For this step** lists what it needs, with the amounts for your servings. A step that says "simmer for 25 minutes" offers a **Start a 25-minute timer** button (the Clock's timer: it rings even if you leave); while it runs, the time left stands between Previous and Next. The screen stays on until you leave.
+- **Start cooking** shows the steps one by one, with **Previous** and **Next** always in the same place at the bottom. The words are as large as the longest step allows, and **For this step** lists what it needs, with the amounts for your servings. A step that says "simmer for 25 minutes" offers a **Start a 25-minute timer** button (the Clock's timer: it rings even if you leave); while it runs, the time left stands between Previous and Next, and in the bar at the top when you are in another app: a tap there comes back to this step. The screen stays on until you leave.
 - **Edit**, and the send button (**Beam to another Kindle**).
 
 Not in the Kids profile.
@@ -1429,7 +1436,7 @@ Chat with a small AI that runs on your own computer's processor. There is no acc
 
 1. Open **Local AI**. If the Kindle doesn't know your computer yet, **Connect your computer** asks for kosbridge's address and its code.
 2. If it says **Set up the local AI**, open kosbridge on the computer and choose a model there; then **Look again**.
-3. **New chat**, type, and tap **Send**. The answer comes whole sentences at a time; **Stop** ends it. While more is on its way, **Still writing…** stands under what is there, or in the empty writing box when the answer is longer than the screen; when it goes and the line with the model's name comes, the answer is whole.
+3. **New chat**, type, and tap **Send**. The answer comes whole sentences at a time; **Stop** ends it. While more is on its way, **Still writing…** stands under what is there, or in the empty writing box when the answer is longer than the screen; when it goes and the line with the model's name comes, the answer is whole. You needn't wait: leave the chat, and the answer goes on. The bar at the top says **Writing**, then **Answered**, and a tap opens the chat. If it wants to change something meanwhile, it says **Asks you**, and the question waits in the chat.
 
 - The model sleeps until you ask. The first answer after a while takes longer (**The model is starting on your computer…**), and when somebody else's question is before yours, the chat says how many.
 - How quick it is depends on your computer and on the model you chose. On a four-core laptop of 2019 without a graphics card, the smallest model of kosbridge's list woke in about three seconds, began to write after less than one and wrote about seven words a second; the largest wrote two.
@@ -1462,7 +1469,7 @@ Chat with Google Gemini, using your own Gemini API key.
 
 The key is stored only on this Kindle and is never shown again.
 
-- **New chat** starts a conversation. Type a message and tap **Send**; **Stop** ends an answer.
+- **New chat** starts a conversation. Type a message and tap **Send**; **Stop** ends an answer. Leaving the chat doesn't: the bar at the top says when it has come.
 - Tap a message for **Copy to Notes**, **Try again** or **Delete**.
 - Chat options: **Rename chat**, **New chat**, **Settings**, **Delete chat**.
 
@@ -1532,10 +1539,10 @@ Open **Settings** from Home, quick settings or Find. The card at the top shows y
 | Group | Section | What's in it |
 |---|---|---|
 | Personalise | **Name & device** | **Your name** (used in greetings), **Device name** (seen by your phone and computer). |
-| | **Appearance** | **Theme**: Paper, Ink, Contrast. **Font**: Sans, Serif, Mono. **App icons**: Outline, Filled. **Motion → Reduce flashing**. |
+| | **Appearance** | **Theme**: Paper, Ink. **Contrast**: five steps, from Low to High. **Font**: Sans, Serif, Mono. **App icons**: Outline, Filled. **Motion → Reduce flashing**. |
 | | **Accessibility** | See [Accessibility](#accessibility). |
 | | **Keyboard** | See [The keyboard](#the-keyboard). |
-| | **Home screen** | Start with Today, Layout, Columns, Widgets, Bottom bar, App order. See [Home](#home). |
+| | **Home screen** | Start with Today, Layout, Columns, Widgets, Top bar, Bottom bar, App order. See [Home](#home). |
 | | **Lock screen** | See [Lock screen](#lock-screen). |
 | Device | **Display & refresh** | **Scrolling** (Follow finger or Page by page), **Clean the screen after**, **Cleaning** (No flash or Flash), **Refresh the screen now**, **Front light**, **Standby while charging**. |
 | | **Night light** | See [Night light and wind-down](#night-light-and-wind-down). |
@@ -1671,8 +1678,18 @@ Standby is not used in the Kids profile.
 
 **Settings → Battery** (or the **Battery** tile in quick settings) shows:
 
-- The charge over the **Last 24 hours** as bars, one per hour (outlined bars: charging).
+- The charge over the **Last 24 hours** as bars, one per hour (outlined bars: charging). **7 days** and **30 days** show how much was used each day (outlined: days on which it was charged to full), and about how much that is a day. KindleOS counts from the day this was installed on.
 - **Used in 24 h** and **Time left** (an estimate from how fast the charge dropped in the last 24 hours).
+
+**Battery details** asks the battery's own chip and shows only what your Kindle answers, read again each minute while the page is open:
+
+| Part | What it says |
+|---|---|
+| **Now** | The charge in mAh, how much flows out or in right now, how long it lasts at that rate, the voltage and the temperature (°C or °F, as in Weather). On a cable: whether it charges, when it is full, and a word if little or nothing comes in. |
+| **The battery itself** | What it holds when full, what it held when new, and how often it was charged, if the Kindle says so. **Age** appears only once the figure for a full battery has moved: one that never moves may be a fixed number. **Counted by KindleOS** is what a long use without the cable really gave. |
+| **What used it in 7 days** | In use with the light on, in use with the light off, and locked or asleep: mAh and hours. |
+
+These figures stay on the Kindle, and in no backup: they belong to this battery.
 
 **Battery saver:**
 
@@ -1793,9 +1810,9 @@ To unpair: **Claude → ⋯ → Disconnect this Kindle** (you'll need a new code
 
 The Claude app has four tabs: **Chat**, **Sessions**, **Approve** and **Tasks**. The title bar shows whether **Away** is on, and a **⋯** menu.
 
-**Chat.** Type a message and tap **Send**. Answers come from `claude -p` on your computer, with your plan. Claude can search the web and read the project folders you list (see Tasks). **⋯ → New chat** clears the conversation.
+**Chat.** Type a message and tap **Send**. Answers come from `claude -p` on your computer, with your plan. Claude can search the web and read the project folders you list (see Tasks). **⋯ → New chat** clears the conversation. You can leave while it answers: the bar at the top says **Writing**, then **Answered**, and a tap opens Claude again.
 
-**Your tasks, events and notes.** In chat, Claude can read your To-Do list, calendar and notes on the Kindle, and add tasks (repeating ones too), add events, add notes, tick off a task or add to a note. Every change shows a dialog on the Kindle first ("Add a task?", "Tick off a task?", "Add an event?", "Add a note?", "Add to a note?") with exactly what will be written; nothing happens until you tap the button (**Add task**, **Mark done**, **Add event**, **Add note**, **Add to note**), and **Don't** declines. The reply lists what was changed. Claude can also **draw a background** for the lock screen: you see the drawing and choose **Don't**, **Keep** or **Use it** (see *Lock screen › Picture and Backgrounds*). This only works while the Claude app is open. To turn it off: **⋯ → Stop Claude using my tasks, events and notes** (and **Let Claude use my tasks, events and notes** to turn it back on).
+**Your tasks, events and notes.** In chat, Claude can read your To-Do list, calendar and notes on the Kindle, and add tasks (repeating ones too), add events, add notes, tick off a task or add to a note. Every change shows a dialog on the Kindle first ("Add a task?", "Tick off a task?", "Add an event?", "Add a note?", "Add to a note?") with exactly what will be written; nothing happens until you tap the button (**Add task**, **Mark done**, **Add event**, **Add note**, **Add to note**), and **Don't** declines. The reply lists what was changed. Claude can also **draw a background** for the lock screen: you see the drawing and choose **Don't**, **Keep** or **Use it** (see *Lock screen › Picture and Backgrounds*). This works while the Claude app is open; when you leave while it answers, it can still read, and a change waits until you open Claude (the bar at the top says **Asks you**). To turn it off: **⋯ → Stop Claude using my tasks, events and notes** (and **Let Claude use my tasks, events and notes** to turn it back on).
 
 **Sessions.** Every Claude Code session running on the computer, marked **Working**, **Needs you**, **Idle** or **Ended**. Tap one for its **Last prompt** and **Last step**. A chart shows **Tool calls, last 7 days**.
 

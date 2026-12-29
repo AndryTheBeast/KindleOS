@@ -18,6 +18,11 @@
  *
  * Replies stream into a kernel job that we poll every 1.2 s. Each poll
  * rewrites only the last assistant bubble: one partial E-Ink refresh.
+ *
+ * An answer goes on when its chat is left (AWAY): it is followed without
+ * drawing, kept in its chat, and the top bar says "Writing", then "Answered"
+ * (KOS.live.ai). Opening the chat takes it over where it is. A change it asks
+ * for waits until then: no dialog comes over another page.
  */
 (function (KOS) {
   'use strict';
@@ -67,6 +72,9 @@
     return KOS.time.dateShort(d) + (d.getFullYear() !== n.getFullYear() ? ' ' + d.getFullYear() : '');
   }
   function indexOf(arr, x) { for (var i = 0; i < arr.length; i++) if (arr[i] === x) return i; return -1; }
+
+  // The answers whose chat isn't open: provider/chat → {take(), drop()}.
+  var AWAY = {}, listOpen = null;
 
   KOS.aiChat = function (ctx, cfg) {
     injectStyle();
@@ -131,6 +139,10 @@
       ]
     });
     p.onShow = function () { renderList(); };
+    // (an answer that came while the list is looked at: its line says so)
+    function came() { if (ctx.front(p)) { convos = db.peek('convos', convos) || convos; renderList(); } }
+    listOpen = came;
+    p.onClose = function () { if (listOpen === came) listOpen = null; };
     // {chat: id}: that chat at once (Ask's "Go on in Gemini"); Back is the list
     if (ctx.params && ctx.params.chat) setTimeout(function () {
       convos = db.peek('convos', []) || [];
@@ -153,7 +165,10 @@
       saveConvos();
     }
 
+    function key(meta) { return cfg.provider + '/' + meta.id; }
     function deleteConvo(meta) {
+      if (AWAY[key(meta)]) AWAY[key(meta)].drop();
+      KOS.live.ai.clear(key(meta));
       for (var i = convos.length - 1; i >= 0; i--) if (convos[i].id === meta.id) convos.splice(i, 1);
       saveConvos();
       db.del('c-' + meta.id);
@@ -222,7 +237,7 @@
         ui.tap(more, function (e) { e.stopPropagation(); convoMenu(meta); });
         list.appendChild(ui.row({
           icon: 'chat', title: meta.title || 'New chat',
-          sub: when(meta.updated) + (meta.model ? '  ·  ' + modelLabel(meta.model) : ''),
+          sub: AWAY[key(meta)] ? 'Still writing…' : when(meta.updated) + (meta.model ? '  ·  ' + modelLabel(meta.model) : ''),
           end: more, endCls: 'narrow',
           onclick: function () { openChat(meta); }
         }));
@@ -257,6 +272,11 @@
       var usageEl = null, hintEl = null, stillEl = null, hintModel = '';
       var began = 0, stage = '', seen = '/0', looked = '', askBox = null; // the computer's AI: since when, what it does, where it looked, a dialog of its
 
+      // its answer is still being written, or has just come: that is this page's now
+      var away = false, held = null, was = isNew ? null : AWAY[key(meta)] && AWAY[key(meta)].take();
+      if (was) { meta = was.meta; msgs = was.msgs; }
+      if (!isNew) KOS.live.ai.clear(key(meta));
+
       var cp = ui.page({
         title: meta.title, subtitle: modelLabel(meta.model || currentModel()), padded: false,
         actions: [{ icon: 'more', label: 'Chat options', onclick: chatMenu }]
@@ -283,6 +303,8 @@
       cp.onClose = function () {
         closed = true;
         if (onPc === heard) onPc = null;
+        // (left with its question on the screen, "Add this event?": that was a no, and its end)
+        if (running && !askBox) return leave();
         clearTimeout(timer);
         if (running) {
           if (jobId) KOS.api('DELETE', '/api/ai/jobs/' + jobId, null, null);
@@ -292,6 +314,51 @@
         if (askBox) askBox();
         askBox = null;
       };
+
+      // The page goes, the answer goes on: nothing is drawn any more, and whoever opens the chat takes it over.
+      function leave() {
+        var k = key(meta);
+        away = true;
+        AWAY[k] = {
+          take: function () {
+            var s = { meta: meta, msgs: msgs, aiMsg: aiMsg, buffer: buffer, jobId: jobId, offset: offset, began: began, looked: looked, seen: seen, held: held };
+            delete AWAY[k];
+            clearTimeout(timer);
+            away = running = false; // (what is still on its way to this page is nobody's: the next one asks from the same place)
+            if (!jobId) turn++;
+            return s;
+          },
+          drop: function () {
+            var id = jobId;
+            this.take();
+            aiMsg = null;
+            if (id) KOS.api('DELETE', '/api/ai/jobs/' + id, null, null);
+          }
+        };
+        tell('writing');
+      }
+      function tell(state) {
+        KOS.live.ai.set(key(meta), { app: cfg.provider, title: meta.title, state: state, open: function () { KOS.shell.launch(cfg.provider, { chat: meta.id }); } });
+      }
+      // What the page that was left had: its last bubble, and the answer from where it is.
+      function goOn(s) {
+        var els = chatEl.querySelectorAll('.msg.ai');
+        aiMsg = s.aiMsg; buffer = s.buffer; jobId = s.jobId; offset = s.offset; began = s.began; looked = s.looked; seen = s.seen;
+        aiEl = els[els.length - 1];
+        aiBody = aiEl.bodyEl;
+        turn = 1;
+        setRunning(true);
+        if (!jobId && !s.held) { // (left before its question had been taken: asked once more)
+          msgs.pop();
+          aiMsg = null;
+          setRunning(false);
+          renderMessages();
+          return start();
+        }
+        aiBody.innerHTML = buffer ? ui.markdown(buffer) : '<p class="aic-think">Thinking…</p>';
+        still(!!buffer);
+        if (s.held) runTool(s.held, apiMessages()); else poll();
+      }
 
       function scrollToEnd() {
         cp.refreshPager();
@@ -349,6 +416,7 @@
       // guess whether the answer was whole (the user, 28 Dec 2026). The line stands
       // where the answer's own line (the model, how long it took) comes at the end.
       function still(on) {
+        if (closed) return;
         if (stillEl && (!on || stillEl.parentNode !== aiEl)) { if (stillEl.parentNode) stillEl.parentNode.removeChild(stillEl); stillEl = null; }
         if (on && aiEl && !stillEl) {
           stillEl = h('div', { cls: 'aic-still', text: 'Still writing…' });
@@ -390,6 +458,7 @@
       }
 
       function save() {
+        if (closed) convos = db.peek('convos', convos) || convos; // (the list may have changed since this page was left)
         meta.updated = Date.now();
         if (meta.title === 'New chat') {
           for (var i = 0; i < msgs.length; i++) {
@@ -499,7 +568,7 @@
         if (!ev) return post(null);
         // the event this chat added last goes along as it stands now: "it's from 9 to 17" is said of it
         KOS.claudeTools.event(ev.id, function (e) {
-          if (mine !== turn || !running || closed) return;
+          if (mine !== turn || !running || closed && !away) return;
           post(e && { title: e.title, date: e.date, time: e.allDay ? '' : e.time || '', end: e.allDay ? '' : e.end || '', location: e.location || '', turns: ev.turns });
         });
         function post(last) {
@@ -540,12 +609,14 @@
       // change is shown first. Then it is asked again, with what the tool gave.
       function runTool(t, req) {
         var T = KOS.claudeTools, mine = began;
+        if (away && T.isChange(t.name)) { held = t; return tell('asks'); }
+        held = null;
         still(false);
         aiBody.innerHTML = '<p class="aic-think">' + U.esc(ui.dots(t.doing || 'Looking')) + '…</p>';
         function gave(r) {
           if (mine !== began) return; // (stopped, and another question is on its way)
           askBox = null;
-          if (!running || closed) return;
+          if (!running || closed && !away) return;
           // what became of a change the Kindle says itself: it knows, and the model does not
           if (T.isChange(t.name)) {
             buffer = r.said;
@@ -570,7 +641,7 @@
 
       function schedule() {
         clearTimeout(timer);
-        timer = setTimeout(poll, 1200);
+        timer = setTimeout(poll, away ? 4000 : 1200); // (nobody looks: asked more rarely)
       }
 
       function poll() {
@@ -578,7 +649,7 @@
         // (the computer's: the kernel answers when there is a sentence more, or something else happens)
         var id = jobId, url = '/api/ai/jobs/' + jobId + '?from=' + offset + (local ? '&wait=part&stage=' + encodeURIComponent(seen) : '');
         KOS.get(url, function (err, d) {
-          if (!running || closed || id !== jobId) return;
+          if (!running || closed && !away || id !== jobId) return;
           if (err || !d) {
             failures++;
             if (failures > 6) return finish({ error: err ? err.message : 'Lost the reply' });
@@ -593,8 +664,8 @@
           if (d.text) {
             buffer += d.text;
             // one partial refresh: only the last bubble changes
-            aiBody.innerHTML = ui.markdown(buffer);
-            if (cp.scroller.scrollHeight > lastH + cp.scroller.clientHeight / 2) {
+            if (!closed) aiBody.innerHTML = ui.markdown(buffer);
+            if (!closed && cp.scroller.scrollHeight > lastH + cp.scroller.clientHeight / 2) {
               lastH = cp.scroller.scrollHeight;
               cp.refreshPager();
             }
@@ -634,6 +705,12 @@
         // (what the Kindle answered itself, without the computer: "Which day is it?")
         if (local && d.brain === 'kindle' && !d.stopped && !d.error) m.usage = { kindle: true };
         save();
+        if (away) {
+          away = false;
+          delete AWAY[key(meta)];
+          tell(m.error ? 'failed' : 'done');
+          if (listOpen) listOpen();
+        }
         if (closed) return;
         if (el && el.bodyEl) {
           el.bodyEl.innerHTML = bodyHtml(m);
@@ -710,8 +787,9 @@
 
       renderMessages();
       ctx.show(cp);
+      if (was) goOn(was);
       scrollToEnd();
-      if (!isNew) {
+      if (!isNew && !was) {
         db.get('c-' + meta.id, function (err, v) {
           if (running || closed || !v || !(v.messages instanceof Array)) return;
           if (JSON.stringify(v.messages) === JSON.stringify(msgs)) return;

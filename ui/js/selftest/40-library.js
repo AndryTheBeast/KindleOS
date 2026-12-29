@@ -255,7 +255,7 @@
   // one row per book is one control; so are the Reading hub's books
   ST.alike('library', /^(The Left Hand of Darkness|Meditations|A Brief History of Time|The Hobbit)$/, 'a book in the Reading hub');
   ST.alike('library', /^Continue reading/, 'the Continue reading card');
-  ST.alike('library', /^(?!(Back|Receive from your phone|Sort|Refresh|More|Less|Text size|Read|Beam to another Kindle|About this book|Delete|Move to trash|Options|Recently added|Title \(A–Z\)|Reading|Try again|OK|Cancel|Previous page|Next page|(All|EPUB|AZW|MOBI|PDF|TXT) #|field .*|hold .*|\(no label.*)$)/, 'a book');
+  ST.alike('library', /^(?!(Back|Receive from your phone|Sort|Where I look|Add a folder|Author|Series|Folder|Look in .*|Refresh|More|Less|Text size|Read|Beam to another Kindle|About this book|Delete|Move to trash|Options|Recently added|Title \(A–Z\)|Reading|Try again|OK|Cancel|Previous page|Next page|(All|EPUB|AZW|MOBI|PDF|TXT) #|field .*|hold .*|\(no label.*)$)/, 'a book');
 
   function freshPrefs(t) {
     // a book another suite opened in our own reader counts as being read
@@ -357,6 +357,138 @@
       .kv('library', 'prefs', function (v) { return v && v.sort === 'recent'; });
     MF.remove(t, 'documents/Selftest Atlas.pdf');
   });
+
+  // ---- books anywhere on the Kindle (29 Dec 2026: most of the owner's lay in a folder beside
+  // documents/, and the Library never showed one of them)
+
+  function fb2(title, who, series, no) {
+    return '<?xml version="1.0"?><FictionBook><description><title-info><book-title>' + title + '</book-title>' + (who ? '<author><first-name>' + who.split(' ')[0] + '</first-name><last-name>' + who.split(' ')[1] + '</last-name></author>' : '') +
+      (series ? '<sequence name="' + series + '" number="' + no + '"/>' : '') + '</title-info></description><body><section><p>Once upon a time.</p></section></body></FictionBook>';
+  }
+  function mkdir(t, p) { return t.step('make ' + p, function (done) { KOS.post('/api/fs/mkdir', { path: p }, function () { done(); }); }); }
+  function heads() { var out = [], els = ST.layer().querySelectorAll('.section-title'); for (var i = 0; i < els.length; i++) out.push(ST.norm(els[i].textContent)); return out; }
+  // the folders on "Where I look": name (books) or name (off)
+  function lookRows() {
+    var out = [], r = ST.layer().querySelectorAll('.list .row');
+    for (var i = 0; i < r.length; i++) { var a = r[i].querySelector('.r-title'), b = r[i].querySelector('.r-sub'); out.push(ST.norm(a.textContent) + ': ' + (b ? ST.norm(b.textContent) : '')); }
+    return out;
+  }
+  function flip(t, title) {
+    return t.step('the switch of ' + title, function (done) {
+      var r = ST.layer().querySelectorAll('.list .row');
+      for (var i = 0; i < r.length; i++) if (ST.norm(r[i].querySelector('.r-title').textContent) === title) { r[i].querySelector('.switch').click(); return setTimeout(done, 300); }
+      done('no row ' + title);
+    });
+  }
+  function shelfOn(t) {
+    mkdir(t, 'Selftest Shelf'); mkdir(t, 'Selftest Shelf/Deep'); mkdir(t, 'Selftest Tool');
+    MF.write(t, 'Selftest Shelf/Deep/lamp two.fb2', fb2('Selftest Lamp B', 'Ada Finch', 'Selftest Lamps', 2));
+    MF.write(t, 'Selftest Shelf/lamp one.fb2', fb2('Selftest Lamp Z', 'Ada Finch', 'Selftest Lamps', 1));
+    MF.write(t, 'Selftest Shelf/harbour.fb2', fb2('Selftest Harbour', 'Zoe Abbot'));
+    MF.write(t, 'documents/harbour.fb2', fb2('Selftest Harbour', 'Zoe Abbot'));
+    MF.write(t, 'Selftest Tool/run.lua', 'print(1)');
+    MF.write(t, 'Selftest Tool/core.lua', 'print(2)');
+    return MF.write(t, 'Selftest Tool/manual.fb2', fb2('Selftest Manual', ''));
+  }
+  function shelfOff(t) {
+    t.step('the folders as before', function (done) { KOS.settings.set({ books: { folders: { 'Selftest Shelf': null, 'Selftest Shelf/Deep': null, 'Selftest Tool': null }, left: true } }, function () { done(); }); });
+    MF.remove(t, 'documents/harbour.fb2'); MF.remove(t, 'Selftest Shelf');
+    return MF.remove(t, 'Selftest Tool');
+  }
+
+  T('Books in a folder of one’s own, beside documents, are in the list; a program’s manual is not; a book in two places is there once', function (t) {
+    freshPrefs(t); shelfOn(t);
+    t.launch('library').see('Selftest Lamp Z').see('Selftest Lamp B')
+      .until(function () { var n = 0; U.each(bookRows(), function (x) { if (x === 'Selftest Harbour') n++; }); return n === 1 || n + ' times'; }, 'the book that lies in two places is one row')
+      .ok(function () { return bookRows().indexOf('Selftest Manual') < 0 || bookRows().join(); }, 'the manual of a program is no book')
+      .ok(function () { return MF.rowSub('Selftest Lamp B') === 'Ada Finch · Selftest Lamps 2 · FB2' || MF.rowSub('Selftest Lamp B'); }, 'its author, its series and its kind')
+      .type('Search titles, authors', 'selftest lamps').until(function () { return bookRows().length === 2 || bookRows().join(); }, 'found by the series’ name').type('Search titles, authors', '')
+      .tap('Selftest Lamp Z').until(function () { return !!KOS.reader.page && /Once upon a time/.test(KOS.reader.page.el.textContent); }, 'it opens', 15000).back()
+      .step('⋯ of the doubled one', function (done) {
+        var rs = ST.layer().querySelectorAll('.list:not(.boxed) .row');
+        for (var i = 0; i < rs.length; i++) if (ST.norm(rs[i].querySelector('.r-title').textContent) === 'Selftest Harbour') { rs[i].querySelector('button[aria-label="Options"]').click(); return setTimeout(done, 200); }
+        done('no row');
+      })
+      .see('Beam to another Kindle').tap('About this book')
+      .until(function () { var x = ST.norm(ST.layer().textContent); return /Also in/.test(x) && /Selftest Shelf\/harbour\.fb2/.test(x) || x.slice(0, 200); }, 'and says where else it lies')
+      .tap('$.scrim').noOverlay();
+    shelfOff(t);
+  });
+
+  T('Sort by author, by series and by folder: under their names, the ones without at the end', function (t) {
+    function sorted(how, words, first, ok, what) {
+      t.tap('Sort').tap(how).until(function () { return ST.daily.barIs('Library ' + bookRows().length + ' books · ' + words); }, 'the title says ' + words)
+        .until(function () { var h = heads(), r = bookRows(); return ok(h, r) === true || h.join(' | ') + ' // ' + r.join(' | '); }, what)
+        .kv('library', 'prefs', function (v) { return v && v.sort === first; });
+    }
+    freshPrefs(t); shelfOn(t);
+    t.launch('library').see('Selftest Lamp Z');
+    function at(r, x) { for (var i = 0; i < r.length; i++) if (r[i].toLowerCase() === x.toLowerCase()) return i; return -1; }
+    sorted('Author', 'By author', 'author', function (h, r) { return at(h, 'Ada Finch') > -1 && at(h, 'Zoe Abbot') > at(h, 'Ada Finch') && at(h, 'No author') === h.length - 1 && at(r, 'Selftest Lamp Z') === at(r, 'Selftest Lamp B') + 1; }, 'the authors from A to Z, a book without one at the end');
+    sorted('Series', 'By series', 'series', function (h, r) { return h.length >= 2 && at(h, 'Selftest Lamps') > -1 && at(h, 'In no series') === h.length - 1 && at(r, 'Selftest Lamp B') === at(r, 'Selftest Lamp Z') + 1; }, 'the first book of the series before the second');
+    t.ok(function () { return MF.rowSub('Selftest Lamp Z') === 'Ada Finch · Book 1 · FB2' || MF.rowSub('Selftest Lamp Z'); }, 'and which one it is');
+    sorted('Folder', 'By folder', 'folder', function (h) { return at(h, 'documents') > -1 && at(h, 'Selftest Shelf') > at(h, 'documents') && at(h, 'Selftest Shelf/Deep') === at(h, 'Selftest Shelf') + 1; }, 'each folder under its name');
+    t.home().launch('library').until(function () { return / · By folder$/.test(MF.title()) || KOS.settings.get('textScale') > 1; }, 'kept after reopening');
+    shelfOff(t);
+  });
+
+  T('Where I look: a folder left out and taken in again, a program’s folder ticked, a folder added, the line about the others switched off', function (t) {
+    function row(want) { return function () { var l = lookRows(); return l.indexOf(want) > -1 || l.join(' | '); }; }
+    freshPrefs(t); shelfOn(t);
+    MF.write(t, 'documents/Selftest Shop.kfx', 'x');
+    t.launch('library').see('Selftest Lamp Z').until(function () { return !!leftOut(); }, 'the line about what is left out')
+      .tap('Where I look').see('Where I look')
+      .until(row('Selftest Shelf: 3 books'), 'the folder and its books')
+      .until(row('Selftest Tool: Left out: a program’s folder'), 'a program’s folder is named, and off');
+    flip(t, 'Selftest Shelf').until(row('Selftest Shelf: Left out'), 'off');
+    flip(t, 'Selftest Tool').until(row('Selftest Tool: 1 book'), 'on');
+    flip(t, 'Say what is left out').back()
+      .until(function () { var r = bookRows(); return r.indexOf('Selftest Lamp Z') < 0 && r.indexOf('Selftest Manual') > -1 && r.indexOf('Selftest Harbour') > -1 || r.join(' | '); }, 'the Library shows it: the shelf’s are gone, the manual is there, the doubled one is the one in documents')
+      .until(function () { return !leftOut() || leftOut(); }, 'and no line about the others')
+      .tap('Where I look').tap('Add a folder').see('Which folder?').tap('Selftest Shelf').tap('Deep').tap('Look in “Deep”');
+    MF.toast(t, 'The Library looks there too');
+    t.until(row('Selftest Shelf/Deep: 1 book'), 'one further down, in a folder that is left out')
+      .back().until(function () { return bookRows().indexOf('Selftest Lamp B') > -1 && bookRows().indexOf('Selftest Lamp Z') < 0 || bookRows().join(' | '); }, 'its book alone is in the list')
+      .tap('Where I look')
+      ['do']('the next look fails', function () { MF.fail('GET', /^\/api\/books\/folders$/, 'No answer'); });
+    flip(t, 'Selftest Shelf').see('Couldn’t look').see('No answer').back().back();
+    MF.remove(t, 'documents/Selftest Shop.kfx');
+    shelfOff(t);
+  });
+
+  T('A thousand books: the list opens at once, and is drawn as one comes to it, by finger and page by page, up to the last', function (t) {
+    var many = [], from = 0;
+    for (var i = 0; i < 1000; i++) many.push({ name: 'n' + i + '.epub', path: 'documents/n' + i + '.epub', title: 'Selftest Row ' + (1000 + i), author: 'Ada Finch', size: 9, modified: 1700000000 - i, kind: 'epub', opens: true });
+    function last() { var r = bookRows(); return r[r.length - 1]; }
+    freshPrefs(t);
+    U.each(['finger', 'pages'], function (how) {
+      MF.scrolling(t, how);
+      t['do']('a thousand books', function () { MF.answer('GET', /^\/api\/books\?kept=1$/, many); MF.answer('GET', /^\/api\/books$/, many); from = Date.now(); })
+        .launch('library')
+        .until(function () { return bookRows()[0] === 'Selftest Row 1000' || bookRows().length + ' rows'; }, 'the first is there')
+        .ok(function () { return bookRows().length < 200 || bookRows().length + ' rows'; }, 'not all are drawn: what is seen, and some more')
+        .ok(function () { var b = document.querySelector('#view > .page:last-child .body'), row = b.querySelector('.list:not(.boxed) .row').offsetHeight; return b.scrollHeight > 990 * row || b.scrollHeight + ' px for rows of ' + row; }, 'but the page is as long as all of them')
+        ['do']('a little down', function () { document.querySelector('#view > .page:last-child .body').scrollTop += 3000; });
+      MF.scrolled(t).until(function () {
+        var b = document.querySelector('#view > .page:last-child .body'), f = b.getBoundingClientRect().bottom, r = b.querySelectorAll('.list:not(.boxed) .row');
+        return r[r.length - 1].getBoundingClientRect().bottom > f || 'the last row ends above the foot';
+      }, 'the screen is full of rows there');
+      t.step('down to the end', function (done) {
+        var b = document.querySelector('#view > .page:last-child .body'), end = Date.now() + 90000;
+        (function on() {
+          b.scrollTop = b.scrollHeight;
+          var e = document.createEvent('HTMLEvents'); e.initEvent('scroll', false, false); b.dispatchEvent(e);
+          if (last() === 'Selftest Row 1999') return done();
+          if (Date.now() > end) return done('ends at ' + last());
+          setTimeout(on, 50);
+        })();
+      })
+        // (only the rows near the screen are there: its memory, 29 Dec 2026. That none is missed on the
+        // way is the test of a folder of 1,500 files in 41-files.js: the same part)
+        .ok(function () { var r = bookRows(), i; for (i = r.length - 20; i < r.length; i++) if (r[i] !== 'Selftest Row ' + (2000 - r.length + i)) return r[i] + ' is number ' + i + ' of ' + r.length; return r.length < 420 || r.length + ' rows'; }, 'the last ones in their order, and not all thousand on the page')
+        .home();
+    });
+  }, { timeout: 300000 });
 
   T('A filter for each kind of book; kept after reopening', function (t) {
     var extra = ['documents/Selftest Filter.azw3', 'documents/Selftest Filter.mobi', 'documents/Selftest Filter.pdf', 'documents/Selftest Filter.kfx'];
@@ -667,7 +799,7 @@
 
   T('Errors: the kernel not answering, no books, a book the reader can’t open, a missing text', function (t) {
     freshPrefs(t);
-    t['do']('the next book list fails', function () { MF.fail('GET', /^\/api\/books$/); })
+    t['do']('the next book list fails', function () { MF.fail('GET', /^\/api\/books(\?kept=1)?$/); })
       .launch('library')
       .see('Couldn’t load your books')
       .until(function () { return /Offline$/.test(MF.title()); }, 'the title says Offline');
@@ -677,7 +809,7 @@
     MF.toast(t, /^\d+ books$/);
     t['do']('the next book list is empty', function () { MF.answer('GET', /^\/api\/books$/, []); })
       .tap('Refresh')
-      .see('No books yet').see('Copy EPUB, PDF, MOBI, AZW3, Word, FB2, RTF, CBZ or TXT files into the documents folder over USB.')
+      .see('No books yet').see('Copy EPUB, PDF, MOBI, AZW3, Word, FB2, RTF, CBZ or TXT files onto the Kindle over USB, into “documents” or a folder of your own.').see('Where I look')
       .ok(function () { return !/Kindle store/.test(ST.textIn()) || ST.textIn().slice(0, 300); }, 'nothing sends the owner to Amazon’s store')
       .until(function () { return leftOut() === ONE_LEFT || leftOut(); }, 'with no book of its own, the line still says that one lies there')
       .ok(function () { return !ST.layer().querySelector('.lib-chips .chip'); }, 'no type filters without books')

@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"image"
 	"image/png"
 	"io"
@@ -545,5 +546,89 @@ func TestLabPackFromTheCommandLine(t *testing.T) {
 	}
 	if err := cmdLab([]string{"pack", filepath.Join(t.TempDir(), "x.txt")}, &out); err == nil {
 		t.Error("a text file was packed")
+	}
+}
+
+// A Kindle that is busy between two things of the table isn't asking for a moment: the table
+// waits for it, and gives up on one that stays away.
+func TestLabPaceWaitsForABusyKindle(t *testing.T) {
+	_, ts, _ := labServer(t)
+	was, wasAgains := paceAgain, paceAgains
+	defer func() { paceAgain, paceAgains = was, wasAgains }()
+	paceAgain, paceAgains = 20*time.Millisecond, 2
+	var out bytes.Buffer
+	if err := cmdLab([]string{"pace", "ids=home", "times=1", "--out", t.TempDir()}, &out); err == nil || !strings.Contains(out.String(), "isn't asking") {
+		t.Fatalf("nobody there: %v\n%s", err, out.String())
+	}
+	paceAgain, paceAgains = 100*time.Millisecond, 50
+	stop := make(chan func(), 1)
+	time.AfterFunc(300*time.Millisecond, func() {
+		stop <- fakeKindle(t, ts, func(j labJob) labResult {
+			return labResult{ID: j.ID, OK: true, Data: json.RawMessage(`{"first":90,"firstWorst":90,"rest":200,"restWorst":200,"bursts":1}`)}
+		})
+	})
+	out.Reset()
+	err := cmdLab([]string{"pace", "ids=home", "times=1", "--out", t.TempDir()}, &out)
+	(<-stop)()
+	if err != nil || !strings.Contains(out.String(), "home                  90") {
+		t.Fatalf("a Kindle that comes back: %v\n%s", err, out.String())
+	}
+}
+
+// "kosbridge lab pace": a job for each thing, the table printed and kept, and an earlier one
+// laid beside it.
+func TestLabPaceFromTheCommandLine(t *testing.T) {
+	_, ts, _ := labServer(t)
+	var asked []labJob
+	first := 200
+	stop := fakeKindle(t, ts, func(j labJob) labResult {
+		asked = append(asked, j)
+		id, _ := j.Args["id"].(string)
+		switch id {
+		case "":
+			return labResult{ID: j.ID, OK: true, Data: json.RawMessage(`{"names":["home","quick","open-pet","wake"]}`)}
+		case "quick":
+			return labResult{ID: j.ID, Error: "the screen doesn’t come to rest"}
+		case "open-pet":
+			return labResult{ID: j.ID, OK: true, Data: json.RawMessage(`{"first":-1,"rest":-1,"none":"this Kindle has no pet"}`)}
+		}
+		return labResult{ID: j.ID, OK: true, Data: json.RawMessage(fmt.Sprintf(`{"first":%d,"firstWorst":300,"rest":900,"restWorst":1200,"bursts":2,"build":"abc"}`, first))}
+	})
+	defer stop()
+	dir := t.TempDir()
+	var out bytes.Buffer
+	if err := cmdLab([]string{"pace", "times=4", "--out", dir}, &out); err != nil {
+		t.Fatal(err, out.String())
+	}
+	for _, want := range []string{"the middle of 4 tries", "home                 200     300       900    1200      2", "quick             not measured: the screen doesn’t come to rest", "open-pet          not here: this Kindle has no pet", "Kept in "} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("no %q in:\n%s", want, out.String())
+		}
+	}
+	if len(asked) != 5 || asked[1].Args["times"] != 4.0 || asked[4].Args["times"] != 3.0 {
+		t.Errorf("the Kindle was asked %+v", asked)
+	}
+	files, _ := filepath.Glob(filepath.Join(dir, "pace-*.json"))
+	if len(files) != 1 {
+		t.Fatalf("kept: %v", files)
+	}
+	first = 150
+	out.Reset()
+	if err := cmdLab([]string{"pace", "ids=home", "against=" + files[0], "--out", dir}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "Beside build abc.") || !strings.Contains(out.String(), "was   200   900  (-50, +0)") {
+		t.Errorf("beside the first:\n%s", out.String())
+	}
+	if asked[len(asked)-1].Args["by"] != nil {
+		t.Error("a real touch, and nobody asked for one")
+	}
+	if err := cmdLab([]string{"pace", "ids=home", "by=glass", "--out", dir}, &out); err != nil || asked[len(asked)-1].Args["by"] != "glass" {
+		t.Errorf("by glass: %v %+v", err, asked[len(asked)-1])
+	}
+	for _, bad := range [][]string{{"pace", "home"}, {"pace", "times=50"}, {"pace", "by=nose"}, {"pace", "against=" + filepath.Join(dir, "none.json")}, {"pace", "ids=quick", "--out", dir}} {
+		if err := cmdLab(bad, &out); err == nil {
+			t.Errorf("%v went through", bad)
+		}
 	}
 }

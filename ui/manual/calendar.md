@@ -19,7 +19,7 @@ Tap an event to read it: when it is, how far away, where, and its notes. From th
 You can show a Google, iCloud or Outlook calendar on the Kindle by its iCal address.
 
 1. In Calendar, tap the subscriptions (feed) button to open **Subscribed calendars**.
-2. Tap **Add calendar** and paste the calendar's iCal address (`https://` or `webcal://`).
+2. Tap **Add calendar** and paste the calendar’s iCal address (`https://` or `webcal://`).
    - **Google:** Settings › the calendar › Secret address in iCal format.
    - **iCloud:** share it as a public calendar.
    - **Outlook:** Settings › Calendar › Shared calendars › Publish.

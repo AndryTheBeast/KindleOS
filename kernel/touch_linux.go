@@ -156,11 +156,14 @@ func injectTouch(pts [][2]float64, d time.Duration, screen []int, cal map[string
 	// and tracking id -1. The slot comes first: a real finger's isn't in the
 	// recording, because the kernel leaves out what hasn't changed, but after
 	// two fingers at once the panel stands at the second one's, and a touch
-	// put there reached nobody (2026-12-23).
+	// put there reached nobody (2026-12-23). The contact size comes twice, one
+	// smaller first, for the same reason: with the size of the touch before, the
+	// kernel says nothing of it, and a screen server that has started since takes
+	// it for a contact without a size, and gives it to nobody (2026-12-29).
 	touchTrack = (touchTrack + 1) % 1000
 	x, y := at(pts[0][0], pts[0][1])
 	if err := send([3]int{evAbs, absMTSlot, 0}, [3]int{evKey, btnTouch, 1}, [3]int{evAbs, absMTTracking, int(touchTrack)}, [3]int{evAbs, absMTX, int(x)}, [3]int{evAbs, absMTY, int(y)},
-		[3]int{evAbs, absMTMajor, 28}, [3]int{evSyn, synReport, 0}); err != nil {
+		[3]int{evAbs, absMTMajor, 27}, [3]int{evAbs, absMTMajor, 28}, [3]int{evSyn, synReport, 0}); err != nil {
 		return path, err
 	}
 	if len(pts) > 1 {

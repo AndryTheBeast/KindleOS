@@ -51,6 +51,42 @@ func (p *petInk) food(id string) {
 		p.path("M 8 50 Q 40 16 74 50 Q 40 84 8 50 Z", g25, petK, 5)
 		p.circ(28, 46, 5, petK, "", 0)
 		p.path("M 44 34 Q 52 50 44 66", "", petK, 4)
+	case "pancakes": // three, one on the other, butter on top and syrup down the side
+		p.ell(50, 86, 44, 7, petP, petK, 5)
+		p.rect(14, 66, 72, 17, 8, petP, petK, 5)
+		p.rect(14, 49, 72, 17, 8, petP, petK, 5)
+		p.path("M 14 42 Q 14 30 50 30 Q 86 30 86 42 Q 86 49 78 49 L 74 49 L 74 62 Q 70 70 66 62 L 66 49 L 22 49 Q 14 49 14 42 Z", g50, petK, 5)
+		p.rect(38, 18, 24, 15, 3, petP, petK, 5)
+	case "pizza": // a slice, its crust above
+		p.path("M 18 32 L 50 92 L 82 32 Z", petP, petK, 5)
+		p.path("M 12 32 Q 10 16 24 17 Q 50 8 76 17 Q 90 16 88 32 Q 50 22 12 32 Z", g50, petK, 5)
+		p.circ(38, 44, 7, petK, "", 0)
+		p.circ(61, 46, 7, petK, "", 0)
+		p.circ(49, 65, 6, petK, "", 0)
+	case "sandwich": // two whole slices, what is between them, and a pick through it (one cut across
+		// had a slanting top, and the owner took it for a hamburger whose top was cut off)
+		p.path("M 50 32 L 50 16", "", petK, 5)
+		p.circ(50, 10, 7, petK, "", 0)
+		p.rect(10, 32, 80, 17, 7, petP, petK, 5)
+		p.path("M 7 55 Q 16 66 26 56 Q 36 66 46 56 Q 56 66 66 56 Q 76 66 93 55", "", petK, 5)
+		p.rect(12, 64, 76, 8, 2, g50, petK, 4)
+		p.rect(10, 74, 80, 17, 7, petP, petK, 5)
+	case "banana":
+		p.path("M 26 16 Q 24 62 86 58 Q 94 64 88 70 Q 60 92 34 80 Q 6 64 14 18 Z", g25, petK, 5)
+		p.path("M 14 18 L 13 7 L 25 6 L 26 17 Z", petK, petK, 4)
+		p.path("M 21 30 Q 24 74 78 70", "", petK, 4)
+	case "melon": // a slice of a water melon
+		p.path("M 8 36 L 92 36 Q 88 82 50 82 Q 12 82 8 36 Z", petP, petK, 5)
+		p.path("M 18 36 L 82 36 Q 78 70 50 70 Q 22 70 18 36 Z", g50, petK, 4)
+		for _, s := range [][2]float64{{34, 46}, {50, 46}, {66, 46}, {42, 58}, {58, 58}} {
+			p.ell(s[0], s[1], 3, 5, petK, "", 0)
+		}
+	case "mushroom":
+		p.path("M 36 52 Q 40 70 33 84 Q 50 94 67 84 Q 60 70 64 52 Z", petP, petK, 5)
+		p.path("M 8 54 Q 10 14 50 14 Q 90 14 92 54 Q 50 64 8 54 Z", g50, petK, 5)
+		p.circ(32, 38, 7, petP, petK, 3)
+		p.circ(56, 28, 6, petP, petK, 3)
+		p.circ(72, 44, 7, petP, petK, 3)
 	case "apple":
 		p.path("M 50 36 C 30 22 10 38 14 60 C 18 82 38 92 50 84 C 62 92 82 82 86 60 C 90 38 70 22 50 36 Z", g25, petK, 5)
 		p.path("M 50 36 Q 50 22 58 14", "", petK, 5)

@@ -117,3 +117,17 @@ func mustRead(t *testing.T, p string) []byte {
 	}
 	return b
 }
+
+func TestNamesApart(t *testing.T) {
+	for in, want := range map[string]string{
+		"Ann Lee,Ben Cole,Cy": "Ann Lee, Ben Cole, Cy",
+		"Ann Lee, Ben Cole":   "Ann Lee, Ben Cole",
+		"Lee,Ann;Cole,Ben":    "Lee, Ann; Cole, Ben",
+		"10,000 Hands":        "10,000 Hands",
+		"":                    "",
+	} {
+		if got := namesApart(in); got != want {
+			t.Errorf("%q: %q, not %q", in, got, want)
+		}
+	}
+}

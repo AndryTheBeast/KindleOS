@@ -227,7 +227,7 @@
 
       function render() {
         dirty = false;
-        var b = ui.clear(p.body);
+        var top = p.scroller.scrollTop, b = ui.clear(p.body);
         p.setTitle('Cooking', recipes.length ? recipes.length + (recipes.length === 1 ? ' recipe' : ' recipes') : '');
         if (!recipes.length) {
           b.appendChild(ui.empty('cook', 'No recipes yet', 'Add one from a link to a recipe page, or type or paste it. Send links from your phone with Receive, too.',
@@ -235,9 +235,10 @@
           KOS.bin.foot('cook', b);
           return p.refreshPager();
         }
-        var ul = h('div', { cls: 'list' });
-        U.each(recipes, function (r) { ul.appendChild(ui.row({ icon: 'cook', title: r.title, sub: subOf(r), chevron: true, onclick: function () { open(r); } })); });
-        b.appendChild(ul);
+        ui.longList(p, b, recipes.length, function (i) {
+          var r = recipes[i];
+          return ui.row({ icon: 'cook', title: r.title, sub: subOf(r), chevron: true, onclick: function () { open(r); } });
+        }, { top: top });
         KOS.bin.foot('cook', b);
         p.refreshPager();
       }
@@ -321,8 +322,9 @@
 
       // ---------------------------------------------------------- cooking
 
-      function cook(r, factor) {
-        var i = 0, stopClock = null;
+      // (at: the step to begin with, as the top bar and "Time's up" ask for the one their timer belongs to)
+      function cook(r, factor, at) {
+        var i = Math.max(0, Math.min(r.steps.length - 1, at || 0)), stopClock = null;
         KOS.post('/api/cook/awake', { on: true });
         // Previous and Next at the foot, where they never move
         var prev = h('button', { cls: 'btn', html: KOS.icon('back') + 'Previous' }), next = h('button', { cls: 'btn primary' }), timerEl = h('div', { cls: 'ck-timer' });
@@ -349,7 +351,7 @@
         }
         function startTimer(min) {
           var ms = min * 60000;
-          KOS.kv('clock').put('timer', { state: 'run', total: ms, end: Date.now() + ms, remain: 0 }, function () { paintTimer(); });
+          KOS.kv('clock').put('timer', { state: 'run', total: ms, end: Date.now() + ms, remain: 0, cook: { id: r.id, title: r.title, step: i, by: factor } }, function () { paintTimer(); });
           ui.toast('Timer: ' + timeWords(min) + '. It rings even if you leave.');
         }
         function fill(n) {
@@ -480,7 +482,12 @@
       render();
       var want = ctx.params && ctx.params.id, found = want ? byId(want) : null;
       if (!(found && ctx.params.only)) ctx.show(p);
-      if (found) open(found);
+      var step = found && ctx.params.step;
+      if (typeof step === 'number' && found.steps && found.steps.length) {
+        ctx.params.step = null; // (Back is the recipe, and it doesn't jump again)
+        open(found);
+        cook(found, ctx.params.by > 0 ? ctx.params.by : 1, step);
+      } else if (found) open(found);
       else if (want) ui.toast('That recipe was deleted');
       db.get('recipes', function (err, v) { if (!touched && v && JSON.stringify(v) !== JSON.stringify(recipes)) { recipes = v; render(); } }, []);
     }

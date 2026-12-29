@@ -150,6 +150,7 @@ func (k *Kernel) endPage() {
 	if pid, err := k.endShell(); err != nil {
 		log.Printf("kosd: the page's browser: %v", err)
 	} else {
+		k.Stock.Coming(time.Now()) // the crash watch opens it again
 		log.Printf("kosd: ended the page's browser (%d)", pid)
 	}
 }

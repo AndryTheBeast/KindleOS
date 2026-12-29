@@ -229,21 +229,21 @@ func openTextKind(f *bookFile, kind string) (*book, bookBox, error) {
 }
 
 // textMeta: the title and the author a text says itself, from its beginning.
-func textMeta(p, kind string) (title, author string) {
+func textMeta(p, kind string) (title, author, series string, no float64) {
 	f, err := os.Open(p)
 	if err != nil {
-		return "", ""
+		return
 	}
 	defer f.Close()
 	st, err := f.Stat()
 	if err != nil {
-		return "", ""
+		return
 	}
 	head := func(n int) []byte { b := make([]byte, n); m, _ := f.ReadAt(b, 0); return b[:m] }
 	switch kind {
 	case kindDOCX:
 		if z, err := zip.NewReader(f, st.Size()); err == nil {
-			return docxMeta(newZipBox(z))
+			title, author = docxMeta(newZipBox(z))
 		}
 	case kindFB2:
 		return fb2Meta(io.LimitReader(f, 1<<20))
@@ -261,11 +261,11 @@ func textMeta(p, kind string) (title, author string) {
 	case kindRTF:
 		r := &rtfReader{p: newTextPacker(), r: bufio.NewReader(bytes.NewReader(head(64 << 10)))}
 		r.run()
-		return r.title, r.author
+		title, author = r.title, r.author
 	case kindHTML:
-		return webTitle(head(64 << 10))
+		title, author = webTitle(head(64 << 10))
 	}
-	return "", ""
+	return
 }
 
 // ---------------------------------------------------------------- letters
@@ -1765,7 +1765,11 @@ type fb2Info struct {
 	Title  string    `xml:"title-info>book-title"`
 	Author []fb2Name `xml:"title-info>author"`
 	Lang   string    `xml:"title-info>lang"`
-	Cover  []struct {
+	Series []struct {
+		Name string `xml:"name,attr"`
+		No   string `xml:"number,attr"`
+	} `xml:"title-info>sequence"`
+	Cover []struct {
 		Attr []xml.Attr `xml:",any,attr"`
 	} `xml:"title-info>coverpage>image"`
 }
@@ -1798,21 +1802,27 @@ func fb2Decoder(r io.Reader) *xml.Decoder {
 	return x
 }
 
-func fb2Meta(r io.Reader) (title, author string) {
+func fb2Meta(r io.Reader) (title, author, series string, no float64) {
 	x := fb2Decoder(r)
 	for {
 		t, err := x.Token()
 		if err != nil {
-			return "", ""
+			return
 		}
 		if e, ok := t.(xml.StartElement); ok {
 			switch e.Name.Local {
 			case "description":
 				var i fb2Info
 				_ = x.DecodeElement(&i, &e)
-				return i.names()
+				title, author = i.names()
+				if len(i.Series) > 0 {
+					if series = clip(strings.Join(strings.Fields(i.Series[0].Name), " "), 150); series != "" {
+						no = seriesNo(i.Series[0].No)
+					}
+				}
+				return
 			case "body":
-				return "", ""
+				return
 			}
 		}
 	}

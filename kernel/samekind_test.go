@@ -6,6 +6,55 @@ import (
 	"testing"
 )
 
+// High contrast was a third theme beside Paper and Ink until 29 Dec 2026; it is the fifth step of
+// the contrast now. A kept file, a backup put back, the lab and a Store app may still say so.
+func TestOldContrastTheme(t *testing.T) {
+	open := func(raw string) *JSONStore {
+		p := filepath.Join(t.TempDir(), "config", "settings.json")
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(raw), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		s, err := OpenJSONStore(p, 0o644, DefaultSettings())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	is := func(s *JSONStore, what, theme string, step float64) {
+		t.Helper()
+		if s.String("theme") != theme || s.Float("contrast") != step {
+			t.Errorf("%s: theme %q, contrast %v, want %q, %v", what, s.String("theme"), s.Float("contrast"), theme, step)
+		}
+	}
+	is(open(`{}`), "nothing kept", "paper", 2)
+	is(open(`{"theme":"ink"}`), "Ink as it was", "ink", 2)
+	s := open(`{"theme":"contrast","textScale":1.2}`)
+	is(s, "the old High contrast", "paper", 5)
+	if s.Float("textScale") != 1.2 {
+		t.Errorf("the text size went with it: %v", s.Float("textScale"))
+	}
+	for _, c := range []struct {
+		patch map[string]any
+		theme string
+		step  float64
+	}{
+		{map[string]any{"theme": "ink"}, "ink", 5}, // each for itself
+		{map[string]any{"contrast": 1.0}, "ink", 1},
+		{map[string]any{"theme": "contrast"}, "paper", 5},
+		{map[string]any{"contrast": 0.0}, "paper", 1}, // within what Settings offers
+		{map[string]any{"contrast": 99.0}, "paper", 5},
+		{map[string]any{"contrast": "high"}, "paper", 5}, // of another kind: left out
+	} {
+		if err := s.Merge(c.patch); err != nil {
+			t.Fatal(err)
+		}
+		is(s, "", c.theme, c.step)
+	}
+}
+
 // A settings file somebody changed by hand, or another version wrote: what is
 // of another kind is left out, numbers come back into their limits, and the
 // rest is as it was.

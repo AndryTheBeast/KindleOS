@@ -327,11 +327,12 @@
   T('The largest text: every widget’s own words are whole, in bold too', function (t) {
     var K = ST.kit, all = [], KEYS = ['calendar/events', 'calendar/feedEvents', 'todo/items', 'notes/items', 'habits/items', 'clock/cities', 'focus/log', 'journal/entries'];
     U.each(KOS.widgets.all(), function (w) { all.push(w.id); });
-    K.save(t, KEYS, ['textScale', 'bigTargets', 'font', 'theme', 'countdown', 'homeWidgetIds', 'homeWidgets', 'location']);
+    K.save(t, KEYS, ['textScale', 'bigTargets', 'font', 'contrast', 'countdown', 'homeWidgetIds', 'homeWidgets', 'location']);
     U.each(KEYS, function (k) { A.del(t, k.split('/')[0], k.split('/')[1]); });
     K.set(t, { textScale: 1.4, bigTargets: true, font: 'serif', homeWidgets: true, countdown: { date: '', title: '' }, location: { name: '', lat: 0, lon: 0 } });
-    U.each(['paper', 'contrast'], function (theme) {
-      K.set(t, { theme: theme });
+    U.each([2, 4, 5], function (step) {
+      var theme = 'contrast ' + step;
+      K.set(t, { contrast: step });
       for (var i = 0; i < all.length; i += 3) (function (ids) {
         t['do'](ids.join(', ') + ', ' + theme, function () { KOS.settings.set('homeWidgetIds', ids); }).home().wait(500)
           .ok(function () {

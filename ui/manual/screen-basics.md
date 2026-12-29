@@ -2,13 +2,13 @@ KindleOS has its own look, called **Tab**: a take on the old Palm handhelds, mad
 
 ### Pages and the title tab
 
-Every page has a black **title tab** at the top left, sitting on a line across the screen. The tab shows the page's name (and sometimes a short line under it, such as "Saved 14:05"). When there is a page to go back to, the tab shows **‹**: tap the tab to go back.
+Every page has a black **title tab** at the top left, sitting on a line across the screen. The tab shows the page’s name (and sometimes a short line under it, such as "Saved 14:05"). When there is a page to go back to, the tab shows **‹**: tap the tab to go back.
 
-On the right of the line are the page's **action buttons** (for example **+** to add something). If there isn't room for all of them, the extra ones move into the page's **⋯** menu.
+On the right of the line are the page’s **action buttons** (for example **+** to add something). If there isn’t room for all of them, the extra ones move into the page’s **⋯** menu.
 
 ### The ⋯ More menu
 
-Many pages have a **⋯** (More) button. It opens a menu with the page's other actions, such as Rename, Delete, Beam to another Kindle or History. In lists, a **⋯** on a row opens that item's options.
+Many pages have a **⋯** (More) button. It opens a menu with the page’s other actions, such as Rename, Delete, Beam to another Kindle or History. In lists, a **⋯** on a row opens that item’s options.
 
 ### The bottom bar
 
@@ -19,7 +19,7 @@ The bar along the bottom of the screen is always there (except in full-screen ap
 - **Your **favourite apps****: Up to 4 app icons. Tap one to open it. Choose them in **Settings → Home screen → Bottom bar**.
 - **Clock, Wi-Fi and battery**: Tap to open **quick settings**. A small dot by the clock means there are new notifications.
 
-When the screen is narrow or the text is large, favourites that don't fit are left out of the bar (they are still on Home).
+When the screen is narrow or the text is large, favourites that don’t fit are left out of the bar (they are still on Home).
 
 ### Home and Back
 
@@ -39,20 +39,21 @@ The tiles:
 - **Wi-Fi**: Turns Wi-Fi on or off.
 - **Wi-Fi saver**: Turns the battery saver on or off (Wi-Fi turns off after some idle minutes). See Battery and battery saver.
 - **Dark**: Switches between the Ink (dark) and Paper themes.
-- **Contrast**: Switches the High contrast theme on or off.
+- **Night light**: Turns the Night light on or off: from sunset to sunrise where the Kindle knows your place, else by the hours in Settings.
 - **Refresh**: A full E-Ink refresh to clear ghosting.
 - **Lock**: Locks the Kindle and shows the lock screen.
 - **Screenshot**: Saves the screen as a PNG in `documents/screenshots` (see Files).
-- **Full screen**: Hide the Kindle's own status bar while KindleOS is open (on by default; the bar comes back when you leave KindleOS).
 - **Stay on top**: Reopen KindleOS whenever the Kindle Home appears (beta).
 - **Today**: Opens Today.
 - **Battery**: Opens **Settings → Battery**.
 - **Settings**: Opens Settings.
-- **Kindle UI**: Leaves KindleOS for the Kindle's own home screen.
+- **Kindle UI**: Leaves KindleOS for the Kindle’s own home screen.
 
 <!--if light-->Below the tiles: **Front light**<!--if warm--> and, on a Kindle with warm light, **Warmth**, each<!--end-->: a slider, a wide bar, black as far as the light goes. Tap anywhere on it, or draw your finger along it; all the way to the left is Off. The same slider sets the light in Settings, in Night light and for an alarm.<!--end-->
 
-In the Kids profile, the sheet shows only Wi-Fi, Wi-Fi saver, Dark, Contrast, Refresh, Lock, Screenshot and **Leave Kids**.
+**Contrast** is a slider too, with five steps: **Low** (soft grays), **Normal**, **Medium** (darker small print, whole lines), **Strong** (no gray words, thicker lines) and **High** (everything bold as well). It works for Paper and for Ink, and for books that are pages (PDF, comics), whose print it makes softer or darker. The screen is drawn once, when you lift the finger.
+
+In the Kids profile, the sheet shows only Wi-Fi, Wi-Fi saver, Dark, Night light, Refresh, Lock, Screenshot, **Leave Kids** and the sliders.
 
 ### Gestures
 
@@ -62,7 +63,7 @@ Swipes only count from the edges, so scrolling, page turns and drawing are never
 - **Down from the top edge**: Quick settings
 - **In from the left edge**: Back
 
-Gestures don't work over a dialog, from a text field, on a drawing, or inside a Store app. While the keyboard is open, a swipe up over it does nothing, so fast typing never sends you Home; close the keyboard first. Turn them off in **Settings → Accessibility → Swipe gestures**.
+Gestures don’t work over a dialog, from a text field, on a drawing, or inside a Store app. While the keyboard is open, a swipe up over it does nothing, so fast typing never sends you Home; close the keyboard first. Turn them off in **Settings → Accessibility → Swipe gestures**.
 
 ### Scrolling and Page by page
 
@@ -91,7 +92,7 @@ A tap beside the panel closes it.
 
 **In a text field** (a note you are writing, a task, the search) hold a word too: **Copy**, **Cut**, **Paste**, **Mark all**, and the Dictionary and Wikipedia. Hold an empty field to paste.
 
-**Translate** asks once which language you want; **Language** changes it. A word that a dictionary on the Kindle explains in that language is translated there, without Wi-Fi. Everything else is translated by your computer's own AI, by Gemini (your own free key) or by Claude on your computer: whichever you set up, and a button beside the answer that asks the next one. **Copy**, **Add note** and **Add card** keep the translation.
+**Translate** asks once which language you want; **Language** changes it. A word that a dictionary on the Kindle explains in that language is translated there, without Wi-Fi. Everything else is translated by your computer’s own AI, by Gemini (your own free key) or by Claude on your computer: whichever you set up, and a button beside the answer that asks the next one. **Copy**, **Add note** and **Add card** keep the translation.
 
 **Ask** has three ready questions (**What does this mean?**, **Explain simply**, **Who is this?**) and a line for your own. The answer comes as it is written; **Stop** ends it. Then **Copy**, **Keep as a note**, or go on with it as a chat in Local AI, Gemini or Claude.
 
@@ -104,11 +105,11 @@ E-Ink keeps faint "ghosts" of earlier screens. KindleOS redraws only the parts t
 - To change how often: **Settings → Display & refresh → Clean the screen after** (from **Never** up to 40 changes; 12 by default).
 - **Settings → Display & refresh → Cleaning**: **No flash** (the default) or **Flash**, which cleans a little more but you see it.
 - To flash now: the **Refresh** tile in quick settings, **Settings → Display & refresh → Refresh the screen now**, or type `refresh` in Find. These always flash.
-- If KindleOS ever stops answering for 3 minutes while it's on the screen, it restarts itself on its own within a few seconds.
+- If KindleOS ever stops answering for 3 minutes while it’s on the screen, it restarts itself on its own within a few seconds.
 
 ### The keyboard
 
-KindleOS types with its own on-screen keyboard in every field (Find, Notes, dialogs, Settings and Store apps), never the Kindle's.
+KindleOS types with its own on-screen keyboard in every field (Find, Notes, dialogs, Settings and Store apps), never the Kindle’s.
 
 - **Letters, numbers and symbols:** **123** shows numbers and symbols, **#+=** more symbols, **ABC** goes back to letters.
 - **Capitals:** **Shift** for one capital. Double-tap or hold Shift for **Caps lock**. With **Capital letters** on, a sentence starts with a capital by itself.
@@ -124,7 +125,7 @@ While the keyboard shows, the page ends above it, the field you type in stays in
 
 Keyboard settings are in **Settings → Keyboard**:
 
-- **KindleOS keyboard**: On, or off (the Kindle's own keyboard opens instead).
+- **KindleOS keyboard**: On, or off (the Kindle’s own keyboard opens instead).
 - **Layout**: QWERTY, QWERTZ or AZERTY.
 - **Key size**: Compact, Normal or Tall.
 - **Suggestions**: Finish words with a tap.
@@ -139,5 +140,5 @@ Keyboard settings are in **Settings → Keyboard**:
 - A **sheet** slides up from the bottom (quick settings is one).
 - A **PIN pad** asks for a PIN (App lock, Kids profile).
 - A short **message** (a toast) appears for a moment to confirm what happened, such as "Saved".
-- **Not saved yet: …** means the Kindle couldn't take it just then (it is full, for instance). Your words stay where they are, and KindleOS tries again.
+- **Not saved yet: …** means the Kindle couldn’t take it just then (it is full, for instance). Your words stay where they are, and KindleOS tries again.
 - A double tap counts once: the second tap never presses something that has just come up in the same place.

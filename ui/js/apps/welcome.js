@@ -76,12 +76,12 @@
         b.appendChild(h('h1', { text: 'Pick a look' }));
         b.appendChild(h('p', { cls: 'muted', style: 'margin:0.6rem 0 1.2rem', text: 'You can change this anytime in Settings.' }));
         var opts = [['paper', 'Paper', 'Black on white, like a page'], ['ink', 'Ink', 'White on black, great at night'], ['contrast', 'Contrast', 'Bold and extra sharp']];
-        var l = h('div', { cls: 'list boxed' });
+        var l = h('div', { cls: 'list boxed ticks' });
         U.each(opts, function (o) {
           var c = h('span', { cls: 'check round' + (data.theme === o[0] ? ' on' : ''), html: KOS.icon('check') });
           l.appendChild(ui.row({ left: c, title: o[1], sub: o[2], onclick: function () {
             data.theme = o[0];
-            S.set('theme', o[0]);
+            S.set(o[0] === 'contrast' ? { theme: 'paper', contrast: 5 } : { theme: o[0], contrast: 2 });
             render();
           } }));
         });

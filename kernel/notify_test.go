@@ -166,6 +166,20 @@ func TestNotifyTimerBackupAndClaude(t *testing.T) {
 	if len(items) != 1 || items[0].Kind != "timer" || !items[0].Alert || items[0].Body != "10 min timer · Ended at 10:05" || items[0].Params["tab"] != "timer" {
 		t.Fatalf("finished timer: %+v", items)
 	}
+	// one begun in a step of a recipe: the dish and the step, and a tap goes back there; behind the
+	// App lock and in a Kids profile without Cooking it is a timer like any other
+	putKV(t, k, "clock", "timer", map[string]any{"state": "run", "total": 600000, "end": end, "cook": map[string]any{"id": "r1", "title": "Pancakes", "step": 1, "by": 0.5}})
+	items, _, _ = k.Notify.List()
+	if len(items) != 1 || items[0].App != "cook" || items[0].Body != "Pancakes, step 2 · Ended at 10:05" || items[0].Params["id"] != "r1" || items[0].Params["step"] != 1 || items[0].Params["by"] != 0.5 || !items[0].Alert {
+		t.Fatalf("a cooking step's timer: %+v", items)
+	}
+	k.Settings.Merge(map[string]any{"kids": map[string]any{"on": true, "apps": []any{"clock"}}})
+	items, _, _ = k.Notify.List()
+	if len(items) != 1 || items[0].App != "clock" || strings.Contains(items[0].Body, "Pancakes") {
+		t.Fatalf("a child without Cooking: %+v", items)
+	}
+	k.Settings.Merge(map[string]any{"kids": map[string]any{"on": false}})
+	putKV(t, k, "clock", "timer", map[string]any{"state": "run", "total": 600000, "end": end})
 	*now = at.Add(40 * time.Minute) // the alert is over, the notice stays
 	items, _, _ = k.Notify.List()
 	if len(items) != 1 || items[0].Alert {

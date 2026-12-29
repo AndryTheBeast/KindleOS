@@ -265,6 +265,7 @@
     ui.recentre(page.el);
     if (KOS.keyboard) KOS.keyboard.check(); // its field went with the old page
     if (page.refreshPager) page.refreshPager();
+    if (KOS.live) KOS.live.at(page.bar ? page : null);
     if (shell.updateNav) shell.updateNav();
   }
 
@@ -428,6 +429,9 @@
 
   // ------------------------------------------------------------ store web apps
 
+  // the look as an app's own styles know it: t-paper, t-ink, t-contrast (ui/sdk/kos-sdk.js)
+  function frameTheme() { var ink = KOS.settings.get('theme') === 'ink'; return ink ? 'ink' : KOS.tone.step() === 5 ? 'contrast' : 'paper'; }
+
   // A Store app's last writes. It sends one at a time; a second one (a game
   // begun, a move, Home at once) waited in its frame and went with it. The app
   // names each here too, and what the kernel hasn't got as its page goes, the
@@ -479,7 +483,7 @@
       // Hand the app its credentials over postMessage: never in the URL.
       frame.contentWindow.postMessage(JSON.stringify({
         type: 'kos-init', token: KOS.token, apiBase: KOS.apiBase, appId: m.id, dev: m.source === 'dev', params: params || {},
-        theme: KOS.settings.get('theme'), settings: { clock24h: KOS.settings.get('clock24h'), units: KOS.settings.get('units'), font: KOS.settings.get('font', 'sans'), lift: ui.colonLift, scrollMode: KOS.settings.get('scrollMode', 'finger'), textScale: KOS.settings.get('textScale', 1),
+        theme: frameTheme(), settings: { contrast: KOS.tone.step(), clock24h: KOS.settings.get('clock24h'), units: KOS.settings.get('units'), font: KOS.settings.get('font', 'sans'), lift: ui.colonLift, scrollMode: KOS.settings.get('scrollMode', 'finger'), textScale: KOS.settings.get('textScale', 1),
           keyboard: KOS.keyboard ? KOS.keyboard.enabled() : false }
       }), '*');
     }, false);
@@ -510,8 +514,8 @@
     // and the frame follows the bars when a setting resizes them
     var offScale = KOS.settings.onChange(function (ch) {
       if ('textScale' in ch || 'bigTargets' in ch || 'oneHand' in ch || 'font' in ch) setTimeout(fit, 0);
-      if (!('textScale' in ch || 'keyboard' in ch || 'font' in ch || 'theme' in ch || 'scrollMode' in ch) || !frame.contentWindow) return;
-      frame.contentWindow.postMessage(JSON.stringify({ type: 'kos-settings', theme: KOS.settings.get('theme'), font: KOS.settings.get('font', 'sans'), lift: ui.colonLift, scrollMode: KOS.settings.get('scrollMode', 'finger'), textScale: KOS.settings.get('textScale', 1),
+      if (!('textScale' in ch || 'keyboard' in ch || 'font' in ch || 'theme' in ch || 'contrast' in ch || 'scrollMode' in ch) || !frame.contentWindow) return;
+      frame.contentWindow.postMessage(JSON.stringify({ type: 'kos-settings', theme: frameTheme(), contrast: KOS.tone.step(), font: KOS.settings.get('font', 'sans'), lift: ui.colonLift, scrollMode: KOS.settings.get('scrollMode', 'finger'), textScale: KOS.settings.get('textScale', 1),
         keyboard: KOS.keyboard ? KOS.keyboard.enabled() : false }), '*');
     });
     // the keyboard takes the bottom of the screen: the frame gets shorter
@@ -584,8 +588,12 @@
     // Remote testing is on: the computer can drive this Kindle (lab.js)
     sb.lab = h('span', { cls: 'sk-item sk-lab', html: KOS.icon('remote'), 'aria-label': 'Remote testing' });
     sb.lab.style.display = sb.labOn ? '' : 'none';
+    // something goes on, and the page's bar has no room to say so (live.js)
+    sb.live = h('span', { cls: 'sk-item sk-live', 'aria-label': 'Something is going on' });
+    if (sb.liveOn) sb.live.innerHTML = KOS.icon(sb.liveOn); else sb.live.style.display = 'none';
     sb.right.appendChild(sb.dot);
     sb.right.appendChild(sb.clock);
+    sb.right.appendChild(sb.live);
     sb.right.appendChild(sb.lab);
     sb.right.appendChild(sb.wifi);
     sb.right.appendChild(sb.batt);
@@ -624,6 +632,14 @@
     if (on && !was) shell.refreshFavs();
     ui.placeToast(); // (said on a page without the bar, it lay on the bar after it)
   }
+
+  shell.liveMark = function (icon) {
+    sb.liveOn = icon;
+    if (!sb.live) return;
+    sb.live.innerHTML = icon ? KOS.icon(icon) : '';
+    sb.live.style.display = icon ? '' : 'none';
+    shell.refreshFavs();
+  };
 
   // The bar's clock. A longer time ("9:59 AM", "10:00 AM", or the 12-hour clock
   // turned on) fits the bar again: it pushed the battery over the edge.
@@ -786,7 +802,9 @@
 
   function updateStatus(s) {
     if (!s) return;
+    var was = shell.status;
     shell.status = s;
+    if (KOS.live && (was.battery !== s.battery || was.charging !== s.charging || was.plugged !== s.plugged)) KOS.live.soon(); // (a low battery)
     KOS.drawn(drawStatus);
   }
   function drawStatus() {
@@ -986,6 +1004,7 @@
 
   function quickSettings() {
     ui.sheet(null, function (el, close) {
+      U.addClass(el.parentNode, 'qs-sheet');
       var s = shell.status || {};
       var head = h('div', { style: 'display:table;width:100%;margin-bottom:0.8rem' }, [
         h('div', { style: 'display:table-cell;vertical-align:middle' }, [
@@ -997,6 +1016,13 @@
       var nb = shell.quickNotices ? shell.quickNotices(close) : null;
       if (nb) head.appendChild(h('span', { cls: 'qs-nb' }, [nb]));
       el.appendChild(head);
+      // and what is going on (live.js), where the time keeps its one line beside it
+      var lv = KOS.live.button(close);
+      if (lv) {
+        var tall = head.offsetHeight, lc = head.insertBefore(h('span', { cls: 'qs-nb' }, [lv]), nb ? head.lastChild : null);
+        lv.className = 'btn lv';
+        if (head.offsetHeight > tall) head.removeChild(lc);
+      }
 
       var grid = h('div', { cls: 'qs-grid' });
       function tile(icon, label, on, fn) {
@@ -1025,10 +1051,12 @@
         U.toggleClass(t, 'on', dark);
         KOS.screen.clean();
       });
-      tile('contrast', 'Contrast', KOS.settings.get('theme') === 'contrast', function (t) {
-        var on = KOS.settings.get('theme') !== 'contrast';
-        KOS.settings.set('theme', on ? 'contrast' : 'paper');
+      // (on: from sunset to sunrise where it knows the place, else by the hours kept in Settings)
+      tile('bulb', 'Night light', KOS.settings.get('nightLight.mode', 'off') !== 'off', function (t) {
+        var on = KOS.settings.get('nightLight.mode', 'off') === 'off', sun = KOS.settings.get('location.lat') || KOS.settings.get('location.lon');
+        KOS.settings.set('nightLight.mode', !on ? 'off' : sun ? 'sun' : 'custom');
         U.toggleClass(t, 'on', on);
+        ui.toast(!on ? 'Night light is off' : sun ? 'Night light: from sunset to sunrise' : 'Night light: ' + KOS.settings.get('nightLight.from', '21:00') + ' to ' + KOS.settings.get('nightLight.to', '07:00'));
       });
       tile('refresh', 'Refresh', false, function () { close(); KOS.screen.flash(); });
       tile('lock', 'Lock', false, function () { close(); shell.lock(); });
@@ -1056,15 +1084,16 @@
       }
       el.appendChild(grid);
 
-      shell.lightLevels(el);
+      shell.lightLevels(el, true);
     });
   }
   shell.quickSettings = quickSettings;
 
   // The Kindle's own light and its warmth, where it has them: Quick settings and
   // Settings › Display show the same two sliders. The light follows the finger:
-  // one question at a time, and the last level always gets there.
-  shell.lightLevels = function (box) {
+  // one question at a time, and the last level always gets there. With contrast: the
+  // page's own as well (tone.js), under the light.
+  shell.lightLevels = function (box, contrast) {
     var s = shell.status || {}, busy = false, next = null, steps = KOS.can('light'), amber = KOS.can('warm');
     var light = steps ? ui.level('Front light', s.frontlight || 0, { max: steps }, function (v) { send({ level: v }); }) : null;
     var warm = amber ? ui.level('Warmth', s.warmth || 0, { max: amber, step: 2, icon: 'thermo' }, function (v) { send({ warmth: v }); }) : null;
@@ -1082,6 +1111,7 @@
       });
     }
     if (light) box.appendChild(light);
+    if (contrast) box.appendChild(KOS.tone.level());
     if (warm) box.appendChild(warm);
   };
 
@@ -1443,11 +1473,23 @@
         var cols = s.get('homeColumns', 4);
         U.each(apps, function (a) { grid.appendChild(held(appTile(a, cols), a)); });
       }
+      placeLive();
       if (!apps.length) grid.appendChild(ui.empty('grid', 'Nothing here', KOS.kids.on() ? 'No apps of this kind in the Kids profile.' : 'No apps in this category yet. Find more in the Store.'));
       pg.update();
     }
+    // what is going on (live.js), between the time and the category, where both keep their room
+    var live = null, liveTold = null;
+    function placeLive() {
+      if (live) {
+        if (live.parentNode) live.parentNode.removeChild(live);
+        picker.parentNode.insertBefore(live, picker);
+        if (live.getBoundingClientRect().left < tabT.parentNode.getBoundingClientRect().right + 0.6 * remPx()) picker.parentNode.removeChild(live);
+      }
+      if (liveTold) liveTold();
+    }
     // a long name ends before the clock's tab (140% of the text put it behind)
     function fitName() {
+      if (live && live.parentNode) live.parentNode.removeChild(live);
       var n = picker.firstChild, tab = tabT.parentNode;
       if (!n || !tab || !tab.offsetWidth) return;
       n.style.maxWidth = '';
@@ -1522,6 +1564,12 @@
     shell.centreHome = centreClock;
     body.style.top = (head.offsetTop + head.offsetHeight) + 'px';
     fill();
+    KOS.live.at({ setLive: function (el, told) {
+      if (live && live.parentNode) live.parentNode.removeChild(live);
+      live = el;
+      liveTold = told;
+      if (el) placeLive();
+    } });
     stack = [];
     shell.home.stop && shell.home.stop();
     shell.home.stop = stopClock;
@@ -1906,8 +1954,9 @@
           c.run(function (said) {
             if (!said) return;
             ui.toast(said);
-            // done here: clear the box, so it isn't done twice
-            if (shell.current === '__find') { q.value = ''; run(); }
+            // done here: clear the box, so it isn't done twice (not what was typed since: a slow
+            // answer took the next request away with it, 29 Dec 2026)
+            if (shell.current === '__find' && q.value === typed) { q.value = ''; run(); }
           });
         } });
       });
@@ -1977,7 +2026,7 @@
           // (what a tap would do is read whole: "Start 45 minutes of F…" in Mono at 140 %, 27 Dec 2026)
           list.appendChild(ui.row({ icon: r.icon, title: r.title, sub: r.sub, wrap: !!r.wrap || g === 'Do', titleWrap: g === 'Do' || !!r.titleWrap, chevron: true, onclick: function () {
             // (a job of the pet's own, "Remember: …": done here, said in a toast, and the box cleared so that it isn't done twice)
-            if (r.run) return r.run(function (said, ok) { if (said) ui.toast(said); if (ok && shell.current === '__find') { q.value = ''; run(); } });
+            if (r.run) return r.run(function (said, ok) { if (said) ui.toast(said); if (ok && shell.current === '__find' && q.value === typed) { q.value = ''; run(); } });
             if (r.onclick) r.onclick(); else shell.launch(r.app, r.params, { stack: true }); // Back returns to the results
           } }));
         });
@@ -2069,7 +2118,7 @@
   // look may come several times in one turn.)
   function applyTheme(soon) {
     var s = KOS.settings, body = document.body;
-    var cls = 't-' + (s.get('theme') || 'paper');
+    var cls = KOS.tone.cls();
     var font = s.get('font', 'sans');
     if (font !== 'sans') cls += ' f-' + font;
     if (s.get('iconStyle') === 'filled') cls += ' icons-filled';
@@ -2079,6 +2128,7 @@
     if (oneHand()) cls += ' one-hand';
     if (U.hasClass(body, 'no-silk')) cls += ' no-silk';
     body.className = cls;
+    KOS.tone.apply();
     sizeRoot(soon);
     if (!soon) ui.liftColons(); // (another font's colon stands elsewhere)
   }
@@ -2149,6 +2199,7 @@
         openAgain();
       });
       KOS.events.start();
+      KOS.live.start();
     });
 
     KOS.events.on('system', updateStatus);
@@ -2227,7 +2278,7 @@
         if (KOS.settings.pending()) setTimeout(again, 150); else shell.syncClock();
       }, 0);
       else if ('clock24h' in patch) tellTime();
-      if ('theme' in patch || 'font' in patch || 'iconStyle' in patch || 'textScale' in patch || 'bigTargets' in patch || 'oneHand' in patch) {
+      if ('theme' in patch || 'contrast' in patch || 'font' in patch || 'iconStyle' in patch || 'textScale' in patch || 'bigTargets' in patch || 'oneHand' in patch) {
         applyTheme(true);
         lookSoon(true, false);
       }

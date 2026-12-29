@@ -220,6 +220,18 @@
       // no password, then a wrong one
       ;
     copyNow(t, /the server refused the user or password$/, 'Not copied')
+      // the Kindle doesn't answer when it is to be kept: what was typed stays, and leaving the field again keeps it
+      ['do']('the next one is not saved', function () {
+        var api = KOS.api;
+        KOS.api = function (method, path, body, cb) { // (for once: it takes itself away)
+          if (method !== 'PUT' || path !== '/api/secrets/backup-webdav-password') return api.apply(KOS, arguments);
+          KOS.api = api;
+          setTimeout(function () { cb(new Error('no answer')); }, 200);
+        };
+      })
+      .type('An app password is best', 'wrong-password', { blur: true })
+      .toast('Couldn’t save it')
+      .ok(function () { return X.field('An app password is best').value === 'wrong-password' || 'the field: ' + X.field('An app password is best').value.length + ' letters'; }, 'what was typed is still there')
       .type('An app password is best', 'wrong-password', { blur: true })
       .toast('Saved')
       .until(function () { return secretNote('An app password is best') === 'Saved on this Kindle. Type a new one to replace it.'; }, 'it says the password is saved, with no hint')

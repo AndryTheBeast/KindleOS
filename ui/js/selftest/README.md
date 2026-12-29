@@ -223,6 +223,10 @@ fault itself is mended in `kos.js`, `KOS.boxed`.)
 
 ## Side by side
 
+The simulator runs `kernel/kosd.exe`: build it again after a change in `kernel/`. The tools
+refuse one that is older than its sources (`tools/fresh-kernel.js`), for its tests would pass
+and say nothing about the change.
+
 `node tools/sim-parallel.js "Suite,Suite" "Suite" [--min=20]` runs each group
 in a simulator of its own, on a copy of the project's data. A group is a
 suite's name, a part of it (`"Notes 2/3"`), or `"~words"`: every test whose
@@ -347,7 +351,11 @@ round " · " are even, nothing lies over a button, no two icons stand closer tha
 should (*squeezed*), no word is broken in two (*split*; a hyphen of an
 article's or a book's own is fine), the system's own short words and
 an empty field's hint are whole (*ownWords*), and spaced capitals are centred without the
-white after their last letter (*spaced*). What is wrong twice running is a fault, and
+white after their last letter (*spaced*), and nothing inside a round box lies over its
+corners (*corners*: the Kindle's browser cuts such a box straight where the box or what is in it is
+placed, the simulator's always round; looked for in the simulator, by the boxes' places and what is
+really drawn at that point), and a tick at the head of a row
+stands in a page or list with the class `ticks` (*ticked*). What is wrong twice running is a fault, and
 its line says in which look and at which step.
 
 The Kindle's own browser measures some things differently. Use `ST.icBox(svg)` for an

@@ -10,4 +10,4 @@ Optional:
 - Wi-Fi, for the weather, the Store, calendar subscriptions, Receive, Beam, Claude and Gemini.
 - A computer with **Claude Code** installed and signed in, if you want Claude on the Kindle (see Claude and kosbridge).
 
-KindleOS does not flash or change the Kindle's firmware. It runs as an app on top of it.
+KindleOS does not flash or change the Kindle’s firmware. It runs as an app on top of it.

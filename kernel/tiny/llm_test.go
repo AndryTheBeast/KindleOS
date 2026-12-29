@@ -830,6 +830,39 @@ func TestTeam(t *testing.T) {
 	}
 }
 
+// Helpers that get no processor hold nobody up: their parts are done all the
+// same, once each, and so it stays when they come in the middle of it.
+func TestTeamWaitsForNobodyWhoHasntBegun(t *testing.T) {
+	const helpers = 3
+	tm := &team{taken: make([]atomic.Uint32, helpers), asleep: make([]atomic.Bool, helpers), wake: make([]chan struct{}, helpers), stay: teamStays}
+	for i := range tm.wake {
+		tm.wake[i] = make(chan struct{}, 1)
+	}
+	done := make([]int32, helpers+1)
+	work := func(part int) { atomic.AddInt32(&done[part], 1) }
+	over := make(chan struct{})
+	go func() {
+		defer close(over)
+		for round := 0; round < 4000; round++ {
+			if round >= 1000 && round%1000 == 0 { // one more has come
+				go tm.help(round/1000 - 1)
+			}
+			tm.run(work)
+		}
+	}()
+	select {
+	case <-over:
+	case <-time.After(30 * time.Second):
+		t.Fatalf("it waits for a helper that never began: %v", done)
+	}
+	for part, n := range done {
+		if n != 4000 {
+			t.Errorf("part %d was done %d times of 4000", part, n)
+		}
+	}
+	tm.close()
+}
+
 // A table worked by the team is the table worked by one, to the last bit.
 func TestTeamGivesTheSameTables(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "m.ktm")

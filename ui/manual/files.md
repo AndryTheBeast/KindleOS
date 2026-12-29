@@ -1,7 +1,7 @@
 Browse and manage your Kindle storage.
 
 - The title shows how many folders and files a folder holds.
-- Tap a folder, a book, a picture or a text to open it. **⋯** beside each has the rest: **Beam to another Kindle** (books), **Read in the Library** (text files), **Rename**, **Delete** and **Info** (name, kind, location, size, modified). A file KindleOS can't open shows these at a tap. The folders the Kindle and KindleOS look for by name (such as `documents`) have no **Rename** or **Delete**: without them the Kindle would lose its library.
+- Tap a folder, a book, a picture or a text to open it. **⋯** beside each has the rest: **Beam to another Kindle** (books), **Read in the Library** (text files), **Rename**, **Delete** and **Info** (name, kind, location, size, modified). A file KindleOS can’t open shows these at a tap. The folders the Kindle and KindleOS look for by name (such as `documents`) have no **Rename** or **Delete**: without them the Kindle would lose its library.
 - **New**: **New folder** or **New text file**.
 - **⋯ More**: **Show hidden files** / **Hide hidden files**, **Refresh**, **Screenshots**, **Go to /mnt/us** and, when something is in the trash, **Empty trash** with how much room it takes.
 

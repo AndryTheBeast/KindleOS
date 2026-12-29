@@ -780,7 +780,7 @@
       });
     })();
   }
-  var LOOK = { textScale: 1, bigTargets: false, font: 'sans', theme: 'paper' };
+  var LOOK = { textScale: 1, bigTargets: false, font: 'sans', theme: 'paper', contrast: 2 };
   function cleanup(cb, res) {
     var n = 0;
     while (ui.hasOverlay() && n++ < 8) ui.closeTopOverlay();
@@ -990,7 +990,7 @@
       }
       ST.tests = keep;
       // without the Welcome suite, start from a finished setup
-      if (!KOS.settings.get('setupDone') && ST.only.indexOf('Welcome') < 0) {
+      if (!KOS.settings.get('setupDone') && !/Welcome/.test(ST.only.join())) { // (also when it is asked for by a part of its name)
         KOS.settings.set({ setupDone: true, owner: 'Ada', deviceName: 'Ada\u2019s Kindle', timezone: 'Europe/Lisbon',
           location: { name: 'Lisbon', lat: 38.7167, lon: -9.1333 } });
         KOS.shell.home(true);

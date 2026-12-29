@@ -1,6 +1,6 @@
 - **Bottom bar**: The bar at the bottom of the screen: Home, Find, your favourite apps, and the clock, Wi-Fi and battery.
-- **E-Ink**: The Kindle's paper-like screen. It keeps its image without power but redraws slowly and leaves faint ghosts.
-- **FBInk**: A tool that draws on the Kindle's screen. KindleOS uses it for the lock screen and full refreshes.
+- **E-Ink**: The Kindle’s paper-like screen. It keeps its image without power but redraws slowly and leaves faint ghosts.
+- **FBInk**: A tool that draws on the Kindle’s screen. KindleOS uses it for the lock screen and full refreshes.
 - **Full refresh**: A full-screen black flash that clears E-Ink ghosting.
 - **Ghosting**: Faint traces of earlier screens on E-Ink.
 - **Jailbreak**: Unlocking a Kindle so it can run software like KindleOS.
@@ -10,12 +10,12 @@
 - **Live clock**: The lock screen clock that keeps ticking while the Kindle sleeps.
 - **Page by page**: A scrolling mode that turns one screen at a time.
 - **Name label**: Your own line on the lock screen, like a name label.
-- **Quick settings**: The sheet with Wi-Fi, theme, light and other tiles, opened from the bottom bar's clock.
-- **RTC wake**: The Kindle's real-time clock waking it from sleep at a set time (for the live clock, alarms and alerts).
+- **Quick settings**: The sheet with Wi-Fi, theme, light and other tiles, opened from the bottom bar’s clock.
+- **RTC wake**: The Kindle’s real-time clock waking it from sleep at a set time (for the live clock, alarms and alerts).
 - **Shell**: The part of KindleOS you see and touch: Home, the apps and the bars.
 - **Simulator**: A copy of KindleOS that runs on a computer, used to design and test it.
 - **Store app**: An app or game installed from the Store, as opposed to a built-in app.
-- **Tab**: KindleOS's design, after Palm OS: black title tabs, 1-bit icons and push buttons. Also the default lock screen style.
+- **Tab**: KindleOS’s design, after Palm OS: black title tabs, 1-bit icons and push buttons. Also the default lock screen style.
 - **Title tab**: The black tab at the top left of each page, with its name; tap **‹** to go back.
 - **Toast**: A short message that shows for a moment, such as "Saved".
 - **Widget**: A small live tile on Home, such as Weather or Tasks.

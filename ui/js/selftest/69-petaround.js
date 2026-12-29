@@ -44,6 +44,13 @@
   function text(sel) { var e = one(sel); return e && shown(e) ? ST.norm(e.textContent) : ''; }
   function heads() { var out = []; U.each(ST.layer().querySelectorAll('.td-sec'), function (e) { out.push(ST.norm(e.textContent)); }); return out.join(','); }
   function box(el) { return el.getBoundingClientRect(); }
+  // a sentence that is a row's title: all of it, on as many lines as it needs (and it does need two)
+  function lines(r) {
+    var e = r && r.querySelector('.r-title'), one = e && parseFloat(window.getComputedStyle(e).lineHeight);
+    if (!e) return 'no such row';
+    if (e.scrollWidth > e.clientWidth + 1) return '\u201c' + ST.norm(e.textContent) + '\u201d is cut: ' + e.scrollWidth + ' px in ' + e.clientWidth;
+    return e.offsetHeight > 1.5 * one || 'on one line: \u201c' + ST.norm(e.textContent) + '\u201d, so nothing is proved';
+  }
   function lockPet(on) {
     return function () {
       lockPet.pin = lockPet.pin === undefined ? KOS.appLock.hasPin : lockPet.pin;
@@ -106,6 +113,46 @@
     clock(t, { power: 'none' });
     K.set(t, { pet: { quiet: true } });
     t.api('GET', '/api/pet/glance', null, function (d) { return d && d.quiet === true && !!d.pet || JSON.stringify(d).slice(0, 200); }, 'Quiet is said with it');
+    end(t);
+  });
+
+  T('Its icon is the animal that was chosen: on Home and its widget where they stand, in its room before Home asks; an egg, nobody, an app that asks for the PIN', function (t) {
+    // (a stand-in for a kind that has no drawing yet)
+    var made = [], tile = null, KINDS = ['fox', 'cat', 'egg'];
+    function shows(what) {
+      var l = document.querySelectorAll('#view .page.home svg[data-face]'), want, i;
+      if (KOS.face.now() !== what) return 'the icon is ' + KOS.face.now();
+      want = document.createElement('div');
+      want.innerHTML = KOS.icon(what);
+      for (i = 0; i < l.length; i++) if (l[i].querySelectorAll('*').length !== want.querySelectorAll('svg *').length || l[i].querySelector('path,circle').outerHTML !== want.querySelector('path,circle').outerHTML) return 'one of ' + l.length + ' on Home is another';
+      return l.length > 1 || l.length + ' of them on Home';
+    }
+    function home() { var a = document.querySelectorAll('#view .page.home .app'), i; for (i = 0; i < a.length; i++) if (/^Companion/.test(ST.norm(a[i].textContent))) return a[i]; return null; }
+    t['do']('drawings', function () {
+      U.each(KINDS, function (k, i) { if (!KOS.icons['pet-' + k]) { made.push(k); KOS.icons['pet-' + k] = '<path d="M' + (4 + i) + ' 4l8 8"/>'; } });
+    });
+    K.save(t, [], SET);
+    K.set(t, PLAIN);
+    given(t, { out: true });
+    t.home();
+    fresh(t);
+    t.until(function () { return shows('pet-fox'); }, 'a fox, on its app and its widget', 9000)
+      ['do']('the app on Home', function () { tile = home(); })
+      .ok(function () { return !!tile || 'no Companion on Home'; }, 'its app is on Home')
+      ['do']('it asks for the PIN', lockPet(true)).until(function () { return KOS.face.now() === 'pet' || 'it is ' + KOS.face.now(); }, 'locked: which animal it is is not said')
+      ['do']('open again', lockPet(false)).until(function () { return shows('pet-fox'); }, 'open again: the fox');
+    given(t, { warm: 2 });
+    fresh(t);
+    t.until(function () { return shows('pet-egg'); }, 'an egg while it is one', 9000);
+    given(t, null);
+    fresh(t);
+    t.until(function () { return shows('pet'); }, 'nobody: the general one', 9000)
+      .ok(function () { return tile === home() || 'Home was drawn anew for it'; }, 'changed where they stand');
+    given(t, { kind: 'cat', out: true });
+    t.launch('pet').until(function () { return KOS.face.now() === 'pet-cat' || 'it is ' + KOS.face.now(); }, 'its room says who lives here now', 15000);
+    t.home().until(function () { return shows('pet-cat'); }, 'and Home has the cat', 9000)
+      .ok(function () { return KOS.face.of('unicorn') === 'pet' && KOS.face.of('') === 'pet' && KOS.face.of('constructor') === 'pet'; }, 'no drawing of it: the general one')
+      ['do']('the drawings away', function () { U.each(made, function (k) { delete KOS.icons['pet-' + k]; }); KOS.face.wear(''); });
     end(t);
   });
 
@@ -555,7 +602,24 @@
       .launch('today')
       .until(function () { return !!K.row(/Bartholomew/); }, 'Today has it', 8000)
       .ok(function () { var r = K.row(/Bartholomew/), ti = r.querySelector('.r-title'); return ti.scrollWidth <= ti.clientWidth + 1 && box(ti).right <= box(r).right || 'its sentence is cut'; }, 'its sentence whole, on as many lines as it needs')
-      .home().launch('focus')
+      .home();
+    // the longest it says, in the widest letters: whole, on two lines and more ("The charger is in:
+    // … has a taste of electr…" was cut on the Kindle, 29 Dec 2026: the sentence before it was a short one)
+    clock(t, { power: 'plugged' });
+    shape(t, 'at the turn it speaks of the charger', function (v, now) { well(v, now); v.said = 1; });
+    K.set(t, { textScale: 1.4, font: 'mono' });
+    fresh(t);
+    t.launch('today')
+      .until(function () { return !!K.row(/Bartholomew[^]*electricity/) || 'no word of the charger'; }, 'Today, with the charger in', 8000)
+      .ok(function () { return lines(K.row(/Bartholomew/)); }, 'the whole sentence is there to read')
+      .home().launch('weather')
+      .until(function () { return !!one('.wx-pet .row') || 'no line of it'; }, 'Weather\u2019s line', 12000)
+      .ok(function () { return lines(one('.wx-pet .row')); }, 'Weather\u2019s line too')
+      .home();
+    clock(t, { power: 'none' });
+    K.set(t, { textScale: 1, font: 'sans' });
+    fresh(t);
+    t.launch('focus')
       .until(function () { return text('.fo-pet') === LONG + ' will work beside you.' || text('.fo-pet'); }, 'Focus has it', 8000)
       .ok(function () { var e = one('.fo-pet'); return e.scrollWidth <= e.clientWidth + 1 || 'the line is cut'; }, 'whole');
     // renamed in its room: known everywhere after it

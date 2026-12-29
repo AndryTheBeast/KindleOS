@@ -268,17 +268,16 @@ func (k *Kernel) BeamTo(address, pin, kind, id string, remember bool, to string)
 			return b.do("/drop/recipe", "application/json", bytes.NewReader(raw), nil)
 		}
 	case "book":
-		docs := filepath.Join(k.userRoot(), "documents")
-		p, err := safeJoin(docs, strings.TrimPrefix(filepath.ToSlash(id), "documents/"))
+		p, err := safeJoin(k.userRoot(), filepath.ToSlash(id))
 		if err != nil {
-			return "", errors.New("That book isn’t in documents")
+			return "", errors.New("That book isn’t on this Kindle’s storage")
+		}
+		if !bookExt[fileExt(p)] {
+			return "", errors.New("Only books can be beamed: " + bookTypes)
 		}
 		fi, err := os.Stat(p)
 		if err != nil || fi.IsDir() {
 			return "", errors.New("That book isn’t there any more.")
-		}
-		if !bookExt[fileExt(p)] {
-			return "", errors.New("Only books can be beamed: " + bookTypes)
 		}
 		if fi.Size() > dropMaxFile {
 			return "", errors.New("Books can be 200 MB at most")

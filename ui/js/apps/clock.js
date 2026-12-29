@@ -661,7 +661,7 @@
       }
 
       function timerDone() {
-        var total = timer.total;
+        var total = timer.total, of = timer.cook && !KOS.appLock.locked('cook') ? timer.cook : null;
         setTimer({ state: 'idle', total: total, end: 0, remain: 0 });
         if (tab === 'timer') renderTab();
         var close;
@@ -669,6 +669,7 @@
           h('div', { html: KOS.icon('timer') }),
           h('h1', { text: 'Time’s up' }),
           h('div', { cls: 'big muted', text: fmtMin(Math.round(total / MIN)) + ' timer  ·  ' + KOS.time.clock() }),
+          of && h('div', { cls: 'big', text: of.title + ', step ' + (of.step + 1) }),
           h('div', { cls: 'sp2' }),
           h('button', { cls: 'btn primary block', text: 'Dismiss', onclick: function () { close(); } }),
           h('button', { cls: 'btn block', text: 'Restart ' + fmtMin(Math.round(total / MIN)), onclick: function () { close(); startTimer(total); } })
@@ -712,11 +713,11 @@
 
       function pauseTimer() {
         clearTimeout(timerLoop);
-        setTimer({ state: 'pause', total: timer.total, end: 0, remain: remaining() });
+        setTimer({ state: 'pause', total: timer.total, end: 0, remain: remaining(), cook: timer.cook }); // (cook: the step of a recipe it belongs to)
         renderTab();
       }
       function resumeTimer() {
-        setTimer({ state: 'run', total: timer.total, end: Date.now() + timer.remain, remain: 0 });
+        setTimer({ state: 'run', total: timer.total, end: Date.now() + timer.remain, remain: 0, cook: timer.cook });
         renderTab();
         timerTick();
       }

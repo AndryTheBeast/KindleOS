@@ -195,7 +195,7 @@
           if (!n) return;
           d = n;
           dp.setTitle(d.name, plural(d.cards.length, 'card'));
-          var b = ui.clear(dp.body);
+          var top = dp.scroller.scrollTop, b = ui.clear(dp.body);
           var c = counts(d.id);
           if (!d.cards.length) {
             b.appendChild(kids() ? ui.empty('cards', 'No cards yet', 'This deck is empty.') :
@@ -211,11 +211,10 @@
             b.appendChild(ui.action({ eyebrow: 'Review', icon: 'check', title: 'All caught up', sub: c.learned === c.total ? 'You’ve seen every card' : 'More come back tomorrow' }));
           }
           b.appendChild(h('div', { cls: 'caps section-title', text: 'Cards' }));
-          var l = h('div', { cls: 'list fc-list' });
-          U.each(d.cards, function (cd) {
-            l.appendChild(ui.row({ title: oneLine(cd.front), sub: oneLine(cd.back), onclick: kids() ? null : function () { editCard(d, cd); } }));
-          });
-          b.appendChild(l);
+          ui.longList(dp, b, d.cards.length, function (i) {
+            var cd = d.cards[i];
+            return ui.row({ title: oneLine(cd.front), sub: oneLine(cd.back), onclick: kids() ? null : function () { editCard(d, cd); } });
+          }, { cls: 'list fc-list', top: top });
           dp.refreshPager();
         }
         dp.onShow = function () { if (!byId(d.id)) return ctx.back(); load(paint); };

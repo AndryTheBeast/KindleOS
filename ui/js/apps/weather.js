@@ -332,7 +332,7 @@
               if (petEl.getAttribute('data-says') === key) return;
               petEl.setAttribute('data-says', key);
               ui.clear(petEl);
-              if (w) petEl.appendChild(h('div', { cls: 'list' }, [ui.row({ icon: w.icon, title: w.text, cls: 'quiet', wrap: true, chevron: true, onclick: function () { KOS.shell.launch('pet', null, { stack: true }); } })]));
+              if (w) petEl.appendChild(h('div', { cls: 'list' }, [ui.row({ icon: w.icon, title: w.text, cls: 'quiet', titleWrap: true, chevron: true, onclick: function () { KOS.shell.launch('pet', null, { stack: true }); } })]));
               p.refreshPager();
             });
           }

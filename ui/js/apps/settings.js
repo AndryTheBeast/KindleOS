@@ -96,10 +96,11 @@
   // of what is in it ("dark", "QR", "time zone"), and opens that section.
   var FIND = [
     ['profile', 'user', 'Name & device', 'your name owner device name greeting'],
-    ['appearance', 'palette', 'Appearance', 'theme look paper ink dark contrast font sans serif mono app icons outline filled reduce flashing motion'],
-    ['access', 'access', 'Accessibility', 'text size bigger smaller larger tap targets one-hand left hand right hand thumb swipe gestures'],
+    ['appearance', 'palette', 'Appearance', 'theme look paper ink dark high low contrast font sans serif mono app icons outline filled reduce flashing motion'],
+    ['access', 'access', 'Accessibility', 'text size bigger smaller larger contrast tap targets one-hand left hand right hand thumb swipe gestures'],
     ['keyboard', 'keyboard', 'Keyboard', 'on-screen keyboard typing layout qwerty qwertz azerty suggestions word completion capital letters accents learned words size'],
     ['home', 'grid', 'Home screen', 'start with today layout grid list columns widgets dock bottom bar favourites arrange apps order'],
+    ['live', 'timer', 'Top bar', 'top bar status running timer stopwatch focus alarm event soon download going on activity'],
     ['categories', 'grid', 'Home categories', 'category own new folder group rename order apps home screen'],
     ['lockscreen', 'lock', 'Lock screen', 'screensaver lock now live clock style property text name label if found return qr code bottom card quote countdown highlights now reading book progress cover morning brief day ahead picture background backgrounds wallpaper gemini claude drawing'],
     ['night', 'moon', 'Night light', 'night light {light:dim} {warm:warm warmth amber} sunset sunrise evening bedtime wind down sleep dark ink schedule'],
@@ -117,6 +118,7 @@
     ['apps', 'widgets', 'Manage apps', 'installed apps clear app data how it works'],
     ['notify', 'bell', 'Notifications', 'alerts reminders due tasks overdue events soon timer done backup failed claude finished lock screen banner wake dot unread quiet hours do not disturb dnd silent mute night sleep'],
     ['battery', 'battery', 'Battery', 'battery saver charge idle wi-fi off'],
+    ['batterymore', 'battery', 'Battery details', 'capacity mah voltage temperature charger cable health age wear milliamps power used'],
     ['backup', 'download', 'Backup & restore', 'backups back up restore copy webdav github daily automatic'],
     ['mdsync', 'refresh', 'Markdown folder', 'sync obsidian vault markdown folder computer notes tasks kosbridge'],
     ['bin', 'trash', 'Recently deleted', 'trash bin deleted removed undelete restore put back recover notes tasks events journal sketches habits empty companion pet goodbye garden call back'],
@@ -171,6 +173,11 @@
     return g === 1 ? (KOS.appLock.locked('pet') ? '1 companion' : KOS.pet.garden.name()) : g ? g + ' companions' : 'Empty';
   }
   function gardenIs() { return KOS.pet.garden.count() + ' ' + KOS.pet.garden.name(); }
+  function liveSummary() {
+    var on = 0, all = KOS.live.kinds();
+    U.each(all, function (k) { if (KOS.live.on(k)) on++; });
+    return on ? on + ' of ' + all.length + ' kinds of things shown' : 'Nothing is shown';
+  }
   function nightSummary() {
     var m = S.get('nightLight.mode', 'off'), w = S.get('nightLight.windDown', false);
     var s = m === 'sun' ? 'Sunset to sunrise' : m === 'custom' ? S.get('nightLight.from', '21:00') + ' to ' + S.get('nightLight.to', '07:00') : 'Off';
@@ -185,7 +192,8 @@
     return n ? n + (n === 1 ? ' app' : ' apps') : 'Not set up';
   }
   function themeName() {
-    return { paper: 'Paper', ink: 'Ink (dark)', contrast: 'High contrast' }[S.get('theme', 'paper')] || 'Paper';
+    var c = KOS.tone.step();
+    return (S.get('theme', 'paper') === 'ink' ? 'Ink (dark)' : 'Paper') + (c === 2 ? '' : ', ' + KOS.tone.steps[c - 1].toLowerCase() + ' contrast');
   }
 
   // pushSummary describes the backup push setup and its last result.
@@ -278,6 +286,14 @@
     ctx.show(p);
   }
 
+  // Bars side by side ({pct, chg: outlined}, or null for an empty place), and the words under both ends and the middle.
+  function batteryBars(bars, axis) {
+    var row = h('tr');
+    U.each(bars, function (x) {
+      row.appendChild(h('td', null, h('div', { cls: 'bt-col' }, x ? h('i', { cls: x.chg ? 'chg' : '', style: 'height:' + Math.max(2, Math.round(x.pct)) + '%' }) : null)));
+    });
+    return h('div', null, [h('table', { cls: 'bt-chart' }, h('tbody', null, row)), h('div', { cls: 'bt-axis' }, axis.map(function (a) { return h('span', { text: a }); }))]);
+  }
   function heading(b, text) { b.appendChild(h('div', { cls: 'caps section-title', text: text })); }
   function injectBatteryCss() {
     if (document.getElementById('bt-css')) return;
@@ -293,6 +309,8 @@
       '.bt-axis span:first-child{text-align:left}' +
       '.bt-axis span:last-child{text-align:right}' +
       '.bt-note{margin-top:0.6rem}' +
+      '.seg + div > div > .bt-chart{margin-top:0.8rem}' +
+      '.bt-more{margin-top:0.9rem}' +
       'body.t-ink .bt-col{border-color:#fff}' +
       'body.t-ink .bt-col i{background:#fff}' +
       'body.t-ink .bt-col i.chg{background:#000;border-color:#fff}' +
@@ -441,9 +459,11 @@
       var p = ui.page({ title: 'Appearance' });
       var b = p.body;
       heading(b, 'Theme');
-      b.appendChild(ui.seg([{ value: 'paper', label: 'Paper' }, { value: 'ink', label: 'Ink' }, { value: 'contrast', label: 'Contrast' }],
+      b.appendChild(ui.seg([{ value: 'paper', label: 'Paper' }, { value: 'ink', label: 'Ink' }],
         S.get('theme', 'paper'), function (v) { S.set('theme', v); KOS.screen.clean(); }));
       b.appendChild(h('div', { cls: 'small muted', style: 'margin-top:0.4rem', text: 'Ink is a dark theme: white on black, easy on the eyes at night.' }));
+      b.appendChild(KOS.tone.level());
+      b.appendChild(h('div', { cls: 'small muted', style: 'margin-top:0.4rem', text: 'High is for bright sunlight or tired eyes: everything bold, no gray words. Low is the softest.' }));
       heading(b, 'Font');
       b.appendChild(ui.seg([{ value: 'sans', label: 'Sans' }, { value: 'serif', label: 'Serif' }, { value: 'mono', label: 'Mono' }],
         S.get('font', 'sans'), function (v) { S.set('font', v); }));
@@ -460,6 +480,7 @@
       b.appendChild(ui.stepper(S.get('textScale', 1), { min: 0.8, max: 1.4, step: 0.05, format: function (v) { return Math.round(v * 100) + '%'; } },
         U.debounce(function (v) { S.set('textScale', v); KOS.screen.clean(); }, 600)));
       b.appendChild(h('div', { cls: 'small muted', style: 'margin-top:0.4rem', text: 'Everything grows or shrinks together: text, icons, buttons and spacing.' }));
+      b.appendChild(KOS.tone.level());
       heading(b, 'Tapping');
       var l = h('div', { cls: 'list boxed' });
       switchRow(l, 'Larger tap targets', 'Bigger buttons, rows and switches', 'bigTargets', false, function () { KOS.screen.clean(); });
@@ -532,6 +553,18 @@
       ctx.show(p);
     },
 
+    // What the top bar tells of (live.js): each kind of thing by itself.
+    live: function (ctx) {
+      var p = ui.page({ title: 'Top bar' });
+      p.body.appendChild(h('p', { cls: 'muted', text: 'What goes on while you are elsewhere stands in the bar at the top. Tap it to open it; hold it to pause or stop it.' }));
+      var l = h('div', { cls: 'list boxed' });
+      U.each(KOS.live.kinds(), function (k) {
+        if (KOS.apps.get(k.app) || k.app === 'settings') switchRow(l, k.name, '', 'live.' + k.id, !k.off);
+      });
+      p.body.appendChild(l);
+      ctx.show(p);
+    },
+
     home: function (ctx) {
       var p = ui.page({ title: 'Home screen' });
       var b = p.body;
@@ -565,6 +598,11 @@
       renderW();
       b.appendChild(wl);
       b.appendChild(h('div', { cls: 'small muted', text: 'Pick up to 3, in the order you tap them.' }));
+
+      heading(b, 'Top bar');
+      b.appendChild(h('div', { cls: 'list boxed' }, [ui.row({ title: 'What is going on', sub: liveSummary(), chevron: true, onclick: function () {
+        KOS.shell.launch('settings', { section: 'live', only: true }, { stack: true });
+      } })]));
 
       heading(b, 'Bottom bar');
       var dock = S.get('dock', ['notes', 'todo', 'calendar', 'store']).slice();
@@ -1098,7 +1136,7 @@
       }), endCls: 'narrow' }));
 
       // Translate and Ask, for marked words (ask.js)
-      p.body.appendChild(h('div', { cls: 'section-title', text: 'Translate and Ask' }));
+      p.body.appendChild(h('div', { cls: 'caps section-title', text: 'Translate and Ask' }));
       var ask = p.body.appendChild(h('div', { cls: 'list boxed' })), first = p.body.appendChild(h('div'));
       function paintAsk() {
         ui.clear(ask);
@@ -1115,7 +1153,7 @@
       KOS.ask.look(paintAsk);
 
       // the computer's own model: a question to try it with, and this week's count
-      p.body.appendChild(h('div', { cls: 'section-title', text: 'Local AI' }));
+      p.body.appendChild(h('div', { cls: 'caps section-title', text: 'Local AI' }));
       var tl = p.body.appendChild(h('div', { cls: 'list boxed' })), said = 'How long your computer takes to answer';
       var tr = tl.appendChild(ui.row({ icon: 'ask', title: 'Ask it a test question', sub: said, wrap: true, onclick: test }));
       var wr = tl.appendChild(ui.row({ icon: 'graph', title: 'Asked this week', sub: 'Checking…' }));
@@ -1155,7 +1193,7 @@
       }
 
       // the morning brief in sentences (kernel/aibrief.go)
-      p.body.appendChild(h('div', { cls: 'section-title', text: 'The morning brief' }));
+      p.body.appendChild(h('div', { cls: 'caps section-title', text: 'The morning brief' }));
       var bl = p.body.appendChild(h('div', { cls: 'list boxed' })), bmore = p.body.appendChild(h('div'));
       function paintBrief() {
         ui.clear(bl);
@@ -1200,13 +1238,13 @@
       }
       function changed() { KOS.shell.meaningChanged(); load(); }
       var does = p.body.appendChild(h('div', { cls: 'list boxed' }));
-      p.body.appendChild(h('div', { cls: 'section-title', text: 'Try it' }));
+      p.body.appendChild(h('div', { cls: 'caps section-title', text: 'Try it' }));
       var q = ui.input('', 'Write a request');
       q.setAttribute('aria-label', 'Write a request');
       q.addEventListener('keydown', function (e) { if (e.keyCode === 13) { e.preventDefault(); understand(); } }, false);
       p.body.appendChild(h('div', { cls: 'adder' }, [h('div', null, q), h('div', { cls: 'a-plus' }, h('button', { cls: 'btn-ic on', html: KOS.icon('send'), 'aria-label': 'Try it', onclick: understand }))]));
       var tl = p.body.appendChild(h('div', { cls: 'list boxed', style: 'margin-top:0.8rem' }));
-      p.body.appendChild(h('div', { cls: 'section-title', text: 'Models on this Kindle' }));
+      p.body.appendChild(h('div', { cls: 'caps section-title', text: 'Models on this Kindle' }));
       var jobsEl = p.body.appendChild(h('div')), ml = p.body.appendChild(h('div')), foot = p.body.appendChild(h('div'));
 
       // what Find would offer for a sentence: shown, never done
@@ -1803,7 +1841,7 @@
         b.appendChild(l2);
         b.appendChild(h('button', { cls: 'btn block', style: 'margin-top:1.2rem', html: KOS.icon('refresh') + 'Sync now', onclick: now }));
         heading(b, 'On the computer');
-        b.appendChild(h('pre', { cls: 'small', style: 'white-space:pre-wrap', text: 'kosbridge sync path/to/your/vault' }));
+        b.appendChild(h('pre', { cls: 'small', style: 'white-space:pre-wrap;margin-bottom:0.4rem', text: 'kosbridge sync path/to/your/vault' }));
         b.appendChild(h('p', { cls: 'small muted', text: 'Nothing is deleted on the computer: a note deleted on the Kindle moves its file into .kindleos-trash in the folder. A file deleted on the computer puts its note in Recently deleted.' }));
         p.refreshPager();
       }
@@ -1916,7 +1954,7 @@
             } }));
           } else U.each(gone, function (o) {
             lp.appendChild(ui.row({
-              icon: 'pet', title: o.name,
+              icon: KOS.face.of(o.kind), title: o.name,
               sub: 'Said goodbye ' + KOS.pet.garden.ago(o, goneAll) + '  ·  ' + KOS.pet.garden.left(o), wrap: true,
               end: h('button', { cls: 'btn-ic', html: KOS.icon('more'), 'aria-label': 'Options', onclick: function (ev) { ev.stopPropagation(); petMenu(o); } }),
               endCls: 'narrow',
@@ -1938,8 +1976,17 @@
       var b = p.body;
       var stats = h('div'), chart = h('div'), note = h('div', { cls: 'small muted bt-note' });
       b.appendChild(stats);
-      heading(b, 'Last 24 hours');
+      var span = 1, last = null, days = null, since = h('div', { cls: 'caps section-title', text: 'Last 24 hours' });
+      b.appendChild(since);
+      b.appendChild(ui.seg([{ value: 1, label: '24 hours' }, { value: 7, label: '7 days' }, { value: 30, label: '30 days' }], 1, function (v) {
+        span = v;
+        ui.put(since, v === 1 ? 'Last 24 hours' : 'Last ' + v + ' days');
+        draw();
+      }));
       b.appendChild(chart);
+      b.appendChild(h('div', { cls: 'list boxed bt-more' }, [
+        ui.row({ icon: 'battery', title: 'Battery details', sub: 'Capacity, power, temperature, what used it', wrap: true, chevron: true, onclick: function () { section(ctx, 'batterymore'); } })
+      ]));
       heading(b, 'Battery saver');
       var l = h('div', { cls: 'list boxed' });
       switchRow(l, 'Turn Wi-Fi off when idle', 'Untouched for the time below, not when charging', 'batterySaver.enabled', false, load);
@@ -1961,10 +2008,46 @@
         return n >= 48 ? stat('Days left', String(Math.round(n / 24))) : stat('Hours left', String(n));
       }
 
+      function draw() {
+        if (span === 1) { if (last) drawChart(last); return p.refreshPager(); }
+        if (days) { drawDays(days); return p.refreshPager(); }
+        KOS.get('/api/system/battery/details', function (err, d) {
+          if (err || !d) { ui.clear(chart).appendChild(h('div', { cls: 'small muted bt-note', text: 'Couldn’t read the battery’s record.' })); return p.refreshPager(); }
+          days = d;
+          if (span !== 1) draw();
+        });
+      }
+
+      // One bar per day: how much was used. Days without a record stay empty;
+      // a day on which it was charged to full is outlined.
+      function drawDays(d) {
+        var by = {}, bars = [], most = 0, used = 0, seen = 0, fulls = 0, day = KOS.time.now();
+        U.each(d.days || [], function (x) { by[x.day] = x; });
+        for (var i = span - 1; i >= 0; i--) {
+          var at = new Date(day.getFullYear(), day.getMonth(), day.getDate() - i, 12), x = by[at.getFullYear() + '-' + U.pad(at.getMonth() + 1) + '-' + U.pad(at.getDate())];
+          bars.push(x || null);
+          if (!x) continue;
+          seen++; used += x.used; fulls += x.fulls || 0; most = Math.max(most, x.used);
+        }
+        var top = most <= 10 ? 10 : most <= 25 ? 25 : most <= 50 ? 50 : most <= 100 ? 100 : Math.ceil(most / 100) * 100;
+        barChart(bars.map(function (x) { return x ? { pct: x.used / top * 100, chg: !!x.fulls } : null; }),
+          span === 7 ? ['6 days ago', '3 days ago', 'Today'] : ['29 days ago', '2 weeks ago', 'Today'],
+          !seen ? 'KindleOS counts from today on: come back tomorrow.' :
+            'Used ' + used + '% in ' + seen + (seen === 1 ? ' day' : ' days') + (seen > 1 ? ', about ' + Math.round(used / seen) + '% a day' : '') + '. ' +
+            (fulls ? 'Charged to full ' + (fulls === 1 ? 'once' : fulls === 2 ? 'twice' : fulls + ' times') + ' (outlined days). ' : '') +
+            'Full height is ' + top + '%.' + (d.sim ? ' Simulated record.' : ''));
+      }
+
+      // The bars, what stands under their ends and middle, and a sentence.
+      function barChart(bars, axis, said) {
+        ui.clear(chart);
+        chart.appendChild(batteryBars(bars, axis));
+        chart.appendChild(h('div', { cls: 'small muted', style: 'margin-top:0.6rem', text: ui.lastTwo(said) }));
+      }
+
       // One bar per hour: the last level seen in that hour. Hours with no
       // sample (the Kindle was off) stay empty; charging hours are outlined.
       function drawChart(r) {
-        ui.clear(chart);
         var end = r.now, start = end - 24 * 3600, hours = [];
         for (var i = 0; i < 24; i++) hours.push(null);
         U.each(r.samples || [], function (s) {
@@ -1973,15 +2056,7 @@
           var cur = hours[i] || { pct: 0, chg: false };
           hours[i] = { pct: s.pct, chg: cur.chg || s.chg };
         });
-        var row = h('tr');
-        U.each(hours, function (x) {
-          row.appendChild(h('td', null, h('div', { cls: 'bt-col' }, x ? h('i', { cls: x.chg ? 'chg' : '', style: 'height:' + Math.max(2, x.pct) + '%' }) : null)));
-        });
-        chart.appendChild(h('table', { cls: 'bt-chart' }, h('tbody', null, row)));
-        chart.appendChild(h('div', { cls: 'bt-axis' }, [
-          h('span', { text: '24 h ago' }), h('span', { text: '12 h ago' }), h('span', { text: 'Now' })
-        ]));
-        chart.appendChild(h('div', { cls: 'small muted', style: 'margin-top:0.6rem', text: 'Each bar is one hour; full height is 100%. Outlined bars: charging.' + (r.sim ? ' Simulated history.' : '') }));
+        barChart(hours, ['24 h ago', '12 h ago', 'Now'], 'Each bar is one hour; full height is 100%. Outlined bars: charging.' + (r.sim ? ' Simulated history.' : ''));
       }
 
       function load() {
@@ -1996,7 +2071,8 @@
             stat('Used in 24 h', (r.usedPct || 0) + '%'),
             timeLeft(r)
           ]));
-          drawChart(r);
+          last = r;
+          draw();
           var d = r.offAt ? new Date(r.offAt * 1000 + KOS.time.offsetMs) : null;
           ui.put(note, ui.lastTwo(r.offBySaver && d ? 'Wi-Fi was turned off at ' + KOS.time.clock(d) + ' to save battery.' :
             'Time left is an estimate from how fast the charge dropped in the last 24 hours.'));
@@ -2005,6 +2081,129 @@
       }
       load();
       ctx.show(p);
+    },
+
+    // What the battery's own chip says now, and what KindleOS counted over the
+    // days (kernel/batterylife.go). A row is there only where this Kindle has an answer.
+    batterymore: function (ctx) {
+      injectBatteryCss();
+      var p = ui.page({ title: 'Battery details' }), b = p.body, shown = [], box = h('div'), foot = h('div', { cls: 'small muted bt-note' }), asking = false;
+      b.appendChild(box);
+      b.appendChild(foot);
+      b.appendChild(h('button', { cls: 'btn block', style: 'margin-top:0.8rem', text: 'Read it again', onclick: load }));
+
+      function mAh(v) { return Math.round(v) + '\u00a0mAh'; }
+      function mA(v) { var n = Math.abs(v); return (n < 10 ? Math.round(n * 10) / 10 : Math.round(n)) + '\u00a0mA'; }
+      function flow(v) { return mA(v) + (v < 0 ? ' out' : v > 0 ? ' in' : ''); }
+      function hours(min) { return min < 60 ? min + ' min' : Math.floor(min / 60) + ' h' + (min % 60 && min < 6000 ? ' ' + min % 60 + ' min' : ''); }
+      function lasts(v) { return 'about ' + (v < 1 ? Math.max(1, Math.round(v * 60)) + ' min' : v < 48 ? Math.round(v) + ' h' : Math.round(v / 24) + ' days'); }
+      function day(t) { var d = KOS.time.of(t * 1000); return d.getDate() + '\u00a0' + KOS.time.MONTHS[d.getMonth()]; }
+
+      function cable(c, d) {
+        var from = c.kind === 'charger' ? 'A wall charger' : c.kind === 'computer' ? 'A computer’s USB' : 'A cable';
+        if (c.volts) from += ', ' + c.volts.toFixed(1) + ' V';
+        if (c.state === 'full') return ['Full', from + '. It charges again when it has gone down a little.'];
+        if (c.state === 'nothing') return ['Not charging', from + ', and nothing comes in. If it stays so, try another charger or cable.'];
+        if (c.state === 'slow') return ['Slow', from + ', and only ' + mA(d.maAvg) + ' comes in. Try another charger or cable.'];
+        return ['Charging', from + '.' + (c.fullAt ? ' Full at about ' + KOS.time.clock(KOS.time.of(c.fullAt * 1000)) + '.' : '')];
+      }
+
+      // [heading, [title, value, explanation], …]
+      function parts(d) {
+        var now = ['Now'], own = ['The battery itself'], use = ['What used it in 7 days'], c;
+        now.push(['Charge', d.mah !== undefined ? mAh(d.mah) + ' (' + d.battery + '%)' : d.battery + '%']);
+        if (d.cable) { c = cable(d.cable, d); now.push(['On the cable', c[0], c[1]]); }
+        if (d.maNow !== undefined) {
+          now.push(['Right now', flow(d.maNow), [d.mw ? 'About ' + d.mw + '\u00a0mW' : '', d.maAvg !== undefined ? flow(d.maAvg) + ' on average' : ''].filter(function (x) { return x; }).join(', ')]);
+        }
+        if (d.lasts) now.push(['At this rate it lasts', lasts(d.lasts)]);
+        if (d.volts) now.push(['Voltage', d.volts.toFixed(2) + ' V']);
+        if (d.tempC !== undefined) now.push(['Temperature', S.get('units', 'metric') === 'imperial' ? Math.round(d.tempC * 9 / 5 + 32) + ' °F' : Math.round(d.tempC) + ' °C']);
+
+        if (d.full) {
+          own.push(['Holds when full', mAh(d.full), d.fullMoves || !d.since ? '' : d.now - d.since < 28 * 86400 ? 'Watched since ' + day(d.since) + '. An age comes once it has moved.' :
+            'The same since ' + day(d.since) + '. It may be a fixed figure, so no age is made from it yet.']);
+        }
+        if (d['new']) own.push(['When new', mAh(d['new']), 'By its maker']);
+        if (d.age) own.push(['Age', d.age + '% of new', 'What it holds now, of what it held when new']);
+        if (d.cycles) own.push(['Times charged', String(d.cycles)]);
+        if (d.run) {
+          own.push(['Counted by KindleOS', mAh(d.run.mah), 'From ' + d.run.from + '% down to ' + d.run.to + '%, so a whole battery gives about ' + mAh(d.run.mah / (d.run.from - d.run.to) * 100) + '.']);
+        } else if (d.running && d.running.mah > 0) {
+          own.push(['Counted by KindleOS', mAh(d.running.mah), 'From ' + d.running.from + '% down to ' + d.running.to + '% so far. A long use without the cable makes a figure.']);
+        }
+
+        var from = new Date(KOS.time.now().getTime() - 6 * 864e5), first = from.getFullYear() + '-' + U.pad(from.getMonth() + 1) + '-' + U.pad(from.getDate()), sum = {};
+        U.each(d.days || [], function (x) {
+          if (x.day < first) return;
+          for (var id in x.uses || {}) { var s = sum[id] = sum[id] || { min: 0, mah: 0 }; s.min += x.uses[id].min; s.mah += x.uses[id].mah; }
+        });
+        U.each([['light', 'In use, light on'], ['dark', KOS.can('light') ? 'In use, light off' : 'In use'], ['locked', 'Locked or asleep']], function (u) {
+          var s = sum[u[0]];
+          if (s && s.min > 0) use.push([u[1], mAh(Math.max(0, s.mah)), hours(s.min) + (s.mah > 0 ? ', about ' + mA(s.mah / (s.min / 60)) : '')]);
+        });
+        return [now, own, use].filter(function (x) { return x.length > 1; });
+      }
+
+      function row(r) { return ui.row({ title: r[0], end: r[1], sub: r[2] || '', wrap: true, titleWrap: true }); }
+
+      // Read anew each minute: only a row that says something else is drawn again.
+      function paint(d) {
+        var now = parts(d), same = now.length === shown.length;
+        for (var i = 0; same && i < now.length; i++) {
+          same = now[i].length === shown[i].what.length;
+          for (var j = 1; same && j < now[i].length; j++) same = now[i][j][0] === shown[i].what[j][0];
+        }
+        if (same) {
+          U.each(now, function (g, i) {
+            for (var j = 1; j < g.length; j++) {
+              if (g[j].join('|') === shown[i].what[j].join('|')) continue;
+              shown[i].list.replaceChild(row(g[j]), shown[i].list.childNodes[j - 1]);
+            }
+            shown[i].what = g;
+          });
+        } else {
+          ui.clear(box);
+          shown = [];
+          U.each(now, function (g) {
+            heading(box, g[0]);
+            var l = box.appendChild(h('div', { cls: 'list boxed' }));
+            for (var j = 1; j < g.length; j++) l.appendChild(row(g[j]));
+            shown.push({ what: g, list: l });
+          });
+          weeks(d);
+        }
+        ui.put(foot, ui.lastTwo((d.maNow !== undefined ? 'Out is what the Kindle uses, in is what the cable gives. ' : '') + 'Read at ' + KOS.time.clock(KOS.time.of(d.now * 1000)) + ', and again each minute while this page is open.' + (d.sim ? ' Simulated figures.' : '')));
+        p.refreshPager();
+      }
+
+      // What it held when full, week by week: only once that figure has moved.
+      function weeks(d) {
+        var f = (d.fulls || []).slice(-24), top = d['new'] || 0;
+        if (!d.fullMoves || f.length < 2) return;
+        U.each(f, function (x) { top = Math.max(top, x.mah); });
+        heading(box, 'What it held when full');
+        box.appendChild(batteryBars(f.map(function (x) { return { pct: x.mah / top * 100 }; }), [day(f[0].t), '', day(f[f.length - 1].t)]));
+        box.appendChild(h('div', { cls: 'small muted', style: 'margin-top:0.6rem', text: ui.lastTwo('One bar a week, and one for each change. Full height is ' + mAh(top) + '.') }));
+      }
+
+      function load() {
+        if (asking) return;
+        asking = true;
+        KOS.get('/api/system/battery/details', function (err, d) {
+          asking = false;
+          if (err || !d) {
+            if (!shown.length) ui.put(foot, 'Couldn’t read the battery.');
+            return p.refreshPager();
+          }
+          paint(d);
+        });
+      }
+      ctx.show(p);
+      var stop = KOS.time.everyMinute(function () {
+        if (stop && !document.body.contains(box)) return stop();
+        load();
+      });
     },
 
     backup: function (ctx) {
@@ -2131,8 +2330,8 @@
           var v = i.value;
           if (!v) return;
           KOS.api('PUT', '/api/secrets/' + name, { value: v }, function (e) {
-            i.value = '';
-            if (e) { ui.toast('Couldn’t save it'); return; }
+            if (e) { ui.toast('Couldn’t save it'); return; } // (what was typed stays: leaving the field tries again)
+            if (i.value === v) i.value = '';
             ui.toast('Saved');
             KOS.get('/api/secrets/' + name, function (e2, st) { show(st); });
           });

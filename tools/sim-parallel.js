@@ -14,6 +14,7 @@
 const { spawn } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path'), net = require('net');
 require('./temp-clean.js')(); // what an earlier run left in the computer's temporary folder goes first
+require('./fresh-kernel.js')(process.env.SIM_FUNCS ? 'kosd-cover.exe' : 'kosd.exe'); // (not with a kernel older than its sources)
 const ROOT = path.join(__dirname, '..');
 const args = process.argv.slice(2), groups = args.filter((a) => !a.startsWith('--'));
 const min = (args.find((a) => a.startsWith('--min=')) || '--min=20').slice(6);

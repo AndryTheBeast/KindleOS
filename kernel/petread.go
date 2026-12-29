@@ -220,14 +220,18 @@ func (p *petKeeper) owner() string {
 }
 
 // finish notes a finished book, with how long it took by the reading log.
-func (p *petKeeper) finish(s *petState, t time.Time, path, title, author string, lg readingLog) bool {
+// (logged: its path there, when another copy of it was read.)
+func (p *petKeeper) finish(s *petState, t time.Time, path, logged, title, author string, lg readingLog) bool {
 	if title == "" || s.Read.has(path, title) {
 		return false
 	}
 	b := petReadBook{Path: path, Title: clipRunes(title, 120), Author: clipRunes(author, 80), At: t.UnixMilli()}
 	first := ""
+	if logged == "" {
+		logged = path
+	}
 	for d, m := range lg {
-		if _, ok := m[path]; ok && (first == "" || d < first) {
+		if _, ok := m[logged]; ok && (first == "" || d < first) {
 			first = d
 		}
 	}
@@ -311,7 +315,7 @@ func (p *petKeeper) readWith(in petReadIn) (map[string]any, error) {
 		r.Book = &petBookNow{Path: in.Path, Title: title, Author: clipRunes(in.Author, 80), Percent: in.Percent, Left: max(0, in.Left), At: t.UnixMilli()}
 		if in.Percent >= 99.5 {
 			_, lg := p.report()
-			done = p.finish(s, t, in.Path, title, in.Author, lg)
+			done = p.finish(s, t, in.Path, "", title, in.Author, lg)
 		}
 	}
 	r.tidy(t)
@@ -410,7 +414,7 @@ func (p *petKeeper) reading(skip int) (map[string]any, error) {
 		if b.Source == "sample" || b.LastRead < hatched {
 			continue
 		}
-		if p.finish(s, time.UnixMilli(b.LastRead).In(t.Location()), b.Path, b.Title, b.Author, lg) {
+		if p.finish(s, time.UnixMilli(b.LastRead).In(t.Location()), b.Path, b.logged, b.Title, b.Author, lg) {
 			keep = true
 		}
 	}

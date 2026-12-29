@@ -22,6 +22,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"unicode/utf8"
@@ -30,16 +31,18 @@ import (
 )
 
 type bookMeta struct {
-	Title  string `json:"t,omitempty"`
-	Author string `json:"a,omitempty"`
-	Size   int64  `json:"s"`
-	Mod    int64  `json:"m"`
-	Kind   string `json:"k,omitempty"`
-	Locked bool   `json:"l,omitempty"`
-	V      int    `json:"v"` // of this list: an older one is read anew
+	Title  string  `json:"t,omitempty"`
+	Author string  `json:"a,omitempty"`
+	Series string  `json:"r,omitempty"`
+	No     float64 `json:"n,omitempty"`
+	Size   int64   `json:"s"`
+	Mod    int64   `json:"m"`
+	Kind   string  `json:"k,omitempty"`
+	Locked bool    `json:"l,omitempty"`
+	V      int     `json:"v"` // of this list: an older one is read anew
 }
 
-const bookMetaV = 2
+const bookMetaV = 3
 
 type BookMetas struct {
 	k    *Kernel
@@ -71,13 +74,13 @@ func (m *BookMetas) Name(l []FileEntry) {
 		if !ok || got.Size != e.Size || got.Mod != e.Modified || got.V != bookMetaV {
 			got = bookMeta{Size: e.Size, Mod: e.Modified, V: bookMetaV}
 			if p, err := safeJoin(m.k.userRoot(), e.Path); err == nil {
-				got.Title, got.Author = readBookMeta(p)
+				got.read(p)
 				got.Kind, got.Locked = bookLookAt(p)
 			}
 			m.byP[e.Path] = got
 			changed = true
 		}
-		e.Title, e.Author = got.Title, got.Author
+		e.Title, e.Author, e.Series, e.No = got.Title, namesApart(got.Author), got.Series, got.No
 		e.told(got.Kind, got.Locked)
 		if e.Title == "" && strings.EqualFold(filepath.Ext(e.Path), ".kfx") {
 			e.Title = m.kindleTitles()[e.Path]
@@ -96,6 +99,11 @@ func (m *BookMetas) Name(l []FileEntry) {
 		}
 	}
 }
+
+var tightComma = regexp.MustCompile(`([,;])([^\s\d])`)
+
+// namesApart: "Ann Lee,Ben Cole" as many programs write several authors, with room between.
+func namesApart(s string) string { return tightComma.ReplaceAllString(s, "$1 $2") }
 
 // Mark says of the books in a folder's list what they are and whether they are
 // locked, not their titles.
@@ -155,46 +163,40 @@ func (m *BookMetas) kindleTitles() map[string]string {
 	return m.cc
 }
 
-// readBookMeta: "" for what the book doesn't say.
-func readBookMeta(p string) (title, author string) {
+// read fills in what the book says of itself; what it doesn't say stays "".
+func (m *bookMeta) read(p string) {
+	m.Title, m.Author, m.Series, m.No = readBookMeta(p)
+}
+
+func readBookMeta(p string) (title, author, series string, no float64) {
 	switch strings.ToLower(filepath.Ext(p)) {
 	case ".epub":
 		z, err := zip.OpenReader(p)
 		if err != nil {
-			return "", ""
+			return
 		}
 		defer z.Close()
-		t, a, err := epubMeta(newZipBox(&z.Reader))
+		opf, _, err := readOPF(newZipBox(&z.Reader))
 		if err != nil {
-			return "", ""
+			return
 		}
-		return t, a
+		title, author = opf.names()
+		series, no = opf.series()
 	case ".mobi", ".azw", ".azw3", ".prc":
 		f, err := os.Open(p)
 		if err != nil {
-			return "", ""
+			return
 		}
 		defer f.Close()
-		t, a, err := mobiMeta(f)
-		if err != nil {
-			return "", ""
+		if t, a, err := mobiMeta(f); err == nil {
+			title, author = t, a
 		}
-		return t, a
 	case ".docx", ".fb2", ".rtf", ".html", ".htm", ".xhtml":
-		return textMeta(p, bookByExt[fileExt(p)])
+		title, author, series, no = textMeta(p, bookByExt[fileExt(p)])
 	case ".fbz", ".zip":
-		return textMeta(p, kindFBZ)
+		title, author, series, no = textMeta(p, kindFBZ)
 	}
-	return "", ""
-}
-
-func epubMeta(z bookBox) (title, author string, err error) {
-	opf, _, err := readOPF(z)
-	if err != nil {
-		return "", "", err
-	}
-	title, author = opf.names()
-	return title, author, nil
+	return
 }
 
 // mobiMeta reads a Palm database's first record: the MOBI header, with the

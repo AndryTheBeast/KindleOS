@@ -438,7 +438,7 @@ func (l *Lab) labDo(job labJob, a map[string]any) (any, []byte, error) {
 			return nil, nil, err
 		}
 		cap := map[string]any{"at": k.now().Format("2006-01-02 15:04:05"), "theme": k.Settings.String("theme"),
-			"textScale": k.Settings.Float("textScale"), "sim": k.Sim, "build": k.build()}
+			"textScale": k.Settings.Float("textScale"), "contrast": k.Settings.Float("contrast"), "sim": k.Sim, "build": k.build()}
 		// what is open, if the shell answers quickly
 		if raw, err := l.shell(map[string]any{"op": "where"}, 3*time.Second); err == nil {
 			var w map[string]any
@@ -603,6 +603,11 @@ func (l *Lab) labDo(job labJob, a map[string]any) (any, []byte, error) {
 		}
 		v, err := procLook(pid)
 		return v, nil, err
+	case "pace": // how long an everyday thing takes, finger to screen: pace.go
+		v, err := l.pace(a)
+		return v, nil, err
+	case "slow": // kosd's own answers, the ones that took longest: routes.go
+		return map[string]any{"routes": k.slowRoutes(int(argNum(a, "over", 50)))}, nil, nil
 	case "touchrec":
 		// what a real finger sends, to calibrate the injected touches
 		ms := argNum(a, "ms", 5000)
@@ -737,9 +742,10 @@ func (l *Lab) facts() map[string]any {
 	k := l.k
 	st := k.Dev.Status()
 	return map[string]any{"version": Version, "build": k.build(), "sim": k.Sim, "status": st,
-		"theme": k.Settings.String("theme"), "textScale": k.Settings.Float("textScale"), "kids": k.kidsOn(),
+		"theme": k.Settings.String("theme"), "contrast": k.Settings.Float("contrast"), "textScale": k.Settings.Float("textScale"), "kids": k.kidsOn(),
 		"awake": k.awakeBy(), "until": l.until(), "device": k.Settings.String("deviceName"),
-		"screen": k.screenSize(), "time": k.now().Format(time.RFC3339), "memory": memFacts(), "powerSupply": powerSupplyFacts()}
+		"screen": k.screenSize(), "time": k.now().Format(time.RFC3339), "memory": memFacts(), "powerSupply": powerSupplyFacts(),
+		"screenCrashes": screenCrashes()}
 }
 
 // screenSize is the panel's size in pixels (FBInk's view, or the framebuffer).
@@ -904,6 +910,9 @@ func (l *Lab) touch(cmd string, a map[string]any) (any, []byte, error) {
 	}
 	if size == nil {
 		return nil, nil, errors.New("the screen size couldn’t be read")
+	}
+	if err := touchAllowed(a); err != nil {
+		return nil, nil, err
 	}
 	cal := map[string]bool{"swap": l.k.Settings.Bool("lab.touch.swap", false),
 		"mirrorX": l.k.Settings.Bool("lab.touch.mirrorX", false), "mirrorY": l.k.Settings.Bool("lab.touch.mirrorY", false)}

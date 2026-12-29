@@ -632,9 +632,10 @@
 
   function cover() { return document.querySelectorAll('.lock-cover').length; }
   function pictures() {
-    var c = document.createElement('canvas');
-    c.width = window.innerWidth; c.height = window.innerHeight;
-    var data = c.toDataURL();
+    // (not from a canvas: the Kindle's browser gives one of 1072 x 1448 as a picture of 1926 x 2602, and
+    // the cover rightly refuses it. Drawn, as in 87-rest.js; 29 Dec 2026)
+    var w = window.innerWidth, h = window.innerHeight, data = 'data:image/svg+xml,' +
+      encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><rect width="' + w + '" height="' + h + '" fill="#fff"/></svg>');
     KOS.url = function (p) { return p.indexOf('/api/lockscreen/shown.png') === 0 ? data : realUrl(p); };
   }
   function lock(on, at) { KOS.events.emit('power', on ? 'lock' : 'unlock'); if (on) KOS.events.emit('lockscreen', { at: at }); }

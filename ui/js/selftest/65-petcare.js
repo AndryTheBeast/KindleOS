@@ -22,8 +22,10 @@
   var room = P.room, is = P.is, pic = P.pic, said = P.said, sheet = P.sheet, rows = P.rows, fits = P.fits, care = P.care, spot = P.spot, spots = P.spots,
     level = P.level, word = P.word, well = P.well, shape = P.shape, given = P.given, clock = P.clock, tidy = P.tidy, back = P.back, there = P.there, post = P.post;
   var MIN = 60000, HOUR = 3600000;
-  var FOODS = [['porridge', 'Porridge'], ['apple', 'Apple'], ['nuts', 'Nuts'], ['cake', 'Cake'], ['soup', 'Soup'], ['berries', 'Berries'], ['cheese', 'Cheese'], ['honey', 'Honey'],
-    ['fish', 'Fish'], ['carrot', 'Carrot'], ['seeds', 'Seeds'], ['biscuit', 'Biscuit']]; // (as the larder shows them: shelf by shelf, row by row)
+  var FOODS = [['porridge', 'Porridge'], ['soup', 'Soup'], ['fish', 'Fish'], ['pancakes', 'Pancakes'], ['pizza', 'Pizza'], ['sandwich', 'Sandwich'],
+    ['apple', 'Apple'], ['berries', 'Berries'], ['carrot', 'Carrot'], ['banana', 'Banana'], ['melon', 'Melon'], ['mushroom', 'Mushroom'],
+    ['nuts', 'Nuts'], ['cheese', 'Cheese'], ['seeds', 'Seeds'], ['cake', 'Cake'], ['honey', 'Honey'], ['biscuit', 'Biscuit']];
+  var SHELF = [0, 6, 12, 15]; // (which of them is the first of its shelf) // (as the larder shows them: a shelf is a row)
   var TASTE = { '2': 'Loves it', '1': 'Likes it', '0': 'Not tried', '-1': 'No thanks' };
 
   function says(t, text, what) {
@@ -58,7 +60,7 @@
   // one thing of the larder, pressed from inside a step (which one is known only then)
   function press(t, what, pick) {
     return t.step(what, function (done) {
-      var id = pick(), el = id && sheet() && sheet().querySelector('.pt-tile[data-food="' + id + '"]');
+      var id = pick(), el = id && sheet() && sheet().querySelector('.pt-food[data-food="' + id + '"]');
       if (!el) return done(what + ': \u201c' + id + '\u201d is not in the larder on screen');
       ST.press(el);
       setTimeout(function () { done(); }, 200);
@@ -130,6 +132,8 @@
 
   // ------------------------------------------------------------------ food
 
+  // where a name, a mark and a picture stand in a food's box
+  function foodsOf() { return sheet().querySelectorAll('.pt-food:not(.pt-wish)'); }
   T('Feed: the larder\u2019s four shelves, what it thinks of each thing, full, crumbs, and one sweet too many', function (t) {
     var tastes = {}, before = '';
     function one(n) { for (var i = 0; i < FOODS.length; i++) if (tastes[FOODS[i][0]] === n) return FOODS[i][0]; return ''; }
@@ -147,8 +151,8 @@
     t.ok(function () {
       var n = { '2': 0, '1': 0, '-1': 0 }, k;
       for (k in tastes) if (tastes.hasOwnProperty(k)) n[tastes[k]]++;
-      return tastes.berries === 2 && n['2'] === 2 && n['-1'] === 2 && n['1'] === 8 || JSON.stringify(tastes);
-    }, 'a fox loves berries and one thing more, likes eight, and has two it doesn\u2019t');
+      return tastes.berries === 2 && n['2'] === 3 && n['-1'] === 3 && n['1'] === 12 || JSON.stringify(tastes);
+    }, 'a fox loves berries and two things more, likes twelve, and has three it doesn\u2019t');
     shape(t, 'peckish', function (v, now) { well(v, now); v.food = 50; });
     t.launch('pet');
     there(t, 'baby', 'calm')
@@ -156,40 +160,48 @@
       .tap('Feed')
       .until(function () { return title() === 'Feed Pip' || 'the sheet is \u201c' + title() + '\u201d'; }, 'the larder: \u201cFeed Pip\u201d')
       .ok(function () {
-        var hs = sheet().querySelectorAll('.pt-heads > span'), ts = sheet().querySelectorAll('.pt-tile'), names = [], i;
+        var hs = sheet().querySelectorAll('.pt-larder .section-title'), ts = foodsOf(), names = [], i;
         U.each(hs, function (x) { names.push(ST.norm(x.textContent)); });
         if (names.join(',') !== 'Meals,Garden,Snacks,Treats') return 'the shelves are ' + names.join(', ');
-        if (ts.length !== 12) return ts.length + ' things';
-        for (i = 0; i < 12; i++) {
-          var nm = ST.norm(ts[i].querySelector('.pt-cap').textContent), sub = ST.norm(ts[i].querySelector('.pt-sub').textContent), want = TASTE[String(tastes[FOODS[i][0]])];
+        if (ts.length !== 18) return ts.length + ' things';
+        for (i = 0; i < 18; i++) {
+          var nm = ST.norm(ts[i].querySelector('.pt-cap').textContent), mark = ts[i].querySelector('.pt-sub'), n = tastes[FOODS[i][0]], want = TASTE[String(n)];
+          var sub = !mark ? '' : mark.querySelector('svg') ? 'heart' : ST.norm(mark.textContent);
           if (ts[i].getAttribute('data-food') !== FOODS[i][0] || nm !== FOODS[i][1]) return 'thing ' + i + ' is ' + nm;
-          if (sub !== want || ts[i].getAttribute('aria-label') !== FOODS[i][1] + ', ' + want.toLowerCase()) return nm + ' says \u201c' + sub + '\u201d, not \u201c' + want + '\u201d';
+          if (sub !== { '2': 'heart', '1': '', '-1': 'No thanks' }[n] || ts[i].getAttribute('aria-label') !== FOODS[i][1] + ', ' + want.toLowerCase()) return nm + ' says \u201c' + sub + '\u201d, and it is: ' + want;
         }
         return true;
-      }, 'four shelves by name, twelve things, and under each what it thinks of it')
+      }, 'four shelves by name, each with its own things; a heart by what it loves, \u201cNo thanks\u201d by what it doesn\u2019t like, nothing by what it likes')
       .until(function () {
-        var ts = sheet().querySelectorAll('.pt-tile'), i, r;
-        for (i = 0; i < ts.length; i++) { r = fits(ts[i].querySelector('.pt-pic')); if (r !== true) return ts[i].getAttribute('aria-label') + ': ' + r; }
+        var ts = foodsOf(), i, r;
+        for (i = 0; i < ts.length; i++) { r = fits(ts[i].querySelector('.pt-fpic')); if (r !== true) return ts[i].getAttribute('aria-label') + ': ' + r; }
         return true;
       }, 'each has its picture, as large as its frame', 8000)
       .ok(function () {
-        var hs = sheet().querySelectorAll('.pt-heads > span'), ts = sheet().querySelectorAll('.pt-tile'), grid = boxOf(ts[0].parentNode), i, a = boxOf(ts[0]), gap = boxOf(ts[1]).left - a.right;
-        if (Math.abs(a.left - grid.left) > 0.6 || Math.abs(boxOf(ts[3]).right - grid.right) > 1.1) return 'a row goes from ' + a.left + ' to ' + boxOf(ts[3]).right + ' in ' + grid.left + ' to ' + grid.right;
-        for (i = 0; i < 12; i++) {
-          var r = boxOf(ts[i]), col = boxOf(ts[i % 4]);
-          if (Math.abs(r.left - col.left) > 0.6 || Math.abs(r.width - a.width) > 0.6) return FOODS[i][1] + ' stands at ' + r.left + ', ' + r.width + ' wide; its shelf at ' + col.left + ', ' + a.width + ' wide';
-          if (i % 4 && Math.abs((r.left - boxOf(ts[i - 1]).right) - gap) > 1.1) return 'the gap before ' + FOODS[i][1] + ' is ' + (r.left - boxOf(ts[i - 1]).right) + ', the first ' + gap;
-          if (i >= 4 && Math.abs((r.top - boxOf(ts[i - 4]).bottom) - (boxOf(ts[4]).top - a.bottom)) > 1.1) return 'the gap above ' + FOODS[i][1] + ' is another one';
+        var hs = sheet().querySelectorAll('.pt-larder .section-title'), ts = foodsOf(), grid = boxOf(ts[0].parentNode), i, a = boxOf(ts[0]), gap = boxOf(ts[1]).left - a.right;
+        if (Math.abs(a.left - grid.left) > 0.6 || Math.abs(boxOf(ts[2]).right - grid.right) > 1.1) return 'a row goes from ' + a.left + ' to ' + boxOf(ts[2]).right + ' in ' + grid.left + ' to ' + grid.right;
+        for (i = 0; i < 18; i++) {
+          var r = boxOf(ts[i]), col = boxOf(ts[i % 3]), pic = boxOf(ts[i].querySelector('.pt-fpic')), cap = boxOf(ts[i].querySelector('.pt-cap'));
+          if (Math.abs(r.left - col.left) > 0.6 || Math.abs(r.width - col.width) > 0.6 || Math.abs(r.width - a.width) > 1.1 || Math.abs(r.height - a.height) > 0.6) return FOODS[i][1] + ' is ' + r.width + ' x ' + r.height + ' at ' + r.left + '; the first ' + a.width + ' x ' + a.height;
+          if (i % 3 && Math.abs((r.left - boxOf(ts[i - 1]).right) - gap) > 1.1) return 'the gap before ' + FOODS[i][1] + ' is ' + (r.left - boxOf(ts[i - 1]).right) + ', the first ' + gap;
+          if (i % 3 && Math.abs(r.top - boxOf(ts[i - 1]).top) > 0.6) return FOODS[i][1] + ' is not in one line with the one before';
+          if ((i === 3 || i === 9) && Math.abs(r.top - boxOf(ts[i - 3]).bottom - gap) > 1.1) return 'the second row of a shelf is ' + (r.top - boxOf(ts[i - 3]).bottom) + ' under the first, and ' + gap + ' beside each other';
+          if (pic.right > cap.left + 0.6 || cap.right > r.right - 3) return FOODS[i][1] + ': its picture ends at ' + pic.right + ', its name goes from ' + cap.left + ' to ' + cap.right + ' in a box to ' + r.right;
         }
-        for (i = 0; i < 4; i++) if (Math.abs(boxOf(hs[i]).left - boxOf(ts[i]).left) > 0.6) return 'the name of shelf ' + i + ' stands at ' + boxOf(hs[i]).left + ', its things at ' + boxOf(ts[i]).left;
+        // each shelf's name over its own things, nearer to them than to the shelf above
+        for (i = 0; i < 4; i++) {
+          var hd = boxOf(hs[i]), own = boxOf(ts[SHELF[i]]).top - hd.bottom;
+          if (Math.abs(hd.left - a.left) > 0.6 || own < 0) return 'the name of shelf ' + i + ' stands at ' + hd.left + ', ' + own + ' above its things';
+          if (i && hd.top - boxOf(ts[SHELF[i] - 1]).bottom < own * 1.5) return 'shelf ' + i + ': ' + own + ' px to its own things, ' + (hd.top - boxOf(ts[SHELF[i] - 1]).bottom) + ' to the shelf above';
+        }
         var sb = sheet().querySelector('.sheet-body');
         if (sb && sb.scrollHeight - sb.clientHeight > ST.lack()) return 'the larder has to be scrolled at the usual text size: ' + sb.scrollHeight + ' px in a place of ' + sb.clientHeight;
         return boxOf(sheet()).top >= 0 || 'the sheet begins above the screen';
-      }, 'four to a row, each shelf under its name, the same gaps, edge to edge, and all twelve on one screen')
+      }, 'a shelf is rows of three under its name, the same gaps beside and under each other, edge to edge, and all eighteen on one screen')
       .api('GET', '/api/pet/larder', null, function (d) {
         var n = 0, bad = '';
         U.each(d && d.groups || [], function (g) { U.each(g.foods, function (f) { n++; if (f.picture || f.taste !== tastes[f.id]) bad = f.id; }); });
-        return n === 12 && !bad || 'the larder: ' + n + ' things, ' + bad;
+        return n === 18 && !bad || 'the larder: ' + n + ' things, ' + bad;
       })
       .api('GET', '/api/pet/larder?w=120', null, function (d) { var f = d && d.groups && d.groups[3].foods[0]; return !!f && /^<svg [^>]*width="120" height="120"/.test(f.picture) || JSON.stringify(f).slice(0, 160); })
       .tap(/^Berries, /)
@@ -750,7 +762,7 @@
       .until(function () {
         var m = P.menu();
         if (title() !== 'Pip\u2019s book') return 'the sheet is \u201c' + title() + '\u201d';
-        return m._ === 'Diary,Album,Growth,Collection,Reading together' && m.Album === '3 pictures' && /^\d+(\.\d)? cm \u00B7 \d+(\.\d)? k?g$/.test(m.Growth) && /^\d+ of 77$/.test(m.Collection) || JSON.stringify(m);
+        return m._ === 'Diary,Album,Growth,Collection,Reading together' && m.Album === '3 pictures' && /^\d+(\.\d)? cm \u00B7 \d+(\.\d)? k?g$/.test(m.Growth) && /^\d+ of 83$/.test(m.Collection) || JSON.stringify(m);
       }, 'its book: the album with its pictures counted, how tall and heavy it is, and how much it has found', 6000)
       .tap(/^Album/)
       .until(count(3), 'the album: three pictures, one of each age it has been', 8000)
@@ -914,6 +926,50 @@
     tidy(t);
   });
 
+  // On Ink a food's picture has a white ground: its word began right at the edge of it (the sweep on
+  // Ink, 29 Dec 2026; on Paper the same drawing has air round it, and nobody saw).
+  // And the names stand in the middle of the room they have, with what is under them: the owner, the same
+  // day, of names that began at the left ("can the names be centered??").
+  T('The larder\u2019s names: in the middle of the room beside the picture, or under it at the biggest text, on Paper and on Ink, and off the picture\u2019s white ground', function (t) {
+    var errs = K.noErrors(t), looks = [['paper', 1, 'sans'], ['ink', 1, 'sans'], ['ink', 1, 'mono'], ['paper', 1, 'serif'], ['paper', 1.4, 'sans'], ['ink', 1.4, 'sans']], i;
+    K.save(t, [], ['textScale', 'theme', 'font']);
+    // How far to the right of the middle of [a, b] a word or a heart is drawn
+    function off(el, a, b) {
+      var s = el.querySelector('svg'), r;
+      if (s) { r = s.getBoundingClientRect(); return (r.left + r.right - a - b) / 2; }
+      s = document.createRange(); s.selectNodeContents(el); r = s.getBoundingClientRect();
+      return (r.left + r.right - a - b) / 2;
+    }
+    given(t, { kind: 'fox', name: 'Pip', out: true, days: 12 });
+    function size(theme, n, font) {
+      var at = theme + ', ' + n * 100 + ' %, ' + font, seen = {};
+      K.set(t, { textScale: n, theme: theme, font: font });
+      back(t);
+      t.tap('Feed').until(function () { return !!sheet() && foodsOf().length >= 8 || 'no larder'; }, 'the larder: ' + at, 6000)
+        .until(function () { var r = fits(foodsOf()[0].querySelector('.pt-fpic')); return r === true || String(r); }, 'its pictures', 8000)
+        .ok(function () {
+          var ts = foodsOf(), rem = parseFloat(getComputedStyle(document.documentElement).fontSize), tall = /tall/.test(sheet().querySelector('.pt-larder').className), i, r, p, c, j, l, d;
+          for (i = 0; i < ts.length; i++) {
+            r = boxOf(ts[i]); p = boxOf(ts[i].querySelector('.pt-fpic')); c = boxOf(ts[i].querySelector('.pt-cap')); l = ts[i].querySelectorAll('.pt-cap, .pt-sub');
+            for (j = 0; j < l.length; j++) {
+              // (beside it: from the picture's ground on Ink, from its drawing on Paper, which ends half a rem before)
+              d = off(l[j], tall ? r.left + 2 : theme === 'ink' ? p.right : p.right - rem / 2, r.right - 2);
+              if (Math.abs(d) > 1) return ts[i].getAttribute('aria-label') + ': \u201c' + (ST.norm(l[j].textContent) || 'the heart') + '\u201d is ' + d.toFixed(1) + ' px right of the middle';
+              seen[l[j].querySelector('svg') ? 'heart' : /pt-cap/.test(l[j].className) ? 'name' : 'word'] = 1;
+            }
+            if (theme !== 'ink') continue;
+            if (tall ? c.top < p.bottom - 0.6 : c.left - p.right < rem * 0.35 || r.right - c.right < rem * 0.35) return ts[i].getAttribute('aria-label') + ': its ground ends at ' + (tall ? p.bottom + ', its name begins at ' + c.top : p.right + ', its name goes from ' + c.left + ' to ' + c.right + ' in a box to ' + r.right);
+            if (tall && Math.abs(p.width - ts[i].clientWidth) > 1.1) return ts[i].getAttribute('aria-label') + ': a white square of ' + p.width + ' px in a box of ' + ts[i].clientWidth;
+          }
+          return true;
+        }, 'every name and what is under it in the middle, and on Ink off the picture\u2019s ground')
+        .ok(function () { return !!(seen.name && seen.word) || 'looked at: ' + JSON.stringify(seen); }, 'names and words both')
+        .do(function () { KOS.ui.closeSheets(); }, 'the larder shut').noOverlay();
+    }
+    for (i = 0; i < looks.length; i++) size(looks[i][0], looks[i][1], looks[i][2]);
+    errs.check();
+  });
+
   // A word of the OS's own under a picture is never cut short. (The sweep at
   // the biggest text in Mono, 27 Dec 2026: "Its first d…" under the album's
   // first picture; a late day of a grown one and a long month were longer.)
@@ -936,8 +992,8 @@
         }, font + ': three to a row, the next row below the tallest of them')
         .back();
       there(t, 'wise');
-      t.tap('Feed').until(function () { return !!sheet() && sheet().querySelectorAll('.pt-tile').length >= 8 || 'no larder'; }, 'the larder in ' + font, 6000)
-        .ok(function () { return whole('#overlay', ['Not tried']); }, font + ': every word under a food is whole')
+      t.tap('Feed').until(function () { return !!sheet() && foodsOf().length >= 8 || 'no larder'; }, 'the larder in ' + font, 6000)
+        .ok(function () { return whole('#overlay', ['New']); }, font + ': every word under a food is whole')
         .do(function () { KOS.ui.closeSheets(); }, 'the larder shut').noOverlay();
     }
     K.save(t, [], ['textScale', 'bigTargets', 'font']);
@@ -1298,11 +1354,11 @@
       };
     }
     function look(theme, small, strong) {
-      K.set(t, { theme: theme });
+      K.set(t, theme === 'contrast' ? { theme: 'paper', contrast: 5 } : { theme: theme, contrast: 2 });
       back(t);
       there(t, 'young', 'calm').tap('Feed')
-        .until(function () { return !!sheet() && sheet().querySelectorAll('.pt-tile').length === 12; }, 'the larder', 8000)
-        .ok(all('#overlay .pt-sub', small, 'under a food'), theme + ': what it makes of each food')
+        .until(function () { return !!sheet() && foodsOf().length === 18; }, 'the larder', 8000)
+        .ok(all('#overlay .pt-sub.muted', small, 'beside a food'), theme + ': what it makes of each food')
         .ok(all('#overlay .pt-cap', strong, 'a food\u2019s name'), theme + ': the foods\u2019 names')
         .tap('$.scrim', 'tap outside the sheet').noOverlay()
         .tap('Its book').tap(/^Album/)
@@ -1314,7 +1370,7 @@
         .back();
     }
     given(t, { kind: 'fox', name: 'Pip', out: true, days: 12 });
-    K.save(t, [], ['theme']);
+    K.save(t, [], ['theme', 'contrast']);
     t.launch('pet');
     look('contrast', 'rgb(0,0,0)', 'rgb(0,0,0)');
     look('ink', 'rgb(187,187,187)', 'rgb(255,255,255)');
@@ -1334,14 +1390,14 @@
       }
       return true;
     }
-    function lastFood() { return sheet() && sheet().querySelector('.pt-tile[data-food="biscuit"]'); }
+    function lastFood() { return sheet() && sheet().querySelector('.pt-food[data-food="biscuit"]:not(.pt-wish)'); }
     function inView(el) { var b = sheet().querySelector('.sheet-body') || sheet(), r = boxOf(el), s = boxOf(b); return r.top >= s.top - 1 && r.bottom <= Math.min(s.bottom, window.innerHeight) + 1; }
     K.save(t, [], ['textScale', 'bigTargets', 'scrollMode', 'font']);
     K.set(t, { textScale: 1.4, bigTargets: true, scrollMode: 'pages', font: 'serif' });
     given(t, { kind: 'rabbit', name: 'Wilhelmina Featherstone', out: true });
-    shape(t, 'hungry', function (v, now) { well(v, now); v.food = 30; });
+    shape(t, 'hungry', function (v, now) { well(v, now); v.food = 15; });
     t.launch('pet');
-    there(t, 'baby', 'calm')
+    there(t, 'baby', 'wants')
       .until(function () { return fits(room().firstChild); }, 'its picture as large as its frame', 8000)
       .ok(P.whole, 'room, line, levels and tiles on one screen: nothing to scroll')
       .ok(tilesOK, 'five tiles in one row, each word whole in its tile')
@@ -1351,12 +1407,16 @@
       .ok(function () { var s = boxOf(sheet()); return s.top >= -1 && s.bottom <= window.innerHeight + 1 || 'the sheet goes from ' + s.top + ' to ' + s.bottom; }, 'on the screen')
       .tap('$.scrim', 'tap outside the sheet').noOverlay()
       .tap('Feed')
-      .until(function () { return !!lastFood() && fits(lastFood().querySelector('.pt-pic')) === true || 'the larder is not there yet'; }, 'the larder', 8000)
+      .until(function () { return !!lastFood() && fits(lastFood().querySelector('.pt-fpic')) === true || 'the larder is not there yet'; }, 'the larder', 8000)
       .ok(function () {
-        var ts = sheet().querySelectorAll('.pt-tile'), i;
-        for (i = 0; i < ts.length; i++) { var nm = ts[i].querySelector('.pt-cap'), sb = ts[i].querySelector('.pt-sub'); if (nm.scrollWidth > nm.clientWidth + 1 || sb.scrollWidth > sb.clientWidth + 1) return 'under ' + ts[i].getAttribute('data-food') + ' a word is cut'; }
+        var ts = sheet().querySelectorAll('.pt-food'), i;
+        for (i = 0; i < ts.length; i++) {
+          var nm = boxOf(ts[i].querySelector('.pt-cap')), sb = ts[i].querySelector('.pt-sub'), r = boxOf(ts[i]);
+          if (nm.left < r.left + 2 || nm.right > r.right - 2 || sb && (boxOf(sb).right > r.right - 2 || boxOf(sb).bottom > r.bottom - 1)) return 'in ' + ts[i].getAttribute('data-food') + '\u2019s box a word is cut';
+        }
         return true;
-      }, 'no name and no \u201cNot tried\u201d cut short')
+      }, 'no name and no \u201cNew\u201d cut short')
+      .ok(function () { var h = sheet().querySelector('.pt-larder .section-title'), w = sheet().querySelectorAll('.pt-wish'); return ST.norm(h.textContent) === 'What it would like now' && w.length === 1 && w[0].parentNode === h.nextSibling || ST.norm(h.textContent) + ', ' + w.length; }, 'it is hungry: first of all the one thing it would like now')
       .step('page by page to the last shelf', function (done) {
         var n = 0;
         (function turn() {

@@ -857,9 +857,8 @@ func TestAIStopQueueAndIdle(t *testing.T) {
 	}
 	pid = h.eng.pid()
 	r.until("stopped by itself", func() bool { return h.eng.pid() == 0 && procPath(pid) == "" })
-	if exists(aiPidPath()) {
-		t.Error("its note of the program is still there")
-	}
+	// (its note goes a moment after the program itself: on a busy computer it was still seen here)
+	r.until("its note of the program gone too", func() bool { return !exists(aiPidPath()) })
 }
 
 func TestAIThinkingIsCutAndOddProgramsAreSaid(t *testing.T) {
@@ -928,6 +927,47 @@ func TestAIThinkingIsCutAndOddProgramsAreSaid(t *testing.T) {
 		if got != c.want {
 			t.Errorf("%q: %q, not %q", c.in, got, c.want)
 		}
+	}
+}
+
+// The window looks in the very moment an answer ends: it has the hub's lock and wants the question's.
+// Whoever ends an answer must not hold that one while it waits for the hub's (they waited for each
+// other for good, and the Kindle got no answer any more, 29 Dec 2026).
+func TestAIAnswerEndsWhileTheWindowLooks(t *testing.T) {
+	r := newAIRig(t, "slow")
+	r.place("small")
+	j, err := r.h.ask(aiReq{Text: "go on and on"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	words := func() int { j.mu.Lock(); defer j.mu.Unlock(); return len(strings.Fields(j.text.String())) }
+	r.until("it is being answered", func() bool { return words() > 5 })
+	r.h.mu.Lock() // the window looks, for as long as the answer lasts and a second more
+	held, end := false, time.Now().Add(60*time.Second)
+	var over time.Time
+	for ; time.Now().Before(end) && (over.IsZero() || time.Since(over) < time.Second); time.Sleep(5 * time.Millisecond) {
+		got := false
+		for i := 0; i < 100 && !got; i++ { // (a moment's hold is nothing: half a second is)
+			if got = j.mu.TryLock(); !got {
+				time.Sleep(5 * time.Millisecond)
+			}
+		}
+		if !got {
+			held = true
+			break
+		}
+		if over.IsZero() && len(strings.Fields(j.text.String())) >= 400 {
+			over = time.Now()
+		}
+		j.mu.Unlock()
+	}
+	r.h.mu.Unlock()
+	if held {
+		t.Error("the end of an answer holds the question while it waits for the hub: the window would wait for it, and it for the window")
+	}
+	r.until("it is done", func() bool { j.mu.Lock(); defer j.mu.Unlock(); return j.done && j.err == "" })
+	if v := r.view(); v.Last == nil || v.Last.Words <= 0 {
+		t.Errorf("its pace is kept: %+v", v.Last)
 	}
 }
 

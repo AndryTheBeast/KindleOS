@@ -342,11 +342,134 @@
     X.end(t);
   });
 
+  // The five steps of the contrast, each for light and dark: what a quiet word, a word and a line
+  // become, on the page itself (tone.js changes them where the styles stand).
+  T('Contrast: five steps for Paper and for Ink, by a slide and a tap; drawn once, when the finger lifts; the same slider in Accessibility; an old “contrast” theme', function (t) {
+    var WANT = {
+      paper: [['rgb(102,102,102)', 'rgb(51,51,51)', 'rgb(170,170,170)'], ['rgb(68,68,68)', 'rgb(0,0,0)', 'rgb(119,119,119)'], ['rgb(51,51,51)', 'rgb(0,0,0)', 'rgb(68,68,68)'], ['rgb(0,0,0)', 'rgb(0,0,0)', 'rgb(0,0,0)'], ['rgb(0,0,0)', 'rgb(0,0,0)', 'rgb(0,0,0)']],
+      ink: [['rgb(153,153,153)', 'rgb(204,204,204)', 'rgb(85,85,85)'], ['rgb(187,187,187)', 'rgb(255,255,255)', 'rgb(119,119,119)'], ['rgb(221,221,221)', 'rgb(255,255,255)', 'rgb(170,170,170)'], ['rgb(255,255,255)', 'rgb(255,255,255)', 'rgb(255,255,255)'], ['rgb(255,255,255)', 'rgb(255,255,255)', 'rgb(255,255,255)']]
+    }, NAMES = ['Low', 'Normal', 'Medium', 'Strong', 'High'], sets = 0, off = null;
+    function css(el, k) { return window.getComputedStyle(el)[k].replace(/\s/g, ''); }
+    function row() { var l = document.querySelectorAll('#view > .page:last-child .list.boxed .row'), i; for (i = 0; i < l.length; i++) if (l[i].nextSibling && l[i].offsetWidth && l[i].querySelector('.r-sub')) return l[i]; return null; } // (a list's last row has no line)
+    function looks(theme, n) {
+      return t.until(function () {
+        var r = row(), w = WANT[theme][n - 1], got;
+        if (!r) return 'no row';
+        got = [css(r.querySelector('.r-sub'), 'color'), css(r.querySelector('.r-title'), 'color'), css(r, 'borderBottomColor')];
+        return got.join() === w.join() || theme + ' ' + n + ' has ' + got.join(' ') + ', not ' + w.join(' ');
+      }, theme + ', ' + NAMES[n - 1] + ': the quiet words, the words and the lines')
+        .ok(function () { return X.body('c' + n) && X.body('t-contrast') === (theme === 'paper' && n === 5) && (X.body('t-ink') === (theme === 'ink')) || document.body.className; }, 'and the page says so')
+        .ok(function () { var b = css(row().querySelector('.r-sub'), 'fontWeight'); return (n === 5) === (b === 'bold' || +b >= 600) || 'weight ' + b; }, n === 5 ? 'every word is bold' : 'the small print is not bold');
+    }
+    function said() { var s = ST.layer().querySelector('.slider[aria-label="Contrast"]'); return s ? ST.norm(s.parentNode.querySelector('.sl-h b').textContent) : 'no slider'; }
+    X.begin(t);
+    U.each(['paper', 'ink'], function (theme) {
+      X.set(t, { theme: theme, contrast: 2 }, theme);
+      X.openSettings(t, 'Lock screen');
+      U.each([1, 2, 3, 4, 5, 2], function (n) {
+        X.set(t, { contrast: n }, theme + ', step ' + n);
+        looks(theme, n);
+      });
+      t.back().back();
+    });
+    X.set(t, { theme: 'paper', contrast: 2 }, 'as it was');
+    X.openSettings(t, 'Appearance')
+      ['do']('count the changes', function () { sets = 0; off = S.onChange(function (p) { if ('contrast' in p) sets++; }); })
+      .ok(function () { return said() === 'Normal' || said(); }, 'it says Normal');
+    t.slide('Contrast', 4, { touch: true, from: 1 }).until(function () { return said() === 'Strong' && X.body('c4') || said(); }, 'slid to Strong')
+      .ok(function () { return sets === 1 || sets + ' changes'; }, 'one change, at the end of the slide')
+      .setting('contrast', function (v) { return v === 4; });
+    t.wait(900).slide('Contrast', 1, { tap: true }).until(function () { return said() === 'Low' && X.body('c1') || said(); }, 'a tap: Low');
+    t.slide('Contrast', -3, { touch: true }).ok(function () { return said() === 'Low' && sets === 2 || said() + ', ' + sets; }, 'past its end it stays, and nothing is set')
+      .slide('Contrast', 9, { touch: true }).until(function () { return said() === 'High' && X.body('t-contrast') || said(); }, 'and High at the other')
+      .back().ok(function () { return X.rowEnd('Appearance') === 'Paper, high contrast' || X.rowEnd('Appearance'); }, 'the list says so')
+      .tap('Accessibility').until(function () { return said() === 'High' || said(); }, 'the same in Accessibility')
+      .slide('Contrast', 2, { tap: true }).until(function () { return said() === 'Normal' && X.body('t-paper') || said(); }, 'and it can be changed there')
+      ['do']('stop counting', function () { if (off) off(); })
+      // a Store app, an old backup, the lab: “contrast” was a theme until 29 Dec 2026
+      .api('POST', '/api/settings', { theme: 'contrast' }, null)
+      .setting('contrast', function (v) { return v === 5; }).setting('theme', function (v) { return v === 'paper'; })
+      .until(function () { return X.body('t-contrast') && X.body('c5') || document.body.className; }, 'taken as Paper with High contrast')
+      .api('POST', '/api/settings', { contrast: 99 }, null).setting('contrast', function (v) { return v === 5; })
+      .api('POST', '/api/settings', { contrast: 2 }, null);
+    X.end(t);
+  });
+
+  // (done tasks, a note's ticked lines and the space bar's word were black on paper and stayed
+  // grey on ink: the sweep, 29 Dec 2026). Every rule that makes a word black at the highest step
+  // on paper is tried on ink, on an element built from its own selector.
+  T('Contrast at High: what is black on paper is white on ink, every such rule, and a pressed key can be read', function (t) {
+    var rules = [], box = null;
+    function ink(el) { return window.getComputedStyle(el).color.replace(/\s/g, ''); }
+    function build(sel) { // "body.t-contrast .row.done .r-title"
+      var at = box, l = sel.split(/\s+/).slice(1), i, m, el;
+      for (i = 0; i < l.length; i++) {
+        if (l[i] === '>') continue;
+        m = /^([a-z0-9]*)((?:\.[\w-]+)*)$/i.exec(l[i]);
+        if (!m) return null; // (:active and the like)
+        el = document.createElement(m[1] || 'div');
+        el.className = m[2].replace(/\./g, ' ').replace(/^ /, '');
+        at.appendChild(el); at = el;
+      }
+      return at;
+    }
+    function every(want, where) {
+      return function () {
+        var bad = [], n = 0;
+        box = document.createElement('div');
+        box.style.position = 'absolute'; box.style.left = '-9999px';
+        document.body.appendChild(box);
+        for (var i = 0; i < rules.length; i++) {
+          box.innerHTML = '';
+          var el = build(rules[i]);
+          if (!el) continue;
+          n++;
+          if (ink(el) !== want) bad.push(rules[i].replace('body.t-contrast ', '') + ' is ' + ink(el));
+        }
+        document.body.removeChild(box);
+        if (n < 40) return 'only ' + n + ' rules were found';
+        return !bad.length || where + ': ' + bad.join('; ');
+      };
+    }
+    function key(want) {
+      return function () {
+        box = document.createElement('div');
+        box.innerHTML = '<div class="kb-keys"><div class="kb-k space down">space</div></div>';
+        document.body.appendChild(box);
+        var el = box.firstChild.firstChild, cs = window.getComputedStyle(el), got = ink(el) + ' on ' + cs.backgroundColor.replace(/\s/g, '');
+        document.body.removeChild(box);
+        return got === want || got;
+      };
+    }
+    X.begin(t);
+    t['do']('the rules for black words', function () {
+      var l = document.styleSheets, i, j, k, r, s;
+      for (i = 0; i < l.length; i++) {
+        try { r = l[i].cssRules; } catch (e) { continue; }
+        for (j = 0; r && j < r.length; j++) {
+          if (!r[j].style || !/^(#000|#000000|black|rgb\(0, ?0, ?0\))$/.test(r[j].style.color || '')) continue;
+          s = r[j].selectorText.split(/\s*,\s*/);
+          for (k = 0; k < s.length; k++) if (/^body\.t-contrast /.test(s[k])) rules.push(s[k]);
+        }
+      }
+    });
+    X.set(t, { theme: 'paper', contrast: 5 });
+    t.until(function () { return X.body('t-contrast'); }, 'paper, High')
+      .ok(every('rgb(0,0,0)', 'paper'), 'every one of them is black').ok(key('rgb(255,255,255) on rgb(0,0,0)'), 'the space bar under the finger');
+    X.set(t, { theme: 'ink', contrast: 5 });
+    t.until(function () { return X.body('t-ink') && X.body('c5'); }, 'ink, High')
+      .ok(every('rgb(255,255,255)', 'ink'), 'every one of them is white').ok(key('rgb(0,0,0) on rgb(255,255,255)'), 'the space bar under the finger');
+    X.set(t, { theme: 'ink', contrast: 2 });
+    t.until(function () { return X.body('c2'); }, 'ink as it always was').ok(key('rgb(0,0,0) on rgb(255,255,255)'), 'the space bar under the finger');
+    X.set(t, { theme: 'paper', contrast: 2 });
+    t.until(function () { return X.body('t-paper') && X.body('c2'); }, 'paper as it always was').ok(key('rgb(255,255,255) on rgb(0,0,0)'), 'the space bar under the finger');
+    X.end(t);
+  });
+
   T('Appearance: every theme, font and icon style', function (t) {
     X.begin(t);
     X.openSettings(t, 'Appearance')
       .tap('Ink').until(function () { return X.body('t-ink'); }, 'the page turns dark').setting('theme', function (v) { return v === 'ink'; })
-      .tap('Contrast').until(function () { return X.body('t-contrast'); }, 'high contrast is on').setting('theme', function (v) { return v === 'contrast'; })
       .tap('Paper').until(function () { return X.body('t-paper'); }, 'paper is on')
       .tap('Serif').until(function () { return X.body('f-serif'); }, 'the font is serif').setting('font', function (v) { return v === 'serif'; })
       .tap('Mono').until(function () { return X.body('f-mono') && !X.body('f-serif'); }, 'the font is mono')
@@ -1610,6 +1733,130 @@
     X.end(t);
   });
 
+  // Battery details (kernel/batterylife.go): a row only where this Kindle has an answer.
+  var DETAILS = '/api/system/battery/details';
+  function dayBack(n) { var d = KOS.time.now(); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() - n, 12); return d.getFullYear() + '-' + U.pad(d.getMonth() + 1) + '-' + U.pad(d.getDate()); }
+  function batterySays(over) {
+    var now = Math.floor(Date.now() / 1000), d = { now: now, battery: 63, charging: false, plugged: false, sim: false, mah: 643, full: 1021, volts: 3.94, maNow: -17.4, maAvg: -31, mw: 69, tempC: 21, 'new': 1023, lasts: 20.7,
+      since: now - 40 * 86400, days: [], fulls: [{ t: now - 40 * 86400, mah: 1021 }], fullMoves: false, run: { t0: now - 9 * 86400, t1: now - 5 * 86400, from: 96, to: 20, mah: 780 } };
+    for (var i = 30; i >= 0; i--) d.days.push({ day: dayBack(i), used: 20, low: 30, high: 90, fulls: i % 10 === 5 ? 1 : 0, uses: { locked: { min: 1080, mah: 48 }, light: { min: 90, mah: 90 }, dark: { min: 60, mah: 30 } } });
+    for (var k in over) if (over[k] === null) delete d[k]; else d[k] = over[k];
+    return d;
+  }
+  function rowsNow() { var l = [], r = ST.layer().querySelectorAll('.r-title'); for (var i = 0; i < r.length; i++) l.push(ST.norm(r[i].textContent)); return l.join(', '); }
+  function heads() { var l = [], r = ST.layer().querySelectorAll('.section-title'); for (var i = 0; i < r.length; i++) l.push(ST.norm(r[i].textContent)); return l.join(', '); }
+  function said(title, end, sub) { return function () { var e = X.rowEnd(title), s = X.rowSub(title); return e === end && (sub === undefined || s === sub) || title + ': ' + e + ' | ' + s; }; }
+  function details(t, over, what) {
+    return ST.kit.fake(t, DETAILS, null, batterySays(over)).home().launch('settings', { section: 'batterymore', only: true })
+      .until(function () { return X.title() === 'Battery details' && !!X.rowEnd('Charge') || rowsNow(); }, what);
+  }
+
+  T('Battery: 7 and 30 days, a bar for each day, and what they add up to', function (t) {
+    ST.kit.fake(t, DETAILS, null, batterySays({}));
+    X.openSettings(t, 'Battery')
+      .until(function () { return ST.layer().querySelectorAll('.bt-chart td').length === 24; }, 'a bar for each of 24 hours')
+      .tap('7 days')
+      .until(function () { return ST.layer().querySelectorAll('.bt-chart td').length === 7; }, 'seven days')
+      .ok(function () { return ST.layer().querySelectorAll('.bt-chart i').length === 7 && ST.layer().querySelectorAll('.bt-chart i.chg').length === 1; }, 'each has its bar, one was charged to full')
+      .ok(function () { return heads().indexOf('Last 7 days') === 0 || heads(); }, 'its heading')
+      .see('6 days ago').see('Used 140% in 7 days, about 20% a day. Charged to full once (outlined days). Full height is 25%.')
+      .tap('30 days')
+      .until(function () { return ST.layer().querySelectorAll('.bt-chart td').length === 30; }, 'thirty days')
+      .ok(function () { return ST.layer().querySelectorAll('.bt-chart i.chg').length === 3; }, 'three were charged to full')
+      .see('Used 600% in 30 days, about 20% a day. Charged to full 3 times (outlined days). Full height is 25%.')
+      .tap('24 hours')
+      .until(function () { return ST.layer().querySelectorAll('.bt-chart td').length === 24; }, 'the hours again')
+      .see('24 h ago');
+    ST.kit.fake(t, DETAILS, null, batterySays({ days: [] })).home();
+    X.openSettings(t, 'Battery').tap('30 days')
+      .until(function () { return /come back tomorrow/.test(ST.textIn(ST.layer())); }, 'on its first day it says so')
+      .ok(function () { return ST.layer().querySelectorAll('.bt-chart i').length === 0; }, 'and draws no bar');
+    ST.kit.fake(t, DETAILS, null, batterySays({ days: [{ day: dayBack(0), used: 0, low: 90, high: 90, fulls: 0, uses: {} }] })).home();
+    X.openSettings(t, 'Battery').tap('7 days')
+      .see('Used 0% in 1 day. Full height is 10%.');
+    ST.kit.fake(t, DETAILS, 'no battery').home();
+    X.openSettings(t, 'Battery').tap('7 days')
+      .see('Couldn’t read the battery’s record.')
+      .tap('24 hours')
+      .until(function () { return ST.layer().querySelectorAll('.bt-chart td').length === 24; }, 'the hours are there all the same');
+    ST.kit.unfake(t);
+  });
+
+  T('Battery details: what the chip says, on the battery, on a cable, and when little or nothing comes in', function (t) {
+    X.begin(t);
+    X.set(t, { units: 'metric' });
+    details(t, {}, 'on the battery')
+      .ok(function () { return heads() === 'Now, The battery itself, What used it in 7 days' || heads(); }, 'three parts')
+      .ok(said('Charge', '643 mAh (63%)'), 'the charge')
+      .ok(said('Right now', '17 mA out', 'About 69 mW, 31 mA out on average'), 'what flows')
+      .ok(said('At this rate it lasts', 'about 21 h'), 'how long')
+      .ok(said('Voltage', '3.94 V'), 'the voltage').ok(said('Temperature', '21 °C'), 'the temperature')
+      .ok(function () { return X.rowEnd('On the cable') === null; }, 'no word of a cable')
+      .ok(said('Counted by KindleOS', '780 mAh', 'From 96% down to 20%, so a whole battery gives about 1026 mAh.'), 'what was counted')
+      .ok(said('In use, light on', '630 mAh', '10 h 30 min, about 60 mA'), 'with the light')
+      .ok(said(KOS.can('light') ? 'In use, light off' : 'In use', '210 mAh', '7 h, about 30 mA'), 'without it')
+      .ok(said('Locked or asleep', '336 mAh', '126 h, about 2.7 mA'), 'asleep')
+      .ok(function () { return X.rowEnd('Holds when full') === '1021 mAh' && /^The same since \d+ [A-Z][a-z]+\. It may be a fixed figure, so no age is made from it yet\.$/.test(X.rowSub('Holds when full')) && X.rowEnd('Age') === null || X.rowSub('Holds when full'); }, 'a figure that never moved makes no age');
+    details(t, { charging: true, plugged: true, lasts: null, maNow: 412, maAvg: 398, mw: 1623, cable: { kind: 'charger', volts: 5.1, state: 'charging', fullAt: Math.floor(Date.now() / 1000) + 3600 } }, 'charging')
+      .ok(function () { return X.rowEnd('On the cable') === 'Charging' && /^A wall charger, 5\.1 V\. Full at about \d+:\d\d( [AP]M)?\.$/.test(X.rowSub('On the cable')) || X.rowSub('On the cable'); }, 'when it is full')
+      .ok(said('Right now', '412 mA in', 'About 1623 mW, 398 mA in on average'), 'what comes in')
+      .ok(function () { return X.rowEnd('At this rate it lasts') === null; }, 'and not how long it lasts');
+    details(t, { battery: 97, plugged: true, lasts: null, maNow: -0.7, maAvg: -2, cable: { kind: 'charger', volts: 5.1, state: 'full' } }, 'full')
+      .ok(said('On the cable', 'Full', 'A wall charger, 5.1 V. It charges again when it has gone down a little.'), 'full');
+    details(t, { plugged: true, lasts: null, cable: { kind: 'computer', state: 'nothing' } }, 'a dead cable')
+      .ok(said('On the cable', 'Not charging', 'A computer’s USB, and nothing comes in. If it stays so, try another charger or cable.'), 'nothing comes in');
+    details(t, { charging: true, plugged: true, lasts: null, maNow: 61, maAvg: 58, cable: { kind: 'cable', volts: 4.7, state: 'slow' } }, 'a slow one')
+      .ok(said('On the cable', 'Slow', 'A cable, 4.7 V, and only 58 mA comes in. Try another charger or cable.'), 'little comes in');
+    X.set(t, { units: 'imperial' });
+    details(t, { lasts: 0.4 }, 'in °F').ok(said('Temperature', '70 °F'), 'as Weather has it').ok(said('At this rate it lasts', 'about 24 min'), 'minutes');
+    details(t, { lasts: 311 }, 'very long').ok(said('At this rate it lasts', 'about 13 days'), 'days');
+    ST.kit.unfake(t);
+    X.end(t);
+  });
+
+  T('Battery details: one that ages, an old Kindle that says next to nothing, no answer, and read again by hand', function (t) {
+    var now = Math.floor(Date.now() / 1000), fulls = [];
+    for (var i = 5; i >= 0; i--) fulls.push({ t: now - i * 7 * 86400, mah: 871 + i * 28 });
+    details(t, { since: now - 86400 }, 'on its first days')
+      .ok(function () { return /^Watched since \d+ [A-Z][a-z]+\. An age comes once it has moved\.$/.test(X.rowSub('Holds when full')) || X.rowSub('Holds when full'); }, 'it says since when it looks');
+    details(t, { full: 871, 'new': 1130, fullMoves: true, age: 77, cycles: 412, fulls: fulls }, 'one that ages')
+      .ok(said('Holds when full', '871 mAh', ''), 'no word of a fixed figure')
+      .ok(said('Age', '77% of new', 'What it holds now, of what it held when new'), 'its age').ok(said('Times charged', '412'), 'how often it was charged')
+      .ok(function () { return ST.layer().querySelectorAll('.bt-chart i').length === 6 && /What it held when full$/.test(heads()) || heads(); }, 'and how it went down')
+      .see('Full height is 1130 mAh.');
+    details(t, { mah: null, full: null, volts: null, maNow: null, maAvg: null, mw: null, tempC: null, 'new': null, lasts: null, days: [], fulls: [], run: null }, 'an old Kindle')
+      .ok(function () { return rowsNow() === 'Charge' && X.rowEnd('Charge') === '63%' && heads() === 'Now' || rowsNow() + ' | ' + heads(); }, 'one row, and nothing made up')
+      .ok(function () { return !/Out is what/.test(ST.textIn(ST.layer())); }, 'and no word of what flows');
+    details(t, { run: null, days: [], running: { t0: now - 86400, t1: now, from: 98, to: 63, mah: 351 } }, 'counting still')
+      .ok(said('Counted by KindleOS', '351 mAh', 'From 98% down to 63% so far. A long use without the cable makes a figure.'), 'what was counted so far');
+    ST.kit.fake(t, DETAILS, null, batterySays({ maNow: -40, battery: 62 }))
+      .tap('Read it again')
+      .until(function () { return X.rowEnd('Right now') === '40 mA out' && X.rowEnd('Charge') === '643 mAh (62%)' || X.rowEnd('Right now'); }, 'read again');
+    ST.kit.fake(t, DETAILS, 'gone')
+      .tap('Read it again').wait(400)
+      .ok(function () { return X.rowEnd('Right now') === '40 mA out'; }, 'what it knew stays when nobody answers')
+      .home().launch('settings', { section: 'batterymore', only: true })
+      .see('Couldn’t read the battery.')
+      .ok(function () { return rowsNow() === '' || rowsNow(); }, 'and no empty rows');
+    ST.kit.unfake(t);
+  });
+
+  T('Battery details: by its way from Settings, with this Kindle’s own figures', function (t) {
+    var d = null;
+    X.openSettings(t, 'Battery').tap('Battery details')
+      .until(function () { return X.title() === 'Battery details' && !!X.rowEnd('Charge'); }, 'its page')
+      .api('GET', DETAILS, null, function (r) { d = r; return typeof r.battery === 'number' && r.battery >= 0 && r.battery <= 100 && r.now > 0 || JSON.stringify(r).slice(0, 200); })
+      .tap('Read it again').wait(600)
+      .ok(function () { var e = X.rowEnd('Charge'); return e.indexOf(d.battery + '%') >= 0 || e + ', and the kernel says ' + d.battery + '%'; }, 'the same charge')
+      .ok(function () {
+        var want = { Voltage: 'volts', Temperature: 'tempC', 'Right now': 'maNow', 'Holds when full': 'full', 'When new': 'new', Age: 'age', 'On the cable': 'cable', 'Times charged': 'cycles' };
+        for (var k in want) if ((X.rowEnd(k) !== null) !== (d[want[k]] !== undefined)) return k + ': ' + X.rowEnd(k) + ', and the kernel says ' + d[want[k]];
+        return true;
+      }, 'a row for each thing it says, and none for what it doesn’t')
+      .back().until(function () { return X.title() === 'Battery'; }, 'Back is Battery');
+    t.api('POST', DETAILS, {}, function (d, status) { return status === 405 || 'POST: ' + status; });
+  });
+
   T('About: the version, the device and the kernel', function (t) {
     X.openSettings(t, 'About')
       .see('Version ' + KOS.version)
@@ -2134,8 +2381,8 @@
       });
     }
     X.begin(t);
-    looked({ textScale: 1.4, bigTargets: true, font: 'sans', theme: 'contrast' }, '140 %, High contrast');
-    looked({ textScale: 1.4, bigTargets: true, font: 'serif', theme: 'paper' }, '140 %, a serif');
+    looked({ textScale: 1.4, bigTargets: true, font: 'sans', contrast: 5 }, '140 %, High contrast');
+    looked({ textScale: 1.4, bigTargets: true, font: 'serif', contrast: 2 }, '140 %, a serif');
     looked({ textScale: 1.4, bigTargets: true, font: 'mono', theme: 'paper' }, '140 %, Mono');
     looked({ textScale: 1.15, bigTargets: false, font: 'mono', theme: 'paper' }, '115 %, Mono');
     X.end(t);

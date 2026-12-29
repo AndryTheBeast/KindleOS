@@ -11,10 +11,10 @@ Keep your notes and tasks in step with a folder of Markdown files on your comput
 
 A change on either side reaches the other every 5 minutes, and soon after you edit. **Sync now** syncs at once; the page shows the folder, how many notes and tasks, and the last sync.
 
-- When both sides changed the same note, the Kindle's note stays and the computer's version becomes a note of its own ("… (from the computer)"), so nothing is lost.
+- When both sides changed the same note, the Kindle’s note stays and the computer’s version becomes a note of its own ("… (from the computer)"), so nothing is lost.
 - Nothing is deleted on the computer: a note deleted on the Kindle moves its file into `.kindleos-trash` in the folder.
 - A file deleted on the computer puts its note in Recently deleted on the Kindle.
 - A note replaced from the computer is kept in its History first.
 - A repeating task ticked on the computer is ticked, but its next one is made only when you tick it on the Kindle.
 
-On the computer, `kosbridge sync` (no folder) says which folder is set, and `kosbridge sync --off` stops (the files stay). Hidden files and folders (such as `.obsidian` and `.git`) are left alone. The Kids profile can't start a sync.
+On the computer, `kosbridge sync` (no folder) says which folder is set, and `kosbridge sync --off` stops (the files stay). Hidden files and folders (such as `.obsidian` and `.git`) are left alone. The Kids profile can’t start a sync.

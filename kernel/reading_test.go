@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -117,7 +118,7 @@ return {
 	_ = os.MkdirAll(filepath.Join(root, "documents", "x.sdr"), 0o755)
 	_ = os.WriteFile(filepath.Join(root, "documents", "x.sdr", "metadata.pdf.lua"), []byte(`return {}`), 0o644)
 
-	got := koreaderBooks(root)
+	got := koreaderBooks(root, "documents")
 	if len(got) != 1 {
 		t.Fatalf("found %d books, want 1: %+v", len(got), got)
 	}
@@ -204,5 +205,46 @@ func TestKeepRestartsAPanickingWorker(t *testing.T) {
 	})
 	if runs != 3 {
 		t.Fatalf("ran %d times", runs)
+	}
+}
+
+// A book in two folders is one book in the report too, as far as the copy read last, under the
+// path that the Library shows; its pace comes from the days of the copy that was read.
+func TestReadingOneOfTwoCopies(t *testing.T) {
+	k := newTestKernel(t)
+	was := sysRoot
+	sysRoot, k.Sim = t.TempDir(), false
+	defer func() { sysRoot, k.Sim = was, true }()
+	same, other := fmt.Sprintf(fb2Of, "The lamp"), fmt.Sprintf(fb2Of, "Another one")
+	side := func(f float64) string { return fmt.Sprintf(`return { ["percent_finished"] = %v, }`, f) }
+	putBooks(t, k, map[string]string{
+		"documents/lamp.fb2": same, "eBooks/lamp.fb2": same, "eBooks/other.fb2": other,
+		"documents/lamp.sdr/metadata.fb2.lua": side(0.4), "eBooks/lamp.sdr/metadata.fb2.lua": side(0.1), "eBooks/other.sdr/metadata.fb2.lua": side(0.2),
+	})
+	now := time.Now()
+	for i, p := range []string{"eBooks/lamp", "eBooks/other", "documents/lamp"} { // documents' was read last
+		at := now.Add(time.Duration(i-3) * time.Minute)
+		if err := os.Chtimes(filepath.Join(k.userRoot(), filepath.FromSlash(p)+".sdr", "metadata.fb2.lua"), at, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	lg := readingLog{}
+	for i := 5; i > 0; i-- {
+		lg[now.AddDate(0, 0, -i).Format("2006-01-02")] = map[string]float64{"documents/lamp.fb2": 40 - 4*float64(i)}
+	}
+	raw, _ := json.Marshal(lg)
+	_ = k.KV.Put("reading", "log", raw)
+	rep := k.Reading.Report()
+	if len(rep.Books) != 2 || rep.Books[0].Path != "eBooks/lamp.fb2" || rep.Books[0].Percent != 40 || rep.Books[0].logged != "documents/lamp.fb2" || rep.Books[1].Path != "eBooks/other.fb2" {
+		t.Fatalf("%+v", rep.Books)
+	}
+	if rep.Books[0].PerDay == 0 {
+		t.Error("the days it was read are forgotten")
+	}
+	// read to its end, it is finished, and no other copy keeps it in progress
+	putBooks(t, k, map[string]string{"documents/lamp.sdr/metadata.fb2.lua": side(1)})
+	k.Reading.lastScan = time.Time{}
+	if rep = k.Reading.Report(); len(rep.Finished) != 1 || rep.Finished[0].Path != "eBooks/lamp.fb2" || len(rep.Books) != 1 {
+		t.Fatalf("finished %+v, in progress %+v", rep.Finished, rep.Books)
 	}
 }

@@ -16,6 +16,7 @@
 const { spawn } = require('child_process'), { WIDTH, HEIGHT } = require('./kindle-font.js');
 const fs = require('fs'), os = require('os'), path = require('path');
 require('./temp-clean.js')(); // what an earlier run left in the computer's temporary folder goes first
+require('./fresh-kernel.js')(); // (not with a kernel older than its sources)
 const ROOT = path.join(__dirname, '..'), EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', freePort = require('./free-port.js');
 const opt = {}; process.argv.slice(2).forEach((a) => { const m = /^--(runs|seconds|seed|app|data|set|out)=([\s\S]+)$/.exec(a); if (a === '--leaks') { opt.leaks = true; return; } if (!m) { console.error(fs.readFileSync(__filename, 'utf8').split("'use strict'")[0]); process.exit(2); } opt[m[1]] = m[2]; });
 const RUNS = +(opt.runs || 4), SECONDS = +(opt.seconds || 45), SEED = +(opt.seed || Date.now() % 100000), OUT = path.resolve(opt.out || path.join(os.tmpdir(), 'kindleos-storm'));
@@ -144,7 +145,7 @@ async function run(n) {
       else if (d < 0.83) { const up = R() < 0.5, k = Math.floor(R() * HEIGHT); say(up ? 'swipe up from the edge' : 'swipe in from the side'); if (up) await swipe(WIDTH / 2, HEIGHT - 3, WIDTH / 2, HEIGHT * 0.5, 6); else await swipe(2, k, WIDTH * 0.6, k, 6); }
       else if (d < 0.88) { const t = await js('__storm.targets()'), p = t && t.length && R() < 0.7 ? pick(t) : { x: Math.floor(R() * WIDTH), y: Math.floor(R() * HEIGHT), n: 'the page' }; say('hold “' + p.n + '”'); await press(p.x, p.y, 640); }
       else if (d < 0.93) { const k = 1 + Math.floor(R() * 4); say('Back ×' + k); for (let i = 0; i < k; i++) await js("(function () { var b = document.querySelector('#silk .sk-btn'); if (b) b.click(); return 1; })()"); }
-      else if (d < 0.95) { const w = pick([{ scrollMode: 'pages' }, { scrollMode: 'finger' }, { textScale: 1.4, bigTargets: true }, { textScale: 1, bigTargets: false }, { theme: 'ink' }, { theme: 'paper' }, { theme: 'contrast' }, { font: 'serif' }, { font: 'sans' }, { oneHand: 'right' }, { oneHand: 'off' }]); say('settings ' + JSON.stringify(w)); await js(`KOS.settings.set(${JSON.stringify(w)}); 1`); }
+      else if (d < 0.95) { const w = pick([{ scrollMode: 'pages' }, { scrollMode: 'finger' }, { textScale: 1.4, bigTargets: true }, { textScale: 1, bigTargets: false }, { theme: 'ink' }, { theme: 'paper' }, { contrast: 5 }, { contrast: 1 }, { contrast: 2 }, { font: 'serif' }, { font: 'sans' }, { oneHand: 'right' }, { oneHand: 'off' }]); say('settings ' + JSON.stringify(w)); await js(`KOS.settings.set(${JSON.stringify(w)}); 1`); }
       else if (d < 0.965) { const w = pick(["KOS.events.emit('kernel', { online: false })", "KOS.events.emit('kernel', { online: true })", "KOS.events.emit('system', { online: false, wifiOn: false, battery: 3 })", "KOS.events.emit('system', { online: true, wifiOn: true, battery: 80 })", "KOS.ui.toast('ST a message')"]); say(w); await js(w + '; 1'); }
       else {
         say('Home'); await js('KOS.shell.home(); 1'); await sleep(350);

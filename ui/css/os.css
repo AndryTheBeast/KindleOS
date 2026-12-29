@@ -123,6 +123,13 @@ body.t-ink #toast .toast-act:active { background: #444; border-color: #444; }
 /* a button with words beside icon buttons: as far from their ink as they are from one another (an icon's box is wider than
    its ink, so the two icons of the companion's bar stood 55 px apart and its leaves 27 px from each: 27 Dec 2026) */
 .bar-r .btn-ic + .btn.small, .bar-r .btn.small + .btn-ic { margin-left: 0.75rem; }
+/* what is going on (live.js): before the page's own buttons, or Home's category */
+.bar-r .btn.small.lv { margin-right: 0.45rem; }
+.bar-r .btn.small.lv:last-child { margin-right: 0.75rem; }
+.btn.lv b { margin-left: 0.4rem; }
+body .lv-list .row.lv-on { border-bottom: 0; }
+.row.lv-acts { display: block; min-height: 0; }
+.list.boxed .row.lv-acts > .btn-row { display: block; padding: 0 0.9rem 0.8rem; }
 .bar-r .btn-ic.off, .bar-r .btn-ic.off:active { color: #aaa; background: transparent; } /* nothing to undo */
 .bar-r .btn-ic.on + .btn-ic.on { margin-left: 0.2rem; } /* two that are on stay two */
 .btn-ic {
@@ -259,6 +266,7 @@ body.t-ink .btn[disabled] { border-color: #444; color: #767676; background: #000
 
 .field { display: block; margin: 0.4rem 0 1rem; }
 .field > span { display: block; font-size: 0.8rem; font-weight: bold; margin-bottom: 0.3rem; color: #444; }
+.field > textarea.input, .field > .seg { margin-top: 0.5rem; } /* what has a frame stands further off: a line's own room above its words is inside it */
 .input, textarea.input {
   display: block; width: 100%; border: 0; border-bottom: 2px dotted #000; border-radius: 0; padding: 0.55rem 0; /* text lines up with labels */
   background: transparent; -webkit-appearance: none; outline: none; -webkit-user-select: text; user-select: text;
@@ -331,7 +339,7 @@ body.t-ink .seg > button.on:last-child { box-shadow: 0.2rem 0 0 #fff; }
    the grip at the other have the same room around them */
 .slider { position: relative; box-sizing: content-box; height: 2.6rem; border: 2px solid #000; border-radius: 0.55rem; overflow: hidden; cursor: pointer; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .slider .ic { position: absolute; left: 0.6rem; top: 0; bottom: 0; margin: auto 0; width: 1.4rem; height: 1.4rem; }
-.sl-f { position: absolute; left: 0; top: 0; bottom: 0; background: #000; color: #fff; border-radius: 0.35rem; overflow: hidden; }
+.sl-f { position: absolute; left: 0; top: 0; bottom: 0; background: #000; color: #fff; border-radius: 0.47rem; overflow: hidden; } /* the frame's own curve: full, it lies over the right corners too */
 .sl-f i { position: absolute; right: 0.7rem; top: 0; bottom: 0; margin: auto 0; width: 4px; height: 1.2rem; background: #fff; border-radius: 2px; }
 .slider.low .sl-f i { display: none; }
 .level > .section-title { margin-top: 1.4rem; }
@@ -359,11 +367,15 @@ body.t-ink .chip.ghost { border-color: #777; color: #bbb; }
 .badge { display: inline-block; min-width: 1.3rem; padding: 0 0.35rem; border-radius: 0.4rem; background: #000; color: #fff; font-size: 0.72rem; font-weight: bold; text-align: center; line-height: 1.3rem; }
 
 /* ------------------------------------------------------------ lists & cards */
-.list:empty { border: 0; } /* results that aren't there yet: no line of their own */
+.long-b { overflow: hidden; } /* its height is its own: no margin reaches out of it */
+.long-b > .section-title:first-child { margin-top: 1.4rem; }
+.list.goes-on { border-top: 0; } /* a long list's next block (ui.longList) */
+.list:empty, .list.boxed:empty { border: 0; } /* results that aren't there yet: no line of their own */
 .list { border-top: 1px solid #000; }
 .list.boxed { border: 2px solid #000; border-radius: 0.55rem; overflow: hidden; }
 .row { display: table; width: 100%; table-layout: fixed; border-bottom: 1px dotted #777; min-height: 3.4rem; }
 .list.boxed .row:last-child { border-bottom: 0; }
+p.muted + .list.boxed, p.muted + .card, p.muted + .btn.block, p.muted + .seg { margin-top: 0.8rem; } /* words, then a box */
 .row > * { display: table-cell; vertical-align: middle; padding: 0.7rem 0; }
 .row .r-ic { width: 2.6rem; padding-left: 0.2rem; }
 .row .r-ic .ic { width: 1.5rem; height: 1.5rem; vertical-align: top; }
@@ -411,7 +423,7 @@ body.big-text .app .a-name { font-size: 0.72rem; }
 body.big-text.f-mono .app .a-name { font-size: 0.62rem; padding: 0; } /* "Calculator", "Word Search" whole */
 body.big-text.f-serif .app .a-name { padding: 0; } /* the wide serif at the biggest text, four in a row: with shell.js fitNames, "Your computer" whole */
 /* large text, bold High contrast and the wide Mono: a settings row says all it has to say, on more lines */
-body.big-text .list.boxed .row .r-title, body.big-text .list.boxed .row .r-sub, body.a-big .list.boxed .row .r-title, body.a-big .list.boxed .row .r-sub, body.t-contrast .list.boxed .row .r-sub, body.f-mono .list.boxed .row .r-title, body.f-mono .list.boxed .row .r-sub, body.f-serif .list.boxed .row .r-title, body.f-serif .list.boxed .row .r-sub { white-space: normal; }
+body.big-text .list.boxed .row .r-title, body.big-text .list.boxed .row .r-sub, body.a-big .list.boxed .row .r-title, body.a-big .list.boxed .row .r-sub, body.c5 .list.boxed .row .r-sub, body.f-mono .list.boxed .row .r-title, body.f-mono .list.boxed .row .r-sub, body.f-serif .list.boxed .row .r-title, body.f-serif .list.boxed .row .r-sub { white-space: normal; }
 .row.tap:active { background: #000; color: #fff; }
 .row.tap:active .r-sub, .row.tap:active .r-end { color: #fff; }
 /* an empty section on a dashboard page: one quiet row (Today, Wikipedia) */
@@ -660,7 +672,7 @@ body.t-ink .wd-b { background: #000; border-color: #fff; }
 body.t-ink .wd-b:active { background: #fff; color: #000; }
 body.t-ink .wd-p, body.t-ink .wd-pos { color: #bbb; }
 body.t-contrast .wd-p, body.t-contrast .wd-pos { color: #000; }
-body.t-contrast .wd-b { border-width: 3px; }
+body.c5 .wd-b { border-width: 3px; }
 body.a-big .wd-b { padding-top: 0.75rem; padding-bottom: 0.7rem; }
 
 /* ------------------------------------------------------------ home */
@@ -764,6 +776,9 @@ body.icons-filled .app:active .a-ic { background: #fff; color: #000; }
 .qs-grid.c2 .qs-tile { width: 50%; }
 .qs-grid.c3 .qs-tile { width: 33.33%; }
 .qs-grid.c5 .qs-tile { width: 20%; }
+/* twelve tiles and the two sliders on one screen, nothing to scroll (the contrast came under the light, 29 Dec 2026) */
+.sheet.qs-sheet { max-height: 93%; }
+.qs-sheet .level > .section-title { margin-top: 1.1rem; }
 .qs-nb { display: table-cell; vertical-align: middle; text-align: right; width: 1%; white-space: nowrap; padding-left: 0.6rem; }
 
 /* ------------------------------------------------------------ store */
@@ -876,6 +891,8 @@ body.t-contrast .calc-display .cd-expr { color: #000; }
 .kb-keys .kb-k.space { font-size: 0.8rem; font-weight: normal; color: #444; }
 .kb-keys .kb-k.op, .kb-keys .kb-k.on, .kb-k.down { background: #000; color: #fff; border-color: #000; }
 .kb-keys .kb-k.op.down { background: #444; border-color: #444; }
+/* (its own grey is the stronger rule: the word was dark grey on the pressed, black key) */
+.kb-keys .kb-k.space.down, body.t-contrast .kb-keys .kb-k.space.down { color: #fff; }
 .kb-k.kb-ic .ic { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: auto; width: 1.45rem; height: 1.45rem; }
 .kb-sug .kb-k.kb-ic { border-radius: 0.4rem; }
 .kb-sug .kb-k.kb-ic .ic { width: 1.4rem; height: 1.4rem; }
@@ -892,6 +909,7 @@ body.t-ink .kbd, body.t-ink .kb-pop, body.t-ink .kb-keys .kb-k, body.t-ink .kb-p
 body.t-ink .kb-keys .kb-k.space { color: #bbb; }
 body.t-ink .kb-keys .kb-k.op, body.t-ink .kb-keys .kb-k.on, body.t-ink .kb-k.down { background: #fff; color: #000; border-color: #fff; }
 body.t-ink .kb-keys .kb-k.op.down { background: #bbb; border-color: #bbb; }
+body.t-ink .kb-keys .kb-k.space.down, body.t-ink.c5 .kb-keys .kb-k.space.down { color: #000; }
 body.t-ink .kb-caret { background: #fff; }
 
 /* ------------------------------------------------------------ app frame (store apps) */
@@ -936,9 +954,15 @@ body.t-ink .cal th { color: #bbb; }
 body.t-ink .cal td.other { color: #767676; }
 body.t-ink .keys td.fn { color: #fff; }
 
-/* Contrast: everything bold, thicker lines — for bright sunlight or tired eyes. */
-body.t-contrast { font-weight: bold; }
-body.t-contrast .row { border-bottom: 2px solid #000; }
+/* Contrast has five steps, for paper and ink (js/tone.js): the greys are changed there; what is
+   no colour stands here. Medium: whole lines under the rows. Strong: thicker ones, titles bold. */
+body.c3 .row, body.c4 .row { border-bottom-style: solid; }
+body.c4 .r-title, body.c4 .a-name { font-weight: bold; }
+body.c4 .card, body.c4 .widget, body.c4 .btn, body.c4 .app .a-ic { border-width: 3px; }
+/* High: everything bold, thicker lines — for bright sunlight or tired eyes. */
+body.c5 { font-weight: bold; }
+body.c5 .row { border-bottom: 2px solid; border-bottom-color: #000; }
+body.t-ink.c5 .row { border-bottom-color: #fff; }
 body.t-contrast .muted, body.t-contrast .r-sub, body.t-contrast .r-end, body.t-contrast .caps, body.t-contrast .w-sub, body.t-contrast .w-label { color: #000; }
 body.t-contrast .st-hero .muted { color: #fff; } /* white on the black card: black words were gone */
 /* no grey words here. What stays grey: a button that can't be used, a field's hint, days of other months */
@@ -946,14 +970,19 @@ body.t-contrast .faint, body.t-contrast .field > span, body.t-contrast .chip.gho
 body.t-contrast .aic-think, body.t-contrast .aic-still, body.t-contrast .aic-usage, body.t-contrast .aic-help, body.t-contrast .aic-prev, body.t-contrast .clg-say small, body.t-contrast .cl-typing, body.t-contrast .row.clk-off .r-title, body.t-contrast .dc-p, body.t-contrast .dc-f, body.t-contrast .dc-x, body.t-contrast .fm-info td.fm-k, body.t-contrast .fo-unit, body.t-contrast .fo-chart .fo-d, body.t-contrast .fo-calm .fo-cunit, body.t-contrast .fo-calm .fo-chint,
 body.t-contrast .hb-row .hb-sub, body.t-contrast .hb-map th, body.t-contrast .lib-reader .lib-ameta, body.t-contrast .lib-reader .lib-ameta span, body.t-contrast .lib-weeks th, body.t-contrast .lib-weeks i, body.t-contrast .lib-about td.k, body.t-contrast .nts-ck .nts-ct, body.t-contrast .rc-quiet .r-title, body.t-contrast .bt-axis, body.t-contrast .sto-info td.k, body.t-contrast .sto-cap,
 body.t-contrast .td-greet, body.t-contrast .td-quote .td-a, body.t-contrast .td-mood .td-md, body.t-contrast .td-mood .td-mw, body.t-contrast .wall-wx span, body.t-contrast .wall-line.done, body.t-contrast .wall-none, body.t-contrast .wall-tile .wt-sub, body.t-contrast .wall-foot span, body.t-contrast .wx-hours .wx-time td, body.t-contrast .wx-days .wx-r, body.t-contrast .wx-days .wx-n, body.t-contrast .wk-art .wk-meta, body.t-contrast .wk-art .wk-meta .wk-off, body.t-contrast .wk-art p.wk-source { color: #000; }
-body.t-contrast .cl-kv .was, body.t-contrast .row.quiet .r-title, body.t-contrast .menu-item.two small, body.t-contrast .kb-keys .kb-k.space, body.t-contrast .rc-quiet .r-title, body.t-contrast .td-mood .td-mw,
-body.t-contrast .wd-w.wd-long, body.t-contrast .rd-found .r-title, body.t-contrast .pq-list .r-title, body.t-contrast .clg-say small, body.t-contrast .fc-grades .btn span, body.t-contrast .hl-grades .btn span,
-body.t-contrast .ck-ing .row .r-title, body.t-contrast .ck-steps .row .r-title, body.t-contrast .wk-toc .row .r-title, body.t-contrast .cl-step .r-title, body.t-contrast .wall-tile .wt-val small { font-weight: bold; }
+body.c5 .cl-kv .was, body.c5 .row.quiet .r-title, body.c5 .menu-item.two small, body.c5 .kb-keys .kb-k.space, body.c5 .rc-quiet .r-title, body.c5 .td-mood .td-mw,
+body.c5 .wd-w.wd-long, body.c5 .rd-found .r-title, body.c5 .pq-list .r-title, body.c5 .clg-say small, body.c5 .fc-grades .btn span, body.c5 .hl-grades .btn span,
+body.c5 .ck-ing .row .r-title, body.c5 .ck-steps .row .r-title, body.c5 .wk-toc .row .r-title, body.c5 .cl-step .r-title, body.c5 .wall-tile .wt-val small { font-weight: bold; }
 body.t-contrast .lib-weeks i.on, body.t-contrast .wall-tile.on .wt-sub, body.t-contrast .menu-item.two:active small,
 body.t-contrast .row.tap:active .r-title, body.t-contrast .row.tap:active .r-sub, body.t-contrast .row.tap:active .r-end { color: #fff; }
-body.t-contrast .card, body.t-contrast .widget, body.t-contrast .btn, body.t-contrast .app .a-ic { border-width: 3px; }
-body.t-contrast .row { border-bottom-style: solid; }
-body.t-contrast .bar, body.t-contrast #silk { border-width: 3px; }
+/* the same on ink: the greys that ui/js/tone.js leaves alone (#767676 and the space bar's word) are white
+   at the highest step, as they are black on paper (they had stayed grey there: 29 Dec 2026) */
+body.t-ink.c5 .faint, body.t-ink.c5 .row.done .r-title, body.t-ink.c5 .kb-keys .kb-k.space, body.t-ink.c5 .aic-usage, body.t-ink.c5 .row.clk-off .r-title, body.t-ink.c5 .fo-calm .fo-chint,
+body.t-ink.c5 .lib-reader .lib-ameta span, body.t-ink.c5 .nts-ck .nts-ct, body.t-ink.c5 .td-mood .td-mw, body.t-ink.c5 .wall-line.done, body.t-ink.c5 .wk-art .wk-meta .wk-off { color: #fff; }
+body.t-ink.c5 .row.tap:active .r-title { color: #000; }
+body.c5 .card, body.c5 .widget, body.c5 .btn, body.c5 .app .a-ic { border-width: 3px; }
+body.c5 .row { border-bottom-style: solid; }
+body.c5 .bar, body.c5 #silk { border-width: 3px; }
 body.t-ink .app .a-ic { border-color: transparent; }
 body.t-ink .card.fill .muted, body.t-ink .st-hero .muted { color: #444; }
 body.no-silk #silk { display: none; }

@@ -421,7 +421,7 @@
     drag(0.9, 0.2);
     // over the chapter's end: the page goes with the finger, although the
     // chapter above is taken away meanwhile (it jumped back by 1,700 px)
-    var mid = 0, moved = 0;
+    var mid = 0;
     function heading() { return document.querySelector('[id="b-mid"]').getBoundingClientRect().top; }
     function saved() { return (KOS.kv('library').peek('places', {}) || {})[BOOK] || {}; }
     function sameMark() { var s = saved(); return s.p === mark.p && s.b === mark.b; }
@@ -431,11 +431,14 @@
     t.wait(700).ok(function () { var up = mid - heading(), hh = q('.rd-view').offsetHeight; return Math.abs(up - hh * 0.7) < 14 || 'went ' + Math.round(up) + ' of ' + Math.round(hh * 0.7) + ' px'; }, 'as far as the finger, over the chapter’s end');
     t.until(function () { return q('.rd-mark').offsetHeight === 0; }, 'scrolled away from it: no ribbon')
       // (the first line on the screen is the chapter's before, although more of the next one shows)
-      .until(function () {
-        if (at().part === 3) return true; // (larger text: a longer chapter)
-        if (Date.now() - moved > 600) { moved = Date.now(); clip().scrollTop += Math.round(clip().offsetHeight / 5); }
-        return JSON.stringify(at());
-      }, 'on to where the next chapter begins', 30000).wait(300)
+      // (in one move, measured, from either side: with the Kindle's wider letters the finger had already
+      // gone over this edge, 29 px into the next chapter, and nothing was left above it: 29 Dec 2026)
+      ['do']('to where the next chapter begins', function () {
+        var l = clip().querySelectorAll('.rd-flow'), y = R().flow().el.offsetTop, next = 0;
+        for (var i = 0; i < l.length; i++) if (l[i].style.visibility !== 'hidden' && l[i].offsetTop > y && (!next || l[i].offsetTop < next)) next = l[i].offsetTop;
+        clip().scrollTop = (at().part === 3 ? y : next) - Math.round(clip().offsetHeight * 0.3);
+      })
+      .until(function () { return at().part === 3 || JSON.stringify(at()); }, 'the next chapter is under way', 15000).wait(700)
       ['do']('where', function () { mid = heading(); })
       .ok(function () { return at().part === 3 && R().into() < -40 || JSON.stringify([at(), R().into()]); }, 'the last lines of a chapter above the next one')
       .back()

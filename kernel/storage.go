@@ -21,7 +21,8 @@ func DefaultSettings() map[string]any {
 	return map[string]any{
 		"owner":      "", // asked by the setup (welcome.js)
 		"deviceName": "My Kindle",
-		"theme":      "paper", // paper | ink (dark) | contrast
+		"theme":      "paper", // paper | ink (dark)
+		"contrast":   2,       // 1 (low) to 5 (high), for both themes (ui/js/tone.js)
 		"font":       "sans",  // sans | serif | mono
 		"textScale":  1.0,
 		"bigTargets": false,                                        // Accessibility: larger tap targets
@@ -44,7 +45,12 @@ func DefaultSettings() map[string]any {
 		"clock24h":    true,
 		"timezone":    "system",
 		"units":       "metric",
-		"location":    map[string]any{"name": "", "lat": 0.0, "lon": 0.0, "zone": ""},
+		// where the Library looks (bookfolders.go): path -> yes or no, as the owner ticked;
+		// left: the line about the books it leaves out
+		"books": map[string]any{"folders": map[string]any{}, "left": true},
+		// what the top bar tells of (ui/js/live.js), each kind by its name
+		"live":     map[string]any{"timer": true, "cook": true, "stopwatch": true, "focus": true, "alarm": true, "event": true, "download": true, "battery": true, "ai": true, "pet": false},
+		"location": map[string]any{"name": "", "lat": 0.0, "lon": 0.0, "zone": ""},
 		// a desk clock on the charger (standby.go, KOS.standby)
 		"standby": map[string]any{"on": false, "after": 2},
 		// warmer and dimmer at night, and wind-down before bedtime (nightlight.go)
@@ -174,6 +180,7 @@ func OpenJSONStore(path string, mode os.FileMode, defaults map[string]any) (*JSO
 			_ = os.Rename(path, path+".corrupt")
 		} else {
 			sameKind(saved, s.like, "")
+			oldLook(saved)
 			deepMerge(s.data, saved)
 		}
 	} else if !os.IsNotExist(err) {
@@ -245,6 +252,7 @@ func (s *JSONStore) All() map[string]any {
 
 func (s *JSONStore) Merge(patch map[string]any) error {
 	sameKind(patch, s.like, "")
+	oldLook(patch)
 	s.mu.Lock()
 	deepMerge(s.data, patch)
 	s.mu.Unlock()
@@ -288,8 +296,16 @@ func (s *JSONStore) save() error {
 	return writeFileAtomic(s.path, b, s.mode)
 }
 
+// oldLook: until 29 Dec 2026 High contrast was a third theme beside Paper and Ink; it is the
+// fifth step of the contrast now. Kept settings, a backup, the lab and a Store app may say so.
+func oldLook(patch map[string]any) {
+	if patch["theme"] == "contrast" {
+		patch["theme"], patch["contrast"] = "paper", 5.0
+	}
+}
+
 // The smallest and largest a number may be, as Settings offers it.
-var settingLimits = map[string][2]float64{"textScale": {0.8, 1.4}, "homeColumns": {3, 6}}
+var settingLimits = map[string][2]float64{"textScale": {0.8, 1.4}, "homeColumns": {3, 6}, "contrast": {1, 5}}
 
 // sameKind takes out of src every value of another kind than the default's (a
 // word where a number belongs, a list where a page of settings does), and

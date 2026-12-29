@@ -475,7 +475,7 @@ func devCCDB(k *Kernel, _ map[string]any) (string, error) {
 }
 
 func devKOReader(k *Kernel, _ map[string]any) (string, error) {
-	books := koreaderBooks(k.userRoot())
+	books := koreaderBooks(k.userRoot(), k.bookRoots()...)
 	if len(books) == 0 {
 		return "", errSkip("no KOReader books on this Kindle (nothing to read; the reader itself is checked in the sandbox)")
 	}

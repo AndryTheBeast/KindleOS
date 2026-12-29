@@ -16,6 +16,7 @@
 const { spawn, spawnSync, execFile } = require('child_process'), { WIDTH, HEIGHT, dress, misses } = require('./kindle-font.js'), { readPng, gray16 } = require('./png.js');
 const fs = require('fs'), os = require('os'), path = require('path'), net = require('net');
 require('./temp-clean.js')(); // what an earlier run left in the computer's temporary folder goes first
+require('./fresh-kernel.js')(); // (not with a kernel older than its sources)
 const ROOT = path.join(__dirname, '..'), args = process.argv.slice(2);
 const OUT = path.resolve((args.find((a) => a.startsWith('--out=')) || '--out=' + path.join(ROOT, 'store', 'shots')).slice(6)), only = args.filter((a) => !a.startsWith('--'));
 const MEASURE = args.includes('--measure'), arg = (n) => { const a = args.find((x) => x === '--' + n || x.startsWith('--' + n + '=')); return a && (a.split('=')[1] || true); };
@@ -195,7 +196,7 @@ const inFrame = () => '(function () { var f = document.querySelector("#view .app
     await send('Page.navigate', { url: base + '/' });
     for (let i = 0; i < 60; i++) { await sleep(250); if (await run('!!(window.KOS && KOS.shell && KOS.shell.launch && document.querySelector(".app"))').catch(() => false)) break; }
     if (MEASURE) {
-      await run('(function () { var s = ' + JSON.stringify(LOOK) + '; for (var k in s) KOS.settings.set(k, s[k]); })()'); await sleep(1200); await send('Page.navigate', { url: base + '/' });
+      await run('new Promise(function (ok) { var s = ' + JSON.stringify(LOOK) + ', n = 1, k; function one() { if (!--n) ok(1); } for (k in s) { n++; KOS.settings.set(k, s[k], one); } one(); })'); await sleep(300); await send('Page.navigate', { url: base + '/' });
       for (let i = 0; i < 60; i++) { await sleep(250); if (await run('!!(window.KOS && KOS.shell && KOS.shell.launch && document.querySelector(".app"))').catch(() => false)) break; }
     }
     await run('(' + inPage + ')()');

@@ -21,6 +21,7 @@
  *   KOS.pet.watch(el, fn)   fn(pet or null) at once, and again whenever it
  *                           says something else, as long as el is on the page
  *   KOS.pet.ask(cb)         ask the kernel now
+ *   KOS.pet.wears(kind)     who lives here now, for its icon (icons.js, KOS.face)
  *   KOS.pet.changed()       it was looked after: what is kept is old
  *   KOS.pet.words           the lines it has in Focus, Habits, the Journal,
  *                           Weather and under a book's page
@@ -54,6 +55,8 @@
     if (place === 'foot' && S.get('pet.reader', PLACES.reader) === false) return false;
     return !place || !(place in PLACES) || S.get('pet.' + place, PLACES[place]) !== false;
   }
+  // its icon is the animal's own (icons.js); nobody's where it is not to be seen, and as it was while it isn't known
+  function wear() { if (!open()) KOS.face.wear(''); else if (known) KOS.face.wear(last ? last.egg ? 'egg' : last.kind : ''); }
   function here(place) { return last && !last.egg && around(place) ? last : null; }
 
   function says(g) {
@@ -88,6 +91,7 @@
         last = r.pet && typeof r.pet === 'object' ? r.pet : null;
         known = true;
         dueAt = last && last.next > 0 ? Date.now() + Math.min(last.next, MOST) : 0;
+        wear();
       }
       U.each(l, function (fn) { try { fn(last); } catch (x) {} });
       if (look()) tell();
@@ -96,7 +100,7 @@
   function age() { var a = Date.now() - askedAt; return a < 0 ? OLD : a; }
   function due() { return !known || (dueAt && Date.now() >= dueAt) || age() >= OLD; }
   function tick() {
-    if (!look()) return;
+    if (!look()) { if (!known && open()) ask(); return; } // (nobody watches: once, for its icon)
     if (open() && due()) ask();
     else tell(); // (a switch was turned meanwhile)
   }
@@ -312,6 +316,8 @@
     open: open,
     peek: function () { return last; },
     known: function () { return known; },
+    // its room says who lives there now (kind, 'egg' or ''): the icon is right before the next glance
+    wears: function (kind) { if (open()) KOS.face.wear(kind); },
     here: here,
     ask: ask,
     changed: function () { askedAt = 0; dueAt = 0; if (busy) stale = true; if (look() && open()) ask(); },
@@ -342,7 +348,7 @@
   // a switch of its own was turned, its app locked or a child's profile entered: who watches hears of it at once
   // (both ways a setting changes: announced by the kernel, and taken in here; the App lock's
   // PIN is known a moment after its list, and only the second of the two comes then)
-  function turned(p) { if (p && (p.pet || p.appLock || p.kids)) setTimeout(function () { if (look()) tell(); }, 0); }
+  function turned(p) { if (p && (p.pet || p.appLock || p.kids)) setTimeout(function () { wear(); if (look()) tell(); }, 0); }
   KOS.events.on('settings', turned);
   S.onChange(turned);
 

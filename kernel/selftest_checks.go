@@ -611,7 +611,7 @@ return {
 		return "", err
 	}
 	defer os.RemoveAll(sdr)
-	for _, b := range koreaderBooks(us) {
+	for _, b := range koreaderBooks(us, "documents") {
 		if strings.Contains(b.Title, "Self-test") {
 			if b.Percent < 41 || b.Percent > 43 {
 				return "", fmt.Errorf("progress %.1f%%, expected 42%%", b.Percent)

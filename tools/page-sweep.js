@@ -7,7 +7,7 @@
 // its line as the Kindle's is (tools/kindle-font.js), so the ups and downs
 // count too.
 //   node tools/page-sweep.js [--apps=notes,todo] [--scale=1.4] [--big] [--serif]
-//                            [--theme=ink|contrast] [--data=some|none|long|lots]
+//                            [--theme=ink] [--contrast=1..5] [--data=some|none|long|lots]
 //                            [--offline] [--depth=2] [--jobs=5] [--max=60]
 //                            [--out=DIR] [--book=FILE] [--pixels] [--keep]
 //                            [--set='{"scrollMode":"pages"}'] (any other setting)
@@ -26,10 +26,11 @@
 const { spawn, spawnSync, execFile } = require('child_process'), { WIDTH, HEIGHT, dress, misses } = require('./kindle-font.js');
 const fs = require('fs'), os = require('os'), path = require('path'), net = require('net');
 require('./temp-clean.js')(); // what an earlier run left in the computer's temporary folder goes first
+require('./fresh-kernel.js')(); // (not with a kernel older than its sources)
 const ROOT = path.join(__dirname, '..');
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const opt = {}; process.argv.slice(2).forEach((a) => { const m = /^--([a-z]+)(?:=(.*))?$/.exec(a); if (m) opt[m[1]] = m[2] === undefined ? true : m[2]; });
-const known = 'keep apps scale big serif theme data offline depth jobs max out book pixels css set help'.split(' '), odd = Object.keys(opt).filter((k) => known.indexOf(k) < 0);
+const known = 'keep apps scale big serif theme contrast data offline depth jobs max out book pixels css set help'.split(' '), odd = Object.keys(opt).filter((k) => known.indexOf(k) < 0);
 if (odd.length || process.argv.slice(2).some((a) => !/^--[a-z]+(=|$)/.test(a))) { console.error('page-sweep: unknown option ' + (odd.map((k) => '--' + k).join(' ') || process.argv.slice(2).join(' ')) + ' (known: ' + known.join(', ') + ')'); process.exit(2); }
 if (opt.help) { console.log(fs.readFileSync(__filename, 'utf8').split("'use strict'")[0]); process.exit(0); }
 const OUT = path.resolve(opt.out || path.join(os.tmpdir(), 'kindleos-page-sweep')), DEPTH = +(opt.depth || 2), MAX = +(opt.max || 60);
@@ -158,9 +159,9 @@ const HELP = `(function () {
         if ((own || e.tagName === 'BUTTON') && !e.closest('svg')) for (var up = e.parentNode; up && up !== document.body; up = up.parentNode) { var us = getComputedStyle(up); if (us.overflowX === 'visible') continue; var ur = up.getBoundingClientRect(); if ((r.right > ur.right + 1.5 || r.left < ur.left - 1.5) && us.textOverflow !== 'ellipsis') bad.push('runs out of its box: "' + name(e).slice(0, 40) + '" ' + Math.round(r.left) + '..' + Math.round(r.right) + ' in ' + Math.round(ur.left) + '..' + Math.round(ur.right)); break; }
         if (own && !e.closest('[data-piece]') && !/^(INPUT|TEXTAREA|OPTION)$/.test(e.tagName)) { var st = stands(e, cs); if (st && st < 4.4) bad.push('hard to see: "' + own.slice(0, 40) + '" ' + st.toFixed(1) + ' to 1');
           // High contrast: every word is bold (a headline that was read, a missing link and what is off stay thin: it says so)
-          if (/t-contrast/.test(document.body.className) && (cs.fontWeight === '400' || cs.fontWeight === 'normal') && /[a-z0-9]/i.test(own) && !e.closest('.bar,[disabled],.other,.off,.na,.seen,.missing,.scrim,.pick.none,.c-hint')) bad.push('thin in High contrast: ' + e.tagName.toLowerCase() + '.' + String(e.className && e.className.baseVal === undefined ? e.className : '').trim().replace(/\\s+/g, '.') + ' < ' + String(e.parentNode.className || '').trim().replace(/\\s+/g, '.') + '  "' + own.slice(0, 24) + '"');
+          if (/(^| )c5( |$)/.test(document.body.className) && (cs.fontWeight === '400' || cs.fontWeight === 'normal') && /[a-z0-9]/i.test(own) && !e.closest('.bar,[disabled],.other,.off,.na,.seen,.missing,.scrim,.pick.none,.c-hint')) bad.push('thin in High contrast: ' + e.tagName.toLowerCase() + '.' + String(e.className && e.className.baseVal === undefined ? e.className : '').trim().replace(/\\s+/g, '.') + ' < ' + String(e.parentNode.className || '').trim().replace(/\\s+/g, '.') + '  "' + own.slice(0, 24) + '"');
           // High contrast has no grey words (what can't be used, and days of other months, stay grey)
-          else if (st && st < 12 && /t-contrast/.test(document.body.className) && !e.closest('[disabled],.off,.other,.fut,.past,.scrim,.pick.none,.c-hint,.clv-hint')) bad.push('grey in High contrast: ' + e.tagName.toLowerCase() + '.' + String(e.className && e.className.baseVal === undefined ? e.className : '').split(' ').join('.') + ' < ' + String(e.parentNode.className || '').split(' ').join('.') + ' "' + own.slice(0, 24) + '"'); }
+          else if (st && st < 12 && /(^| )c5( |$)/.test(document.body.className) && !e.closest('[disabled],.off,.other,.fut,.past,.scrim,.pick.none,.c-hint,.clv-hint')) bad.push('grey in High contrast: ' + e.tagName.toLowerCase() + '.' + String(e.className && e.className.baseVal === undefined ? e.className : '').split(' ').join('.') + ' < ' + String(e.parentNode.className || '').split(' ').join('.') + ' "' + own.slice(0, 24) + '"'); }
         if (e.tagName === 'BUTTON' && own && !/ellipsis/.test(cs.textOverflow) && e.scrollWidth > e.clientWidth + 2) bad.push('wider than its button: "' + own.slice(0, 40) + '"');
       });
       // words that all but touch the next column or the line between two
@@ -189,7 +190,7 @@ const faults = {}, list = {}; let screens = 0, shotNo = 0, controls = 0;
 const DATA = opt.data || 'some', sets = require('./sweep-data.js');
 if (sets.KINDS.indexOf(DATA) < 0) { console.error('page-sweep: --data is one of ' + sets.KINDS.join(', ')); process.exit(2); }
 const SET = JSON.parse(opt.set || '{}');
-const LOOK = [opt.scale ? Math.round(opt.scale * 100) + '%' + (opt.big ? ' large targets' : '') : '100%', opt.serif && 'serif', opt.theme && opt.theme !== 'paper' && opt.theme, DATA !== 'some' && { none: 'no data', long: 'long names', lots: 'lots of data' }[DATA], opt.offline && 'offline', SET.scrollMode === 'pages' && 'page by page', SET.oneHand && 'one hand', SET.font === 'mono' && 'mono'].filter(Boolean).join(', ');
+const LOOK = [opt.scale ? Math.round(opt.scale * 100) + '%' + (opt.big ? ' large targets' : '') : '100%', opt.serif && 'serif', opt.theme && opt.theme !== 'paper' && opt.theme, opt.contrast && 'contrast ' + opt.contrast, DATA !== 'some' && { none: 'no data', long: 'long names', lots: 'lots of data' }[DATA], opt.offline && 'offline', SET.scrollMode === 'pages' && 'page by page', SET.oneHand && 'one hand', SET.font === 'mono' && 'mono'].filter(Boolean).join(', ');
 // the Browser's bookmarks and recent pages, on a small site of its own
 const site = require('./web-pages.js')();
 // everything as it is now, copied once: editing the shell while this runs
@@ -199,7 +200,7 @@ const BASE = fs.mkdtempSync(path.join(os.tmpdir(), 'kindleos-sweep-base-')), KV 
 // a sweep that long says every ten minutes that this one is in use)
 setInterval(() => { try { const n = new Date(); fs.utimesSync(BASE, n, n); } catch (e) {} }, 600000).unref();
 const SETTINGS = () => Object.assign({
-  setupDone: true, deviceName: DATA === 'long' ? 'The Kindle in the living room beside the lamp' : 'Kindle', textScale: +(opt.scale || 1), bigTargets: !!opt.big, font: opt.serif ? 'serif' : 'sans', theme: opt.theme || 'paper',
+  setupDone: true, deviceName: DATA === 'long' ? 'The Kindle in the living room beside the lamp' : 'Kindle', textScale: +(opt.scale || 1), bigTargets: !!opt.big, font: opt.serif ? 'serif' : 'sans', theme: opt.theme || 'paper', contrast: +(opt.contrast || 2),
   location: { lat: 37.98, lon: 23.73, name: 'Athens' }, homeWidgetIds: ['weather', 'agenda', 'tasks'],
   store: { registry: 'file://' + path.join(BASE, 'store/registry.json').replace(/\\/g, '/') }, dict: { catalog: 'file://' + path.join(BASE, 'packs/dict/dictionaries.json').replace(/\\/g, '/') },
   ai: { catalog: 'file://' + path.join(BASE, 'packs/ai-offers/models.json').replace(/\\/g, '/') }
@@ -384,5 +385,9 @@ async function worker(n) {
   fs.writeFileSync(path.join(OUT, 'list.json'), JSON.stringify({ look: LOOK, at: new Date().toISOString(), apps: list, left, gone }, null, 1));
   for (const a of apps) console.log(a + ': ' + (list[a] || []).length + ' screens' + (left[a] ? ', ' + left[a] + ' taps left out (--max)' : '') + (gone[a] ? ', ' + gone[a].length + ' not found again' : ''));
   console.log(rep + '\n' + LOOK + ': ' + screens + ' pictures, ' + controls + ' controls measured, ' + keys.length + ' faults, ' + (undressed ? undressed + ' pages without their settings, ' : '') + Math.round((Date.now() - t0) / 1000) + ' s; pictures and report.txt in ' + OUT);
-  process.exit(keys.length ? 1 : 0);
+  // An app whose own first page led nowhere was not looked at: something lay over it (the sample alarm's sunrise did,
+  // 29 Dec 2026: 13 pictures in place of 217, and "0 faults").
+  const shut = apps.filter((a) => (gone[a] || []).length > 3 && (list[a] || []).length <= 2);
+  if (shut.length) console.log('NOT WALKED: ' + shut.join(', ') + ' (something lies over the page? the first way lost: ' + gone[shut[0]][0] + ')');
+  process.exit(keys.length || shut.length ? 1 : 0);
 })();

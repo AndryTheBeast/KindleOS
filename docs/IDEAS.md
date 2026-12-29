@@ -1865,3 +1865,19 @@ temporary folder):
 Not suggested: a diary that counts the days its owner was away, a feed of other people's
 pets, visits to Kindles nobody paired by hand, anything of the diary or of what it knows
 leaving the Kindle, or a model that speaks for the pet without being asked.
+
+## From the larder, the icons and the top bar (29 December 2026, items 78 to 96)
+
+62. **The icon says how the pet is, where it stands large:** on Home's tile and the empty page the
+    drawing is big enough for closed eyes at night or a hungry mouth. In a row it stays as it is:
+    at 53 px closed eyes are one line.
+63. **What waits, in the top bar:** Receive while a phone is sending ("2 of 5"), a chess move that is
+    yours, a book being fetched. Each only while it is so, and each with its switch.
+64. **A Store app may put one thing in the top bar:** a name, a few signs and where a tap leads, with
+    the person's yes once, as it is with notifications.
+65. **The larder remembers a favourite meal:** "Again: pancakes" as the first card for a pet that is not
+    hungry for anything in particular.
+66. **An answer that went on alone says so at the next look:** "Answered while you were away, 14:05"
+    above the first line, so nobody wonders whether it is the old one.
+67. **Old beside new, as a tool:** the sheet the pets' icons were chosen from (`_lab/work-1229/icons`)
+    could take any icon by its name, in three sizes on Paper and Ink, for the next choice.

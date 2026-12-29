@@ -69,9 +69,11 @@
     at.part = 'the dots'; dots(document.body, out);
     at.part = 'words broken in two'; split(document.body, out);
     at.part = 'icons in their buttons'; squeezed(out);
+    at.part = 'ticks at the head of a row'; ticked(out);
     at.part = 'the system’s own words'; ownWords(out);
     at.part = 'spaced letters'; spaced(out);
     at.part = 'letters cut off'; shorn(document.body, window, out);
+    at.part = 'round corners'; corners(document.body, window, out);
     at.part = 'the empty pages'; alike(out);
     at.part = 'sums gone wrong'; rubbish(out);
     at.part = 'the message'; stands(out);
@@ -126,6 +128,18 @@
       out.push('“' + words(l[i]) + '” is centred with the ' + gap.toFixed(1) + ' px after its last letter');
     }
   }
+  // A tick is wider than a picture: a list with both has to say so (class "ticks"), or the
+  // tick stands beside the pictures' middle and, with larger targets, too near its words (the
+  // computers found on the Wi-Fi, by 13 px, and the welcome's looks: 29 Dec 2026).
+  function ticked(out) {
+    var l = document.querySelectorAll('.row > .r-ic .check');
+    for (var i = 0; i < l.length; i++) {
+      for (var p = l[i]; p && p.nodeType === 1 && !/(^|\s)ticks(\s|$)/.test(p.className || '');) p = p.parentNode;
+      if (p && p.nodeType === 1) continue;
+      out.push('the tick before “' + words(l[i].parentNode.parentNode) + '” stands in a list that isn\u2019t called “ticks”');
+      return;
+    }
+  }
   function squeezed(out) {
     var l = document.querySelectorAll('button svg'), said = 0;
     for (var i = 0; i < l.length && said < 3; i++) {
@@ -143,6 +157,7 @@
     var d, w;
     try { d = f.contentDocument; w = f.contentWindow; if (!d || !d.body) return; } catch (e) { return; }
     shorn(d.body, w, out);
+    corners(d.body, w, out);
     var l = d.body.getElementsByTagName('*'), H = w.innerHeight, said = 0;
     for (var i = 0; i < l.length && said < 3; i++) {
       var e = l[i], r;
@@ -216,6 +231,95 @@
       if (found) { said++; out.push('“' + words(e) + '”: ' + found); }
     }
   }
+  // A box with round corners that hides what stands past its edge. A new browser cuts whatever is
+  // in it along the corner. The Kindle's does so only if neither the box nor what is in it is
+  // placed (position, opacity, transform): if one of them is, it cuts straight, and a ground, a
+  // picture or a drawing lies over the corner's line there. (Asked of the Kindle itself with a
+  // card of 30 boxes, 29 Dec 2026. The foods' boxes had lost their left corners, the companion's
+  // room its two lower ones, and only the Kindle's own pictures showed it.) What reaches into such
+  // a corner is to be round there by itself, or the box's place is to be another element's matter.
+  // (By the boxes, so it is found in the simulator; the Kindle, slow at asking for styles, is spared it.)
+  function placed(cs) { return cs.position !== 'static' || +cs.opacity < 1 || (cs.webkitTransform || cs.transform || 'none') !== 'none'; }
+  // is something of this picture or drawing at that point of the screen?
+  function drawnAt(d, x, y, b, win) {
+    var i, s, p, m, cs, c;
+    if (d.tagName === 'IFRAME') return true;
+    try {
+      if (/^svg$/i.test(d.tagName)) {
+        var l = d.querySelectorAll('rect,path,circle,ellipse,polygon,polyline,image,use');
+        for (i = 0; i < l.length; i++) {
+          s = l[i]; cs = win.getComputedStyle(s);
+          for (p = s.parentNode; p !== d; p = p.parentNode) if (/^(defs|pattern|clipPath|mask|symbol)$/i.test(p.tagName)) break;
+          if (p !== d || cs.visibility === 'hidden' || cs.display === 'none') continue;
+          c = s.getBoundingClientRect();
+          if (x < c.left || x > c.right || y < c.top || y > c.bottom) continue;
+          if (!s.isPointInFill) return true;
+          m = d.createSVGPoint(); m.x = x; m.y = y; m = m.matrixTransform(s.getScreenCTM().inverse());
+          if (cs.fill !== 'none' && s.isPointInFill(m) || cs.stroke !== 'none' && s.isPointInStroke(m)) return true;
+        }
+        return false;
+      }
+      c = document.createElement('canvas'); c.width = c.height = 1;
+      i = d.tagName === 'IMG' ? [d.naturalWidth, d.naturalHeight] : [d.width, d.height];
+      if (!i[0] || !i[1]) return false;
+      c.getContext('2d').drawImage(d, (x - b.left) / b.width * i[0], (y - b.top) / b.height * i[1], 1, 1, 0, 0, 1, 1);
+      return c.getContext('2d').getImageData(0, 0, 1, 1).data[3] > 30;
+    } catch (e) { return true; }
+  }
+  function corners(root, win, out) {
+    pen = pen || document.createElement('canvas').getContext('2d');
+    if (!pen || pen.measureText('x').fontBoundingBoxAscent === undefined) return;
+    var l = root.getElementsByTagName('*'), NAMES = ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'], said = 0;
+    function round(cs, c, q) { var v = cs['border' + NAMES[c] + 'Radius'] || '0'; return Math.min(/%/.test(v) ? parseFloat(v) * q.width / 100 : parseFloat(v) || 0, q.width / 2, q.height / 2); }
+    // is that point past this box's own round corner?
+    function past(cs, c, b, x, y) {
+      var o = round(cs, c, b), dx = c === 0 || c === 3 ? x - b.left : b.right - x, dy = c < 2 ? y - b.top : b.bottom - y;
+      return dx < o && dy < o && (o - dx) * (o - dx) + (o - dy) * (o - dy) > o * o;
+    }
+    for (var i = 0; i < l.length && said < 3; i++) {
+      var e = l[i];
+      if (!e.firstElementChild || /^svg$/i.test(e.tagName) || e.ownerSVGElement) continue;
+      var cs = win.getComputedStyle(e);
+      if (cs.overflowY === 'visible' || cs.visibility === 'hidden') continue;
+      var q = e.getBoundingClientRect(), kids = null, own = placed(cs);
+      if (q.width < 8 || q.height < 8) continue;
+      for (var c = 0; c < 4 && said < 3; c++) {
+        var side = c === 0 || c === 3 ? 'Left' : 'Right', end = c < 2 ? 'Top' : 'Bottom', bx = parseFloat(cs['border' + side + 'Width']) || 0, by = parseFloat(cs['border' + end + 'Width']) || 0;
+        var r = round(cs, c, q) - Math.max(bx, by);
+        if (r < 4) continue;
+        // a point in the corner, just past the line's inner side
+        var x = side === 'Left' ? q.left + bx + r * 0.22 : q.right - bx - r * 0.22, y = end === 'Top' ? q.top + by + r * 0.22 : q.bottom - by - r * 0.22;
+        if (y < 0 || y > win.innerHeight || x < 0 || x > win.innerWidth) continue;
+        kids = kids || e.getElementsByTagName('*');
+        for (var k = 0; k < kids.length; k++) {
+          var d = kids[k], b, ds, u, us, deep, layer = own, picture;
+          if (d.ownerSVGElement) continue;
+          b = d.getBoundingClientRect();
+          if (x < b.left || x > b.right || y < b.top || y > b.bottom) continue;
+          ds = win.getComputedStyle(d);
+          if (ds.visibility === 'hidden') continue;
+          var ground = ds.backgroundImage !== 'none' || !/^(transparent|rgba\(\d+, \d+, \d+, 0\))$/.test(ds.backgroundColor);
+          picture = /^(IMG|CANVAS|IFRAME|SVG)$/i.test(d.tagName);
+          if (!ground && !picture) continue;
+          if (ground && !picture && !bx && !by && ds.backgroundColor === cs.backgroundColor && ds.backgroundImage === 'none') continue; // (its own ground again, and no line to lie over)
+          if (!/^svg$/i.test(d.tagName) && past(ds, c, b, x, y)) continue; // round by itself
+          deep = false;
+          for (u = d; u !== e; u = u.parentNode) {
+            b = u.getBoundingClientRect(); us = win.getComputedStyle(u);
+            if (placed(us)) layer = true;
+            if (u !== d && us.overflowY !== 'visible' && (x < b.left || x > b.right || y < b.top || y > b.bottom)) break;
+            if (u !== d && us.overflowY !== 'visible' && !deep && !placed(us) && past(us, c, b, x, y)) break; // (cut round by a box of its own in between)
+            if (placed(us)) deep = true;
+          }
+          if (u !== e || !layer) continue; // (or cut straight before it gets there)
+          if (picture && !ground && !drawnAt(d, x, y, d.getBoundingClientRect(), win)) continue;
+          said++;
+          out.push('the ' + end.toLowerCase() + ' ' + side.toLowerCase() + ' corner of ' + (e.className || e.tagName) + ' (“' + words(e) + '”) lies under ' + (picture && d.className && d.className.baseVal !== undefined ? 'a drawing' : d.className || d.tagName) + ' on the Kindle, whose browser cuts straight there (' + (own ? 'the box itself is placed' : 'what is in it is placed') + ')');
+          break;
+        }
+      }
+    }
+  }
   // A sum that went wrong, or a name nobody filled in, as a reader would meet
   // it: a highlight stood at "NaN%" (2026-12-24). The Self-test's own pages may
   // quote such words from a script's error.
@@ -232,7 +336,7 @@
   function stands(out) {
     var m = document.getElementById('toast'), a = m && m.getBoundingClientRect(), l, i, b;
     if (!a || !a.height || !a.width) return;
-    l = document.querySelectorAll('#silk, .kbd, #view .foot, #view .composer');
+    l = document.querySelectorAll('#silk, .kbd, #view .foot, #view .composer, .rd-foot, .rd-line');
     for (i = 0; i < l.length; i++) {
       b = l[i].getBoundingClientRect();
       if (b.height && b.width && b.right > 0 && b.top < a.bottom - 2 && b.bottom > a.top + 2 && b.top > window.innerHeight * 0.25 && window.getComputedStyle(l[i]).visibility !== 'hidden') {

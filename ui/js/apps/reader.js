@@ -536,7 +536,7 @@
       }
       im.onload = function () { place(im, t.css[0], t.css[1], t.css[2], t.css[3]); t.page.insertBefore(im, t.page.firstChild); done(); };
       im.onerror = function () { t.bad = true; done(); };
-      im.src = KOS.url(url(path, '/page') + t.src + (V.dark ? '&dark=1' : '') + (KOS.settings.get('theme') === 'ink' ? '&turn=1' : ''));
+      im.src = KOS.url(url(path, '/page') + t.src + (V.dark ? '&dark=1' : '') + (KOS.tone.step() !== 2 ? '&tone=' + KOS.tone.step() : '') + (KOS.settings.get('theme') === 'ink' ? '&turn=1' : ''));
     }
     // then(): the pieces of f that show are there (or can't be had)
     function painted(f, then) {
@@ -1632,7 +1632,7 @@
     }
     // the paper has turned black or white: the pictures of the pages too
     var offTheme = KOS.settings.onChange(function (patch) {
-      if (closed || !('theme' in patch) || !paged() || !flows[part]) return;
+      if (closed || !('theme' in patch || 'contrast' in patch) || !paged() || !flows[part]) return;
       U.each((flows[part].tiles || []).concat(flows[part].old || []), function (t) {
         if (!t.im) return;
         t.im.onload = t.im.onerror = null;

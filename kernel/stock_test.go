@@ -396,8 +396,9 @@ func TestStockSilentLater(t *testing.T) {
 			t.Fatalf("asleep: %v", did)
 		}
 		v.Locked, v.Power = false, now // it woke up
-		if now, did = drive(s, v, now, 12, false); len(did) != 0 {
-			t.Fatalf("just woken: %v", did)
+		// a page that is quiet for minutes is started anew first (hangwatch.go): Amazon's programs stay
+		if now, did = drive(s, v, now, int(stockHung/(5*time.Second)), false); len(did) != 0 {
+			t.Fatalf("just woken, and until its own browser was started anew: %v", did)
 		}
 		if now, did = drive(s, v, now, 2, false); len(did) != 1 || did[0] != "failed" {
 			t.Fatalf("round %d, quiet: %v", round, did)
@@ -428,6 +429,55 @@ func TestStockLeftByItself(t *testing.T) {
 	_, did = drive(s, v, now, 2, true)
 	if len(did) != 1 || !runs(o, "framework") || !runs(o, "kppmainapp") {
 		t.Fatalf("%v", did)
+	}
+}
+
+// KindleOS's own page starts again (too much memory, or a crash of the browser):
+// that is no other app, and Amazon's programs stay stopped. Unless it never comes.
+func TestStockStaysWhileThePageStartsAgain(t *testing.T) {
+	k, o, v := fastStock(t)
+	s := k.Stock
+	_ = s.SetOn(true)
+	now, _ := drive(s, v, time.Now(), 40, true)
+	step := 5 * time.Second
+	for _, comes := range []bool{true, false} {
+		if runs(o, "framework") {
+			t.Fatal("not stopped")
+		}
+		v.Front = false
+		s.Coming(now)
+		began := now
+		for now.Sub(began) < stockComing {
+			if did := s.tick(now); did != "" {
+				t.Fatalf("%v after the page's end: %q", now.Sub(began), did)
+			}
+			if comes && now.Sub(began) >= 20*time.Second {
+				break
+			}
+			now = now.Add(step)
+		}
+		if comes {
+			s.Back() // the page says hello
+			v.Front, v.Poll = true, now
+			if did := s.tick(now); did != "" || runs(o, "framework") {
+				t.Fatalf("back again: %q", did)
+			}
+			continue
+		}
+		if did := s.tick(now); did != "restore" || !runs(o, "framework") {
+			t.Fatalf("it never came: %q", did)
+		}
+	}
+	// and the next time somebody really opens another app, they start as ever
+	v.Front = true
+	now, _ = drive(s, v, now.Add(stockPause), 60, true)
+	if runs(o, "framework") {
+		t.Fatal("in front again for five minutes, and nothing was stopped")
+	}
+	s.Back()
+	v.Front = false
+	if _, did := drive(s, v, now, 4, true); len(did) != 1 || !runs(o, "framework") {
+		t.Fatalf("another app: %v", did)
 	}
 }
 

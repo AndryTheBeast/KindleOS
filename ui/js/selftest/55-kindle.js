@@ -38,11 +38,13 @@
   }
 
   U.each(KINDLES, function (K) {
-    var light = K[2], warm = K[3], both = light ? 'Front light' + (warm ? ', Warmth' : '') : '';
+    var light = K[2], warm = K[3], both = light ? 'Front light' + (warm ? ', Warmth' : '') : '',
+      // (the contrast needs no light: every Kindle has its slider, right under the brightness)
+      panel = (light ? 'Front light, ' : '') + 'Contrast' + (warm ? ', Warmth' : '');
     T(K[1] + ': it offers what this one has, and nothing else', function (t) {
       play(t, K[0]).home()
         .tap(ST.sa.stat).until(function () { return !!document.querySelector('#overlay .qs-grid'); }, 'Quick settings')
-        .ok(function () { var l = sliders(document.querySelector('#overlay .sheet')); return l === both || l; }, 'its sliders: ' + (both || 'none'))
+        .ok(function () { var l = sliders(document.querySelector('#overlay .sheet')); return l === panel || l; }, 'its sliders: ' + panel)
         .tap('$#overlay .scrim').noOverlay()
         .launch('settings', { section: 'display' })
         .ok(function () { return sliders() === both || sliders(); }, 'Display: the same')

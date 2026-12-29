@@ -186,10 +186,11 @@
     return p.join('.');
   }
 
-  var THEMES = { paper: 'Paper (light)', ink: 'Ink (dark)', contrast: 'High contrast' };
+  var THEMES = { paper: 'Paper (light)', ink: 'Ink (dark)' };
   var THEME_WORDS = { dark: 'ink', 'dark mode': 'ink', night: 'ink', 'night mode': 'ink', ink: 'ink',
-    light: 'paper', 'light mode': 'paper', paper: 'paper', day: 'paper', 'day mode': 'paper',
-    contrast: 'contrast', 'high contrast': 'contrast' };
+    light: 'paper', 'light mode': 'paper', paper: 'paper', day: 'paper', 'day mode': 'paper' };
+  // contrast, in words: a step, or one more or less than now
+  var CONTRAST = { low: 1, lower: '-', lowest: 1, less: '-', soft: 1, normal: 2, usual: 2, medium: 3, middle: 3, strong: 4, stronger: '+', more: '+', higher: '+', high: 5, highest: 5, full: 5, maximum: 5, max: 5 };
 
   var COMMANDS = [
     // timer 10 · timer 1h 30 · 25 min timer
@@ -239,7 +240,23 @@
       return { icon: 'moon', title: 'Good night', sub: 'Shown first, done on your yes', says: 'Good night! First I show you what I would do.',
         run: function (done) { done(); KOS.pethelp.goodNight(); } };
     },
-    // dark · light · paper · high contrast
+    // high contrast · more contrast · contrast 3 · contrast
+    function (t) {
+      var m = /^(?:switch to |use |set )?(?:(\w+) contrast|contrast(?: to)?(?: (\w+))?)$/i.exec(t);
+      if (!m) return null;
+      var now = KOS.tone.step(), word = (m[1] || m[2] || 'high').toLowerCase(), want = /^[1-5]$/.test(word) ? +word : CONTRAST.hasOwnProperty(word) ? CONTRAST[word] : 0;
+      if (want === '+') want = Math.min(5, now + 1);
+      if (want === '-') want = Math.max(1, now - 1);
+      if (!want) return null;
+      var name = KOS.tone.steps[want - 1].toLowerCase() + ' contrast';
+      return { icon: 'contrast', title: now === want ? 'It has ' + name : 'Switch to ' + name,
+        sub: now === want ? 'Already on · Settings › Appearance' : 'Contrast · from ' + KOS.tone.steps[now - 1].toLowerCase(),
+        run: function (done) {
+          if (now === want) { done('It already has ' + name); return; }
+          KOS.settings.set({ contrast: want }, function () { done('Contrast: ' + KOS.tone.steps[want - 1].toLowerCase()); });
+        } };
+    },
+    // dark · light · paper
     function (t) {
       var want = THEME_WORDS[t.toLowerCase().replace(/^(switch to|theme|use)\s+/, '')];
       if (!want) return null;

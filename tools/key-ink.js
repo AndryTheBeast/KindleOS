@@ -10,6 +10,7 @@
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path'), net = require('net'), zlib = require('zlib');
 require('./temp-clean.js')(); // what an earlier run left in the computer's temporary folder goes first
+require('./fresh-kernel.js')(); // (not with a kernel older than its sources)
 const ROOT = path.join(__dirname, '..'), ALL = process.argv.includes('--all'), DPR = 1, LIMIT = 1.6, { WIDTH, HEIGHT, dress } = require('./kindle-font.js');
 const EDGE = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find((f) => fs.existsSync(f));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -57,7 +58,7 @@ async function size(name, set) {
       for (let i = 0; i < 100 && !(await js("document.readyState === 'complete' && !!window.KOS && !!KOS.shell && !!KOS.settings && !!document.querySelector('#silk .sk-btn')")); i++) await sleep(100);
       await sleep(400); await js("window.__key = function (s) { [].slice.call(document.querySelectorAll('.keys td')).filter(function (d) { return d.offsetHeight && (d.getAttribute('aria-label') || d.textContent) === s; })[0].click(); }; 1");
     };
-    await boot(); await js(`KOS.settings.set(${JSON.stringify(set)}); 1`); await sleep(1300); await boot();
+    await boot(); await js(`new Promise(function (ok) { KOS.settings.set(${JSON.stringify(set)}, function () { ok(1); }); })`); await sleep(300); await boot();
     for (const [what, open] of SCREENS) {
       await js(open + '1'); await sleep(1500);
       const keys = JSON.parse(await js(KEYS)), shot = await send('Page.captureScreenshot', { format: 'png' }), f = path.join(dir, 'k.png');

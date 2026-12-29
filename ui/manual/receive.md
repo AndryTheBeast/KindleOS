@@ -10,6 +10,6 @@ Send to the Kindle from your phone, over your own Wi-Fi.
 
 Another Kindle can also share a To-Do list with this one through Receive (see Shared lists); it shows in **Received**, and tapping it opens the list.
 
-**Received** lists what came in. Receiving stops when you leave the screen, after 15 minutes without use, or after 5 wrong PINs; tap **Start again** for a new PIN. If the Kindle isn't on Wi-Fi, Receive offers **Turn on Wi-Fi**.
+**Received** lists what came in. Receiving stops when you leave the screen, after 15 minutes without use, or after 5 wrong PINs; tap **Start again** for a new PIN. If the Kindle isn’t on Wi-Fi, Receive offers **Turn on Wi-Fi**.
 
 Nothing goes through the internet except the link you send (the Kindle fetches it).

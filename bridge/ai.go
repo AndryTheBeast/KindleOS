@@ -798,28 +798,31 @@ func (h *aiHub) answer(j *aiJob) {
 	j.mu.Unlock()
 	from := time.Now()
 	model, load, err := h.run(ctx, j)
+	// Never the hub's lock while a question's is held: the window takes them the other way round
+	// (view), and each waited for the other for good, when it looked in the moment an answer ended
+	// (29 Dec 2026). So what is kept of the pace comes first, and then the question is done.
 	j.mu.Lock()
-	defer j.mu.Unlock()
+	failed := ""
 	switch {
 	case j.stop:
-		j.err = "stopped"
+		failed = "stopped"
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
-		j.err = "no end within " + spanWords(aiTime)
+		failed = "no end within " + spanWords(aiTime)
 	case err != nil:
-		j.err = clip(oneLine(err.Error()), 400)
+		failed = clip(oneLine(err.Error()), 400)
 	case strings.TrimSpace(j.text.String()) == "":
-		j.err = "no answer"
+		failed = "no answer"
 	}
-	j.done, j.cancel, j.at, j.end = true, nil, time.Now(), time.Since(from)
-	words := len(strings.Fields(j.text.String()))
-	if j.err == "" && words > 0 {
-		sp := aiSpeed{Model: model, First: j.first.Seconds(), Load: load, At: nowMs()}
+	end, first, words := time.Since(from), j.first, len(strings.Fields(j.text.String()))
+	j.mu.Unlock()
+	if failed == "" && words > 0 {
+		sp := aiSpeed{Model: model, First: first.Seconds(), Load: load, At: nowMs()}
 		if pid := h.eng.pid(); pid != 0 {
 			sp.Mem, _ = procMemory(pid)
 		}
 		h.mu.Lock()
 		// the pace of an answer long enough to tell; a one-word answer keeps the pace known before
-		if secs := (j.end - j.first).Seconds(); secs > 0.01 && words >= 4 {
+		if secs := (end - first).Seconds(); secs > 0.01 && words >= 4 {
 			sp.Words = float64(words-1) / secs
 		} else if h.last.Model == model {
 			sp.Words = h.last.Words
@@ -827,7 +830,10 @@ func (h *aiHub) answer(j *aiJob) {
 		h.last = sp
 		h.mu.Unlock()
 	}
-	log.Printf("ai %s: %d words in %.1f s (first after %.1f s), err %q", j.id, words, j.end.Seconds(), j.first.Seconds(), clip(j.err, 120)) // (never what was asked)
+	j.mu.Lock()
+	j.err, j.done, j.cancel, j.at, j.end = failed, true, nil, time.Now(), end
+	j.mu.Unlock()
+	log.Printf("ai %s: %d words in %.1f s (first after %.1f s), err %q", j.id, words, end.Seconds(), first.Seconds(), clip(failed, 120)) // (never what was asked)
 }
 
 // run sends the question to the model and takes the answer as it is written.

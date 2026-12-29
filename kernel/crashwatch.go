@@ -95,6 +95,7 @@ func (k *Kernel) crashLine(line string, recent []time.Time) []time.Time {
 			k.holdPopups() // Amazon's "Application Error" is there by now: away with it
 			time.Sleep(2 * crashWait)
 		}
+		k.Stock.Coming(time.Now())
 		openKindleOS()
 	}
 	return recent

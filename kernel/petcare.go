@@ -54,21 +54,28 @@ type petFood struct {
 	Fill   float64 `json:"-"`
 	Fat    float64 `json:"-"`
 	Crumbs bool    `json:"-"`
+	New    bool    `json:"-"` // came later (29 Dec 2026): its taste is worked out beside the first twelve, see petTaste
 }
 
 var petFoods = []petFood{
-	{"porridge", "porridge", "porridge", "meal", 30, 0.010, false},
-	{"soup", "soup", "soup", "meal", 26, 0.008, false},
-	{"fish", "fish", "fish", "meal", 30, 0.010, false},
-	{"apple", "apple", "apples", "fruit", 14, 0.003, false},
-	{"berries", "berries", "berries", "fruit", 10, 0.002, false},
-	{"carrot", "carrot", "carrots", "fruit", 12, 0.002, false},
-	{"nuts", "nuts", "nuts", "snack", 12, 0.008, false},
-	{"cheese", "cheese", "cheese", "snack", 14, 0.008, false},
-	{"seeds", "seeds", "seeds", "snack", 10, 0.006, false},
-	{"cake", "cake", "cake", "treat", 16, 0.030, true},
-	{"honey", "honey", "honey", "treat", 10, 0.020, false},
-	{"biscuit", "biscuit", "biscuits", "treat", 8, 0.015, true},
+	{"porridge", "porridge", "porridge", "meal", 30, 0.010, false, false},
+	{"soup", "soup", "soup", "meal", 26, 0.008, false, false},
+	{"fish", "fish", "fish", "meal", 30, 0.010, false, false},
+	{"pancakes", "pancakes", "pancakes", "meal", 26, 0.016, false, true},
+	{"pizza", "pizza", "pizza", "meal", 30, 0.016, true, true},
+	{"sandwich", "sandwich", "sandwiches", "meal", 28, 0.010, true, true},
+	{"apple", "apple", "apples", "fruit", 14, 0.003, false, false},
+	{"berries", "berries", "berries", "fruit", 10, 0.002, false, false},
+	{"carrot", "carrot", "carrots", "fruit", 12, 0.002, false, false},
+	{"banana", "banana", "bananas", "fruit", 14, 0.004, false, true},
+	{"melon", "melon", "melon", "fruit", 12, 0.002, false, true},
+	{"mushroom", "mushroom", "mushrooms", "fruit", 10, 0.002, false, true},
+	{"nuts", "nuts", "nuts", "snack", 12, 0.008, false, false},
+	{"cheese", "cheese", "cheese", "snack", 14, 0.008, false, false},
+	{"seeds", "seeds", "seeds", "snack", 10, 0.006, false, false},
+	{"cake", "cake", "cake", "treat", 16, 0.030, true, false},
+	{"honey", "honey", "honey", "treat", 10, 0.020, false, false},
+	{"biscuit", "biscuit", "biscuits", "treat", 8, 0.015, true, false},
 }
 
 var petGroups = []struct{ ID, Name string }{{"meal", "Meals"}, {"fruit", "Garden"}, {"snack", "Snacks"}, {"treat", "Treats"}}
@@ -88,7 +95,9 @@ var petKindLoves = map[string]string{"owl": "fish", "fox": "berries", "blot": "h
 
 // petTaste is what this pet thinks of a food: 2 it loves it, 1 it likes it,
 // -1 it doesn't. Its own from the egg on: one more that it loves, two that it
-// doesn't like.
+// doesn't like; and of the foods that came later one that it loves and one that
+// it doesn't. Those are ranked by themselves: put among the others they would
+// have changed what a pet that lives here already likes.
 func petTaste(s *petState, food string) int {
 	if petKindLoves[s.Kind] == food {
 		return 2
@@ -98,8 +107,12 @@ func petTaste(s *petState, food string) int {
 		n  uint32
 	}
 	var rest []one
+	asked, ok := petFoodOf(food)
+	if !ok {
+		return 1
+	}
 	for _, f := range petFoods {
-		if f.ID == petKindLoves[s.Kind] {
+		if f.ID == petKindLoves[s.Kind] || f.New != asked.New {
 			continue
 		}
 		h := fnv.New32a()
@@ -107,6 +120,10 @@ func petTaste(s *petState, food string) int {
 		rest = append(rest, one{f.ID, h.Sum32()})
 	}
 	sort.Slice(rest, func(i, j int) bool { return rest[i].n < rest[j].n || rest[i].n == rest[j].n && rest[i].id < rest[j].id })
+	not := 2
+	if asked.New {
+		not = 1
+	}
 	for i, r := range rest {
 		if r.id != food {
 			continue
@@ -114,7 +131,7 @@ func petTaste(s *petState, food string) int {
 		switch {
 		case i == 0:
 			return 2
-		case i >= len(rest)-2:
+		case i >= len(rest)-not:
 			return -1
 		}
 		return 1

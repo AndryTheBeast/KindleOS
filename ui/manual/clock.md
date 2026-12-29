@@ -20,6 +20,6 @@ At the alarm time, the alarm screen shows at full light until you tap **Stop** o
 
 **World.** Tap **+** (**Add city**), then **Search for a city** or **Choose a time zone**. Each city shows its time and how far it is from yours. Tap a city to **Move to top** or **Remove**. Times use built-in daylight-saving rules. Your first city is the one the World clock widget shows.
 
-**Timer.** Tap a **Quick start** time (1, 3, 5, 10, 15, 25 or 30 minutes, or 1 hour), or set a **Custom** time (1 to 240 minutes) and tap **Start timer**. While it runs: **Pause** / **Resume**, **+ 1 min** and **Cancel**. When it ends, a "Time's up" screen shows with **Dismiss** and **Restart**. A timer that finished while nobody looked appears in Notifications. You can also start a timer from Find (`timer 10`) or from a recipe step in Cooking.
+**Timer.** Tap a **Quick start** time (1, 3, 5, 10, 15, 25 or 30 minutes, or 1 hour), or set a **Custom** time (1 to 240 minutes) and tap **Start timer**. While it runs: **Pause** / **Resume**, **+ 1 min** and **Cancel**. When it ends, a "Time’s up" screen shows with **Dismiss** and **Restart**. A timer that finished while nobody looked appears in Notifications. You can also start a timer from Find (`timer 10`) or from a recipe step in Cooking.
 
 **Stopwatch.** **Start**, **Lap**, **Stop**, **Resume** and **Reset**. It counts whole seconds, which E-Ink can show without flicker; the exact time, with tenths, is on the line under it when you stop. It goes on when you leave the Clock. Laps are listed with the fastest and slowest marked.

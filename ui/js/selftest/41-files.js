@@ -514,4 +514,85 @@
   });
 
   var stFind = ST['find'];
+  var getter = KOS.get;
+  // The shared part for a list that may be very long (ui.longList), as Files uses it: the page never
+  // has more than the rows near the screen, and none is missed on the way (29 Dec 2026: 5,000 rows
+  // at once, and the Kindle ended its browser for its memory).
+  T('A folder of 1,500 files: screen by screen down and back, in leaps too, every file is there in its place, and the page never holds more than a few screens of them', function (t) {
+    var real = KOS.get, N = 1500, files = [], most = 0, i;
+    for (i = 0; i < N; i++) files.push({ name: 'ST file ' + (i + 1) + '.txt', path: 'ST/ST file ' + (i + 1) + '.txt', dir: false, size: 10, modified: 1e12 });
+    function body() { var l = ST.layer().querySelectorAll('.body'); return l[l.length - 1]; }
+    // the numbers of the files on the screen, or what is wrong with them: a hole, a bare place, one out of its turn
+    function seen(top, bottom) {
+      var b = body(), q = b.getBoundingClientRect(), l = b.querySelectorAll('.row'), out = [], last = null, r, n;
+      most = Math.max(most, l.length);
+      for (var i = 0; i < l.length; i++) {
+        r = l[i].getBoundingClientRect();
+        if (r.bottom <= q.top + 1 || r.top >= q.bottom - 1) continue;
+        n = +/(\d+)\.txt/.exec(l[i].querySelector('.r-title').textContent)[1];
+        if (last && n !== last.n + 1) return n + ' comes after ' + last.n;
+        if (last && Math.abs(r.top - last.b) > 1.5) return 'between ' + last.n + ' and ' + n + ' lie ' + Math.round(r.top - last.b) + ' px';
+        if (!last && !top && r.top > q.top + 1.5) return 'above ' + n + ' the page is bare for ' + Math.round(r.top - q.top) + ' px';
+        last = { n: n, b: r.bottom };
+        out.push(n);
+      }
+      if (!out.length) return 'no row on the screen';
+      return !bottom && last.b < q.bottom - 1.5 ? 'under ' + last.n + ' the page is bare for ' + Math.round(q.bottom - last.b) + ' px' : out;
+    }
+    // to y, and what is there once it is drawn
+    function go(y, top, bottom, then) {
+      var tries = 0;
+      body().scrollTop = y;
+      (function again() {
+        var s = seen(top, bottom);
+        if (typeof s !== 'string' || tries++ > 25) return then(s);
+        setTimeout(again, 40);
+      })();
+    }
+    ST.kit.set(t, { scrollMode: 'finger' });
+    t.step('the folder', function (done) {
+      KOS.get = function (p, cb, o) {
+        if (p.indexOf('/api/fs/list?path=ST') !== 0) return real.call(KOS, p, cb, o);
+        setTimeout(function () { cb(null, files); }, 20);
+        return null;
+      };
+      KOS.shell.launch('files', { path: 'ST' });
+      done();
+    }).until(function () { return ST.layer().querySelectorAll('.row').length > 10; }, 'its first files')
+      .see('1500 files');
+    // (in turns of twenty screens: no step of the Kindle's lasts long)
+    var at = 0, next = 1, high = 0, end = false, height = 0;
+    for (i = 0; i < 28; i++) t.step('down, screens ' + (i * 10 + 1) + ' and on', function (done) {
+      var n = 0;
+      if (!high) { high = body().clientHeight; height = body().scrollHeight; }
+      (function one() {
+        if (end || n++ >= 10) return done();
+        go(at, at === 0, at + high >= body().scrollHeight - 60, function (s) {
+          if (typeof s === 'string') return done('at ' + at + ' px: ' + s);
+          if (s[0] > next) return done('after ' + (next - 1) + ' comes ' + s[0] + ', at ' + at + ' px');
+          next = s[s.length - 1] + 1;
+          end = next > N;
+          at = body().scrollTop + Math.round(high * 0.8);
+          setTimeout(one, 0);
+        });
+      })();
+    });
+    t.ok(function () { return end || 'the last file seen is ' + (next - 1); }, 'the last file was reached')
+      .ok(function () { return Math.abs(body().scrollHeight - height) < 60 || 'the page was ' + height + ' px high at first and is ' + body().scrollHeight; }, 'the page is as high as it said at first')
+      .wait(700)
+      .ok(function () { var n = body().querySelectorAll('.row').length; return n < 320 || n + ' rows'; }, 'at rest it has the rows near the screen, no more');
+    U.each([0.5, 0.1, 0.9, 0.45, 0], function (f) {
+      t.step('a leap to ' + f * 100 + '%', function (done) {
+        go(Math.round(body().scrollHeight * f), !f, false, function (s) {
+          if (typeof s === 'string') return done(s);
+          var want = Math.max(1, Math.round(N * f));
+          done(Math.abs(s[0] - want) <= 3 ? null : 'the first there is ' + s[0] + ', not ' + want);
+        });
+      }).wait(400);
+    });
+    t.ok(function () { return most < 420 || most + ' rows at once'; }, 'never more than a few screens of rows at once')
+      .tap('ST file 3.txt').until(function () { return !ST.find('ST file 9.txt'); }, 'a row opens its file')
+      .step('as it was', function (done) { KOS.get = real; KOS.shell.home(); setTimeout(done, 200); });
+    ST.kit.restore(t);
+  }, { timeout: 170000, after: function () { KOS.get = getter; } });
 })();

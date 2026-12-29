@@ -812,7 +812,7 @@
         });
         p.body.appendChild(list);
         if (v.leaves) {
-          p.body.appendChild(h('p', { cls: 'small muted ptg-note', text: 'A leaf for each game, ' + num(v.leaves.most) + ' a day at most. Today: ' + v.leaves.today + ' of ' + v.leaves.most + '.' }));
+          p.body.appendChild(h('p', { cls: 'small muted ptg-note', text: 'A leaf for each game, ' + num(v.leaves.most) + ' a day at most. Today:\u00a0' + v.leaves.today + '\u00a0of\u00a0' + v.leaves.most + '.' }));
         }
         p.refreshPager();
       });

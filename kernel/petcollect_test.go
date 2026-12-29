@@ -470,7 +470,7 @@ func TestPetBookFillsByLivingWithIt(t *testing.T) {
 		t.Fatalf("the book's groups: %+v", g)
 	}
 	sum := len(petGoods) + len(petFoods) + len(petGames) + len(petWheres) + 6 + 4 + 5 + len(petFeasts)
-	if of != sum || of != 77 || have != 1 {
+	if of != sum || of != 83 || have != 1 {
 		t.Fatalf("a new one's book: %d of %d (the parts make %d)", have, of, sum)
 	}
 	for i, slot := range petSlots {
@@ -503,7 +503,7 @@ func TestPetBookFillsByLivingWithIt(t *testing.T) {
 	v := petSee(k)
 	has("looked at in its room", "places", 1, "Its room")
 	has("in May", "seasons", 1, "Spring")
-	if _, have, _ = book(); have != 3 || v.Pet.Finds != 3 || v.Pet.FindsOf != 77 {
+	if _, have, _ = book(); have != 3 || v.Pet.Finds != 3 || v.Pet.FindsOf != 83 {
 		t.Fatalf("after the first look: %d, and its face says %d of %d", have, v.Pet.Finds, v.Pet.FindsOf)
 	}
 	// the places of its home, in the book's order whatever the order it went in
@@ -601,7 +601,7 @@ func TestPetBookFillsByLivingWithIt(t *testing.T) {
 		}
 	}
 	v = petSee(k)
-	if n != have || of != 77 || v.Pet.Finds != have || v.Pet.FindsOf != of || have < 20 {
+	if n != have || of != 83 || v.Pet.Finds != have || v.Pet.FindsOf != of || have < 20 {
 		t.Fatalf("the book says %d of %d, its rows make %d, its face says %d of %d", have, of, n, v.Pet.Finds, v.Pet.FindsOf)
 	}
 	// a year later in another season: one more
@@ -669,7 +669,7 @@ func TestPetCollectionRoutes(t *testing.T) {
 	}
 	petAdd(k, petHatching+petHello+50*time.Millisecond)
 	code, a, raw := get()
-	if code != 200 || a.Name != "Tom" || a.Of != 77 || len(a.Groups) != 2 || len(a.Groups[0].Rows) != 8 || len(a.Groups[1].Rows) != 7 {
+	if code != 200 || a.Name != "Tom" || a.Of != 83 || len(a.Groups) != 2 || len(a.Groups[0].Rows) != 8 || len(a.Groups[1].Rows) != 7 {
 		t.Fatalf("its book: %d %+v", code, a)
 	}
 	// nothing found is an empty list in the answer, never null: the page counts it

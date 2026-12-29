@@ -32,6 +32,10 @@ html.t-ink .btn.primary, html.t-ink .chip.on { background: #fff; color: #000; }
 html.t-ink .muted { color: #bbb; }
 html.t-contrast .muted { color: #000; }
 html.t-contrast .row { border-bottom: 1px solid #000; }
+/* the contrast's steps (kos-sdk.js changes the greys): whole lines, then thicker ones */
+html.c3 .row, html.c4 .row { border-bottom-style: solid; }
+html.c4 .card, html.c4 .btn, html.c5 .card, html.c5 .btn { border-width: 3px; }
+html.c5 body { font-weight: bold; }
 /* Bookerly stands lower in its line than Amazon Ember: the same words a little higher */
 html.f-serif .btn { padding-top: 0.49rem; padding-bottom: 0.61rem; }
 html.f-serif .btn.small { padding-top: 0.3rem; padding-bottom: 0.4rem; }

@@ -8,12 +8,17 @@ const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const css = fs.readFileSync(path.join(root, 'ui/css/os.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const shell = new Set();
-css.replace(/([^{}]+)\{[^}]*\}/g, (all, sel) => { sel.split(',').filter((x) => !/t-contrast/.test(x)).join().replace(/\.([a-zA-Z][\w-]*)/g, (a, c) => { shell.add(c); }); });
+css.replace(/([^{}]+)\{[^}]*\}/g, (all, sel) => { sel.split(',').filter((x) => !/t-contrast|\.c[1-5]\b/.test(x)).join().replace(/\.([a-zA-Z][\w-]*)/g, (a, c) => { shell.add(c); }); });
 let bad = 0, rules = 0;
+// the contrast's steps (tone): the shell's and the Store apps' are the same lines
+const tone = (f) => (/  \/\/ --- tone: [\s\S]*?  \/\/ --- end of tone\n/.exec(fs.readFileSync(path.join(root, f), 'utf8').replace(/\r/g, '')) || [f])[0];
+if (tone('ui/js/tone.js') !== tone('ui/sdk/kos-sdk.js')) { console.log('ui/sdk/kos-sdk.js: its part “tone” is not the same as in ui/js/tone.js: copy it over'); bad++; }
 for (const dir of ['ui/js/apps', 'ui/js']) {
   for (const f of fs.readdirSync(path.join(root, dir))) {
     if (!f.endsWith('.js')) continue;
     const src = fs.readFileSync(path.join(root, dir, f), 'utf8');
+    // a heading over a part of a page looks the same everywhere (five in Settings stood in plain letters, 29 Dec 2026)
+    src.split('\n').forEach((l, i) => { if (/cls: '(?![^']*\bcaps\b)[^']*\bsection-title\b/.test(l)) { console.log(dir + '/' + f + ':' + (i + 1) + ': a heading (section-title) without “caps”: not in the letters of the others'); bad++; } });
     const re = /'([^'{}\n]*)\{[^'}\n]*\}/g;
     let m;
     while ((m = re.exec(src))) {

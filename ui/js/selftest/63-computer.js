@@ -215,14 +215,17 @@
     answered(t, /^You asked: “Tell me of lamps”/);
     asked(t, function (l) { return l.length === 1 && l[0].turns === 1 || JSON.stringify(l); });
     t.ok(function () { return bubbles().length === 2; }, 'one question, one answer');
-    // left while it answers: it is stopped there, and kept here as stopped
+    // left while it thinks: it goes on (the top bar's own test follows it there); opened again, Stop is there and stops it
     pc(t, 'slow');
     say(t, 'And of boats?');
     t.until(function () { return think() === 'Thinking…' || think(); }, 'it thinks again', 10000)
       .back()
-      .see('Tell me of lamps');
+      .see('Tell me of lamps').see('Still writing…')
+      .tap('Tell me of lamps')
+      .until(function () { return running() && bubbles().length === 4 && think() === 'Thinking…' || bubbles().length + ' ' + think(); }, 'opened again, it still thinks')
+      .tap('Stop');
     stops(t, 1);
-    t.tap('Tell me of lamps')
+    t
       .until(function () { return bubbles().length === 4 && /Stopped/.test(lastText()) || bubbles().length + ' ' + lastText(); }, 'the answer that never came is kept as stopped');
   });
 
@@ -276,7 +279,9 @@
     say(t, 'And of kettles?');
     t.until(function () { return stillSays() === 'Still writing…' || think() + ' / ' + stillSays(); }, 'it writes a third time', 10000)
       .back().see('Tell me of lamps').tap('Tell me of lamps')
-      .until(function () { return bubbles().length === 6 && !document.querySelector('#view .aic-still') || bubbles().length + ' bubbles'; }, 'the chat from storage has no such line');
+      .until(function () { return bubbles().length === 6 && !running() && !still() && /^You asked: “And of kettles\?”.*left your home\.$/.test(lastText()) || bubbles().length + ' bubbles, ' + stillSays() + ' / ' + lastText(); }, 'left and opened again in the middle: the whole answer, each word once, and no such line at the end', 20000)
+      .home().launch('computer').tap('Tell me of lamps')
+      .until(function () { return bubbles().length === 6 && !still() || bubbles().length + ' bubbles'; }, 'the chat from storage has no such line');
   });
 
   // (Stop before the page knows the question's job, then the question again:
@@ -632,6 +637,75 @@
       .until(function () { return !KOS.ui.hasOverlay(); }, 'Home: its question went with the chat')
       .kv('todo', 'items', function (v) { return v && v.length === 0 || JSON.stringify(v); });
   });
+
+  // The answer goes on when its chat is left: the top bar says "Writing", then "Answered"; a tap is the chat.
+  // The rest of an answer is held back until it is let go: the stand-in is quicker than the Kindle
+  // draws its next page, and "Writing" was "Answered" before anybody could look (29 Dec 2026).
+  var held = null, plain = null;
+  function hold(t) {
+    return t['do']('the answer is held back', function () {
+      held = [];
+      plain = plain || KOS.get;
+      KOS.get = function (path, cb, o) {
+        if (String(path).indexOf('/api/ai/jobs/') !== 0) return plain.apply(KOS, arguments);
+        return plain.call(KOS, path, function () { var a = arguments; if (held) held.push(function () { cb.apply(null, a); }); else cb.apply(null, a); }, o);
+      };
+    });
+  }
+  function letGo(t) { return t['do']('and let go', function () { var l = held || []; held = null; if (plain) KOS.get = plain; plain = null; U.each(l, function (f) { f(); }); }); }
+  T('Left while it writes: the top bar says so in other apps, then that it has answered; its button opens the chat, whole; a change it wants waits for the chat; a deleted chat ends it', function (t) {
+    function pill() { var p = document.querySelectorAll('#view > .page'); p = p[p.length - 1]; p = p && p.querySelector('.bar .lv'); return p ? ST.norm(p.textContent) : 'nothing'; }
+    function bar(want, what, ms) { return t.until(function () { return pill() === want || 'the bar says ' + pill(); }, what, ms || 8000); }
+    var kinds = KOS.settings.get('live', {});
+    clean(t, 'halting');
+    ST.mf.kvPut(t, 'todo', 'items', []);
+    t['do']('only the answers in the top bar', function () { KOS.settings.apply({ live: { timer: false, cook: false, stopwatch: false, focus: false, alarm: false, event: false, download: false, battery: false, ai: true, pet: false } }); });
+    open(t);
+    hold(t);
+    say(t, 'Tell me of lamps');
+    t.until(function () { return running(); }, 'it is asked', 10000).home();
+    bar('Writing', 'Home says that it is written');
+    t.launch('notes');
+    bar('Writing', 'and Notes');
+    letGo(t);
+    bar('Answered', 'Notes says when it has come', 30000);
+    t.hold('$#view > .page .bar .lv').see('Tell me of lamps').see('Local AI \u00b7 The answer is there')['do']('closed', function () { KOS.ui.closeSheets(); })
+      .kv('computer', 'convos', function (v) { S.id = v && v[0] && v[0].id; return !!S.id && v[0].title === 'Tell me of lamps' || JSON.stringify(v); })
+      .tap('$#view > .page .bar .lv', 'its button')
+      .until(function () { return KOS.shell.current === 'computer' && bubbles().length === 2 && !running() && /^You asked: “Tell me of lamps”.*left your home\.$/.test(lastText()) || bubbles().length + ' ' + lastText(); }, 'the chat, with the whole answer')
+      .home();
+    bar('nothing', 'read, it is said no more');
+    // opened again while it writes: taken over where it is, asked once, every word once
+    pc(t, 'slow');
+    t['do']('remember the time', function () { S.t0 = Date.now() - 20; }).launch('computer', { chat: null }).tap('Tell me of lamps');
+    say(t, 'And of boats?');
+    t.until(function () { return running(); }, 'it is asked', 10000).home();
+    bar('Writing', 'left once more');
+    t.tap('$#view > .page .bar .lv', 'its button').until(function () { return running() && bubbles().length === 4 || bubbles().length + ' bubbles'; }, 'the chat, still writing').home();
+    bar('Writing', 'and left again');
+    pc(t, 'on');
+    asked(t, function (l) { return l.length === 1 || l.length + ' questions reached the computer'; });
+    // deleted while it is written: it ends, and nothing of it comes back
+    t.launch('computer').see('Still writing…').tap('More').tap('Delete').tap('Delete')
+      .until(function () { return ST.textIn(ST.layer()).indexOf('Tell me of lamps') < 0; }, 'deleted');
+    t.home();
+    bar('nothing', 'a deleted chat says nothing');
+    t.wait(1500).kv('computer', 'convos', function (v) { return v && v.length === 0 || JSON.stringify(v); });
+    // it wants to change something: no dialog over another page; the chat has it
+    pc(t, 'on');
+    open(t);
+    t.type('Ask your computer…', 'Add milk to my to-do for tomorrow').tap('Send').home();
+    bar('Asks you', 'it waits for a yes', 20000);
+    t.noOverlay().kv('todo', 'items', function (v) { return v && v.length === 0 || JSON.stringify(v); })
+      .tap('$#view > .page .bar .lv', 'its button')
+      .until(function () { return /Add a task\?/.test(ST.textIn(ST.layer())); }, 'its question, in its chat', 10000)
+      .tap('Add task')
+      .kv('todo', 'items', function (v) { return v && v.length === 1 && /milk/i.test(v[0].text) || JSON.stringify(v); })
+      .until(function () { return !running(); }, 'and it is done', 15000).home();
+    bar('nothing', 'nothing is left to say');
+    ST.mf.kvPut(t, 'todo', 'items', []);
+    t['do']('the top bar as it was', function () { KOS.settings.apply({ live: kinds }); });
+  }, { timeout: 240000 });
 
   T('Its settings: the computer’s row in each state, Look again, the tools switched off, a persona, Delete all chats', function (t) {
     clean(t);

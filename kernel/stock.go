@@ -112,19 +112,21 @@ var stockIgnore = map[string]bool{"statusbar": true}
 // The times, as variables for the tests.
 var (
 	stockTick    = 5 * time.Second
-	stockBoot    = 3 * time.Minute   // leave a Kindle that just started alone
-	stockFront   = 30 * time.Second  // KindleOS in front this long first
-	stockBetween = 10 * time.Second  // between two programs
-	stockSilent  = time.Minute       // KindleOS quiet this long: start them again
-	stockGone    = 20 * time.Second  // a stopped program ends within
-	stockStay    = 3 * time.Second   // ...and stays away this long
-	stockUp      = time.Minute       // a started one runs within
-	stockFwk     = 105 * time.Second // ...and the framework says it's ready within (48 s on the Kindle, 2026-12-23; Amazon waits 105)
-	stockLeft    = 10 * time.Second  // another app in front this long: they are needed
-	stockPause   = 10 * time.Minute  // after starting them for a fault, before trying again
-	stockTrial   = 30 * time.Minute  // a stop asked for by the lab stands this long with the choice off
-	stockAway    = 2 * time.Minute   // KindleOS still in front after leaving it: it wasn't left
-	stockScript  = 4 * time.Minute   // bin/start.sh and stop.sh wait for Amazon's Home at most this long
+	stockBoot    = 3 * time.Minute           // leave a Kindle that just started alone
+	stockFront   = 30 * time.Second          // KindleOS in front this long first
+	stockBetween = 10 * time.Second          // between two programs
+	stockSilent  = time.Minute               // KindleOS quiet this long right after a stop: start them again
+	stockHung    = hangAfter + 2*time.Minute // ...and at any other time: first its own browser is started anew (hangwatch.go)
+	stockGone    = 20 * time.Second          // a stopped program ends within
+	stockStay    = 3 * time.Second           // ...and stays away this long
+	stockUp      = time.Minute               // a started one runs within
+	stockFwk     = 105 * time.Second         // ...and the framework says it's ready within (48 s on the Kindle, 2026-12-23; Amazon waits 105)
+	stockLeft    = 10 * time.Second          // another app in front this long: they are needed
+	stockComing  = 45 * time.Second          // ...but not while KindleOS's own page starts again (17 s on the Kindle, 2026-12-29)
+	stockPause   = 10 * time.Minute          // after starting them for a fault, before trying again
+	stockTrial   = 30 * time.Minute          // a stop asked for by the lab stands this long with the choice off
+	stockAway    = 2 * time.Minute           // KindleOS still in front after leaving it: it wasn't left
+	stockScript  = 4 * time.Minute           // bin/start.sh and stop.sh wait for Amazon's Home at most this long
 	stockStep    = 250 * time.Millisecond
 	stockMaxFail = 3
 	stockLook    = time.Minute // how often the stopped ones are looked at: do they still not run?
@@ -166,9 +168,12 @@ type Stock struct {
 	left    bool                   // ...and it was really gone from the front
 	frontAt time.Time              // KindleOS in front since (zero: it isn't)
 	goneAt  time.Time              // another app in front since (zero: KindleOS is)
+	coming  time.Time              // KindleOS's own page starts again since (Coming)
 	lookAt  time.Time              // the stopped ones were last looked at (stayStopped)
 	again   map[string]bool        // stopped, and found running again: to be stopped once more
 	backs   map[string][]time.Time // when that was, for each part
+
+	quiet func() // takes a message of the framework's off the screen (popups.clear), once it is stopped
 
 	// stockTick, stockFront, stockBetween and stockStay; short in the simulator
 	every, front, between, stay time.Duration
@@ -181,6 +186,7 @@ func NewStock(k *Kernel) *Stock {
 		s.every, s.front, s.between, s.stay = 500*time.Millisecond, time.Second, 0, 100*time.Millisecond
 	} else {
 		s.os = kindleStock{}
+		s.quiet = k.clearPopups
 		s.every, s.front, s.between, s.stay = stockTick, stockFront, stockBetween, stockStay
 	}
 	s.view = s.look
@@ -491,6 +497,9 @@ func (s *Stock) stopPart(p stockPart) error {
 		s.startPart(p)
 		return err
 	}
+	if p.ID == "framework" && s.quiet != nil {
+		s.quiet()
+	}
 	with := wentWith(before, runningJobs(list), jobs)
 	s.mu.Lock()
 	for _, j := range with {
@@ -735,7 +744,7 @@ func (s *Stock) tick(now time.Time) string {
 		}
 	}
 	busy, off, away := s.busy != "", len(s.off) > 0, !s.away.IsZero()
-	stopAt, goneAt, frontAt, hold := s.stopAt, s.goneAt, s.frontAt, s.hold
+	stopAt, goneAt, frontAt, hold, coming := s.stopAt, s.goneAt, s.frontAt, s.hold, s.coming
 	trial := now.Before(s.trial)
 	s.mu.Unlock()
 
@@ -749,13 +758,13 @@ func (s *Stock) tick(now time.Time) string {
 		return ""
 	case v.Locked:
 		return "" // a sleeping KindleOS doesn't answer, and needn't
-	case off && !v.Front && now.Sub(goneAt) >= stockLeft:
+	case off && !v.Front && now.Sub(goneAt) >= stockLeft && now.Sub(coming) >= stockComing:
 		_ = s.Restore("another app is open")
 		s.mu.Lock()
 		s.hold = now.Add(s.front)
 		s.mu.Unlock()
 		return "restore"
-	case off && v.Front && now.Sub(latest(v.Poll, v.Power, stopAt, frontAt)) > stockSilent:
+	case off && v.Front && now.Sub(latest(v.Poll, v.Power, stopAt, frontAt)) > s.patience(v.Poll.Before(stopAt) || trial):
 		s.failed(now, v.Poll.Before(stopAt))
 		return "failed"
 	}
@@ -865,6 +874,18 @@ func (s *Stock) addOff(part, job string) {
 	s.off = append(s.off, stockLine{part, job})
 }
 
+// patience: how long KindleOS may be quiet with Amazon's programs stopped. Quiet since a stop, it
+// may be the stop that did it: a minute. Quiet later on, its page hangs or is hard at work, which
+// Amazon's programs can't mend: until 29 Dec 2026 they were started after a minute all the same,
+// beside a page of 247 MB. The Kindle had no memory left, ended KindleOS's browser, and Amazon's
+// framework, too slow to start, wrote a crash report with a message about it over the page.
+func (s *Stock) patience(sinceStop bool) time.Duration {
+	if sinceStop {
+		return stockSilent
+	}
+	return stockHung
+}
+
 // failed: KindleOS went quiet with Amazon's programs stopped. They start
 // again. Right after a stop, or for the third time, the choice goes off.
 func (s *Stock) failed(now time.Time, afterStop bool) {
@@ -873,7 +894,7 @@ func (s *Stock) failed(now time.Time, afterStop bool) {
 	give := afterStop || s.fails >= stockMaxFail
 	s.hold = now.Add(stockPause)
 	s.mu.Unlock()
-	log.Printf("stock: KindleOS hasn't answered for %s", stockSilent)
+	log.Printf("stock: KindleOS hasn't answered for %s", s.patience(afterStop))
 	if give {
 		_ = s.k.Settings.Set("freeMemory", false)
 		s.mu.Lock()
@@ -916,7 +937,18 @@ func (s *Stock) Leave(why string, then func() error) (starting bool, err error) 
 // Back: KindleOS says hello, so nobody is away.
 func (s *Stock) Back() {
 	s.mu.Lock()
-	s.away, s.left, s.frontAt = time.Time{}, false, time.Time{}
+	s.away, s.left, s.frontAt, s.coming = time.Time{}, false, time.Time{}, time.Time{}
+	s.mu.Unlock()
+}
+
+// Coming: KindleOS's page ended (it took too much memory, or the browser
+// crashed) and KindleOS starts it again itself. Nobody opened another app, so
+// Amazon's programs stay stopped: until 29 Dec 2026 each such start brought
+// them all back, half a gigabyte and three minutes of work for nothing. If the
+// page doesn't come within stockComing they start as ever.
+func (s *Stock) Coming(now time.Time) {
+	s.mu.Lock()
+	s.coming = now
 	s.mu.Unlock()
 }
 

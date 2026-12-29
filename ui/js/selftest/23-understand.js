@@ -43,9 +43,9 @@
   // a sentence, and the Do row it must give: its title, and its second line
   function says(t, sentence, title, sub) {
     return t.type(FIELD, sentence).until(function () {
-      var r = row('Do', title);
-      if (!r) return false;
-      return sub === undefined || (sub instanceof RegExp ? sub.test(r.sub) : r.sub === sub);
+      var r = row('Do', title), d = r || doRow(), q = ST.layer().querySelector('input');
+      if (r && (sub === undefined || (sub instanceof RegExp ? sub.test(r.sub) : r.sub === sub))) return true;
+      return 'in the box: \u201c' + (q ? q.value : '') + '\u201d, ' + (d ? 'the row: ' + d.title + ' (' + d.sub + ')' : 'no Do row');
     }, '“' + sentence + '” → Do: ' + title + (sub === undefined ? '' : ' (' + sub + ')'));
   }
   function tapDo(t, title) { return A.tapEl(t, 'the Do row', function () { var r = row('Do', title); return r && r.el; }); }
@@ -208,11 +208,27 @@
     tapDo(t, 'Switch to Ink (dark)');
     t.toast('Theme: Ink (dark)').until(function () { return U.hasClass(document.body, 't-ink'); }, 'the theme is Ink');
     says(t, 'muda para o modo escuro', 'The theme is Ink (dark)', /^Already on/);
-    says(t, 'can you turn on high contrast', 'Switch to High contrast');
+    says(t, 'can you turn on high contrast', 'Switch to high contrast');
     says(t, 'go back to the light theme', 'Switch to Paper (light)');
     tapDo(t, 'Switch to Paper (light)');
     t.until(function () { return U.hasClass(document.body, 't-paper'); }, 'Paper again')
       ['do'](function () { KOS.settings.set({ theme: theme }); });
+    // what was asked for is done late: it clears its own words from the box, and not the next ones
+    t['do']('the next time a theme is set, the Kindle says so only after a second and a half', function () {
+      var set = KOS.settings.set;
+      KOS.settings.set = function (o, cb) { // (for once: it takes itself away)
+        KOS.settings.set = set;
+        return set.call(KOS.settings, o, cb && function () { var a = arguments; setTimeout(function () { cb.apply(null, a); }, 1500); });
+      };
+    });
+    says(t, 'switch to dark mode', 'Switch to Ink (dark)');
+    tapDo(t, 'Switch to Ink (dark)');
+    t.type(FIELD, 'turn off the wifi').toast('Theme: Ink (dark)')
+      .ok(function () { var v = ST.layer().querySelector('input').value; return v === 'turn off the wifi' || 'the box: \u201c' + v + '\u201d'; }, 'what was typed since stays in the box');
+    says(t, 'turn off the wifi', 'Turn Wi-Fi off', /^Wi-Fi · saves battery/);
+    says(t, 'switch to light mode', 'Switch to Paper (light)');
+    tapDo(t, 'Switch to Paper (light)');
+    cleared(t)['do'](function () { KOS.settings.set({ theme: theme }); });
     says(t, 'turn off the wifi', 'Turn Wi-Fi off', /^Wi-Fi · saves battery/);
     says(t, 'desliga o wifi', 'Turn Wi-Fi off');
     says(t, 'switch wi-fi on please', 'Turn Wi-Fi on', 'Wi-Fi · connects to a known network');

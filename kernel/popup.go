@@ -33,10 +33,11 @@ type popups struct {
 }
 
 var (
-	popupHello = 2 * time.Second  // from the new page's hello to the switch
-	popupMost  = 45 * time.Second // on again by then, whatever happened
-	endWait    = 3 * time.Second  // for a browser asked to end
-	endedOurs  = 30 * time.Second // an end within this of our asking was ours
+	popupHello  = 2 * time.Second  // from the new page's hello to the switch
+	popupMost   = 45 * time.Second // on again by then, whatever happened
+	popupStarts = 10 * time.Second // the dialog program was started again: it listens by then
+	endWait     = 3 * time.Second  // for a browser asked to end
+	endedOurs   = 30 * time.Second // an end within this of our asking was ours
 )
 
 // shellPID: the browser that runs KindleOS (a variable for the tests).
@@ -79,12 +80,46 @@ func (k *Kernel) releasePopups() {
 	}
 	if out, err := run("lipc-set-prop", pillow, "disableEnablePillow", "enable"); err != nil {
 		log.Printf("popups: on again: %v %s", err, out)
-		p.timer = time.AfterFunc(popupMost, k.releasePopups) // once more, later
+		again := popupMost
+		if k.pillowBack() {
+			again = popupStarts
+		}
+		p.timer = time.AfterFunc(again, k.releasePopups) // once more, later
 		return
 	}
 	p.held = false
 	_ = os.Remove(k.popupNote())
 	log.Printf("popups: on again")
+}
+
+// clearPopups takes away a message that one of Amazon's programs left on the screen, once that
+// program is stopped: "Collecting Debug Info … process cvm" lay over KindleOS for an hour and a
+// half, and nobody was behind it any more (29 Dec 2026). Off, it goes; on again two seconds later.
+func (k *Kernel) clearPopups() {
+	k.holdPopups()
+	k.popupsHello()
+}
+
+// pillowBack starts the program that shows Amazon's dialogs, if it has ended.
+// When the Kindle's screen server crashes (Xorg, a fault of its own at a touch,
+// 29 Dec 2026) Amazon's init starts that one again, but not this: the switch
+// was asked for every 53 seconds, all night, and nobody was there to answer.
+func (k *Kernel) pillowBack() bool {
+	if k.Stock == nil || k.Stock.os == nil {
+		return false
+	}
+	jobs, err := k.Stock.os.Jobs()
+	if err != nil {
+		return false
+	}
+	for _, j := range jobs {
+		if j.Name == "pillow" && !j.Running {
+			err := k.Stock.os.Do("start", j.Name)
+			log.Printf("popups: Amazon's dialog program had ended; started again (%v)", err)
+			return err == nil
+		}
+	}
+	return false
 }
 
 // popupsStart: a kosd that ended in between left them off.

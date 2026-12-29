@@ -7,7 +7,7 @@ Four calculators in one. The buttons under the title choose between them, and al
 
 **Examples** (the book, in Graph and Solve) has ready-made graphs and equations by subject.
 
-To fix a mistake in the middle of a sum, tap the number where you want the cursor, or use **‹ ›** beside it; after **=** they bring the sum back. When something can't be worked out, the small line says why.
+To fix a mistake in the middle of a sum, tap the number where you want the cursor, or use **‹ ›** beside it; after **=** they bring the sum back. When something can’t be worked out, the small line says why.
 
 **Everyday sums** (the receipt in the title bar, in Basic and Scientific): tip and split, discount, tax, change in %, what percent, proportion, loan, savings, fuel for a trip, the average of a list, and units for those who like to type (`10 km in miles`). The answer appears as you type, your last numbers are kept, and a tap on an answer takes it into the Calculator.
 

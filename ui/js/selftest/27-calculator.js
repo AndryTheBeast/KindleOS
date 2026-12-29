@@ -350,7 +350,8 @@
     // the history saved on the kernel (another session) wins over the one cached here
     K.put(t, 'calculator', 'history', []);
     K.putKernel(t, 'calculator', 'history', [{ expr: '40+2', result: '42' }]);
-    t.launch('calculator').wait(600)
+    // (the page shows its own cached one until the kernel's has come: 600 ms was too short on a busy computer)
+    t.launch('calculator').wait(2500)
       .tap('History')
       .ok(function () { return K.titles().join('|') === '42' && K.sub(K.row('42')) === '40+2 ='; }, 'the kernel’s history')
       .tap('$.scrim').noOverlay();
@@ -507,7 +508,7 @@
 
   T('High contrast: an example stays grey, and a graph’s figures are black', function (t) {
     fresh(t);
-    K.set(t, { theme: 'contrast' });
+    K.set(t, { contrast: 5 });
     t.until(function () { return /t-contrast/.test(document.body.className); }, 'High contrast is on')
       .tap('Everyday sums').tap('Loan').see('The answer appears here as you type.')
       .ok(function () {

@@ -8,8 +8,9 @@ package main
 // progress, a Stop, a check of the free space before and of the checksum
 // after. Nothing is ever fetched by itself.
 //
-// The files themselves are larger than a branch takes (a speaking model is
-// over 100 MB): the list names where each one lies, which may be a release.
+// A speaking model is larger than a branch takes (GitHub: 100 MB a file). It
+// lies there in parts: the list names them in their order, and each is fetched
+// to its place in the one file, which is then checked whole.
 
 import (
 	"context"
@@ -30,21 +31,29 @@ import (
 var tinyCatalogURL = "https://raw.githubusercontent.com/AndryTheBeast/KindleOS/models/models.json"
 
 type tinyOffer struct {
-	ID       string `json:"id"`   // its file's name without the ending
-	Kind     string `json:"kind"` // talk | words
-	Name     string `json:"name"`
-	Does     string `json:"does"`  // one line: what it is for
-	Langs    string `json:"langs"` // "English", "English and Portuguese"
-	Size     int64  `json:"size"`
-	Sha256   string `json:"sha256"`
-	MemMB    int    `json:"memMB"` // what must be free while it works
-	Source   string `json:"source"`
-	License  string `json:"license"`
-	Download string `json:"download"`
+	ID       string     `json:"id"`   // its file's name without the ending
+	Kind     string     `json:"kind"` // talk | words
+	Name     string     `json:"name"`
+	Does     string     `json:"does"`  // one line: what it is for
+	Langs    string     `json:"langs"` // "English", "English and Portuguese"
+	Size     int64      `json:"size"`
+	Sha256   string     `json:"sha256"`
+	MemMB    int        `json:"memMB"` // what must be free while it works
+	Source   string     `json:"source"`
+	License  string     `json:"license"`
+	Download string     `json:"download"`
+	Parts    []tinyPart `json:"parts,omitempty"` // instead of download: the file in pieces
 	// filled in here:
 	File      string `json:"file"`
 	Installed bool   `json:"installed"`
 }
+
+type tinyPart struct {
+	Size     int64  `json:"size"`
+	Download string `json:"download"`
+}
+
+const tinyPartsMax = 64
 
 type tinyCatalog struct {
 	Updated string      `json:"updated"`
@@ -99,17 +108,37 @@ func (t *tinyAI) offers(refresh bool) ([]tinyOffer, error) {
 			return nil, errors.New("The list of models can’t be read.")
 		}
 		base, _ := url.Parse(u)
+		// where: an address of the list, whole; "" for one that nothing is fetched from
+		where := func(ref string) string {
+			at, err := url.Parse(ref)
+			if err != nil || base == nil || ref == "" {
+				return ""
+			}
+			full := base.ResolveReference(at).String()
+			// only a test's list on the Kindle itself may name files there
+			if strings.HasPrefix(full, "file:") && base.Scheme != "file" {
+				return ""
+			}
+			return full
+		}
 		good, seen := []tinyOffer{}, map[string]bool{}
 		for _, o := range c.Models {
-			at, err := url.Parse(o.Download)
-			if err != nil || base == nil || o.Download == "" {
+			if len(o.Parts) == 0 {
+				o.Parts = []tinyPart{{Size: o.Size, Download: o.Download}}
+			}
+			whole := int64(0)
+			for i := range o.Parts {
+				p := &o.Parts[i]
+				if p.Download = where(p.Download); p.Download == "" || p.Size <= 0 || len(o.Parts) > tinyPartsMax {
+					whole = -1
+					break
+				}
+				whole += p.Size
+			}
+			if whole != o.Size {
 				continue
 			}
-			o.Download = base.ResolveReference(at).String()
-			// only a test's list on the Kindle itself may name files there
-			if strings.HasPrefix(o.Download, "file:") && base.Scheme != "file" {
-				continue
-			}
+			o.Download = o.Parts[0].Download
 			end := map[string]string{"talk": ".ktm", "words": ".kte"}[o.Kind]
 			o.File = o.ID + end
 			if end == "" || !packName(o.File) || seen[o.ID] || o.Size <= 0 || o.Size > packMax || len(o.Sha256) != 64 {
@@ -257,24 +286,35 @@ func (t *tinyAI) fetchTo(ctx context.Context, j *tinyJob, o tinyOffer) error {
 	}
 	part := filepath.Join(dir, "."+o.File+".coming")
 	defer os.Remove(part)
-	f := &packFetch{k: t.k, client: packClient(), url: o.Download, size: o.Size, max: packMax, what: "The model",
-		tooLarge: "This model is larger than KindleOS takes (700 MB).",
-		offline:  func(error) error { return errors.New("The connection was lost. Check the Wi‑Fi and try again.") },
-		progress: func(done, total int64) {
-			t.set(j, func() {
-				j.State, j.Done = "getting", done
-				if total > 0 {
-					j.Total = total
-				}
-			})
-		}}
-	sum, err := f.to(ctx, part)
-	if err != nil {
-		return err
+	t.k.downloading(1) // (from the first part to the last check: the Kindle stays awake between them too)
+	defer t.k.downloading(-1)
+	damaged := errors.New("The download was damaged on the way. Try again.")
+	client, sum, at := packClient(), "", int64(0)
+	for _, p := range o.Parts {
+		from := at
+		f := &packFetch{k: t.k, client: client, url: p.Download, size: p.Size, at: from, max: packMax, what: "The model",
+			tooLarge: "This model is larger than KindleOS takes (700 MB).",
+			offline:  func(error) error { return errors.New("The connection was lost. Check the Wi‑Fi and try again.") },
+			progress: func(done, _ int64) {
+				t.set(j, func() { j.State, j.Done = "getting", min(from+done, o.Size) })
+			}}
+		var err error
+		if sum, err = f.to(ctx, part); err != nil {
+			return err
+		}
+		at += p.Size
+		if info, err := os.Stat(part); err != nil || info.Size() != at {
+			return damaged
+		}
 	}
 	t.set(j, func() { j.State, j.Done = "checking", j.Total })
+	if len(o.Parts) > 1 { // (the parts' own sums say nothing of their order)
+		if sum = fileSHA(part); ctx.Err() != nil { // (some seconds on the Kindle: a Stop meanwhile counts)
+			return ctx.Err()
+		}
+	}
 	if sum != strings.ToLower(o.Sha256) {
-		return errors.New("The download was damaged on the way. Try again.")
+		return damaged
 	}
 	if !tinyLooksRight(part, o.Kind) {
 		return errors.New("The download is no model of this kind.")

@@ -421,7 +421,8 @@ func madeUpWords(w io.Writer) error {
 
 // tinyStandIn stands in for where the Kindle's models are published: the
 // list, a model of meanings, a speaking one, one that arrives damaged and one
-// that is not there. how: "" it answers, "slow" a little at a time (a
+// that is not there. The speaking one lies in three parts, as the real one
+// does. how: "" it answers, "slow" a little at a time (a
 // download to stop), "down" no answer at all, "none" no list was published.
 type tinyStandIn struct {
 	how   atomic.Value
@@ -440,7 +441,11 @@ func (s *tinyStandIn) make() {
 			defer os.RemoveAll(dir)
 			p := filepath.Join(dir, "m.ktm")
 			if tiny.WriteMadeUpLM(p, tiny.Shapes["small"], 5) == nil {
-				s.files["made-up-talk.ktm"], _ = os.ReadFile(p)
+				b, _ := os.ReadFile(p)
+				s.files["made-up-talk.ktm"] = b
+				for i := 0; i < 3; i++ {
+					s.files[fmt.Sprintf("made-up-talk.ktm.%d", i+1)] = b[i*len(b)/3 : (i+1)*len(b)/3]
+				}
 			}
 		}
 	})
@@ -454,7 +459,8 @@ func (s *tinyStandIn) list() []byte {
 		{"id": "made-up-words", "kind": "words", "name": "Meanings, small", "does": "Finds notes, tasks and events by what they mean", "langs": "English and Portuguese",
 			"size": size("made-up-words.kte"), "sha256": sum("made-up-words.kte"), "memMB": 40, "source": "Made up for the self-test", "license": "MIT", "download": "made-up-words.kte"},
 		{"id": "made-up-talk", "kind": "talk", "name": "Talker, small", "does": "Writes short answers on the Kindle itself", "langs": "English",
-			"size": size("made-up-talk.ktm"), "sha256": sum("made-up-talk.ktm"), "memMB": 120, "source": "Made up for the self-test", "license": "MIT", "download": "made-up-talk.ktm"},
+			"size": size("made-up-talk.ktm"), "sha256": sum("made-up-talk.ktm"), "memMB": 120, "source": "Made up for the self-test", "license": "MIT", "parts": []map[string]any{
+				{"size": size("made-up-talk.ktm.1"), "download": "made-up-talk.ktm.1"}, {"size": size("made-up-talk.ktm.2"), "download": "made-up-talk.ktm.2"}, {"size": size("made-up-talk.ktm.3"), "download": "made-up-talk.ktm.3"}}},
 		{"id": "damaged", "kind": "words", "name": "Meanings, damaged on the way", "does": "A download whose checksum is another", "langs": "English",
 			"size": size("made-up-words.kte"), "sha256": strings.Repeat("0", 64), "memMB": 40, "source": "Made up for the self-test", "license": "MIT", "download": "made-up-words.kte"},
 		{"id": "gone", "kind": "talk", "name": "Talker, gone from the server", "does": "A download that is not there", "langs": "English",

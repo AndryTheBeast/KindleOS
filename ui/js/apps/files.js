@@ -136,7 +136,7 @@
         }
 
         function render() {
-          var b = ui.clear(p.body);
+          var top = p.scroller.scrollTop, b = ui.clear(p.body);
           var nd = 0, nf = 0, bytes = 0;
           U.each(entries, function (e) { if (e.dir) nd++; else { nf++; bytes += e.size || 0; } });
           var parts = [];
@@ -149,12 +149,11 @@
             return p.refreshPager();
           }
           if (path) b.appendChild(h('div', { cls: 'small muted', style: 'margin-bottom:0.5rem', text: crumb }));
-          var ul = h('div', { cls: 'list' });
-          U.each(entries, function (e) {
-            var sub = [kindOf(e)];
+          ui.longList(p, b, entries.length, function (i) {
+            var e = entries[i], sub = [kindOf(e)];
             if (!e.dir) sub.push(size(e.size || 0));
             if (e.modified) sub.push(when(e.modified));
-            ul.appendChild(ui.row({
+            return ui.row({
               icon: iconOf(e), title: e.name, sub: sub.join('  ·  '),
               end: h('button', { cls: 'btn-ic', html: KOS.icon('more'), 'aria-label': 'Options', onclick: function (ev) {
                 ev.stopPropagation();
@@ -162,9 +161,8 @@
               } }),
               endCls: 'narrow',
               onclick: function () { open(e); }
-            }));
-          });
-          b.appendChild(ul);
+            });
+          }, { top: top });
           p.refreshPager();
         }
 
@@ -200,7 +198,7 @@
             }
             // (the Library sets a text like a book, and keeps the place)
             if (x === 'txt' && !own(e)) item('book', 'Read in the Library', function () { KOS.shell.launch('library', { open: { path: e.path, title: e.name.replace(/\.[^.]+$/, '') } }, { stack: true }); });
-            if (!e.dir && BOOK_EXT[x] && /^documents\//.test(e.path) && KOS.beam.can()) item('send', 'Beam to another Kindle', function () { KOS.beam(ctx, 'book', e.path, e.name); });
+            if (!e.dir && BOOK_EXT[x] && KOS.beam.can()) item('send', 'Beam to another Kindle', function () { KOS.beam(ctx, 'book', e.path, e.name); });
             if (!e.kept) {
               item('edit', 'Rename', function () { rename(e); });
               // (in the Kids profile nothing is deleted for good: kernel/kids.go)

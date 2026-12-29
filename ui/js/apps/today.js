@@ -442,7 +442,7 @@
         var g = KOS.pet.around('today') ? KOS.pet.peek() : null, box = ui.clear(petBox);
         if (!g) return;
         box.appendChild(section('Companion', 'pet'));
-        box.appendChild(h('div', { cls: 'list' }, [ui.row({ icon: 'pet', title: g.line || g.word, sub: g.together, wrap: true, chevron: true, onclick: function () { openApp('pet'); } })]));
+        box.appendChild(h('div', { cls: 'list' }, [ui.row({ icon: 'pet', title: g.line || g.word, sub: g.together, titleWrap: true, wrap: true, chevron: true, onclick: function () { openApp('pet'); } })]));
       }
 
       function focusSection(b) {

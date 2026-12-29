@@ -77,12 +77,28 @@ Only these values: `#000` `#444` `#767676` `#777` `#aaa` `#ddd` `#fff`, plus
 | `#aaa` | an off pager arrow, light marks (template lines), and dimmed text on Ink (9:1 on black) |
 | `#ddd` | subtle fills (progress tracks, selected-day tint) |
 
-**High contrast** has no grey words and no thin ones: every word is black and bold
+**Contrast is a slider with five steps**, for Paper and for Ink (29 Dec 2026; until then
+a theme of its own beside them). The ramp above is step 2, *Normal*. The others change
+what each gray becomes, never what it means (`ui/js/tone.js`):
+
+| Step | Words on paper: black, quiet, dimmed | Lines | Besides |
+|---|---|---|---|
+| 1 Low | `#333`, `#666`, `#767676` | `#aaa` | |
+| 2 Normal | `#000`, `#444`, `#767676` | `#777` | |
+| 3 Medium | `#000`, `#333`, `#767676` | `#444` | a list's lines are whole, not dotted |
+| 4 Strong | `#000`, `#000`, `#767676` | `#000` | titles bold, boxes 3 px |
+| 5 High | `#000`, `#000`, `#767676` | `#000` | every word bold |
+
+No step goes under 4.5 to 1, on either side (`tools/scenes/greys.js` reads every word on every app's
+first page and every section of Settings: 29 Dec 2026, step 1, Paper and Ink, 114 pages, the least 4.54). Write a new style in step 2's values: the
+steps follow by themselves. Never give a gray another meaning.
+
+**High contrast** (step 5) has no grey words and no thin ones: every word is black and bold
 (white on a black card). What stays grey says something by it: a button that can't
 be used, a field's hint, the days of another month. What stays thin says something
 too: a headline that was read, a device that is off. A new component with `#444`,
-`#767676` or `font-weight: normal` gets its line in os.css under `body.t-contrast`;
-`tools/page-sweep.js --theme=contrast` finds the ones that were forgotten.
+`#767676` or `font-weight: normal` gets its line in os.css under `body.c5`;
+`tools/page-sweep.js --contrast=5` finds the ones that were forgotten.
 
 ## Components (use these, don't rebuild them)
 
@@ -218,7 +234,14 @@ Rules that came out of the sweep:
   without an icon); in a graph, a number never lies on a curve: the heights stand on
   the side where fewer pass, and one that would still be crossed is left out.
 - A dark strip or fill at the edge of a round frame has round corners of its
-  own: the Kindle doesn't clip it to the frame's (dialog titles, progress bars).
+  own: the Kindle doesn't clip it to the frame's (dialog titles, progress bars). When exactly was asked
+  of the Kindle with a card of 36 boxes (29 December 2026): its browser cuts round only if **neither the
+  box nor what is in it is placed** (`position`, `opacity`, `transform`); if one of them is, a ground (a white one too),
+  a picture and a drawing lie straight over the corner's line. A ground or a picture then gets its own
+  `border-radius`; for a drawing (`svg`) that does nothing: it goes into a plain box with
+  `border-radius` and `overflow: hidden` (`.pt-in` in the Companion's room). Only the Kindle's own pictures had shown
+  it: the foods' boxes without their left corners, the Companion's room without its lower ones.
+  `00-reach.js` looks for it on every screen, in the simulator.
 - A heading keeps at least 0.9rem from what is above it, 1.1rem under a search field.
 - Segmented controls keep equal cells: pick labels short enough to fit
   ("Days", not "Countdown"). The label-sized fallback is a safety net, not a
@@ -277,6 +300,10 @@ Rules that came out of the sweep:
   computer" was 19 by 13.5 with a screen of 14 by 10, and the owner saw it at once (28 Dec 2026).
   Home's test asks every icon of KindleOS's own for its drawing (`getBBox`), and
   `tools/scenes/homeicons.js` prints them, the smallest first.
+- **A face in an icon: the outline at the full weight (2.1), what is inside it finer (1.1 to 1.7).** With
+  every line at 2.1 the pets' faces clogged at a row's size: glasses became a mask, a nose and mouth a
+  moustache, a tortoise's two eyes a snout (the owner saw it on the fox, 29 Dec 2026). Eyes are round
+  dots, corners are curves, and a drawing is judged at a row's size (53 px on the Kindle) as well as large.
 - In a menu where the current choice has a check, the other items get an
   empty gap the size of the icon (`ui.menu` does it), so every label starts at
   the same x.
@@ -309,6 +336,8 @@ Rules that came out of the sweep:
   (also in a web page's form), its middle on the middle of their capitals.
   A page with ticks is given the class `ticks`: at larger targets all its rows get the
   wider column, pictures stand on the middle of the ticks, and all words begin in one line.
+  The class may stand on the list alone (the welcome's looks, the computers found on the Wi-Fi).
+  The self-test names a tick that stands in no such page or list (*ticked*).
 - **A time's colon stands on the middle of its figures**, wherever the system writes a
   time: a font puts it on the line, at the height of small letters. `text:` does it by
   itself (`ui.put`, `ui.times`); on the lock screens `canvas.text` does. A line that
@@ -653,6 +682,14 @@ invisible in Ink (24 Dec 2026), each a `#444` nobody had given an Ink rule.
   of its name above. The whole bar is for the finger. The icon is drawn twice, dark on
   the empty bar and light on the black, so any level cuts it cleanly (`ui.slider`,
   `ui.level`).
+- What applies to the whole screen (the contrast) is drawn once, when the finger is lifted;
+  meanwhile only the bar and its word follow (`late`).
+- **What is going on** (a timer, a download, an answer on its way) stands in the bar at the top
+  as one small button: an icon, one word or a few signs ("12 min", "Writing", "Low"), and "+1"
+  when there is more. It comes before the
+  page's own buttons and only where the title keeps all its words; elsewhere its icon stands
+  beside the clock at the bottom. Whole minutes, never running seconds. A tap opens it, holding
+  it lists it with Pause and Stop. The app it belongs to doesn't show it.
 - A big figure is centred by its ink, and its unit under it by its own (Focus's "5"
   over "minutes"). Figures that must fit shrink; they never end in "…".
 - A number too long for its place says so in a smaller size first; only a sum being
@@ -810,8 +847,13 @@ invisible in Ink (24 Dec 2026), each a `#444` nobody had given an Ink rule.
   The room itself is a scene (`data-scene` on its frame): the pixel audit measures the
   places in it and never the room as "a box with its content in the middle". A picture in
   a tile (a food, a portrait) is still measured.
-- **The larder** is tiles of pictures four to a row, a group to a column with its name in
-  caps above, and under each food what was found out about it.
+- **The larder** is four shelves, one under the other: the shelf's name in bold caps with its line
+  under it, then its foods side by side, three to a row, all on one screen at the usual text. A food
+  is a wide, low box: its picture on the left, and in the middle of the room beside that its name and
+  what was found out about it (a heart, "New", "No thanks"; nothing for what it likes). The middle is
+  counted from what is seen: on Ink from the edge of the picture's white ground, on Paper from the
+  drawing, half a rem before that. Where a word has no room beside the picture (140 %), all of the
+  boxes are drawn tall: the picture above, the words under it. Checked by "The larder's names".
 - **The words under a picture** (an age, a date, a taste) are the OS's own and are never
   cut short: where a tile is too narrow for them (Mono at the biggest text) they go on to
   a second line. (A name the owner gave, as under a background, may end in "…".)

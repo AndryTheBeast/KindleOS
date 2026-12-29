@@ -3,14 +3,14 @@ Send a note, a highlight, a deck of flashcards, a recipe or a book to another Ki
 1. On the other Kindle, open **Receive**. It shows an address and a PIN.
 2. On your Kindle, choose **Beam to another Kindle**:
    - a note: **Notes → ⋯ → Beam to another Kindle**;
-   - a To-Do list: **To-Do →** the list **→ ⋯ → Share with another Kindle**: it isn't sent once but kept in step (see Shared lists);
+   - a To-Do list: **To-Do →** the list **→ ⋯ → Share with another Kindle**: it isn’t sent once but kept in step (see Shared lists);
    - a highlight: tap it in **Highlights** (or **⋯** in the review) **→ Beam to another Kindle** (it arrives as a note);
-   - a deck: the deck's **⋯ → Beam to another Kindle**;
-   - a recipe: the recipe's send button;
-   - a book: **Files →** the book's **⋯ → Beam to another Kindle**.
+   - a deck: the deck’s **⋯ → Beam to another Kindle**;
+   - a recipe: the recipe’s send button;
+   - a book: **Files →** the book’s **⋯ → Beam to another Kindle**.
 3. Type the **Address** and the **6-digit PIN** the other Kindle shows, and tap **Beam it**.
 
-The note arrives tagged "from Kindle", the deck with its cards, the recipe whole, the book in the Library. Beam only sends to an address on your home network, never the internet, and remembers the last address. The Kids profile can't beam.
+The note arrives tagged "from Kindle", the deck with its cards, the recipe whole, the book in the Library. Beam only sends to an address on your home network, never the internet, and remembers the last address. The Kids profile can’t beam.
 
 ### Known Kindles
 

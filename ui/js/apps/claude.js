@@ -14,7 +14,7 @@
 (function (KOS) {
   'use strict';
   var U = KOS.util, ui = KOS.ui, h = ui.h;
-  var B = '/api/claude/b';
+  var B = '/api/claude/b', following = null; // following: ends the look at an answer whose page was left
 
   var css =
     '.cl-tabs{padding:0.7rem 1.1rem 0.5rem}' +
@@ -109,7 +109,7 @@
         where.appendChild(h('button', { cls: 'btn block cl-find', html: KOS.icon('search') + 'Look on the Wi\u2011Fi', onclick: function () { typed = false; look(); } }));
         return p.refreshPager();
       }
-      var l = h('div', { cls: 'list boxed' });
+      var l = h('div', { cls: 'list boxed ticks' });
       U.each(st.found, function (c) {
         l.appendChild(ui.row({ left: h('span', { cls: 'check round' + (c.address === pick ? ' on' : ''), html: KOS.icon('check'), role: 'radio' }),
           title: c.host || 'A computer', titleWrap: true, sub: c.address + (c.open ? '' : ', no code yet'), onclick: function () { pick = c.address; mine = true; draw(); } }));
@@ -377,7 +377,11 @@
       input.value = '';
       composer.grow();
       input.blur();
-      api('POST', '/chat', { text: t }, function (err) { if (err) { input.value = t; composer.grow(); } });
+      api('POST', '/chat', { text: t }, function (err) {
+        if (!err) return;
+        input.value = input.value ? t + '\n' + input.value : t; // (back in the box, before what was typed since)
+        composer.grow();
+      });
     }
     ui.tap(sendBtn, function () {
       if (S && S.busy) api('POST', '/chat/stop', {});
@@ -570,6 +574,7 @@
     // Claude's tool calls (kosbridge relays them): reads are answered at once,
     // changes wait for the confirm dialog, one at a time.
     var T = KOS.claudeTools, seenCalls = {}, askQueue = [], asking = null;
+    var OFF = 'The user has turned off Claude’s access to their KindleOS tasks, events and notes (Claude, More on the Kindle). Tell them if it matters.';
     function toolsOn() { return KOS.settings.get('claude.tools') !== false; }
     function callsDoing() {
       var c = (S && S.calls) || [];
@@ -584,7 +589,7 @@
         live[c.id] = true;
         if (seenCalls[c.id]) return;
         seenCalls[c.id] = true;
-        if (!toolsOn()) return answer(c, { ok: false, text: 'The user has turned off Claude’s access to their KindleOS tasks, events and notes (Claude, More on the Kindle). Tell them if it matters.' });
+        if (!toolsOn()) return answer(c, { ok: false, text: OFF });
         if (!T.isChange(c.tool)) return T.read(c.tool, c.args, function (a) { answer(c, a); });
         askQueue.push(c);
       });
@@ -615,8 +620,47 @@
       });
     }
 
+    // The page is left while Claude answers: the answer goes on, on the computer, and the top bar says
+    // so (KOS.live.ai) until this app is opened again. What Claude wants to read is answered as ever; a
+    // change waits for the page (no dialog comes over another one).
+    function follow(v) {
+      var on = true, fails = 0, was = '';
+      function say(state) {
+        if (state !== was) KOS.live.ai.set('claude', { app: 'claude', title: 'Claude', state: was = state, open: function () { KOS.shell.launch('claude'); } });
+      }
+      following = function () { on = false; following = null; };
+      say('writing');
+      (function again() {
+        if (!on) return;
+        KOS.get(B + '/state?since=' + v + '&wait=25', function (err, d, status) {
+          if (!on) return;
+          if (err) {
+            // (not connected any more, or the computer is off: nothing is known of the answer)
+            if (status === 409 || status === 401 || ++fails > 6) { following(); return KOS.live.ai.clear('claude'); }
+            return setTimeout(again, 8000);
+          }
+          fails = 0;
+          if (d && typeof d === 'object' && d.v !== undefined) {
+            var asks = false;
+            v = d.v;
+            U.each(d.calls || [], function (c) {
+              if (seenCalls[c.id]) return;
+              if (toolsOn() && T.isChange(c.tool)) { asks = true; return; }
+              seenCalls[c.id] = true;
+              if (!toolsOn()) return answer(c, { ok: false, text: OFF });
+              T.read(c.tool, c.args, function (a) { answer(c, a); });
+            });
+            if (!d.busy) { following(); return say(d.chat && d.chat.error ? 'failed' : 'done'); }
+            say(asks ? 'asks' : 'writing');
+          }
+          setTimeout(again, 150);
+        }, { timeout: 40000 });
+      })();
+    }
+
     p.onClose = function () {
       alive = false;
+      var goesOn = S && S.busy && !offline && !asking && !askQueue.length;
       // nothing was changed: tell Claude instead of letting the call time out
       var left = { ok: false, text: 'The user closed the Claude app on the Kindle before answering, so nothing was changed.' };
       if (asking) { asking.done = true; asking.close(); answer(asking.call, left); asking = null; }
@@ -624,7 +668,10 @@
       askQueue = [];
       if (polling) try { polling.abort(); } catch (e) {}
       if (partialTimer) clearTimeout(partialTimer);
+      if (goesOn) follow(S.v);
     };
+    if (following) following();
+    KOS.live.ai.clear('claude');
     render(true);
     poll();
     return p;

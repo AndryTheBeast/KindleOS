@@ -30,9 +30,10 @@ const (
 
 // BatterySample is one point of the battery history.
 type BatterySample struct {
-	T   int64 `json:"t"` // unix seconds
-	Pct int   `json:"pct"`
-	Chg bool  `json:"chg"`
+	T    int64 `json:"t"` // unix seconds
+	Pct  int   `json:"pct"`
+	Chg  bool  `json:"chg"`
+	Boot int64 `json:"b,omitempty"` // when the Kindle started: the same after a long gap, and it only slept
 }
 
 type Power struct {
@@ -46,11 +47,20 @@ type Power struct {
 	lastActive time.Time
 	offBySaver bool
 	offAt      time.Time
+
+	// batterylife.go: the battery in detail
+	life      batteryLife
+	lifePath  string
+	lifeSaved time.Time
+	look      *batteryLook     // the last minute's
+	useSecs   map[string]int64 // seconds that aren't a whole minute yet
 }
 
 func NewPower(k *Kernel) *Power {
 	p := &Power{k: k, path: filepath.Join(k.Root, "cache", "battery.json"), now: time.Now}
 	p.lastActive = p.now()
+	p.useSecs = map[string]int64{}
+	p.loadLife()
 	if b, err := os.ReadFile(p.path); err == nil {
 		_ = json.Unmarshal(b, &p.samples)
 	}
@@ -128,10 +138,11 @@ func idleLimit(k *Kernel) time.Duration {
 func (p *Power) Tick() {
 	st := p.k.Dev.Status()
 	now := p.now()
+	p.tickLife(st)
 
 	p.mu.Lock()
 	if p.lastSample.IsZero() || now.Sub(p.lastSample) >= sampleEvery-30*time.Second {
-		p.samples = append(p.samples, BatterySample{T: now.Unix(), Pct: st.Battery, Chg: st.Plugged})
+		p.samples = append(p.samples, BatterySample{T: now.Unix(), Pct: st.Battery, Chg: st.Plugged, Boot: bootAt(now.Unix(), st.Uptime)})
 		cut := now.Add(-keepSamples).Unix()
 		i := 0
 		for i < len(p.samples) && p.samples[i].T < cut {
@@ -213,8 +224,8 @@ func drain(s []BatterySample) (used int, perHour float64) {
 	var secs int64
 	for i := 1; i < len(s); i++ {
 		a, b := s[i-1], s[i]
-		if a.Chg || b.Chg || b.Pct > a.Pct || b.T-a.T > int64(2*sampleEvery/time.Second) {
-			continue // charging, or a gap (the Kindle was off)
+		if a.Chg || b.Chg || b.Pct > a.Pct || !sameStart(a.Boot, b.Boot, b.T-a.T) {
+			continue // charging, or the Kindle was off (asleep counts: it uses the battery too)
 		}
 		used += a.Pct - b.Pct
 		secs += b.T - a.T
@@ -226,6 +237,7 @@ func drain(s []BatterySample) (used int, perHour float64) {
 }
 
 func (k *Kernel) powerRoutes(mux *routeMux) {
+	k.batteryLifeRoutes(mux)
 	mux.HandleFunc("/api/system/battery", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, k.Power.Report())
 	})

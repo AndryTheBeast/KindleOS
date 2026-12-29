@@ -7,6 +7,9 @@
 const fs = require('fs'), path = require('path');
 const DAY = 86400000;
 const LONG = ' that goes on for much longer than anybody would ever write, so that it can’t possibly fit on one line of the page';
+// The alarm of the sample is at 07:00 with a sunrise: from 06:40 "Stop the sunrise" lay over every page, a sweep
+// that ran then saw two screens of an app and said "0 faults" (29 Dec 2026). In those hours it is at noon.
+const ALARM = () => { const d = new Date(), h = d.getHours() + d.getMinutes() / 60; return h > 3.5 && h < 7.5 ? '12:00' : '07:00'; };
 const ymd = (n) => { const d = new Date(Date.now() + n * DAY); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
 function some() {
@@ -53,7 +56,7 @@ function some() {
     'pet/state': pet(noon(), 12, 2),
     'focus/log': [0, 0, 1, 2, 2, 4, 5].map((n) => ({ date: ymd(-n), minutes: 25 })),
     'clock/cities': [{ id: 'tk', name: 'Tokyo', tz: 'Asia/Tokyo', off: 540, dst: '' }, { id: 'ny', name: 'New York', tz: 'America/New_York', off: -300, dst: 'us' }],
-    'clock/alarms': [{ id: 'a1', time: '07:00', days: [1, 2, 3, 4, 5], on: true, sunrise: 20, level: 12, label: 'Work' }, { id: 'a2', time: '09:30', days: [], on: false, sunrise: 0, level: 24, label: '' }],
+    'clock/alarms': [{ id: 'a1', time: ALARM(), days: [1, 2, 3, 4, 5], on: true, sunrise: 20, level: 12, label: 'Work' }, { id: 'a2', time: '09:30', days: [], on: false, sunrise: 0, level: 24, label: '' }],
     'weather/places': [{ id: 'w1', name: 'Lisbon', label: 'Lisbon, Portugal', lat: 38.72, lon: -9.14 }, { id: 'w2', name: 'Oslo', label: 'Oslo, Norway', lat: 59.91, lon: 10.75 }],
     'calculator/history': [{ expr: '12×7', result: '84' }, { expr: '√(2)', result: '1.4142135624' }, { expr: 'x^2 = 9', result: 'x = −3, x = 3', kind: 'solve', title: 'x² = 9' }, { expr: 'sin(x)', result: 'y = sin(x)', kind: 'graph', fns: ['sin(x)'] }],
     'sketch/items': [{ id: 's1', title: 'The harbour', created: now - DAY, updated: now - DAY, paper: 'blank', w: 480, h: 600, strokes: [stroke(150), stroke(260), stroke(380)] }, { id: 's2', title: 'Plan of the garden', created: now - 3 * DAY, updated: now - 3 * DAY, paper: 'grid', w: 480, h: 600, strokes: [stroke(200)] }],

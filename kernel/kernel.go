@@ -58,41 +58,44 @@ type Kernel struct {
 	Pet          *petKeeper // the Companion: what the clock made of it since the last look (pet.go)
 	Events       *EventBus
 	Lock         *Lockscreen
-	Reading      *Reading       // books in progress, streaks, time to finish
-	Feeds        *Feeds         // calendar subscriptions (ICS)
-	News         *News          // the sites followed and their articles
-	Drop         *Drop          // the LAN "Send to Kindle" page, while Receive is open
-	Highlights   *Highlights    // My Clippings.txt, review, the daily highlight
-	Cards        *Flashcards    // Flashcards' decks and their review
-	HA           *homeAssistant // Home Assistant, for the Wall dashboard
-	DevApp       *devApps       // an app served live by kosbridge dev
-	MdSync       *mdSync        // notes and tasks with a Markdown folder, through kosbridge
-	Share        *Shares        // To-Do lists shared with another Kindle (share.go)
-	Peers        *Peers         // known Kindles: Beam without a PIN (peers.go)
-	Pusher       *backupPusher  // copies backups to WebDAV or a private GitHub repo
-	Power        *Power         // battery history and battery saver
-	Notify       *Notify        // the notifications list (notify.go)
-	Alarms       *Alarms        // Clock's alarms and their sunrise (alarm.go)
-	Night        *NightLight    // night light and wind-down (nightlight.go)
-	Lab          *Lab           // remote testing from the paired computer (lab.go)
-	Update       *Updater       // KindleOS updates itself (update.go)
-	Reports      *Reports       // bugs and ideas, sent to its developer (report.go)
-	swapMu       sync.Mutex     // one build put in place at a time (swap.go)
-	WikiPacks    *WikiPacks     // offline Wikipedia packs (wikipack.go)
-	wikiFlying   wikiFlights    // articles being fetched (wiki.go)
-	rates        ratesKeeper    // exchange rates (rates.go)
-	Dicts        *Dicts         // dictionaries (dict.go)
-	downloads    atomic.Int32   // packs being downloaded (packfetch.go)
-	Backgrounds  *Backgrounds   // pictures for the lock screen (backgrounds.go)
-	reload       reloadWatch    // which shell said hello last (reload.go)
-	lockPic      lockPicture    // the Kindle's own lock picture, put away (lockpic.go)
-	Stock        *Stock         // Amazon's programs, stopped to free memory (stock.go)
-	KO           *KOReader      // books opened in KOReader (koreader.go)
-	Books        *Books         // our own book reader (book.go)
-	BookMetas    *BookMetas     // what the books are called (bookmeta.go)
-	Web          *Web           // our own browser (web.go)
-	boot         bootTries      // KindleOS runs well since the Kindle started (boot.go)
-	Token        string         // required on /api calls (header X-KOS-Token or ?token=)
+	Reading      *Reading                                                         // books in progress, streaks, time to finish
+	Feeds        *Feeds                                                           // calendar subscriptions (ICS)
+	News         *News                                                            // the sites followed and their articles
+	Drop         *Drop                                                            // the LAN "Send to Kindle" page, while Receive is open
+	Highlights   *Highlights                                                      // My Clippings.txt, review, the daily highlight
+	Cards        *Flashcards                                                      // Flashcards' decks and their review
+	HA           *homeAssistant                                                   // Home Assistant, for the Wall dashboard
+	DevApp       *devApps                                                         // an app served live by kosbridge dev
+	MdSync       *mdSync                                                          // notes and tasks with a Markdown folder, through kosbridge
+	Share        *Shares                                                          // To-Do lists shared with another Kindle (share.go)
+	Peers        *Peers                                                           // known Kindles: Beam without a PIN (peers.go)
+	Pusher       *backupPusher                                                    // copies backups to WebDAV or a private GitHub repo
+	Power        *Power                                                           // battery history and battery saver
+	Notify       *Notify                                                          // the notifications list (notify.go)
+	Alarms       *Alarms                                                          // Clock's alarms and their sunrise (alarm.go)
+	Night        *NightLight                                                      // night light and wind-down (nightlight.go)
+	Lab          *Lab                                                             // remote testing from the paired computer (lab.go)
+	Update       *Updater                                                         // KindleOS updates itself (update.go)
+	Reports      *Reports                                                         // bugs and ideas, sent to its developer (report.go)
+	swapMu       sync.Mutex                                                       // one build put in place at a time (swap.go)
+	WikiPacks    *WikiPacks                                                       // offline Wikipedia packs (wikipack.go)
+	wikiFlying   wikiFlights                                                      // articles being fetched (wiki.go)
+	rates        ratesKeeper                                                      // exchange rates (rates.go)
+	Dicts        *Dicts                                                           // dictionaries (dict.go)
+	downloads    atomic.Int32                                                     // packs being downloaded (packfetch.go)
+	Backgrounds  *Backgrounds                                                     // pictures for the lock screen (backgrounds.go)
+	reload       reloadWatch                                                      // which shell said hello last (reload.go)
+	lockPic      lockPicture                                                      // the Kindle's own lock picture, put away (lockpic.go)
+	Stock        *Stock                                                           // Amazon's programs, stopped to free memory (stock.go)
+	KO           *KOReader                                                        // books opened in KOReader (koreader.go)
+	Books        *Books                                                           // our own book reader (book.go)
+	shelf        bookShelfKept                                                    // the Library's list as it was found last (bookfolders.go)
+	BookMetas    *BookMetas                                                       // what the books are called (bookmeta.go)
+	Web          *Web                                                             // our own browser (web.go)
+	boot         bootTries                                                        // KindleOS runs well since the Kindle started (boot.go)
+	eye          paceEye                                                          // the tests' own screen to look at (pace.go),
+	touchFor     func(pts [][2]float64, d time.Duration, down, up paceMark) error // and their own finger
+	Token        string                                                           // required on /api calls (header X-KOS-Token or ?token=)
 
 	mu sync.Mutex
 }

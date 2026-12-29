@@ -962,18 +962,41 @@ func fastPNG(g *image.Gray) ([]byte, error) {
 	return b.Bytes(), err
 }
 
-// darker makes thin gray letters and old scans easier to read.
-var darker = func() (l [256]uint8) {
+// The curves of a page's grays. "Darker" (the reader's View) makes thin gray letters and old
+// scans easier to read; the contrast's step (Settings, 1 to 5) does the same to every page, as it
+// does to KindleOS's own: 2 is the page as it is, 1 is softer (black becomes the gray its words
+// have then: #333, on black #ccc), 5 is stronger than Darker, which comes on top. (What counts as
+// white goes no further than in Darker: the light edge of a thin letter would be lost.)
+var pageStrength = [6]float64{0, 0, 0, 0.5, 1, 1.6}
+
+func pageCurve(step int, dark bool) *[256]uint8 {
+	if step < 1 || step > 5 {
+		step = 2
+	}
+	s := pageStrength[step]
+	if dark {
+		s++
+	}
+	if s == 0 && step != 1 {
+		return nil
+	}
+	var l [256]uint8
 	for i := range l {
 		v := float64(i) / 255
-		l[i] = uint8(math.Round(255 * math.Pow(math.Max(0, math.Min(1, (v-0.04)/0.88)), 1.4)))
+		if s > 0 {
+			v = math.Pow(math.Max(0, math.Min(1, (v-0.04*s)/(1-0.04*s-0.08*math.Min(1, s)))), 1+0.4*s)
+		}
+		if step == 1 {
+			v = 0.2 + 0.8*v
+		}
+		l[i] = uint8(math.Round(255 * v))
 	}
-	return l
-}()
+	return &l
+}
 
 // page: gone says that nobody waits for it any more (the reader has gone on,
 // and the page before was still in line).
-func (s *Books) page(gone func() bool, rel string, n, k, x, y, w, h int, dark, turn bool) (out []byte, missed string, err error) {
+func (s *Books) page(gone func() bool, rel string, n, k, x, y, w, h, step int, dark, turn bool) (out []byte, missed string, err error) {
 	if k < 16 || k > pageWide || w < 1 || h < 1 || w > pageWide || h > pageWide || w*h > pageDots || x < 0 || y < 0 || x > pageWide || y > 1<<17 {
 		return nil, "", errBookPart
 	}
@@ -993,9 +1016,9 @@ func (s *Books) page(gone func() bool, rel string, n, k, x, y, w, h int, dark, t
 		if err != nil {
 			return err
 		}
-		if dark {
+		if l := pageCurve(step, dark); l != nil {
 			for i, v := range g.Pix {
-				g.Pix[i] = darker[v]
+				g.Pix[i] = l[v]
 			}
 		}
 		if z, ok := p.(*pdfBox); ok && turn { // white on black, as the rest of the screen; pictures stay as they are
@@ -1043,7 +1066,7 @@ func (s *Books) pageRoutes(mux *routeMux, fail func(http.ResponseWriter, error))
 			return v
 		}
 		from := time.Now()
-		b, missed, err := s.page(func() bool { return r.Context().Err() != nil }, q.Get("path"), num("n"), num("k"), num("x"), num("y"), num("w"), num("h"), q.Get("dark") == "1", q.Get("turn") == "1")
+		b, missed, err := s.page(func() bool { return r.Context().Err() != nil }, q.Get("path"), num("n"), num("k"), num("x"), num("y"), num("w"), num("h"), num("tone"), q.Get("dark") == "1", q.Get("turn") == "1")
 		if err != nil {
 			fail(w, err)
 			return

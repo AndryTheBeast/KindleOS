@@ -71,11 +71,16 @@
     t.tap(/^Games/);
     return t.until(function () { return /^Games/.test(D.bar()) && !!rowOf('rps') || D.bar(); }, 'the games\u2019 page', 9000);
   }
+  // (back from a game the page stands as it was until its new figures have come: on a busy computer a test
+  // read "Today: 0 of 3" there, 29 Dec 2026. The rows of before are marked, and listed() waits for others)
   function open(t, id, title) {
+    t['do']('the rows of now are marked', function () { U.each(L().querySelectorAll('.row[data-game]'), function (r) { r.setAttribute('data-before', '1'); }); });
     A.tapEl(t, 'the game \u201c' + title + '\u201d', function () { return rowOf(id); });
     return t.until(function () { return D.bar() === title || D.bar(); }, 'the page \u201c' + title + '\u201d', 6000);
   }
-  function listed(t) { return t.until(function () { return /^Games/.test(D.bar()) && !!rowOf('rps') || D.bar(); }, 'the games\u2019 page again', 6000); }
+  function listed(t) {
+    return t.until(function () { var r = rowOf('rps'); return /^Games/.test(D.bar()) && !!r && !r.getAttribute('data-before') || D.bar() + (r ? ', with its rows of before' : ''); }, 'the games\u2019 page again, drawn anew', 12000);
+  }
   function leave(t) { t.back(); return listed(t); }
   // the game is over: its word, and the two ways on
   function ended(t, re, what) {

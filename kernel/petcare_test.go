@@ -165,6 +165,7 @@ func TestPetTasteIsItsOwn(t *testing.T) {
 		for egg := int64(1); egg <= 40; egg++ {
 			s := &petState{Kind: kind.ID, Egg: egg * 7919}
 			loves, likes, not, all := 0, 0, 0, ""
+			later := [3]int{} // (of the foods that came later: not liked, liked, loved)
 			for _, f := range petFoods {
 				taste := petTaste(s, f.ID)
 				if taste != petTaste(s, f.ID) {
@@ -180,10 +181,13 @@ func TestPetTasteIsItsOwn(t *testing.T) {
 				default:
 					t.Fatalf("%s: a taste of %d for %s", kind.ID, taste, f.ID)
 				}
+				if f.New {
+					later[map[int]int{-1: 0, 1: 1, 2: 2}[taste]]++
+				}
 				all += strconv.Itoa(taste)
 			}
-			if loves != 2 || not != 2 || likes != len(petFoods)-4 || petTaste(s, petKindLoves[kind.ID]) != 2 {
-				t.Fatalf("%s, egg %d: loves %d, likes %d, doesn't like %d", kind.ID, egg, loves, likes, not)
+			if loves != 3 || not != 3 || likes != len(petFoods)-6 || petTaste(s, petKindLoves[kind.ID]) != 2 || later != [3]int{1, 4, 1} {
+				t.Fatalf("%s, egg %d: loves %d, likes %d, doesn't like %d; of the later foods %v", kind.ID, egg, loves, likes, not, later)
 			}
 			seen[kind.ID+all] = true
 		}
@@ -196,7 +200,38 @@ func TestPetTasteIsItsOwn(t *testing.T) {
 	}
 }
 
-// The larder: twelve things in four groups; what it thinks of each is found
+// Six foods came later (29 Dec 2026), and a pet that lived here already must
+// go on liking what it liked: the tastes of the first twelve, as the KindleOS
+// before that gave them.
+func TestPetTasteStays(t *testing.T) {
+	for _, c := range []struct {
+		kind string
+		egg  int64
+		want string
+	}{
+		{"fox", 1767000000000, "....++..-..-"},
+		{"fox", 7919, "....+..-+..-"},
+		{"owl", 1766900000000, ".++-....-..."},
+		{"blot", 15838, "..-.....+-+."},
+		{"cat", 1766800000000, "..+......--+"},
+		{"hedgehog", 23757, "..-+....+.-."},
+		{"tortoise", 1766700000000, "..-..+.-..+."},
+		{"worm", 31676, "-.++.......-"},
+		{"bird", 1766600000000, "+.-..-..+..."},
+		{"hamster", 39595, ".+....+--..."},
+		{"rabbit", 1766500000000, "-.+..+-....."},
+	} {
+		got := ""
+		for _, id := range []string{"porridge", "soup", "fish", "apple", "berries", "carrot", "nuts", "cheese", "seeds", "cake", "honey", "biscuit"} {
+			got += map[int]string{2: "+", 1: ".", -1: "-"}[petTaste(&petState{Kind: c.kind, Egg: c.egg}, id)]
+		}
+		if got != c.want {
+			t.Errorf("the %s of egg %d: %s, and it was %s", c.kind, c.egg, got, c.want)
+		}
+	}
+}
+
+// The larder: eighteen things in four groups; what it thinks of each is found
 // out by offering it; it is full when it is full, and sweets have their price.
 func TestPetIsFedFromItsLarder(t *testing.T) {
 	k := newTestKernel(t)
@@ -224,7 +259,8 @@ func TestPetIsFedFromItsLarder(t *testing.T) {
 	}
 	n := 0
 	for _, g := range l.Groups {
-		if len(g.Foods) != 3 || g.Name == "" {
+		// (six of what fills it, three of the rest: the owner's six more foods, 29 Dec 2026)
+		if want := map[string]int{"meal": 6, "fruit": 6}[g.ID]; g.Name == "" || len(g.Foods) != want && (want != 0 || len(g.Foods) != 3) {
 			t.Errorf("group %s: %d things", g.ID, len(g.Foods))
 		}
 		for _, f := range g.Foods {

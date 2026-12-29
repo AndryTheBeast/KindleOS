@@ -309,6 +309,13 @@ func (n *Notify) raw(now time.Time) ([]notice, time.Time, time.Time) {
 			State string  `json:"state"`
 			Total float64 `json:"total"`
 			End   float64 `json:"end"`
+			// the step of a recipe it belongs to (cook.js): said by its name, and a tap goes back there
+			Cook *struct {
+				ID    any     `json:"id"`
+				Title string  `json:"title"`
+				Step  int     `json:"step"`
+				By    float64 `json:"by"`
+			} `json:"cook"`
 		}
 		if k.KV.GetInto("clock", "timer", &t) == nil && t.State == "run" && t.End > 0 {
 			end := time.UnixMilli(int64(t.End)).In(now.Location())
@@ -320,8 +327,13 @@ func (n *Notify) raw(now time.Time) ([]notice, time.Time, time.Time) {
 				if mins > 0 {
 					body = fmt.Sprintf("%d min timer · ", mins) + body
 				}
+				app, params := "clock", map[string]any{"tab": "timer"}
+				if c := t.Cook; c != nil && c.Title != "" && (!kids || allowed["cook"]) && !k.lockedApp("cook") {
+					body = fmt.Sprintf("%s, step %d · Ended at %s", c.Title, c.Step+1, clockText(end.Format("15:04")))
+					app, params = "cook", map[string]any{"id": c.ID, "step": c.Step, "by": c.By, "only": true}
+				}
 				out = append(out, notice{ID: fmt.Sprintf("timer:%d", int64(t.End)), Kind: "timer", Title: "Time’s up",
-					Body: body, At: end.UnixMilli(), When: end.UnixMilli(), App: "clock", Params: map[string]any{"tab": "timer"},
+					Body: body, At: end.UnixMilli(), When: end.UnixMilli(), App: app, Params: params,
 					Alert: now.Before(end.Add(notifyTimerTail))})
 			}
 		}

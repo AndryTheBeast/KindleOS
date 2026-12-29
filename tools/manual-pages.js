@@ -19,6 +19,9 @@ for (const f of fs.readdirSync(path.join(root, 'ui/js/apps'))) {
 }
 const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
+// (the manual writes "isn't" as a keyboard does; the Kindle's pages have the sign its other words have)
+const signs = (t) => t.split('`').map((x, i) => i % 2 ? x : x.replace(/(\w)'(?=\w)/g, '$1\u2019')).join('`');
+
 function plain(text) {
   const out = []; let code = false, head = null, group = '';
   const last = () => out[out.length - 1] || '';
@@ -45,6 +48,8 @@ function plain(text) {
     if (/^-{3,}$/.test(l)) continue; // the lines between chapters
     out.push(l.replace(/^#{3,}/, '###'));
   }
+  code = false;
+  for (let i = 0; i < out.length; i++) { if (out[i] === '```') code = !code; else if (!code) out[i] = signs(out[i]); }
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
 }
 
@@ -52,11 +57,11 @@ const files = {}, index = [];
 const cut = (text, mark) => text.split(new RegExp('^' + mark + ' ', 'm')).slice(1).map((s) => ({ title: s.slice(0, s.indexOf('\n')).trim(), text: s.slice(s.indexOf('\n') + 1) }));
 for (const ch of cut(src, '##')) {
   if (SKIP[ch.title]) continue;
-  if (ch.title !== APPS) { const p = slug(ch.title); files[p + '.md'] = plain(ch.text); index.push({ page: p, title: ch.title }); continue; }
+  if (ch.title !== APPS) { const p = slug(ch.title); files[p + '.md'] = plain(ch.text); index.push({ page: p, title: signs(ch.title) }); continue; }
   for (const a of cut(ch.text, '###')) {
     const id = ids[a.title];
     if (id === 'settings') continue; // its chapter is its own
-    files[(id || slug(a.title)) + '.md'] = plain(a.text); index.push({ page: id || slug(a.title), title: a.title, app: !!id });
+    files[(id || slug(a.title)) + '.md'] = plain(a.text); index.push({ page: id || slug(a.title), title: signs(a.title), app: !!id });
   }
 }
 // Settings the app: its chapter

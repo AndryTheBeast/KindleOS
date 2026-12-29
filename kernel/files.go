@@ -34,17 +34,20 @@ func (k *Kernel) userRoot() string {
 }
 
 type FileEntry struct {
-	Name     string `json:"name"`
-	Path     string `json:"path"`
-	Dir      bool   `json:"dir"`
-	Size     int64  `json:"size"`
-	Modified int64  `json:"modified"`
-	Title    string `json:"title,omitempty"`  // a book's own (bookmeta.go)
-	Author   string `json:"author,omitempty"` // ...
-	Kept     bool   `json:"kept,omitempty"`   // the Kindle needs it (keptPath)
-	Kind     string `json:"kind,omitempty"`   // a book's, by its first bytes (bookbox.go)
-	Locked   bool   `json:"locked,omitempty"` // ... it has a lock (DRM) or a password
-	Opens    bool   `json:"opens,omitempty"`  // ... KindleOS's own reader opens it
+	Name     string   `json:"name"`
+	Path     string   `json:"path"`
+	Dir      bool     `json:"dir"`
+	Size     int64    `json:"size"`
+	Modified int64    `json:"modified"`
+	Title    string   `json:"title,omitempty"`  // a book's own (bookmeta.go)
+	Author   string   `json:"author,omitempty"` // ...
+	Series   string   `json:"series,omitempty"` // ... the row of books it stands in,
+	No       float64  `json:"no,omitempty"`     // ... and its number there
+	Kept     bool     `json:"kept,omitempty"`   // the Kindle needs it (keptPath)
+	Kind     string   `json:"kind,omitempty"`   // a book's, by its first bytes (bookbox.go)
+	Locked   bool     `json:"locked,omitempty"` // ... it has a lock (DRM) or a password
+	Opens    bool     `json:"opens,omitempty"`  // ... KindleOS's own reader opens it
+	Also     []string `json:"also,omitempty"`   // the Library's: the same book lies there too (bookfolders.go)
 }
 
 // keptPath: what Files doesn't rename or delete: the folders the Kindle, the
@@ -396,7 +399,9 @@ func (k *Kernel) fsRoutes(mux *routeMux) {
 		writeJSON(w, map[string]bool{"ok": true})
 	})
 
-	// The books under documents/ that KindleOS reads itself, for the Library, Home's
+	k.bookFolderRoutes(mux)
+
+	// The books on the storage that KindleOS reads itself, for the Library, Home's
 	// "Continue reading", Find and the pet's shelves. What is locked, or of Amazon's
 	// own kind, is not in the list, and nothing here opens a book in Amazon's reader:
 	// that meant starting its programs, over a minute on the Kindle, and then both
@@ -404,13 +409,25 @@ func (k *Kernel) fsRoutes(mux *routeMux) {
 	// Those books stay where they are, for Amazon's Home; /api/books/others says how
 	// many there are, so the Library can say that it left some out.
 	mux.HandleFunc("/api/books", func(w http.ResponseWriter, r *http.Request) {
+		// (kept: as it was found last, at once; the Library asks so when it opens, and then
+		// looks again)
+		if own := k.shelf.last(0); own != nil && r.URL.Query().Get("kept") == "1" {
+			writeJSON(w, own.own)
+			return
+		}
 		own, _ := k.libraryBooks()
 		writeJSON(w, own)
 	})
 	// what the list leaves out: how many, and which (the Library forgets one of them as the
 	// book to go on with, and tells why when it is asked for by its path)
 	mux.HandleFunc("/api/books/others", func(w http.ResponseWriter, r *http.Request) {
-		_, left := k.libraryBooks()
+		// (the Library asks right after the list itself: not all over again)
+		var left []FileEntry
+		if s := k.shelf.last(10 * time.Second); s != nil {
+			left = s.others
+		} else {
+			_, left = k.libraryBooks()
+		}
 		paths := make([]string, 0, len(left))
 		for _, e := range left {
 			paths = append(paths, e.Path)
@@ -433,8 +450,8 @@ func (k *Kernel) forgetOtherBook() {
 	_ = k.KV.Put("library", "lastBook", json.RawMessage("null"))
 }
 
-// libraryBooks: the books under documents/ that KindleOS reads itself, the newest
-// first, with their names; and the ones it leaves out (locked ones, and kinds
+// libraryBooks: the books that KindleOS reads itself (bookfolders.go: where it
+// looks), the newest first, each once, with their names; and the ones it leaves out (locked ones, and kinds
 // only Amazon's reader or another program opens).
 func (k *Kernel) libraryBooks() (own, others []FileEntry) {
 	all := k.bookFiles()
@@ -449,6 +466,8 @@ func (k *Kernel) libraryBooks() (own, others []FileEntry) {
 			others = append(others, e)
 		}
 	}
+	own = k.onceEach(own)
+	k.shelf.keep(own, others)
 	return own, others
 }
 
@@ -530,35 +549,4 @@ func (k *Kernel) netRoutes(mux *routeMux) {
 		writeJSON(w, map[string]any{"status": resp.StatusCode, "headers": map[string]string{
 			"content-type": resp.Header.Get("Content-Type")}, "body": string(b)})
 	})
-}
-
-// bookFiles is every book under documents/, the newest first.
-func (k *Kernel) bookFiles() []FileEntry {
-	docs := filepath.Join(k.userRoot(), "documents")
-	out := []FileEntry{}
-	_ = filepath.WalkDir(docs, func(p string, d os.DirEntry, err error) error {
-		if err != nil {
-			return nil
-		}
-		if d.IsDir() && (strings.HasSuffix(d.Name(), ".sdr") || strings.HasPrefix(d.Name(), ".")) {
-			return filepath.SkipDir
-		}
-		if !d.IsDir() && bookExt[fileExt(p)] && !crashNote.MatchString(p) {
-			info, _ := d.Info()
-			rel, _ := filepath.Rel(k.userRoot(), p)
-			e := FileEntry{Name: d.Name(), Path: filepath.ToSlash(rel)}
-			if info != nil {
-				e.Size, e.Modified = info.Size(), info.ModTime().Unix()
-			}
-			out = append(out, e)
-		}
-		return nil
-	})
-	sort.SliceStable(out, func(i, j int) bool {
-		if out[i].Modified != out[j].Modified {
-			return out[i].Modified > out[j].Modified
-		}
-		return out[i].Name < out[j].Name
-	})
-	return out
 }

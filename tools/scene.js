@@ -25,6 +25,7 @@
 const { spawn, execFile } = require('child_process'), { WIDTH, HEIGHT, dress, misses } = require('./kindle-font.js');
 const fs = require('fs'), os = require('os'), path = require('path'), net = require('net');
 require('./temp-clean.js')(); // what an earlier run left in the computer's temporary folder goes first
+require('./fresh-kernel.js')(); // (not with a kernel older than its sources)
 const ROOT = path.join(__dirname, '..'), EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const opt = {}, files = []; process.argv.slice(2).forEach((a) => { const m = /^--([a-z]+)(?:=([\s\S]*))?$/.exec(a); if (m) opt[m[1]] = m[2] === undefined ? true : m[2]; else files.push(a); });
 if (files.length !== 1) { console.error(fs.readFileSync(__filename, 'utf8').split("'use strict'")[0]); process.exit(2); }
@@ -71,7 +72,8 @@ const USE = `(function () {
     };
     await boot();
     const set = Object.assign({ setupDone: true }, opt.sample ? ADA : {}, opt.scale ? { textScale: +opt.scale } : {}, opt.big ? { bigTargets: true } : {}, opt.serif ? { font: 'serif' } : {}, opt.theme ? { theme: opt.theme } : {}, opt.set ? JSON.parse(opt.set) : {});
-    await js(`(function () { var s = ${JSON.stringify(set)}; for (var k in s) KOS.settings.set(k, s[k]); return 1; })()`); await sleep(1200); await boot();
+    // (kept before the page is loaded anew: on a busy computer a fixed wait was too short, and two looks came out plain)
+    await js(`new Promise(function (ok) { var s = ${JSON.stringify(set)}, n = 1, k; function one() { if (!--n) ok(1); } for (k in s) { n++; KOS.settings.set(k, s[k], one); } one(); })`); await sleep(300); await boot();
     if (+opt.slow > 1) await send('Emulation.setCPUThrottlingRate', { rate: +opt.slow });
     errors.length = 0;
     for (const s of scenes) {
