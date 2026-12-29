@@ -229,7 +229,7 @@
     // Find: only the profile's apps and what they hold
     t['do']('open Find', function () { KOS.shell.openFind(); })
       .type('Search apps, notes, tasks, events…', 'calc')
-      .until(function () { return K.row('Calculator'); }, 'Calculator is found')
+      .until(function () { return !!K.row('Calculator'); }, 'Calculator is found')
       .type('Search apps, notes, tasks, events…', 'notes')
       .wait(600).ok(function () { return !K.row('Notes'); }, 'Notes isn’t')
       .type('Search apps, notes, tasks, events…', SECRET)
@@ -238,7 +238,7 @@
       .until(function () { return KOS.shell.current === null; }, 'Find’s Back: Home')
       ['do']('open Find', function () { KOS.shell.openFind(); })
       .type('Search apps, notes, tasks, events…', 'calc')
-      .until(function () { return K.row('Calculator'); }, 'Calculator again')
+      .until(function () { return !!K.row('Calculator'); }, 'Calculator again')
       .tap('Calculator');
     K.isApp(t, 'calculator');
     // quick settings: the way out instead of Settings and the Kindle's UI
@@ -333,7 +333,7 @@
     t.setting('kids', function (v) { return v.on === false && v.apps.join(',') === KIDS.join(','); })
       ['do']('open Find', function () { KOS.shell.openFind(); })
       .type('Search apps, notes, tasks, events…', SECRET)
-      .until(function () { return K.row('ST task ' + SECRET); }, 'Find shows the task again').wait(1500);
+      .until(function () { return !!K.row('ST task ' + SECRET); }, 'Find shows the task again').wait(1500);
     // (To-Do opens empty: the test's task isn't To-Do's to test. After the wait:
     // Find draws once more when the books' answer comes, and without the task)
     K.put(t, 'todo', 'items', []);

@@ -19,8 +19,11 @@
   function isHm(s) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(s); }
   function today() { return U.ymd(KOS.time.now()); }
   function q(s) { return '“' + s + '”'; }
-  function fail(text) { return { ok: false, text: text }; }
-  function ok(text, done) { return { ok: true, text: text, done: done || '' }; }
+  // said: the same for the person, in the Kindle's own words. Local AI's chat shows it as it is:
+  // its small model, told that the event was added and asked to say so, said that the Kindle
+  // can't add events (28 Dec 2026).
+  function fail(text, said) { return { ok: false, text: text, said: said || 'That didn’t work, and nothing was changed. Say it once more, with its name and its day.' }; }
+  function ok(text, done, said) { return { ok: true, text: text, done: done || '', said: said || (done ? done + '.' : text) }; }
   // "Friday, 18 December" (+ " (today)")
   function dayWords(ymd) {
     var d = U.parseYmd(ymd), t = today();
@@ -33,6 +36,10 @@
     var p = s.split(':');
     return KOS.time.clock(new Date(2000, 0, 1, +p[0], +p[1]));
   }
+  // "Friday, 18 December, 08:30 – 19:30, at the office": an event's day, its hours and its place
+  function whenWords(e) { return dayWords(e.date) + ', ' + hoursOf(e).toLowerCase(); }
+  function hoursOf(e) { return e.allDay || !e.time ? 'All day' : hm(e.time) + (e.end ? ' – ' + hm(e.end) : ''); }
+  function whereWords(e) { return e.location ? ', at ' + e.location.replace(/^at /i, '') : ''; }
   var PRIO = ['Normal', 'High', 'Urgent'];
 
   // ------------------------------------------------------------ tasks
@@ -56,8 +63,9 @@
       if (all) hit.push(t);
     });
     if (hit.length === 1) return hit[0];
-    if (!hit.length) return fail('There is no open task like ' + q(words) + '.');
-    return fail('Several open tasks are like ' + q(words) + ': ' + hit.slice(0, 5).map(function (t) { return q(t.text); }).join(', ') + '. Ask which one.');
+    if (!hit.length) return fail('There is no open task like ' + q(words) + '.', 'There is no open task like ' + q(words) + ' in your To-Do.');
+    var some = 'Several open tasks are like ' + q(words) + ': ' + hit.slice(0, 5).map(function (t) { return q(t.text); }).join(', ') + '.';
+    return fail(some + ' Ask which one.', some + ' Say it once more with the words of the one you mean.');
   }
 
   function listTasks(a) {
@@ -146,6 +154,12 @@
     return e;
   }
 
+  function eventById(id) {
+    var l = KOS.kv('calendar').peek('events', []) || [], i;
+    for (i = 0; i < l.length; i++) if (l[i].id === id) return l[i];
+    return null;
+  }
+
   // ------------------------------------------------------------ notes
 
   function notes() { return KOS.kv('notes').peek('items', []) || []; }
@@ -194,7 +208,8 @@
     if (n.title.length > 120) return fail('The title is too long (120 characters at most).');
     if (n.body.length > 20000) return fail('The text is too long (20000 characters at most).');
     var same = KOS.noteLinks ? KOS.noteLinks.byTitle(notes(), n.title) : null;
-    if (same) return fail('A note called ' + q(noteTitle(same)) + ' already exists (id ' + same.id + '). Use append_to_note to add to it, or pick another title.');
+    if (same) return fail('A note called ' + q(noteTitle(same)) + ' already exists (id ' + same.id + '). Use append_to_note to add to it, or pick another title.',
+      'There is a note called ' + q(noteTitle(same)) + ' already, so I didn’t write another one.');
     return n;
   }
 
@@ -203,7 +218,7 @@
   // The local cache (peek) can be behind the kernel; every call re-reads what
   // it uses from the kernel first (the cache is the fallback when that fails).
   var STORES = { todo: ['items', 'lists'], calendar: ['events', 'feedEvents', 'feeds'], notes: ['items'] };
-  var APP_OF = { list_tasks: 'todo', add_task: 'todo', complete_task: 'todo', list_events: 'calendar', add_event: 'calendar',
+  var APP_OF = { list_tasks: 'todo', add_task: 'todo', complete_task: 'todo', list_events: 'calendar', add_event: 'calendar', change_event: 'calendar',
     list_notes: 'notes', read_note: 'notes', add_note: 'notes', append_to_note: 'notes' };
   function refresh(tool, cb) {
     var app = APP_OF[tool], keys = STORES[app] || [], left = keys.length;
@@ -243,7 +258,8 @@
         items.push(it);
         if (ls.indexOf(t.list) < 0) { ls.push(t.list); db.put('lists', ls); }
         db.put('items', items);
-        return ok('Added the task ' + q(t.text) + ' (id ' + it.id + ').', 'Added the task ' + q(t.text));
+        return ok('Added the task ' + q(t.text) + ' (id ' + it.id + ').', 'Added the task ' + q(t.text),
+          'I added ' + q(t.text) + ' to your To-Do' + (t.due ? ', for ' + dayWords(t.due) : '') + '.');
       }
     },
 
@@ -263,18 +279,19 @@
       },
       apply: function (t) {
         var r = KOS.todoUtil.tick(tasks(), t.id, true, today());
-        if (!r) return fail('The task was deleted in the meantime.');
+        if (!r) return fail('The task was deleted in the meantime.', 'That task was deleted in the meantime.');
         KOS.kv('todo').put('items', r.items);
         var hit = r.task;
-        if (r.next) return ok('Marked ' + q(hit.text) + ' as done. It repeats (' + KOS.todoUtil.repeatName(hit.repeat).toLowerCase() + '): the next one is due ' + r.next.due + ', id ' + r.next.id + '.', 'Ticked off ' + q(hit.text));
-        return ok('Marked ' + q(hit.text) + ' as done.', 'Ticked off ' + q(hit.text));
+        if (r.next) return ok('Marked ' + q(hit.text) + ' as done. It repeats (' + KOS.todoUtil.repeatName(hit.repeat).toLowerCase() + '): the next one is due ' + r.next.due + ', id ' + r.next.id + '.', 'Ticked off ' + q(hit.text),
+          'I ticked off ' + q(hit.text) + '. The next one is due on ' + dayWords(r.next.due) + '.');
+        return ok('Marked ' + q(hit.text) + ' as done.', 'Ticked off ' + q(hit.text), 'I ticked off ' + q(hit.text) + ' in your To-Do.');
       }
     },
 
     add_event: {
       check: checkEvent,
       ask: function (e) {
-        var rows = [['Event', e.title], ['Day', dayWords(e.date)], ['Time', e.allDay ? 'All day' : hm(e.time) + ' – ' + hm(e.end)]];
+        var rows = [['Event', e.title], ['Day', dayWords(e.date)], ['Time', hoursOf(e)]];
         if (e.repeat !== 'none') rows.push(['Repeats', e.repeat.charAt(0).toUpperCase() + e.repeat.slice(1)]);
         if (e.location) rows.push(['Where', e.location]);
         return { title: 'Add an event?', intro: 'Claude wants to add this to your Calendar.', rows: rows, preview: e.notes, button: 'Add event' };
@@ -285,7 +302,47 @@
           repeat: e.repeat, location: e.location, notes: e.notes };
         evs.push(ev);
         db.put('events', evs);
-        return ok('Added ' + q(e.title) + ' on ' + e.date + (e.allDay ? ' (all day)' : ' at ' + e.time) + ' (id ' + ev.id + ').', 'Added the event ' + q(e.title));
+        var r = ok('Added ' + q(e.title) + ' on ' + e.date + (e.allDay ? ' (all day)' : ' at ' + e.time) + ' (id ' + ev.id + ').', 'Added the event ' + q(e.title),
+          'I added ' + q(e.title) + ' to your Calendar: ' + whenWords(e) + whereWords(e) + '.');
+        r.id = ev.id; // (which one: a correction right after it is meant for this event)
+        return r;
+      }
+    },
+
+    // The event that a chat with Local AI added last, put right ("it's from 9 to 17"): what is
+    // given is changed, the rest stays. The Kindle's own: no assistant is offered it
+    // (kernel/aidoor_fix.go), so it is told only for the person (said).
+    change_event: {
+      check: function (a) {
+        var was = eventById(trim(a.id)), gone = 'That event isn’t in your Calendar any more.', e;
+        if (!was) return fail(gone, gone);
+        e = checkEvent({
+          title: a.title || was.title, date: a.date || was.date,
+          time: a.allDay ? '' : a.time || was.time, end: a.allDay ? '' : a.time ? a.end : a.end || was.end,
+          repeat: was.repeat, location: a.location || was.location, notes: was.notes
+        });
+        if (e.ok === false) return e;
+        e.id = was.id;
+        e.was = was;
+        return e;
+      },
+      ask: function (e) {
+        var was = e.was;
+        function row(label, a, b) { return a === b || !b ? [label, a] : [label, a, 'was ' + b]; }
+        var rows = [row('Event', e.title, was.title), row('Day', dayWords(e.date), dayWords(was.date)), row('Time', hoursOf(e), hoursOf(was))];
+        if (e.repeat !== 'none') rows.push(['Repeats', e.repeat.charAt(0).toUpperCase() + e.repeat.slice(1)]);
+        if (e.location) rows.push(row('Where', e.location, was.location));
+        return { title: 'Change this event?', intro: 'Claude wants to change this in your Calendar.', rows: rows, button: 'Change event' };
+      },
+      apply: function (e) {
+        var evs = (KOS.kv('calendar').peek('events', []) || []).slice(0), hit = null, i;
+        for (i = 0; i < evs.length; i++) if (evs[i].id === e.id) { hit = evs[i] = U.clone(evs[i]); break; }
+        if (!hit) return fail('The event was deleted in the meantime.', 'That event was deleted in the meantime.');
+        hit.title = e.title; hit.date = e.date; hit.time = e.time; hit.end = e.end; hit.allDay = e.allDay; hit.location = e.location;
+        KOS.kv('calendar').put('events', evs);
+        var r = ok('Changed ' + q(e.title) + '.', 'Changed the event ' + q(e.title), 'I changed it in your Calendar: ' + q(e.title) + ' is on ' + whenWords(e) + whereWords(e) + ' now.');
+        r.id = e.id;
+        return r;
       }
     },
 
@@ -295,11 +352,11 @@
         return { title: 'Add a note?', intro: 'Claude wants to add this to your Notes.', rows: [['Title', n.title]], preview: n.body || '(empty)', button: 'Add note' };
       },
       apply: function (n) {
-        if (KOS.noteLinks && KOS.noteLinks.byTitle(notes(), n.title)) return fail('A note with that title was made in the meantime; nothing was added.');
+        if (KOS.noteLinks && KOS.noteLinks.byTitle(notes(), n.title)) return fail('A note with that title was made in the meantime; nothing was added.', 'A note with that title was made in the meantime, so I added nothing.');
         var now = Date.now(), items = notes().slice(0), it = { id: U.uid(), title: n.title, body: n.body, pinned: false, tags: [], created: now, updated: now };
         items.push(it);
         KOS.kv('notes').put('items', items);
-        return ok('Added the note ' + q(n.title) + ' (id ' + it.id + ').', 'Added the note ' + q(n.title));
+        return ok('Added the note ' + q(n.title) + ' (id ' + it.id + ').', 'Added the note ' + q(n.title), 'I wrote the note ' + q(n.title) + '. It is in your Notes.');
       }
     },
 
@@ -307,7 +364,7 @@
       check: function (a) {
         var byTitle = !trim(a.id) && trim(a.title) && KOS.noteLinks;
         var n = byTitle ? KOS.noteLinks.byTitle(notes(), trim(a.title)) : noteById(trim(a.id)), text = trim(a.text);
-        if (!n && byTitle) return fail('There is no note called ' + q(trim(a.title)) + '.');
+        if (!n && byTitle) return fail('There is no note called ' + q(trim(a.title)) + '.', 'There is no note called ' + q(trim(a.title)) + ' in your Notes.');
         if (!n) return fail('There is no note with the id ' + trim(a.id) + '. list_notes shows the ids.');
         if (!text) return fail('There is no text to add.');
         if (text.length > 20000) return fail('The text is too long (20000 characters at most).');
@@ -319,11 +376,11 @@
       apply: function (x) {
         var items = notes().slice(0), hit = null;
         for (var i = 0; i < items.length; i++) if (items[i].id === x.id) { hit = items[i] = U.clone(items[i]); break; }
-        if (!hit) return fail('The note was deleted in the meantime.');
+        if (!hit) return fail('The note was deleted in the meantime.', 'That note was deleted in the meantime.');
         hit.body = (hit.body || '').replace(/\s+$/, '') + ((hit.body || '').replace(/\s+$/, '') ? '\n\n' : '') + x.text;
         hit.updated = Date.now();
         KOS.kv('notes').put('items', items);
-        return ok('Added the text to ' + q(x.title) + '.', 'Added to the note ' + q(x.title));
+        return ok('Added the text to ' + q(x.title) + '.', 'Added to the note ' + q(x.title), 'I added that to your note ' + q(x.title) + '.');
       }
     }
   };
@@ -410,6 +467,7 @@
       '.cl-kv{width:100%;border-collapse:collapse;margin-bottom:0.9rem}' +
       '.cl-kv th{width:5rem;text-align:left;vertical-align:baseline;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.05em;padding:0.3rem 0.6rem 0.3rem 0;border-bottom:1px dotted #777}' +
       '.cl-kv td{vertical-align:baseline;padding:0.3rem 0;font-weight:bold;border-bottom:1px dotted #777;word-wrap:break-word}' +
+      '.cl-kv .was{font-weight:normal}' + // (what it was before the change, on a line of its own)
       '.cl-prev{border:2px solid #000;border-radius:0.4rem;padding:0.5rem 0.7rem;font-size:0.85rem;margin-bottom:0.9rem}' +
       '.cl-prev>div{line-height:1.4;white-space:pre-wrap;word-wrap:break-word}' +
       'body.t-ink .cl-prev{border-color:#fff}'));
@@ -422,7 +480,7 @@
     var box = h('div', { cls: 'dialog cl-ask' }, [h('h2', { text: ui.lastTwo(spec.title) }), h('p', { cls: 'cl-intro', text: spec.intro })]);
     var tb = h('table', { cls: 'cl-kv' });
     U.each(spec.rows, function (r) {
-      tb.appendChild(h('tr', {}, [h('th', { text: r[0] }), h('td', { text: r[1] })]));
+      tb.appendChild(h('tr', {}, [h('th', { text: r[0] }), r[2] ? h('td', {}, [h('div', { text: r[1] }), h('div', { cls: 'was', text: r[2] })]) : h('td', { text: r[1] })]));
     });
     box.appendChild(tb);
     // whole: what is agreed to can be read to its end (five lines of it were
@@ -454,6 +512,8 @@
       return String(text || '').replace(/ \(id [^,)\s]+\)/g, '').replace(/\(id [^,)\s]+, /g, '(').replace(/, id [^,)\s]+/g, '');
     },
     isChange: function (tool) { return !!(T[tool] && !T[tool].read); },
+    /** The event with this id as it stands now, or null: cb(event). */
+    event: function (id, cb) { refresh('add_event', function () { cb(eventById(id)); }); },
     // A read, answered without asking: cb(answer).
     read: function (tool, args, cb) {
       var t = T[tool];
@@ -485,12 +545,13 @@
         var spec = t.ask(v);
         if (who) spec.intro = spec.intro.replace(/^Claude\b/, who);
         onAsk(confirmDialog(spec, function (yes) {
-          if (!yes) return cb(fail('The user declined on the Kindle, so nothing was changed. Don\'t ask again unless they bring it up.'));
+          if (!yes) return cb(fail('The user declined on the Kindle, so nothing was changed. Don\'t ask again unless they bring it up.', 'All right, nothing was changed.'));
           // the dialog may have been open for minutes: write on top of the kernel's current data
           refresh(tool, function () {
             var r;
             try { r = t.apply(v); } catch (e) { r = fail('The Kindle hit an error: ' + e.message); }
-            if (r.ok) ui.toast(r.done);
+            // (Local AI's chat says it itself, right there: a toast over that sentence said it twice)
+            if (r.ok && !who) ui.toast(r.done);
             cb(r);
           });
         }));

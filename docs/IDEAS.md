@@ -1837,6 +1837,30 @@ temporary folder):
     suggestions, the caret, the page's `input` listeners) and keep the slowest of the day for
     the Self-test's report: it would say whether typing in a long note is slower than in an
     empty one, and which part to make lighter first.
+56. **Local AI changes and deletes what is there, after a yes:** it changes the event it added
+    last in the chat (built on 28 Dec 2026: "You set the time wrong, it's from 9 to 17"). What is
+    left: any other event, a task and a note, found by their words as a ticked task is, and
+    deleting, behind the same dialog, which would show what goes away, with "Undo" in the toast
+    as the apps have it.
+57. **The Kindle's own questions in the asker's language:** "Which day is it, and at what time?"
+    is English whatever was asked. The understanding says which language a request is in
+    (`in: "pt"`), so its sentences could be Portuguese for a Portuguese request, and the
+    title asked of the model stays in that language too (the 2B model gave "Dentist" for
+    "dentista").
+58. **A night of Remote testing asks for the charger:** eight or twelve hours awake empty a
+    battery. Where more than four hours are chosen and the Kindle is not charging, the question could say so in
+    one line, and the antenna's row could say how much charge there was when it began and now.
+59. **"Every Monday" becomes its repeat:** an event's end, length, name and place are read from
+    what was said since 28 Dec 2026. A repeat ("every Monday at 9: choir") is not: it is added
+    once. `add_event` has `repeat` already, so only the reading is missing.
+60. **The model is asked only when the Kindle is not sure, everywhere:** the route that chooses a
+    tool now asks the model for words alone. Translate, Ask and the morning line could go the
+    same way: what code can settle (a number, a date, a name that stands in the text) is
+    settled in code and checked, and the model writes the sentence around it.
+61. **The lint reads what a helper gives back in another file:** it finds a check that answers
+    with a number or a list where it can see the kind, and says nothing where it can't
+    (`unk`). Following `K.titles()` and its kin across the suites' shared files would close
+    most of that; what is left, the runner's own rule catches at the first run.
 
 Not suggested: a diary that counts the days its owner was away, a feed of other people's
 pets, visits to Kindles nobody paired by hand, anything of the diary or of what it knows

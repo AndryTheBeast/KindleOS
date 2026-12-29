@@ -66,7 +66,7 @@ func kernelChecks() []kernelCheck {
 		{"lock-pixels", "(tool) the lock screen as drawn now, measured: its grays, bands and the clock card", nil},
 		{"peer", "(tool) a second Kindle for shared lists and the Companion's visits: start, todo, add, tick, share, stop, close; pet, petstate, petclock, petvisit, pethome", nil},
 		{"lab-job", "(tool) the stand-in kosbridge gives Remote testing a command {cmd, args}", nil},
-		{"pc-ai", "(tool) the stand-in computer's local AI {how}: none (not set up), on, off, old, away, full, queue, slow, gone, silent, nonsense, big; {fresh: true} ends what it still answers", nil},
+		{"pc-ai", "(tool) the stand-in computer's local AI {how}: none (not set up), on, off, old, away, full, queue, slow, halting (its first sentence, a pause of 1.5 s, the rest), gone, silent, nonsense, big; {fresh: true} ends what it still answers", nil},
 		{"ai-later", "(tool) one round of what waits for the computer; data: how many were answered", nil},
 		{"tiny-net", "(tool) the stand-in for the list of the Kindle's models {how}: \"\" it answers, slow (a download to stop), down (no answer), none (no list there)", nil},
 		{"tiny-ai", "(tool) the Kindle's own models, made up for the test {how}: none, words (finds by meaning), talk (speaks), both, half (a fetch that never ended), broken; data: what lies in packs/ai", nil},

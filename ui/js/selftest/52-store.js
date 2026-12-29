@@ -53,7 +53,7 @@
   // the Store with its catalog in
   function openStore(t) {
     return t.launch('store')
-      .until(function () { return ST.layer().querySelector('.st-hero'); }, 'the catalog is in', 15000);
+      .until(function () { return !!ST.layer().querySelector('.st-hero'); }, 'the catalog is in', 15000);
   }
   function subtitle() { var s = ST.layer().querySelector('.bar-t small'); return s ? ST.norm(s.textContent) : ''; }
   // how many New & updated has: the Store's own, and KOReader, always offered
@@ -65,7 +65,7 @@
   }
   // a Store app open in its frame: the shell's Refresh and Back work
   function useApp(t, id, name) {
-    return t.until(function () { return KOS.shell.current === id && document.querySelector('#view .app-frame'); }, name + ' opens in its frame', 10000)
+    return t.until(function () { return KOS.shell.current === id && !!document.querySelector('#view .app-frame'); }, name + ' opens in its frame', 10000)
       .tap('Refresh the screen')
       .tap('Back')
       .until(function () { return !KOS.shell.current; }, 'Back leaves ' + name);
@@ -153,7 +153,7 @@
       .toast('All apps updated', 15000)
       .see('Everything is up to date')
       .step('1.0.1 is installed', function (done) { installed(function (l) { done(version(l, TEST_APP) === '1.0.1' ? null : 'installed: ' + version(l, TEST_APP)); }); })
-      .ok(function () { return !seek('Updates (1)') && seek('Updates'); }, 'the tab has no count any more')
+      .ok(function () { return !seek('Updates (1)') && !!seek('Updates'); }, 'the tab has no count any more')
       .tap('Updates')
       .tap('Check again')
       .see('Everything is up to date')
@@ -385,7 +385,7 @@
         .tap(/^Install · /)
         .toast(a.name + ' installed: tap Open', 30000)
         .step(a.name + ' is installed', function (done) { installed(function (l) { done(version(l, a.id) ? null : 'not installed'); }); })
-        .until(function () { return seek('Open') && seek('Uninstall'); }, 'the page offers Open and Uninstall')
+        .until(function () { return !!seek('Open') && !!seek('Uninstall'); }, 'the page offers Open and Uninstall')
         .tap('Open');
       useApp(t, a.id, a.name);
     });
@@ -411,7 +411,7 @@
       }
       return null;
     });
-    t.until(function () { return one && KOS.shell.current === one.id && document.querySelector('#view .app-frame'); }, 'the tile opens its app in its frame', 10000)
+    t.until(function () { return !!one && KOS.shell.current === one.id && !!document.querySelector('#view .app-frame'); }, 'the tile opens its app in its frame', 10000)
       .tap('Refresh the screen')
       .tap('Back')
       .until(function () { return !KOS.shell.current; }, 'Back leaves it');
@@ -433,12 +433,12 @@
       .tap('Uninstall')
       .tap({ text: 'Uninstall', 'in': '#overlay' })
       .toast('Sudoku removed')
-      .until(function () { return seek(/^Install · /); }, 'the page offers Install again')
+      .until(function () { return !!seek(/^Install · /); }, 'the page offers Install again')
       .step('removed', function (done) { installed(function (l) { done(version(l, id) ? 'still installed' : null); }); })
       .kv(id, 'selftest-probe', function (v) { return !!(v && v.v === 1); })
       .tap(/^Install · /)
       .toast('Sudoku installed: tap Open', 30000)
-      .until(function () { return seek('Open'); }, 'installed again')
+      .until(function () { return !!seek('Open'); }, 'installed again')
       // from Installed, without the data
       .launch('store')
       .tap('Installed')
@@ -485,14 +485,14 @@
       .tap('Installed')
       .see('No Store apps yet')
       .tap('Discover apps')
-      .until(function () { return ST.layer().querySelector('.st-hero'); }, 'back on Discover')
-      .ok(function () { return seek({ text: 'View', 'in': '.st-hero' }); }, 'the featured app offers View, not Open')
+      .until(function () { return !!ST.layer().querySelector('.st-hero'); }, 'back on Discover')
+      .ok(function () { return !!seek({ text: 'View', 'in': '.st-hero' }); }, 'the featured app offers View, not Open')
       .tap(/^Featured/)
-      .until(function () { return X.title() === 'Self-test app' && seek(/^Install · /); }, 'the card opens its page, to install it')
+      .until(function () { return X.title() === 'Self-test app' && !!seek(/^Install · /); }, 'the card opens its page, to install it')
       .tap('Back')
-      .until(function () { return ST.layer().querySelector('.st-hero'); }, 'the page’s Back returns to Discover')
+      .until(function () { return !!ST.layer().querySelector('.st-hero'); }, 'the page’s Back returns to Discover')
       .tap({ text: 'View', 'in': '.st-hero' })
-      .until(function () { return X.title() === 'Self-test app' && seek(/^Install · /); }, 'View opens its page, to install it')
+      .until(function () { return X.title() === 'Self-test app' && !!seek(/^Install · /); }, 'View opens its page, to install it')
       .step('put them all back', function (done) {
         var i = 0;
         (function next() {

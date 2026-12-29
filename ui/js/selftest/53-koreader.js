@@ -35,11 +35,11 @@
       .api('POST', '/api/koreader/remove', {}, function (d, s) { return s === 400; })
       .api('GET', '/api/koreader/release', null, function (d) { return d.version === '2026.07.1' && d.size > 4e7 && d.newer === false || JSON.stringify(d); })
       .launch('store')
-      .until(function () { return ST.layer().querySelector('.st-hero'); }, 'the catalog is in', 15000)
+      .until(function () { return !!ST.layer().querySelector('.st-hero'); }, 'the catalog is in', 15000)
       .tap('Search').type('$input', 'koreader')
       .until(function () { var r = ST.layer().querySelectorAll('.sto-row'); return r.length === 1 && /KOReader/.test(r[0].textContent) && /Get/.test(r[0].textContent); }, 'the Store’s search finds it')
       .tap(/^KOReader/)
-      .until(function () { return seek('Download · 38.8 MB'); }, 'its size on the button')
+      .until(function () { return !!seek('Download · 38.8 MB'); }, 'its size on the button')
       .ok(function () { return /^2026\.07\.1 \(.*1 Aug\)$/.test(fact('Newest version')) && fact('Download') === '38.8 MB' && fact('Licence') === 'AGPL 3.0' && fact('On this Kindle') === null || fact('Newest version'); }, 'version, date, size and licence')
       .see('Features').see('Books you open in KindleOS still open in KindleOS');
     MF.mark(t, 'get', 'POST', GET);
@@ -50,7 +50,7 @@
     t.tap('Download · 38.8 MB').tap('Download')
       .until(function () { var b = ST.layer().querySelector('.btn.primary'); return b && b.disabled && /^Downloading… \d+%$/.test(ST.norm(b.textContent)); }, 'how far it is')
       .tap('Stop')
-      .until(function () { return seek('Download · 38.8 MB'); }, 'stopped: offered again', 10000);
+      .until(function () { return !!seek('Download · 38.8 MB'); }, 'stopped: offered again', 10000);
     MF.exists(t, 'koreader/koreader.sh', false);
     // a download that can't begin
     t['do']('GitHub is out of reach', function () { MF.fail('POST', GET, 'KOReader’s releases can’t be reached. Is the Wi-Fi on?'); })
@@ -59,7 +59,7 @@
       ['do']('works again', function () { MF.rules = []; });
     MF.markToasts(t);
     t.tap('Download · 38.8 MB').tap('Download')
-      .until(function () { return seek('Take off Home'); }, 'it is there', 20000);
+      .until(function () { return !!seek('Take off Home'); }, 'it is there', 20000);
     MF.toast(t, 'KOReader is on Home');
     t.see('Open').see('Remove from this Kindle')
       .ok(function () { return fact('On this Kindle') === '2026.07.1' || fact('On this Kindle'); }, 'its version')
@@ -147,14 +147,14 @@
     MF.write(t, 'koreader/git-rev', 'v2024.11_2024-11-30\n');
     MF.write(t, 'koreader/settings.reader.lua', 'mine');
     page(t)
-      .until(function () { return seek('Add to Home') && seek('Update to 2026.07.1 · 38.8 MB'); }, 'there already: Add, and the update')
+      .until(function () { return !!seek('Add to Home') && !!seek('Update to 2026.07.1 · 38.8 MB'); }, 'there already: Add, and the update')
       .ok(function () { return fact('On this Kindle') === '2024.11' && !seek('Remove from this Kindle') && !seek('Take off Home'); }, 'KindleOS didn’t put it there, so it doesn’t remove it');
     MF.markToasts(t);
     t.tap('Add to Home');
     MF.toast(t, 'KOReader is on Home');
-    t.until(function () { return onHome() && seek('Open') && seek('Take off Home'); }, 'on Home')
+    t.until(function () { return onHome() && !!seek('Open') && !!seek('Take off Home'); }, 'on Home')
       .tap('Take off Home')
-      .until(function () { return !onHome() && seek('Add to Home'); }, 'off Home, and still on the Kindle')
+      .until(function () { return !onHome() && !!seek('Add to Home'); }, 'off Home, and still on the Kindle')
       .setting('koreader.home', function (v) { return v === false; })
       .tap('Update to 2026.07.1 · 38.8 MB')
       .see('Update KOReader?').see('Its settings and your places in books stay.')
@@ -164,7 +164,7 @@
       .tap('Remove from this Kindle')
       .see('Remove KOReader?').see('stay in the koreader folder')
       .tap('Remove')
-      .until(function () { return seek('Download · 38.8 MB'); }, 'gone: offered again', 10000)
+      .until(function () { return !!seek('Download · 38.8 MB'); }, 'gone: offered again', 10000)
       .ok(function () { return !onHome(); }, 'and off Home');
     MF.exists(t, 'koreader/koreader.sh', false);
     MF.exists(t, 'koreader/settings.reader.lua', true);
@@ -173,7 +173,7 @@
     page(t).see('KOReader’s releases can’t be reached').see('Try again')
       ['do']('works again', function () { MF.rules = []; })
       .tap('Try again')
-      .until(function () { return seek('Download · 38.8 MB'); }, 'and now it is offered');
+      .until(function () { return !!seek('Download · 38.8 MB'); }, 'and now it is offered');
     bare(t);
   });
 })();

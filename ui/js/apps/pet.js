@@ -1175,7 +1175,7 @@
         return m ? KOS.time.dateLong(new Date(+m[1], +m[2] - 1, +m[3], 12), 'other') : String(day);
       }
       function diary() {
-        var dp = ui.page({ title: 'Diary' }), gone = false, shown = [], more = false, on = [], name = '';
+        var dp = ui.page({ title: 'Diary' }), gone = false, shown = [], more = false, on = [], name = '', loading = false;
         function card(pg) {
           var parts = [h('div', { cls: 'caps', text: dayName(pg.day) + (pg.today ? ' \u00B7 Today' : '') }), h('div', { cls: 'pt-daytext', text: ui.said(pg.text) })];
           if (pg.letter) parts.push(h('div', { cls: 'pt-letter', text: pg.letter }));
@@ -1214,13 +1214,27 @@
             dp.body.appendChild(h('div', { cls: 'caps pt-ch', text: 'Day by day' }));
           }
           U.each(shown, function (pg) { dp.body.appendChild(card(pg)); });
-          if (more) dp.body.appendChild(h('div', { cls: 'btn-row' }, [h('button', { cls: 'btn', text: 'Earlier days', onclick: function () { load(shown[shown.length - 1].day); } })]));
+          if (more) {
+            // A tap shows at once that it was taken, and a second one while the days are on their
+            // way asks for nothing: asked for twice, the same thirty days stood there twice (a whole
+            // run on a busy computer, 28 Dec 2026; a slow Kindle gives a finger the same time).
+            var eb = h('button', { cls: 'btn', text: 'Earlier days', onclick: function () {
+              if (loading) return;
+              eb.disabled = true;
+              load(shown[shown.length - 1].day, function () { eb.disabled = false; });
+            } });
+            dp.body.appendChild(h('div', { cls: 'btn-row' }, [eb]));
+          }
           dp.refreshPager();
         }
-        function load(before) {
+        // failed: the earlier days didn't come (the page stays as it is)
+        function load(before, failed) {
+          loading = true;
           KOS.get('/api/pet/diary' + (before ? '?before=' + encodeURIComponent(before) : ''), function (err, d) {
+            loading = false;
             if (gone) return;
             if (err || !d || !(d.pages instanceof Array)) {
+              if (before && failed) failed();
               if (before) return ui.toast(err && err.message || 'The earlier days didn\u2019t open.');
               ui.clear(dp.body);
               dp.body.appendChild(ui.empty('book', 'The diary didn\u2019t open', err && err.message || 'Something went wrong.', { icon: 'refresh', label: 'Try again', onclick: draw }));

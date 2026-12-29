@@ -62,6 +62,7 @@ type aiAsk struct {
 	Cloud    bool            `json:"cloud"` // the person agreed to Gemini or Claude for this one
 	Tools    bool            `json:"tools"` // chat: it may use the Kindle's tools (aidoor_tools.go)
 	Tool     *aiToolDone     `json:"tool"`  // chat: what a tool gave, for the answer
+	Last     *aiLast         `json:"last"`  // chat: the event it added last, for a correction (aidoor_fix.go)
 	quiet    bool            // a failure isn't a reason to look for the computer (nobody waits)
 }
 
@@ -357,7 +358,7 @@ func (d *aiDoor) bridgeAsk(ctx context.Context, system string, msgs []ChatMessag
 			return text, err
 		}
 		missed = 0
-		if j != nil && !got.Done {
+		if j != nil && !got.Done && (got.State != "loading" || !j.at(aiTogether)) { // (its model is loaded: the parts were read with it)
 			j.stage(got.State, got.Ahead)
 		}
 		if got.Text != "" {
@@ -543,12 +544,21 @@ func (d *aiDoor) run(ctx context.Context, brain string, in aiAsk, j *Job) {
 		err = d.summary(ctx, brain, system, in, j)
 	default: // chat, and "text": the same without the chat's own instructions and tools
 		chat := in.Kind != "text"
-		if chat && brain == aiComputer && in.Tools && in.Tool == nil && len(msgs) > 0 && toolHint(msgs[len(msgs)-1].Text) {
-			if call := d.route(ctx, msgs, j); call != nil { // (the page runs it, and asks again with what it gave)
+		if chat && brain == aiComputer && in.Tools && in.Tool == nil && len(msgs) > 0 {
+			call, say := d.route(ctx, msgs, in.Last, j)
+			if call != nil { // (the page runs it, and asks again with what it gave)
 				j.mu.Lock()
 				j.Tool = call
 				j.mu.Unlock()
 				d.count(brain, 0)
+				j.finish("", nil)
+				return
+			}
+			if say != "" { // (the Kindle's own sentence: a day is missing, or nothing here deletes)
+				j.mu.Lock()
+				j.Brain = aiKindle
+				j.mu.Unlock()
+				j.append(say)
 				j.finish("", nil)
 				return
 			}
@@ -600,7 +610,8 @@ func (d *aiDoor) run(ctx context.Context, brain string, in aiAsk, j *Job) {
 const kindleSystem = "You are a small, friendly helper on an E-Ink reader. Answer in one or two short sentences."
 
 const chatSystem = "You are the private assistant on somebody's E-Ink reader. You run on their own computer, and nothing they say leaves it. " +
-	"Answer in the language of the question, briefly and plainly: short paragraphs, no tables, no headings, no opening remarks. If you don't know, say so."
+	"Answer in the language of the question, briefly and plainly: short paragraphs, no tables, no headings, no opening remarks. If you don't know, say so. " +
+	"The reader has a Calendar, a To-Do list and Notes of its own, and adds to them itself when the person asks for it: never say that it can't, and never say that you did."
 
 func clampMax(n, usual int) int {
 	if n <= 0 {
@@ -770,6 +781,11 @@ func shapeCheck(v, shape any, at string) error {
 	return nil
 }
 
+// aiTogether is said from the last part's notes to the first words of the
+// answer. (Until 29 Dec 2026 "loading" took its place at the next look, a few
+// milliseconds later, and a test that looks every 20 saw it by luck.)
+const aiTogether = "putting it together"
+
 // summary reads a long text in parts: each part in a few sentences, then
 // those together in one answer. A short text is one part.
 func (d *aiDoor) summary(ctx context.Context, brain, system string, in aiAsk, j *Job) error {
@@ -801,7 +817,7 @@ func (d *aiDoor) summary(ctx context.Context, brain, system string, in aiAsk, j 
 			return errors.New("It gave no answer.")
 		}
 		whole = strings.Join(notes, "\n")
-		j.stage("putting it together", 0)
+		j.stage(aiTogether, 0)
 	}
 	var gate sentences
 	out, err := d.say(ctx, brain, how, []ChatMessage{{Role: "user", Text: "Sum this up in a short paragraph, five sentences at most.\n" + quote(whole)}}, nil, clampMax(in.Max, 350), in.quiet, j, func(t string) { j.append(gate.add(t)) })

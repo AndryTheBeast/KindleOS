@@ -218,6 +218,15 @@
       .launch('gemini')
       .tap('New chat');
     ask(t, 'Copy this');
+    // (on the Kindle's real page the dots stood 3 px low in their button, 28 Dec 2026: a picture on
+    // a line of text is placed by the letters' own height, and the Kindle's letters differ)
+    t.ok(function () {
+      var b = document.querySelector('#view .chat .aic-more'), i = b && b.querySelector('.ic'), B, I, v, hz;
+      if (!i) return 'no options button over the answer';
+      B = b.getBoundingClientRect(); I = i.getBoundingClientRect();
+      v = Math.round(((I.top - B.top) - (B.bottom - I.bottom)) * 10) / 10; hz = Math.round(((I.left - B.left) - (B.right - I.right)) * 10) / 10;
+      return Math.abs(v) <= 1 && Math.abs(hz) <= 1 ? true : 'the dots’ picture has ' + v + ' px more above than below, and ' + hz + ' px more on its left than on its right';
+    }, 'the three dots stand in the middle of their button, whatever the letters measure');
     t.tap('Message options')
       .see('Copy to Notes').see('Try again').see('Delete')
       .tap('Copy to Notes')

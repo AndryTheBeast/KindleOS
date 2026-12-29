@@ -268,7 +268,7 @@
         var b = ST.find('Earlier days'), c = cards();
         done(b && boxOf(b).top >= boxOf(c[c.length - 1]).bottom ? null : 'no \u201cEarlier days\u201d under the last card');
       });
-      t.tap('Earlier days').until(function () { return cards().length === 60 || cards().length; }, what + ': sixty', 9000)
+      t.tap('Earlier days').until(function () { return cards().length === 60 || cards().length + ' cards'; }, what + ': sixty', 9000)
         .tap('Earlier days').until(function () { return cards().length === 72 && !ST.find('Earlier days') || cards().length + ' cards of ' + different() + ' days' + (ST.find('Earlier days') ? ', and still a button' : ''); }, what + ': all seventy-two, and no button under the oldest', 9000)
         .ok(function () { var c = cards(); return /^Day 1 of seventy/.test(text(c[70])) && c[70].getAttribute('data-day') === days[0] && /first cap/.test(text(c[71])) || text(c[70]) + ' / ' + text(c[71]); }, what + ': the first of the seventy, and under it the page of a year ago, with its year')
         .ok(function () { return /\d{4}/.test(head(oldest())) && !/\d{4}/.test(head(cards()[1])) || head(oldest()) + ' / ' + head(cards()[1]); }, what + ': a day of another year says its year, one of this year does not')
@@ -289,6 +289,72 @@
     errs.check();
     tidy(t);
   }, { timeout: 600000 });
+
+  // Found 28 Dec 2026 by a whole run on a busy computer: the second tap came before the first answer,
+  // the same thirty days were asked for twice and stood there twice (ninety cards of sixty days).
+  // A person on a slow Kindle taps a button again that shows no sign of having been tapped.
+  T('“Earlier days” tapped again before the days have come: the button shows that it was taken, the days come once, and each day stands once; days that don’t come give the button back', function (t) {
+    var errs = K.noErrors(t), late = null, asked = 0;
+    function make(now) {
+      var out = [], i;
+      for (i = 70; i >= 1; i--) out.push({ day: ymd(now - i * DAY), text: 'Day ' + (71 - i) + ' of seventy. We read ' + (i + 3) + ' pages together.' });
+      return out;
+    }
+    // the kernel's answers about earlier days are held back, and counted
+    function hold(fail) {
+      return t['do']('the earlier days are held back', function () {
+        var get = KOS.get;
+        late = null;
+        asked = 0;
+        function back() { if (KOS.get === held) KOS.get = get; }
+        function held(p, cb, o) {
+          if (!/^\/api\/pet\/diary\?before=/.test(p)) return get.call(KOS, p, cb, o);
+          asked++;
+          if (fail) { late = function () { back(); cb(new Error('The diary is asleep.')); }; return null; }
+          return get.call(KOS, p, function (e, d, s) { late = function () { back(); cb(e, d, s); }; }, o);
+        }
+        KOS.get = held;
+        setTimeout(back, 15000);
+      });
+    }
+    function button() { return ST.find('Earlier days'); }
+    K.save(t, [], ['scrollMode', 'textScale', 'bigTargets', 'font']);
+    K.set(t, { scrollMode: 'finger', textScale: 1, bigTargets: false, font: 'sans' });
+    given(t, { kind: 'fox', name: 'Pip', out: true });
+    written(t, 'a diary of seventy days', make);
+    t.launch('pet');
+    there(t, 'baby');
+    itsBook(t);
+    t.tap(/^Diary/).until(function () { return cards().length === 30 ? true : cards().length + ' cards'; }, 'thirty cards to begin with', 9000);
+    hold(false);
+    t.tap('Earlier days')
+      .until(function () { return late ? true : 'not asked yet'; }, 'the days are asked for')
+      .ok(function () { var b = button(); return b && b.disabled === true ? true : 'the button looks as before: nothing says that the tap was taken'; }, 'the button shows that it was taken')
+      .step('a second and a third tap, while the days are on their way', function (done) {
+        var b = button();
+        if (b) { b.click(); b.click(); }
+        setTimeout(done, 300);
+      })
+      .ok(function () { return asked === 1 ? true : 'the kernel was asked ' + asked + ' times for the same days'; }, 'asked once')
+      ['do']('the days come', function () { late(); })
+      .until(function () { return cards().length >= 60 ? true : cards().length + ' cards'; }, 'the days are there', 9000)
+      .wait(500)
+      .ok(function () { return cards().length === 60 && different() === 60 ? true : cards().length + ' cards of ' + different() + ' days'; }, 'sixty cards of sixty days')
+      .ok(function () { var b = button(); return b && !b.disabled ? true : 'no “Earlier days” to go on with'; }, 'the button is there again, for the rest');
+    // days that don't come: the button is given back, and nothing is doubled by the next try
+    hold(true);
+    t.tap('Earlier days')
+      .until(function () { return late ? true : 'not asked yet'; }, 'asked again')
+      ['do']('they don’t come', function () { late(); })
+      .toast('The diary is asleep.')
+      .ok(function () { var b = button(); return b && !b.disabled && cards().length === 60 ? true : (b ? b.disabled ? 'the button stays taken' : cards().length + ' cards' : 'no button'); }, 'the button is given back, the sixty stand')
+      .tap('Earlier days')
+      .until(function () { return cards().length === 71 && different() === 71 && !button() ? true : cards().length + ' cards of ' + different() + ' days' + (button() ? ', and still a button' : ''); }, 'all seventy-one (the seventy and today), each once, and no button under the oldest', 9000);
+    t.back();
+    K.restore(t);
+    errs.check();
+    tidy(t);
+  }, { timeout: 120000 });
 
   T('A page torn out: a tap on a card asks; Cancel keeps it; torn, it is gone for good and the count goes down; today\u2019s page torn is not written again today; a child reads and tears nothing', function (t) {
     var errs = K.noErrors(t), days = [];
@@ -345,7 +411,7 @@
     // both torn at once by two quick fingers: one question
     there(t, 'baby');
     itsBook(t);
-    t.tap(/^Diary/).until(function () { return cards().length === 3 || cards().length; }, 'the diary', 9000)
+    t.tap(/^Diary/).until(function () { return cards().length === 3 || cards().length + ' cards'; }, 'the diary', 9000)
       .step('two fingers on one card', function (done) {
         var c = card(days[0]);
         ST.press(c); ST.press(c);
@@ -369,7 +435,7 @@
       .step('the kernel says no as well', function (done) {
         post('/api/pet/diary', { tear: days[0] }, function (err, d, st) { done(st === 403 && NO.test(err && err.message || '') ? null : 'tearing as a child: ' + st + ' ' + (err && err.message)); });
       })
-      .ok(function () { return cards().length === 3 || cards().length; }, 'the three pages are there')
+      .ok(function () { return cards().length === 3 || cards().length + ' cards'; }, 'the three pages are there')
       .home();
     ST.sa.adult(t);
     t.until(function () { return !KOS.kids.on(); }, 'the profile is left');
@@ -394,9 +460,9 @@
     // the earlier days don't come: what is there stays, and it says so
     K.fake(t, '/api/pet/diary?before=', 'The Kindle is busy');
     t.tap('Earlier days').toast('The Kindle is busy')
-      .ok(function () { return cards().length === 30 && !!ST.find('Earlier days') || cards().length; }, 'the thirty stay, and the button too');
+      .ok(function () { return cards().length === 30 && !!ST.find('Earlier days') || cards().length + ' cards'; }, 'the thirty stay, and the button too');
     K.unfake(t);
-    t.tap('Earlier days').until(function () { return cards().length === 41 && !ST.find('Earlier days') || cards().length; }, 'and then they come', 9000).back();
+    t.tap('Earlier days').until(function () { return cards().length === 41 && !ST.find('Earlier days') || cards().length + ' cards'; }, 'and then they come', 9000).back();
     there(t, 'baby');
     // an answer that is none
     K.fake(t, '/api/pet/diary', null, { name: 'Pip', pages: 'none' });

@@ -185,7 +185,7 @@
       .see('Couldn’t search').see('No connection (self-test)');
     K.unfake(t);
     t.type(FIELD, 'Lisbon').tap('Search')
-      .until(function () { return placeRow('Lisbon', 'Lisbon, Portugal') && placeRow('Lisbon', 'Lisbon, Maine, United States'); }, 'both Lisbons')
+      .until(function () { return !!placeRow('Lisbon', 'Lisbon, Portugal') && !!placeRow('Lisbon', 'Lisbon, Maine, United States'); }, 'both Lisbons')
       .ok(function () { return !ST.layer().querySelector('.empty'); }, 'the earlier message is gone');
     K.pick(t, 'Lisbon, Portugal', function () { return placeRow('Lisbon', 'Lisbon, Portugal'); });
     t.toast('Home set to Lisbon')
@@ -513,7 +513,7 @@
     t.see('Add a place');
     chooseCity(t, 'Kathmandu', 'Kathmandu');
     t.toast('Saved Kathmandu')
-      .until(function () { return title() === 'Places' && placeRow('Kathmandu', 'Kathmandu, Bagmati, Nepal'); }, 'Kathmandu is saved')
+      .until(function () { return title() === 'Places' && !!placeRow('Kathmandu', 'Kathmandu, Bagmati, Nepal'); }, 'Kathmandu is saved')
       .see('1 saved').notSee('No saved places')
       .kv('weather', 'places', function (v) { return v.length === 1 && v[0].name === 'Kathmandu' && Math.abs(v[0].lat - 27.7017) < 0.001; })
       .tap('Add place');
@@ -525,7 +525,7 @@
       .kv('weather', 'places', function (v) { return v.length === 2; })
       // kept after closing
       .home().launch('weather').tap('Places')
-      .until(function () { return placeRow('Kathmandu') && placeRow('Tokyo'); }, 'both still saved after reopening')
+      .until(function () { return !!placeRow('Kathmandu') && !!placeRow('Tokyo'); }, 'both still saved after reopening')
       // a place's forecast; it doesn't replace the home forecast
       .tap('Kathmandu')
       .until(function () { return title() === 'Kathmandu' && hero() === '16°'; }, 'Kathmandu’s forecast')
@@ -697,7 +697,7 @@
       .ok(function () { var d = cells('.wx-days .wx-d'); return d[0] === 'Today' && d[1] === 'Tomorrow' && d.length === 7 - dayOf(50); }, 'the days start today')
       .until(function () { return /^Not updated\. This forecast is from /.test(K.text('.small.muted.center') || ''); }, 'and it says how old it is');
     t.launch('today')
-      .until(function () { return K.row(/^50° Overcast$/); }, 'Today: this hour')
+      .until(function () { return !!K.row(/^50° Overcast$/); }, 'Today: this hour')
       .ok(function () { return K.sub(K.row(/^50° Overcast$/)).indexOf(hi) >= 0; }, 'Today: today’s high and low');
     t.home()
       .until(function () { var w = ST.norm(K.text('.widgets')); return /50°/.test(w) && !/99°/.test(w); }, 'Home’s widget');
@@ -810,9 +810,9 @@
     t.launch('weather').until(function () { return hero() === '50°'; }, 'this hour')
       ['do']('an hour later', function () { real = KOS.time.offsetMs; KOS.time.set(real + 3600000); })
       .until(function () { return hero() === '51°' && cells('.wx-hours .wx-t')[0] === '51°'; }, 'Weather goes on to the next hour')
-      .launch('today').until(function () { return K.row(/^51° Rain$/); }, 'Today')
+      .launch('today').until(function () { return !!K.row(/^51° Rain$/); }, 'Today')
       ['do']('another hour', function () { KOS.time.set(real + 2 * 3600000); })
-      .until(function () { return K.row(/^52° /); }, 'Today goes on')
+      .until(function () { return !!K.row(/^52° /); }, 'Today goes on')
       .home().until(function () { return /52°/.test(K.text('.widgets')); }, 'Home')
       ['do']('a third hour', function () { KOS.time.set(real + 3 * 3600000); })
       .until(function () { return /53°/.test(K.text('.widgets')); }, 'Home goes on')

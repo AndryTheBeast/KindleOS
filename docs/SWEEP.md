@@ -12,6 +12,7 @@ Every screen of KindleOS that the machine could reach, looked at and measured on
 
 - dialogs opened over the keyboard, other than the ones an app opens itself (they are in the tests: 87-rest, 30-keyboard)
 - only in three looks (100%; 140% serif and Mono), by script (tools/scenes/): the PIN page and locked widgets, the running Kids profile, the timer while it runs, the world clock's row menu, the alarm's screen, the Wall's editing, pictures of several sizes, the desk clock, Claude's questions, the end of a Focus session, an app that crashed
+- in five looks (100%; 140% serif and Mono with larger targets; ink; High contrast), by script, 28 Dec 2026: Local AI’s chat while an answer goes on (“Still writing…”), with a sentence of the Kindle’s own (“This Kindle”), an event asked for with its end and its place, and the event put right (“was 08:30 – 19:30”; too thin in High contrast at first, mended) (tools/scenes/computer.js), and the question before Remote testing is turned on, with 4, 8 or 12 hours chosen (tools/scenes/remote.js): nothing off
 - KOReader itself and Amazon's reader: other programs
 - everything that only the real Kindle has: its own menu, the light's hardware, USB storage, sleep
 

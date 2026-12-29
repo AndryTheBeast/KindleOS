@@ -124,6 +124,17 @@
 
   // (4 px to the right, and 13 with AM in Mono, 25 Dec 2026. 4 px apart is 2 off
   // the middle. Since the edges are measured at 400 px, 25 Dec 2026: 2 apart, 1 off)
+  function off() { // what is left of the first figure's ink, less what is right of the last sign's
+    var el = document.querySelector('.standby .sb-time'), small = el.querySelector('.sb-ampm'), r = document.createRange();
+    function side(node, ch, left) {
+      var cs = window.getComputedStyle(node), k = ST.signInk(cs, ch);
+      return k ? (left ? k.left : k.wide - k.right) * parseFloat(cs.fontSize) : 0;
+    }
+    r.selectNodeContents(el);
+    var b = r.getBoundingClientRect(), s = ST.norm(el.textContent);
+    return (b.left + side(el, s.charAt(0), true)) - (window.innerWidth - b.right + side(small || el, s.charAt(s.length - 1), false));
+  }
+
   T('The desk clock: its time stands on the middle of the screen by its ink, with AM and PM too', function (t) {
     var A = ST.sa;
     K.save(t, [], ['clock24h', 'font', 'textScale', 'standby']);
@@ -132,16 +143,6 @@
     K.set(t, { standby: { on: true, after: 60 } });
     t.api('POST', '/api/sim/charging', { on: true }, function (d) { return d.charging === true || JSON.stringify(d); })
       .until(function () { return !!(KOS.shell.status && KOS.shell.status.charging); }, 'the status says charging', 5000);
-    function off() { // what is left of the first figure's ink, less what is right of the last sign's
-      var el = document.querySelector('.standby .sb-time'), small = el.querySelector('.sb-ampm'), r = document.createRange();
-      function side(node, ch, left) {
-        var cs = window.getComputedStyle(node), k = ST.signInk(cs, ch);
-        return k ? (left ? k.left : k.wide - k.right) * parseFloat(cs.fontSize) : 0;
-      }
-      r.selectNodeContents(el);
-      var b = r.getBoundingClientRect(), s = ST.norm(el.textContent);
-      return (b.left + side(el, s.charAt(0), true)) - (window.innerWidth - b.right + side(small || el, s.charAt(s.length - 1), false));
-    }
     U.each(['sans', 'serif', 'mono'], function (f) {
       A.set(t, 'font', f);
       U.each([1, 1.4], function (big) {
@@ -157,6 +158,34 @@
     t.api('POST', '/api/sim/charging', { on: false }, function (d) { return d.charging === false || JSON.stringify(d); });
     K.restore(t);
   });
+
+  // (that test sees the minute it happens to run in: 00:03 and 00:11 stood 3 px out on the Kindle, 29 Dec 2026)
+  T('The desk clock’s time stands in the middle in every minute: each last figure from 0 to 9, at the largest text', function (t) {
+    var A = ST.sa, was = 0, bad = [];
+    K.save(t, [], ['clock24h', 'font', 'textScale', 'standby']);
+    K.set(t, { standby: { on: true, after: 60 }, clock24h: true });
+    A.set(t, 'textScale', 1.4);
+    t.api('POST', '/api/sim/charging', { on: true }, function (d) { return d.charging === true || JSON.stringify(d); })
+      .until(function () { return !!(KOS.shell.status && KOS.shell.status.charging); }, 'the status says charging', 5000)
+      .do('the time as it is', function () { was = KOS.time.offsetMs; });
+    U.each([[0, 11], [4, 2], [7, 13], [10, 4], [11, 45], [13, 6], [17, 57], [20, 8], [21, 39], [23, 50]], function (m) {
+      t.do(m.join(':'), function () {
+        var d = KOS.time.now();
+        d.setHours(m[0], m[1], 20, 0);
+        KOS.time.set(KOS.time.offsetMs + d.getTime() - KOS.time.now().getTime());
+        KOS.standby.show();
+      }).until(function () { var e = document.querySelector('.standby .sb-time'); return !!e && e.offsetWidth > 0; }, 'it is there').wait(60)
+        .do('measured and put away', function () {
+          var o = off();
+          if (Math.abs(o) > ST.near(2)) bad.push(ST.norm(document.querySelector('.standby .sb-time').textContent) + ' ' + o.toFixed(1));
+          KOS.standby.hide();
+        }).wait(60);
+    });
+    t.do('the time as it was', function () { KOS.time.set(was); })
+      .ok(function () { return !bad.length || 'more white on one side: ' + bad.join(', ') + ' px'; }, 'as much white on both sides, in all ten')
+      .api('POST', '/api/sim/charging', { on: false }, function (d) { return d.charging === false || JSON.stringify(d); });
+    K.restore(t);
+  }, { timeout: 120000 });
 
   // (256 px high, and 240 a minute later: on the Kindle, 25 Dec 2026)
   T('The desk clock keeps its size from minute to minute, also from 9:59 to 10:00 on a 12-hour clock', function (t) {
@@ -336,10 +365,10 @@
         return K.sub(r) === 'Australia/Sydney' && ST.norm(r.querySelector('.r-end').textContent) === fmtOff(660);
       }, 'Sydney: its id and today’s offset (summer time in December)')
       .type('Filter', 'buenos')
-      .until(function () { return K.all('.row').length === 1 && K.row('Buenos Aires'); }, 'only Buenos Aires')
+      .until(function () { return K.all('.row').length === 1 && !!K.row('Buenos Aires'); }, 'only Buenos Aires')
       .ok(function () { return K.sub(K.row('Buenos Aires')) === 'America/Argentina/Buenos Aires'; }, 'underscores shown as spaces')
       .type('Filter', 'america/new')
-      .until(function () { return K.all('.row').length === 1 && K.row('New York'); }, 'found by its zone id')
+      .until(function () { return K.all('.row').length === 1 && !!K.row('New York'); }, 'found by its zone id')
       .type('Filter', 'zzzz')
       .see('No match')
       .type('Filter', '')
@@ -508,7 +537,7 @@
     function btnTop() { return Math.round(K.one('.btn').getBoundingClientRect().top); }
     t.step('no stopwatch kept', function (done) { KOS.kv('clock').put('stopwatch', null, function () { done(); }); });
     t.launch('clock', { tab: 'stopwatch' })
-      .ok(function () { return where = btnTop(); return big() === '00:00' && line() === 'Goes on if you leave'; }, 'at zero')
+      .ok(function () { where = btnTop(); return big() === '00:00' && line() === 'Goes on if you leave' || big() + ', ' + line(); }, 'at zero')
       .ok(function () { return K.all('.btn').length === 1; }, 'only Start')
       .tap('Start')
       .see('Lap').see('Stop')

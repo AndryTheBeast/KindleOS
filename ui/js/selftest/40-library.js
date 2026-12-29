@@ -418,7 +418,7 @@
       .tap('$.scrim').noOverlay();
     dots('Self-test Book');
     t.tap('Read')
-      .until(function () { return /^Self-test Book/.test(MF.title()) && KOS.reader.page; }, 'an EPUB opens here')
+      .until(function () { return /^Self-test Book/.test(MF.title()) && !!KOS.reader.page; }, 'an EPUB opens here')
       .back();
     dots('The Selftest Tale');
     t.tap('Delete').see('Delete this book?').see('Its highlights stay')
@@ -618,7 +618,7 @@
     MF.kvDel(t, 'library', 'lastBook');
     t.api('GET', '/api/reading', null, function (d) { rep = d; return d && d.sim && d.books.length === 3 && d.finished.length === 1 ? true : JSON.stringify(d).slice(0, 200); })
       .launch('library')
-      .until(function () { var c = ST.layer().querySelector('.card.action'); return c && c.textContent.indexOf(rep.books[0].title) >= 0 && c.querySelector('.meter'); }, 'Continue reading shows the book in progress, with its progress')
+      .until(function () { var c = ST.layer().querySelector('.card.action'); return c && c.textContent.indexOf(rep.books[0].title) >= 0 && !!c.querySelector('.meter'); }, 'Continue reading shows the book in progress, with its progress')
       .until(function () { return (MF.rowSub('Reading', '.list.boxed') || '').indexOf(rep.books.length + ' in progress') > 0; }, 'the Reading row counts the books in progress')
       .tap('Reading')
       .until(function () { return MF.title().indexOf('Reading') === 0 && MF.title().indexOf('streak') > 0; }, 'the Reading page, with the streak')

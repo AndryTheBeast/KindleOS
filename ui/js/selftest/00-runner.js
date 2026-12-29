@@ -404,17 +404,34 @@
     return this.step(label, function (done) { var r = fn(); done(r === false ? 'failed: ' + label : null); });
   };
   C.wait = function (ms) { return this.step('wait ' + ms, function (done) { setTimeout(function () { done(); }, ms); }); };
-  // until(cond, what, ms): cond() returns true (or a value) when it's done.
-  // A string is not done: it says what is wrong (like kv and api checks),
-  // and is the failure's detail if it never gets done.
+  // What a check answered. true is yes. A string is no, and says what is wrong. Nothing (false,
+  // 0, null, '') is no. Anything else, a number, a list, an element, an object, is no as well, and
+  // is shown: a check written "n === 60 || n" answers 30 while there are thirty, and until
+  // 28 Dec 2026 every answer that was no string was taken for a yes, so such a check passed
+  // whatever the page showed, and an until with it never waited (the diary's test tapped a
+  // button again before the first tap's answer had come). The same holds for kv, api and kernel
+  // checks, which always wanted true.
+  function answer(v) {
+    var s;
+    if (v === true) return { yes: true, why: '' };
+    if (typeof v === 'string') return { yes: false, why: v };
+    if (!v) return { yes: false, why: '' };
+    if (typeof v === 'number') return { yes: false, why: String(v), odd: 'number' };
+    if (v.nodeType) return { yes: false, why: 'an element <' + String(v.nodeName).toLowerCase() + '>, where true or a reason was wanted', odd: 'element' };
+    try { s = JSON.stringify(v); } catch (e) { s = ''; }
+    return { yes: false, why: (s || String(v)).slice(0, 220), odd: 'object' };
+  }
+  // until(cond, what, ms): cond() returns true when it's done. A string is not
+  // done: it says what is wrong, and is the failure's detail if it never gets
+  // done. So does any other answer that isn't true (see answer()).
   C.until = function (cond, what, ms) {
     return this.step(what, function (done) {
       var end = Date.now() + (ms || 8000), last = null;
       (function poll() {
-        var ok;
-        try { ok = cond(); } catch (e) { ok = false; last = e.message; }
-        if (typeof ok === 'string') { last = ok; ok = false; }
-        if (ok) return done();
+        var a;
+        try { a = answer(cond()); } catch (e) { a = { yes: false, why: e.message }; }
+        if (a.why) last = a.why;
+        if (a.yes) return done();
         if (Date.now() > end) return done(what + (last ? ' (' + last + ')' : ''));
         setTimeout(poll, 120);
       })();
@@ -422,10 +439,9 @@
   };
   C.ok = function (cond, what) {
     return this.step(what, function (done) {
-      var ok;
-      try { ok = cond(); } catch (e) { return done(what + ': ' + e.message); }
-      // a string says what is wrong
-      done(typeof ok === 'string' ? what + ': ' + ok : ok ? null : what);
+      var a;
+      try { a = answer(cond()); } catch (e) { return done(what + ': ' + e.message); }
+      done(a.yes ? null : a.why ? what + ': ' + a.why : what);
     });
   };
   C.note = function (text) { var self = this; return this.step('note', function (done) { self.notes.push(typeof text === 'function' ? text() : text); done(); }); };

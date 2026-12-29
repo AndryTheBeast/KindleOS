@@ -779,7 +779,7 @@
     t.back().tap('Words').see('Its words didn\u2019t open').see('The words are not there.');
     K.unfake(t);
     t.tap('Try again')
-      .until(function () { return wordRows().length === 44 || wordRows().length; }, 'Try again: there they are', 8000);
+      .until(function () { return wordRows().length === 44 || wordRows().length + ' rows'; }, 'Try again: there they are', 8000);
     errs.check();
     end(t);
   });

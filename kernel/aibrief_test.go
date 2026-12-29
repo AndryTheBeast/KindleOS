@@ -185,7 +185,8 @@ func TestBriefSentenceIsDrawnInItsPlace(t *testing.T) {
 	k := newTestKernel(t)
 	l := k.Lock
 	k.Settings.Merge(map[string]any{"lockscreen": map[string]any{"brief": true, "briefAI": true}})
-	putKV(t, k, "calendar", "events", []map[string]any{{"title": "Dentist", "date": time.Now().Format("2006-01-02"), "time": "23:58"}})
+	atNoon(t, k)
+	putKV(t, k, "calendar", "events", []map[string]any{{"title": "Dentist", "date": k.now().Format("2006-01-02"), "time": "23:58"}})
 	keep := func(text string) {
 		facts, _ := l.briefFacts(k.now())
 		b, _ := json.Marshal(briefKept{Day: k.now().Format("2006-01-02"), Facts: briefHash(facts), Text: text})
@@ -250,5 +251,18 @@ func TestBriefSentenceIsDrawnInItsPlace(t *testing.T) {
 				t.Errorf("%s %q: %d px high (%d to %d)", style, text, h, top, bottom)
 			}
 		}
+	}
+}
+
+// atNoon puts the kernel where it is noon now: run at 23:58, a test whose event
+// is at 23:58 today found it no longer ahead (28 Dec 2026).
+func atNoon(t testing.TB, k *Kernel) {
+	t.Helper()
+	zone := "Etc/GMT"
+	if by := 12 - time.Now().UTC().Hour(); by != 0 {
+		zone = fmt.Sprintf("Etc/GMT%+d", -by) // (its signs are the other way round)
+	}
+	if err := k.Settings.Set("timezone", zone); err != nil || k.now().Hour() != 12 {
+		t.Fatalf("%s: %v, it is %s there", zone, err, k.now().Format("15:04"))
 	}
 }

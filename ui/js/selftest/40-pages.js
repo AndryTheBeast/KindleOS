@@ -130,7 +130,7 @@
       ['do']('the dark theme', function () { KOS.settings.set({ theme: 'ink' }); }).until(function () { return img() && /turn=1/.test(img().src) && img().naturalWidth > 10; }, 'white on black at once', 15000)
       ['do']('and back', function () { KOS.settings.set({ theme: 'paper' }); }).until(function () { return img() && !/turn=1/.test(img().src); }, 'black on white', 15000)
       .tap('As it is').until(function () { return img() && !/dark=1/.test(img().src); }, 'and not', 15000)
-      .tap('As printed').until(function () { return q('.rd-pages.edges'); }, 'with its margins', 15000)
+      .tap('As printed').until(function () { return !!q('.rd-pages.edges'); }, 'with its margins', 15000)
       .tap('Cut off').until(function () { return !q('.rd-pages.edges'); }, 'without', 15000)
       .tap('The whole page').until(function () { return R().flow().el.querySelector('.pgw').getBoundingClientRect().height <= R().height() + 1; }, 'all of it fits', 15000)
       .tap('As wide as the screen')
@@ -197,7 +197,16 @@
       ['do']('down to the next', function () { var c = q('.rd-clip'); c.scrollTop += q('.rd-pages').offsetHeight + 40; })
       .until(function () { return R().printed() === 4 || R().printed(); }, 'page 5 by scrolling', 15000);
     U.each([7, 1, 8, 2], function (n) { t['do']('page ' + n, function () { R().toPage(n - 1); }).until(shows(n), 'page ' + n, 15000); });
-    t.ok(function () { var n = el().querySelectorAll('.rd-pages img').length; return n <= 6 || n + ' pictures in the page'; }, 'only the pages around are kept').back();
+    // (a failure says its figures: each picture's page and how far from the screen's top it stands, in screens)
+    function kept() {
+      var v = q('.rd-clip').getBoundingClientRect(), l = el().querySelectorAll('.rd-pages img'), out = [], i, pg;
+      for (i = 0; i < l.length; i++) {
+        for (pg = l[i].parentNode; pg && !(pg.getAttribute && pg.getAttribute('data-n') !== null); pg = pg.parentNode) { /* up to its page */ }
+        out.push('page ' + (pg ? +pg.getAttribute('data-n') + 1 : '?') + ' at ' + Math.round((l[i].getBoundingClientRect().top - v.top) / v.height * 10) / 10);
+      }
+      return out;
+    }
+    t.ok(function () { var n = kept(); return n.length <= 6 || n.length + ' pictures in the page: ' + n.join(', '); }, 'only the pages around are kept').back();
     end(t);
   });
 

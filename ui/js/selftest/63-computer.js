@@ -148,11 +148,37 @@
     say(t, 'And of boats?');
     answered(t, /And of boats\?/);
     asked(t, function (l) { return l.length === 1 && l[0].turns === 3 && l[0].text === 'And of boats?' || JSON.stringify(l); });
-    t.ok(function () { return bubbles().length === 4 && bubbles('ai')[0].querySelector('.aic-usage') === null || bubbles().length; }, 'four bubbles, the line only under the last answer')
+    t.ok(function () { return bubbles().length === 4 && bubbles('ai')[0].querySelector('.aic-usage') === null || bubbles().length + ' bubbles'; }, 'four bubbles, the line only under the last answer')
       .api('GET', '/api/ai', null, function (d) { var n = d && d.week && d.week.asked && d.week.asked.computer; return n && n[0] >= 2 && n[1] > 10 || JSON.stringify(d && d.week); });
     // back in the list, and in again from storage
     t.back().see('Tell me of lamps').tap('Tell me of lamps')
       .until(function () { return bubbles().length === 4 && /And of boats/.test(lastText()); }, 'the chat, from storage');
+  });
+
+  // (seen 28 Dec 2026, on a busy computer: the empty chat said "Nothing leaves your home" without the model's name, and kept it so)
+  T('New chat tapped before the computer has said who it is: the empty chat and its title name the model when the answer comes', function (t) {
+    var late = null;
+    clean(t);
+    t['do']('the computer’s state is held back', function () {
+      var get = KOS.get;
+      function back() { if (KOS.get === held) KOS.get = get; }
+      function held(p, cb, o) {
+        if (p !== '/api/ai') return get.call(KOS, p, cb, o);
+        back(); // (this one request alone: the app's, as it starts)
+        return get.call(KOS, p, function (e, d, s) { late = function () { cb(e, d, s); }; }, o);
+      }
+      KOS.get = held;
+      setTimeout(back, 10000);
+    });
+    t.launch('computer').tap('New chat')
+      .until(function () { return !!document.querySelector('#view .composer textarea') && !!late; }, 'a new chat, and the state is still on its way')
+      .ok(function () { var x = ST.norm(ST.textIn(ST.layer())); return /Ask your computer anything/.test(x) && !/Stand-in Small/.test(x) ? true : x; }, 'no name yet')
+      ['do']('the state arrives', function () { late(); })
+      .until(function () {
+        var x = ST.norm(ST.textIn(ST.layer())).replace(/\s+/g, ' ');
+        return /Stand-in Small · Nothing leaves your home/.test(x) ? true : x;
+      }, 'the empty chat names the model', 4000)
+      .ok(function () { var x = ST.norm(ST.textIn(ST.layer())); return /New chat\s*Stand-in Small/.test(x) ? true : x; }, 'and so does the title');
   });
 
   T('Its turn: two questions before this one, then the model starts, then the answer', function (t) {
@@ -198,6 +224,59 @@
     stops(t, 1);
     t.tap('Tell me of lamps')
       .until(function () { return bubbles().length === 4 && /Stopped/.test(lastText()) || bubbles().length + ' ' + lastText(); }, 'the answer that never came is kept as stopped');
+  });
+
+  // The user, 28 Dec 2026, after trying it on the Kindle with a real model: “until the first sentence
+  // appears there a "thinking" that appears but after the first sentence I have to guess that it
+  // finished”. From its first sentence to its last a line under the answer says that more is coming;
+  // the answer's own line (the model, how long it took) takes its place. The stand-in halts here for a
+  // second and a half after its first sentence, as a small model on a slow processor does.
+  T('While it writes: “Still writing…” stands under the answer from its first words to its last, where the answer’s own line comes then; Stop in the middle takes it away and keeps the words', function (t) {
+    var seen = { withLine: 0, without: '', alone: '', first: '', off: '' };
+    function still() { var m = lastAi(); return m ? m.querySelector('.aic-still') : null; }
+    function stillSays() { var e = still(); return e ? ST.norm(e.textContent) : ''; }
+    function watch(done) {
+      var end = Date.now() + 20000;
+      (function poll() {
+        var tx = lastText(), th = think(), st = stillSays(), b, l, m;
+        if (running() && tx && !th) {
+          if (st === 'Still writing…') {
+            seen.withLine++;
+            if (!seen.first) seen.first = tx;
+            // under the words, in the bubble, at the words' left edge
+            m = lastAi(); b = m.querySelector('.m-body').getBoundingClientRect(); l = still().getBoundingClientRect();
+            if (!seen.off && (l.top < b.bottom - 0.5 || Math.abs(l.left - b.left) > 0.5 || l.bottom > m.getBoundingClientRect().bottom + 0.5)) seen.off = 'the line at ' + Math.round(l.left) + ', ' + Math.round(l.top) + ' to ' + Math.round(l.bottom) + '; the words from ' + Math.round(b.left) + ' to ' + Math.round(b.bottom) + ', the bubble to ' + Math.round(m.getBoundingClientRect().bottom);
+          } else if (!seen.without) seen.without = tx;
+        }
+        if (st && (th || !tx) && !seen.alone) seen.alone = th || 'an empty bubble';
+        if (!running() && tx && !th) return done();
+        if (Date.now() > end) return done('no answer: ' + JSON.stringify(tx));
+        setTimeout(poll, 40);
+      })();
+    }
+    clean(t, 'halting');
+    open(t);
+    say(t, 'Tell me of lamps');
+    t.step('watch it write', watch)
+      .ok(function () { return seen.withLine >= 10 || 'seen ' + seen.withLine + ' times'; }, 'the line stood under the first words while the rest was on its way')
+      .ok(function () { return seen.first.length > 0 && lastText().indexOf(seen.first) === 0 && seen.first.length < lastText().length || JSON.stringify(seen.first); }, 'and those were the answer’s first words, not all of it')
+      .ok(function () { return !seen.without || 'words without the line: ' + JSON.stringify(seen.without); }, 'never words of an answer under way without it')
+      .ok(function () { return !seen.alone || 'the line stood under: ' + seen.alone; }, 'never the line under “Thinking…” or under nothing')
+      .ok(function () { return !seen.off || seen.off; }, 'it stands under the words, at their left edge, inside the bubble')
+      .ok(function () { return !still() && lastText() === 'You asked: “Tell me of lamps”. I am the stand-in on your computer. Nothing left your home.' || stillSays() + ' / ' + lastText(); }, 'at the end the line is gone and the answer is whole')
+      .ok(function () { return /^Stand-in Small · on your computer · \d+ s$/.test(under().replace(/\s+/g, ' ')) || under(); }, 'and the answer’s own line stands there');
+    // stopped in the middle of its writing
+    say(t, 'And of boats?');
+    t.until(function () { return stillSays() === 'Still writing…' && !think() || think() + ' / ' + stillSays(); }, 'it writes again', 10000)
+      .tap('Stop')
+      .until(function () { return !running() && !still() && /^You asked:.*Stopped$/.test(lastText().replace(/\s+/g, ' ')) || stillSays() + ' / ' + lastText(); }, 'stopped: the line is gone, the words that had come are kept, and it says Stopped');
+    stops(t, 1);
+    // left while it writes, and back: no line under a chat from storage
+    pc(t, 'halting');
+    say(t, 'And of kettles?');
+    t.until(function () { return stillSays() === 'Still writing…' || think() + ' / ' + stillSays(); }, 'it writes a third time', 10000)
+      .back().see('Tell me of lamps').tap('Tell me of lamps')
+      .until(function () { return bubbles().length === 6 && !document.querySelector('#view .aic-still') || bubbles().length + ' bubbles'; }, 'the chat from storage has no such line');
   });
 
   // (Stop before the page knows the question's job, then the question again:
@@ -289,14 +368,178 @@
     say(t, 'What is in my calendar?');
     answered(t, /^From your Calendar: - 09:30-10:30 Dentist$/);
     t.ok(function () { return /^Stand-in Small · on your computer · from your Calendar · \d+ s$/.test(under().replace(/\s+/g, ' ')) || under(); }, 'under it: where it looked');
+    // (that it must look, the Kindle knows itself: the computer is asked once, for the answer)
     asked(t, function (l) {
-      var a = l[0], b = l[1];
-      return l.length === 2 && a.shape && /^You decide whether/.test(a.system) && a.text === 'What is in my calendar?' &&
-        !b.shape && b.text.indexOf('[The reader looked in the person\'s Calendar and found:') > 0 && b.text.indexOf('Dentist') > 0 &&
-        b.text.indexOf('ev-secret-id') < 0 && b.text.indexOf(' id ') < 0 || JSON.stringify(l);
+      var b = l[0];
+      return l.length === 1 && !b.shape && b.text.indexOf('What is in my calendar?') === 0 &&
+        b.text.indexOf('[The reader looked in the person\'s Calendar and found:') > 0 && b.text.indexOf('Dentist') > 0 &&
+        b.text.indexOf('ev-secret-id') < 0 && b.text.indexOf(' id ') < 0 ? true : JSON.stringify(l);
     });
     t.kv('calendar', 'events', function (v) { return v && v.length === 1 || 'a read changed the calendar'; });
+    // where the Kindle is not sure what is asked, the computer's model chooses the tool, as before
+    say(t, 'Is the calendar app any good?');
+    answered(t, /^From your Calendar: - 09:30-10:30 Dentist$/);
+    asked(t, function (l) {
+      var a = l[0];
+      return l.length === 2 && !!a.shape && /^You decide whether/.test(a.system) && a.text === 'Is the calendar app any good?' && !l[1].shape ? true : JSON.stringify(l);
+    });
   });
+
+  // The user, on the Kindle, 28 Dec 2026: asked to create an event, it said that it couldn't, "the
+  // event would have to exist already" (the computer's small model had chosen the tool that reads).
+  T('“Create an event on my Kindle for tomorrow at 10: dentist” adds it after a yes, on the day and at the hour that were said; without a name it asks for one and takes the answer; asked to delete one it says at once that it can’t', function (t) {
+    clean(t);
+    ST.mf.kvPut(t, 'calendar', 'events', []);
+    open(t);
+    say(t, 'Create an event on my Kindle for tomorrow at 10: dentist');
+    t.until(function () { return /Add an event\?/.test(ST.textIn(ST.layer())); }, 'the event’s dialog', 15000)
+      .ok(function () {
+        var x = ST.norm(ST.textIn(ST.layer()));
+        return /Local AI wants to add this to your Calendar\./.test(x) && /Dentist/.test(x) && /Tomorrow/i.test(x) && /10:00 – 11:00/.test(x) ? true : x;
+      }, 'it shows the event, tomorrow, from ten to eleven')
+      .kv('calendar', 'events', function (v) { return v && v.length === 0 || 'written before the yes'; })
+      .tap('Add event');
+    // (that it is done the Kindle says itself: a small model, asked to say so, said that a Kindle can't add events)
+    answered(t, /^I added “Dentist” to your Calendar: .+ \(tomorrow\), 10:00 – 11:00\.$/);
+    t.kv('calendar', 'events', function (v) { return v && v.length === 1 && v[0].title === 'Dentist' && v[0].date === tomorrow() && v[0].time === '10:00' && v[0].end === '11:00' ? true : JSON.stringify(v); })
+      .ok(function () { return under() === 'This Kindle' || under(); }, 'under it: who said it');
+    // (the day and the hour are the Kindle's own reading: the computer is asked for the name, and for nothing else)
+    asked(t, function (l) {
+      var a = l[0];
+      return l.length === 1 && !!a.shape && /^You read one message/.test(a.system) && /the title of the calendar event/.test(a.system) &&
+        a.text === 'Create an event on my Kindle for tomorrow at 10: dentist' ? true : JSON.stringify(l);
+    });
+    // no name: "Event" is none. The Kindle asks, itself, and takes the answer with the request
+    say(t, 'Create an event the day after tomorrow at 8pm');
+    answered(t, /^I can put that into your Calendar\. What shall I call it\?$/);
+    t.ok(function () { return under() === 'This Kindle' || under(); }, 'under it: who said it')
+      .noOverlay();
+    say(t, 'Dinner with Ana');
+    t.until(function () { return /Add an event\?/.test(ST.textIn(ST.layer())); }, 'the dialog, with the name', 15000)
+      .ok(function () { var x = ST.norm(ST.textIn(ST.layer())); return /Dinner with Ana/.test(x) && /20:00 – 21:00/.test(x) ? true : x; }, 'the name that was answered, at the hour of the request')
+      .tap('Don’t');
+    answered(t, /^All right, nothing was changed\.$/);
+    t.kv('calendar', 'events', function (v) { return v && v.length === 1 || 'a declined event was added'; });
+    // "never mind" to its question is no answer to it
+    say(t, 'Create an event the day after tomorrow at 8pm');
+    answered(t, /^I can put that into your Calendar\. What shall I call it\?$/);
+    say(t, 'Never mind');
+    answered(t, /^You asked: “Never mind”/);
+    t.noOverlay();
+    // nothing here deletes: said at once, by the Kindle, and nothing is touched
+    say(t, 'Delete my dentist event');
+    answered(t, /^I can add an event, a task or a note for you, read them to you, and tick a task off\. Of what is there I can change only the event I added last; the rest is changed, and anything deleted, in the Calendar, To-Do or Notes app itself\.$/);
+    t.noOverlay()
+      .ok(function () { return under() === 'This Kindle' || under(); }, 'under it: who said it')
+      .kv('calendar', 'events', function (v) { return v && v.length === 1 && v[0].title === 'Dentist' ? true : JSON.stringify(v); });
+    asked(t, function (l) { return l.length === 0 || 'the computer was asked ' + l.length + ' times for a sentence of the Kindle’s own'; });
+    // left and opened again: the line under the Kindle's sentence still says whose it is
+    t.back().tap(/^Create an event on my Kindle/)
+      .until(function () { return bubbles('ai').length === 6 ? true : bubbles('ai').length + ' answers'; }, 'the chat again, with its six answers')
+      .ok(function () { return under() === 'This Kindle' || under(); }, 'the line, from what was kept');
+  }, { timeout: 240000 });
+
+  // The user, that same evening, with a made-up place here: it was added at the hour said last, an hour
+  // long and without its place; the model then said that a Kindle can't add events; and what they
+  // said to put it right was answered as plain talk ("The Kindle reader does not have a calendar").
+  T('An event with its end, its name and its place, said in one breath; “You set the time wrong” changes the event just added, after a yes; its day, its name and its place too; a no changes nothing; one that is gone is not brought back', function (t) {
+    function dialog() { return ST.norm(ST.textIn(ST.layer())); }
+    function one(want) { return function (v) { var e = v && v[0], k; if (!v || v.length !== 1) return JSON.stringify(v); for (k in want) if (e[k] !== want[k]) return k + ' is ' + e[k] + ', not ' + want[k]; return true; }; }
+    clean(t);
+    ST.mf.kvPut(t, 'calendar', 'events', []);
+    open(t);
+    say(t, 'Can you add a new event fo tomorrow between 8:30 and 19:30... Name it work and its located at Lamp Works, Harbour Row');
+    t.until(function () { return /Add an event\?/.test(dialog()) || dialog(); }, 'the event’s dialog', 15000)
+      .ok(function () { var x = dialog(); return /Event\s*Work/.test(x) && /\(tomorrow\)/.test(x) && /08:30 – 19:30/.test(x) && /Where\s*Lamp Works, Harbour Row/.test(x) ? true : x; }, 'its name, its day, both its hours and its place')
+      .tap('Add event');
+    answered(t, /^I added “Work” to your Calendar: .+ \(tomorrow\), 08:30 – 19:30, at Lamp Works, Harbour Row\.$/);
+    t.kv('calendar', 'events', one({ title: 'Work', date: tomorrow(), time: '08:30', end: '19:30', allDay: false, location: 'Lamp Works, Harbour Row' }));
+    asked(t, function (l) { return l.length === 0 || 'the computer was asked ' + l.length + ' times for what the message says itself'; });
+    // put right: the event itself, not a second one, and only what was said
+    say(t, 'You set the time wrong its from 09:00 to 18:15');
+    t.until(function () { return /Change this event\?/.test(dialog()) || dialog(); }, 'the question', 15000)
+      .ok(function () { var x = dialog(); return /Local AI wants to change this in your Calendar\./.test(x) && /09:00 – 18:15\s*was 08:30 – 19:30/.test(x) && /Work/.test(x) && x.split('was ').length === 2 ? true : x; }, 'the new hours over the old ones, the rest as it is')
+      // (the old value on a line of its own, whole: "(it / was 08:30 – 19:30)" broke in two)
+      .ok(function () {
+        var w = document.querySelector('#overlay .cl-kv .was'), td = w && w.parentNode, r = document.createRange();
+        if (!w) return 'no line for what it was';
+        r.selectNodeContents(td.firstChild);
+        var top = r.getBoundingClientRect(), box = w.getBoundingClientRect();
+        if (box.top < top.bottom - 2) return 'it stands beside the new value';
+        return w.offsetHeight <= 1.9 * parseFloat(window.getComputedStyle(w).fontSize) || 'it takes ' + w.offsetHeight + ' px: more than a line';
+      }, 'what it was stands under what it will be, on one line')
+      .kv('calendar', 'events', one({ time: '08:30', end: '19:30' }))
+      .tap('Change event');
+    answered(t, /^I changed it in your Calendar: “Work” is on .+ \(tomorrow\), 09:00 – 18:15, at Lamp Works, Harbour Row now\.$/);
+    t.kv('calendar', 'events', one({ title: 'Work', date: tomorrow(), time: '09:00', end: '18:15', location: 'Lamp Works, Harbour Row' }))
+      .ok(function () { return under() === 'This Kindle' || under(); }, 'under it: who said it');
+    asked(t, function (l) { return l.length === 0 || 'the computer was asked ' + l.length + ' times for a correction'; });
+    // the user's next words: it is there already, and nothing is named
+    say(t, 'Add it again then');
+    answered(t, /^“Work” is in your Calendar\. What shall I change: its day, its time, its name or its place\?$/);
+    t.noOverlay();
+    say(t, 'the time');
+    answered(t, /^Say it as it should be, such as /);
+    say(t, 'the day after tomorrow at 10');
+    t.until(function () { return /Change this event\?/.test(dialog()) || dialog(); }, 'the answer is taken with the question', 15000)
+      .ok(function () { return /10:00 – 19:15\s*was 09:00 – 18:15/.test(dialog()) ? true : dialog(); }, 'another start: it lasts as long as it did')
+      .tap('Don’t');
+    answered(t, /^All right, nothing was changed\.$/);
+    t.kv('calendar', 'events', one({ date: tomorrow(), time: '09:00', end: '18:15' }));
+    // its name and its place, two messages later
+    say(t, 'Rename it to Watch, the place is the library');
+    t.until(function () { return /Change this event\?/.test(dialog()) || dialog(); }, 'the question', 15000)
+      .ok(function () { return /Watch\s*was Work/.test(dialog()) && /the library\s*was Lamp Works, Harbour Row/.test(dialog()) ? true : dialog(); }, 'both are shown')
+      .tap('Change event');
+    answered(t, /^I changed it in your Calendar: “Watch” is on .+, 09:00 – 18:15, at the library now\.$/);
+    t.kv('calendar', 'events', one({ title: 'Watch', location: 'the library', time: '09:00' }));
+    // left and opened again: it still knows which event
+    t.back().tap(/^Can you add a new event/).until(function () { return bubbles('ai').length >= 6 || bubbles('ai').length + ' answers'; }, 'the chat again');
+    say(t, 'it should be all day');
+    t.until(function () { return /Change this event\?/.test(dialog()) || dialog(); }, 'the question', 15000).tap('Change event');
+    answered(t, /, all day, at the library now\.$/);
+    t.kv('calendar', 'events', one({ allDay: true, time: '', end: '', date: tomorrow() }));
+    // deleted in the Calendar while the question stood: it is not brought back
+    say(t, 'move it to 10:30');
+    t.until(function () { return /Change this event\?/.test(dialog()) || dialog(); }, 'the question', 15000);
+    ST.mf.kvPut(t, 'calendar', 'events', []);
+    t.tap('Change event');
+    answered(t, /^That event was deleted in the meantime\.$/);
+    t.kv('calendar', 'events', function (v) { return v && v.length === 0 || JSON.stringify(v); });
+    // asked whether it can: the Kindle says what it does, and doesn't read the calendar aloud
+    say(t, 'Can you add events to my calendar?');
+    answered(t, /^Yes\. I can add an event, a task or a note for you, .+ such as “Add an event for tomorrow at 10: dentist”\.$/);
+    // and gone, its correction is plain talk
+    say(t, 'move it to 11:30');
+    t.until(function () { return !running() || 'it still writes'; }, 'an answer', 20000).noOverlay();
+  }, { timeout: 300000 });
+
+  // The Kindle's own picture, 28 Dec 2026: an answer longer than the screen has "Still writing…"
+  // under its last line, below the screen's edge, and one had to guess again.
+  T('An answer that goes on below the screen: the empty writing box says “Still writing…” there, and its own words again at the end', function (t) {
+    var c = { hint: 0, dark: '', both: 0 }, LONG = 'Tell me of lamps. ' + new Array(60).join('And of the harbour, of its nets and its boats. ');
+    function hint() { var e = document.querySelector('#view .composer .c-hint'); return e && e.offsetHeight ? ST.norm(e.textContent) : ''; }
+    function seen() { var m = lastAi(), e = m && m.querySelector('.aic-still'), s = e && ST.up(e, 'body'); return !!s && e.getBoundingClientRect().bottom <= s.getBoundingClientRect().bottom + 1; }
+    clean(t, 'halting');
+    open(t);
+    t.ok(function () { return hint() === $msg || hint(); }, 'the writing box’s own words');
+    say(t, LONG);
+    t.step('watch it write', function (done) {
+      var end = Date.now() + 20000;
+      (function poll() {
+        var m = lastAi();
+        if (m && m.querySelector('.aic-still')) {
+          if (hint() === 'Still writing…') c.hint++; else if (!seen()) c.dark = c.dark || 'the line is below the screen and the box says ' + hint();
+        }
+        if (!running() && lastText() && !think()) return done();
+        if (Date.now() > end) return done('no answer');
+        setTimeout(poll, 40);
+      })();
+    })
+      .ok(function () { return !c.dark || c.dark; }, 'there was always something in view that said it')
+      .ok(function () { return c.hint >= 5 || 'the box said it ' + c.hint + ' times'; }, 'the writing box said it while the line was below the screen')
+      .ok(function () { return hint() === $msg || hint(); }, 'and at the end its own words again');
+  }, { timeout: 120000 });
 
   T('A change waits for a yes: a task declined, then added; a task ticked off by its words; an event; a note', function (t) {
     clean(t);
@@ -329,34 +572,40 @@
       }, 'the dialog is drawn whole: a label, a gap, its value, a line under each row, room over the buttons')
       .kv('todo', 'items', function (v) { return v && v.length === 1 || 'written before the yes'; })
       .tap('Don’t');
-    answered(t, /^That didn’t happen: The user declined on the Kindle/);
+    answered(t, /^All right, nothing was changed\.$/);
     t.kv('todo', 'items', function (v) { return v && v.length === 1 || 'a declined task was added'; })
-      .ok(function () { return /from your To-Do/.test(under()) || under(); }, 'the line says whose it was');
+      .ok(function () { return under() === 'This Kindle' || under(); }, 'the line says who said so');
     say(t, 'Add milk to my to-do for tomorrow');
-    t.until(function () { return /Add a task\?/.test(ST.textIn(ST.layer())); }, 'the dialog again', 15000).tap('Add task').toast('Added the task “Buy milk”');
-    answered(t, /^Done\. Added the task “Buy milk”\.$/);
+    t.until(function () { return /Add a task\?/.test(ST.textIn(ST.layer())); }, 'the dialog again', 15000).tap('Add task');
+    answered(t, /^I added “Buy milk” to your To-Do, for .+ \(tomorrow\)\.$/);
+    t.ok(function () { var e = document.getElementById('toast'); return !e || !e.offsetHeight || 'a toast says it too: ' + ST.norm(e.textContent); }, 'said once, in the chat, with no toast over it');
     t.kv('todo', 'items', function (v) { var x = v && v[1]; return v && v.length === 2 && x.text === 'Buy milk' && x.due === tomorrow() && x.done === false || JSON.stringify(v); });
-    asked(t, function (l) { return l.length === 2 && l[1].text.indexOf('(id ') < 0 && l[1].text.indexOf('after they agreed to it') > 0 || JSON.stringify(l); });
+    asked(t, function (l) { return l.length === 1 && /^You read one message/.test(l[0].system) && /the task they want/.test(l[0].system) || JSON.stringify(l); });
     // a task it knows only by its words
     say(t, 'I am done with the plants, tick that task');
     t.until(function () { return /Tick off a task\?/.test(ST.textIn(ST.layer())); }, 'which task: found by its words', 15000)
       .ok(function () { var x = ST.norm(ST.textIn(ST.layer())); return /Local AI wants to mark this as done\./.test(x) && /Water the plants/.test(x) || x; }, 'the task is shown')
       .tap('Mark done');
-    answered(t, /^Done\. Marked “Water the plants” as done\.$/);
+    answered(t, /^I ticked off “Water the plants” in your To-Do\.$/);
     t.kv('todo', 'items', function (v) { return v && v[0].done === true || JSON.stringify(v); });
     // ticked already: said, without a dialog
     say(t, 'I am done with the plants, tick that task');
-    answered(t, /^That didn’t happen: There is no open task like “water plants”\.$/);
+    answered(t, /^There is no open task like “water plants” in your To-Do\.$/);
     t.noOverlay();
+    // an event without a day: the Kindle asks for the day itself, without the computer, and takes the answer with the request
     say(t, 'Put the dentist in my calendar');
+    answered(t, /^I can put that into your Calendar\. Which day is it, and at what time\?$/);
+    t.noOverlay().ok(function () { return under() === 'This Kindle' || under(); }, 'under it: who said it');
+    asked(t, function (l) { return l.length === 0 || 'the computer was asked ' + l.length + ' times for the Kindle’s own question'; });
+    say(t, 'The day after tomorrow at 9:30');
     t.until(function () { return /Add an event\?/.test(ST.textIn(ST.layer())); }, 'the event’s dialog', 15000)
-      .ok(function () { var x = ST.norm(ST.textIn(ST.layer())); return /Local AI wants to add this to your Calendar\./.test(x) && /Dentist/.test(x) || x; }, 'the event is shown')
+      .ok(function () { var x = ST.norm(ST.textIn(ST.layer())); return /Local AI wants to add this to your Calendar\./.test(x) && /Dentist/.test(x) && /09:30 – 10:30/.test(x) || x; }, 'the event is shown, with the hour that was answered')
       .tap('Add event');
-    answered(t, /^Done\. Added “Dentist” on /);
+    answered(t, /^I added “Dentist” to your Calendar: .+, 09:30 – 10:30\.$/);
     t.kv('calendar', 'events', function (v) { return v && v.length === 1 && v[0].title === 'Dentist' && v[0].date === tomorrow(2) && v[0].time === '09:30' && v[0].end === '10:30' || JSON.stringify(v); });
     say(t, 'Note down what the harbour does');
     t.until(function () { return /Add a note\?/.test(ST.textIn(ST.layer())); }, 'the note’s dialog', 15000).tap('Add note');
-    answered(t, /^Done\. Added the note “Harbour”\.$/);
+    answered(t, /^I wrote the note “Harbour”\. It is in your Notes\.$/);
     t.kv('notes', 'items', function (v) { return v && v.length === 1 && v[0].title === 'Harbour' && v[0].body === 'The lamp is lit at dusk.' || JSON.stringify(v); });
     say(t, 'What do my notes say of the lamp?');
     answered(t, /^From your Notes: - Harbour \(edited \d{4}-\d\d-\d\d\): The lamp is lit at dusk\.$/);
@@ -373,7 +622,7 @@
     t.until(function () { return /Add a task\?/.test(ST.textIn(ST.layer())); }, 'the dialog', 15000)
       .back()
       .noOverlay();
-    answered(t, /^That didn’t happen: The user declined on the Kindle/);
+    answered(t, /^All right, nothing was changed\.$/);
     t.kv('todo', 'items', function (v) { return v && v.length === 0 || JSON.stringify(v); })
       .ok(function () { return !!document.querySelector('#view .composer textarea'); }, 'still in the chat');
     // Stop while the dialog is open can't be tapped (the dialog is over it): a chat closed from elsewhere takes it away
@@ -429,4 +678,54 @@
     t.until(function () { return /8/.test(lastText()) && /Worked out on this Kindle\. To ask your computer instead: ⋯, then Retry\./.test(lastText()) || lastText(); }, 'worked out here');
     asked(t, function (l) { return l.length === 0 || 'the computer was asked a sum'; });
   });
+
+  // ------------------------------------------------------------ on show
+  // Two of its screens, each held as it is for the Kindle's own picture (rule 14). 98-onshow.js
+  // makes the tests of them, in three looks, and only in a run the lab is watching:
+  // [how to get there, what follows the picture].
+  ST.shows = ST.shows || {};
+  ST.shows.aiStill = [function (t) {
+    var go = null;
+    function says() { var m = lastAi(), e = m && m.querySelector('.aic-still'); return e ? ST.norm(e.textContent) : ''; }
+    clean(t, 'halting');
+    open(t);
+    // (what follows its first words waits in the page until the picture is taken: the request
+    // after the one that brought them, caught by its address)
+    t['do']('the rest of the answer is kept back', function () {
+      var get = KOS.get, some = false;
+      ST.shows.aiGo = function () { var g = go; go = null; if (g) g(); };
+      KOS.get = function (p, cb, o) {
+        if (String(p).indexOf('/api/ai/jobs/') !== 0) return get.call(KOS, p, cb, o);
+        if (some) { go = function () { KOS.get = get; get.call(KOS, p, cb, o); }; return; }
+        return get.call(KOS, p, function (e, d, st) { if (d && d.text) some = true; cb(e, d, st); }, o);
+      };
+    });
+    say(t, 'Tell me of lamps');
+    return t.until(function () { return !!lastText() && says() === 'Still writing…' || JSON.stringify(lastText()) + ' / ' + says(); }, 'its first words, and “Still writing…” under them', 20000);
+  }, function (t) {
+    return t['do']('the rest may come', function () { ST.shows.aiGo(); })
+      .until(function () { return !running() || 'it still writes'; }, 'the answer is whole', 20000)
+      .ok(function () { var m = lastAi(); return !(m && m.querySelector('.aic-still')) || 'the line stayed under a whole answer'; }, 'and the line is gone');
+  }];
+  ST.shows.aiKindle = [function (t) {
+    clean(t);
+    open(t);
+    say(t, 'Create an event the day after tomorrow at 8pm');
+    answered(t, /^I can put that into your Calendar\. What shall I call it\?$/);
+    return t.until(function () { return under() === 'This Kindle' || under(); }, 'under it: who said it', 8000);
+  }, function (t) { return t.noOverlay(); }];
+  ST.shows.aiChange = [function (t) {
+    function dialog() { return ST.norm(ST.textIn(ST.layer())); }
+    clean(t);
+    ST.mf.kvPut(t, 'calendar', 'events', []);
+    open(t);
+    say(t, 'Can you add a new event for tomorrow between 8:30 and 19:30? Name it work and its located at Lamp Works, Harbour Row');
+    t.until(function () { return /Add an event\?/.test(dialog()) || dialog(); }, 'the event’s dialog', 15000).tap('Add event');
+    answered(t, /^I added “Work” to your Calendar: /);
+    say(t, 'You set the time wrong its from 09:00 to 18:15');
+    return t.until(function () { return /Change this event\?/.test(dialog()) || dialog(); }, 'the question', 15000);
+  }, function (t) {
+    t.tap('Don’t');
+    return answered(t, /^All right, nothing was changed\.$/);
+  }];
 })();

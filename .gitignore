@@ -3,6 +3,7 @@ dist/
 kernel/kosd
 kernel/kosd.exe
 *.exe
+*.exe~
 # simulator runtime data (created by kosd -sim), at the top level only:
 # a bare "apps/" also matched ui/js/apps/ and store/apps/ and kept every
 # app's source out of the repo

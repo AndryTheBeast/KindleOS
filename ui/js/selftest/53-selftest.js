@@ -183,6 +183,37 @@
   }
   function mark() { var m = document.querySelector('#silk .sk-lab'); return !!(m && m.style.display !== 'none' && m.offsetWidth > 0); }
 
+  // the question before Remote testing is turned on
+  function askBox() { return document.querySelector('#overlay .dialog'); }
+  function askSeg() { var d = askBox(), out = []; U.each(d ? d.querySelectorAll('.seg > button') : [], function (b) { out.push(ST.norm(b.textContent) + (U.hasClass(b, 'on') ? '*' : '')); }); return out.join(' | '); }
+  function asks() {
+    var d = askBox(), x = d ? ST.norm(ST.textIn(d)) : '';
+    if (!/Your computer can then use this Kindle: open apps, tap, read what’s on screen and install new versions of KindleOS\. It turns itself off after:/.test(x)) return 'the question says: ' + x;
+    return askSeg() === '4 hours* | 8 hours | 12 hours' ? true : 'the choice: ' + askSeg();
+  }
+  // (rule 15: a choice inside a question is a new place for a control; its gaps are measured where it is)
+  function askGaps() {
+    var d = askBox(), p = d.querySelector('p'), seg = d.querySelector('.seg'), row = d.querySelector('.btn-row');
+    var a = p.getBoundingClientRect(), b = seg.getBoundingClientRect(), c = row.getBoundingClientRect(), r = document.createRange(), rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
+    var over = Math.round((b.top - a.bottom) * 10) / 10, under = Math.round((c.top - b.bottom) * 10) / 10;
+    if (Math.abs(over - under) > 1) return over + ' px over the choice, ' + under + ' px under it';
+    if (Math.abs(over - 1.1 * rem) > 1.5) return 'the choice stands ' + over + ' px under the words, not the dialog’s ' + Math.round(1.1 * rem * 10) / 10;
+    if (Math.abs(b.left - c.left) > 1 || Math.abs(b.right - c.right) > 1) return 'the choice runs from ' + Math.round(b.left) + ' to ' + Math.round(b.right) + ', the buttons from ' + Math.round(c.left) + ' to ' + Math.round(c.right);
+    // each of its three in the middle of its third, and none cut. Its third is what shows of it, between
+    // the lines that part the choices: the line at its left is the button's own border, and counted with
+    // it the middle one's words stood 2 px off (1 px of the line, 1 px by which a choice moves its words
+    // so that their ink is in the middle; the ink itself is measured in tools/scenes/remote.js).
+    var bad = '';
+    U.each(seg.querySelectorAll('button'), function (k) {
+      r.selectNodeContents(k);
+      var w = r.getBoundingClientRect(), box = k.getBoundingClientRect(), cs = window.getComputedStyle(k);
+      var mid = (box.left + (parseFloat(cs.borderLeftWidth) || 0) + box.right - (parseFloat(cs.borderRightWidth) || 0)) / 2, off = Math.round(((w.left + w.right) / 2 - mid) * 10) / 10;
+      if (k.scrollWidth > k.clientWidth + 1) bad = bad || '“' + k.textContent + '” is cut';
+      if (Math.abs(off) > 1.5) bad = bad || '“' + k.textContent + '” stands ' + off + ' px off the middle of its third';
+    });
+    return bad || true;
+  }
+
   T('Remote testing: only when paired, asks first, the antenna by the clock, the computer’s commands, off', function (t) {
     var bridge = KOS.settings.get('claude.bridge', '');
     t.api('POST', '/api/claude/unpair', {})
@@ -198,7 +229,7 @@
       .tap('Remote testing')
       .until(function () { return X.title() === 'Remote testing'; }, 'its page opens')
       .see('Not paired with kosbridge')
-      .see('Turns itself off after 4 hours')
+      .see('Turns itself off after 4, 8 or 12 hours')
       // not paired: asked, then refused with the reason
       .tap('switch Remote testing')
       .see('Turn on remote testing?')
@@ -214,9 +245,11 @@
       // Cancel leaves it off
       .tap('switch Remote testing')
       .see('Turn on remote testing?')
+      .ok(asks, 'the question says what the computer may do, and offers four hours, eight or twelve, four chosen')
+      .ok(askGaps, 'the choice stands between the words and the buttons, as far from each, and as wide as the buttons')
       .tap('Cancel')
       .noOverlay()
-      .ok(function () { return X.rowSub('Remote testing') === 'Turns itself off after 4 hours'; }, 'still off')
+      .ok(function () { return X.rowSub('Remote testing') === 'Turns itself off after 4, 8 or 12 hours'; }, 'still off')
       .api('GET', '/api/lab', null, function (d) { return d.on === false || 'on: ' + JSON.stringify(d); })
       // on: for four hours, and the bar shows it
       .tap('switch Remote testing')
@@ -225,7 +258,7 @@
       .until(mark, 'the antenna by the clock')
       .api('GET', '/api/lab', null, function (d) {
         var h = (d.until - Date.now()) / 3600000;
-        return d.on === true && h > 3.9 && h <= 4 || 'until ' + JSON.stringify(d);
+        return d.on === true && d.hours === 4 && h > 3.9 && h <= 4 || 'until ' + JSON.stringify(d);
       });
     // the computer's commands: read the screen, a picture of it, the facts
     labJob(t, 'shell', { op: 'where' }, function (e, d) { return e.ok && d.app === 'selftest' && d.title === 'Remote testing Self-test' || JSON.stringify(d); });
@@ -240,7 +273,11 @@
     // the rest of what it can do on the screen, and what it answers when it can't
     var theme = KOS.settings.get('theme', 'paper'), scale = KOS.settings.get('textScale', 1);
     function sh(args, check) { return labJob(t, 'shell', args, check); }
-    sh({ op: 'text' }, function (e, d) { return e.ok && /Turns itself off after 4 hours|On until/.test(d.text) || JSON.stringify(d); });
+    // a run asked for while one is going: said to the computer, and no dialog on the Kindle (the owner found one, 29 Dec 2026)
+    t.do('as if a run were going', function () { KOS.selftestOn = true; });
+    sh({ op: 'launch', app: 'selftest', params: { only: ['Notes'] } }, function (e) { return !e.ok && /^a self-test is already running on the Kindle: wait for it, or tap its Stop/.test(e.error) ? true : JSON.stringify(e).slice(0, 160); });
+    t.noOverlay().do('as if it had ended', function () { KOS.selftestOn = false; });
+    sh({ op: 'text' }, function (e, d) { return e.ok && /Turns itself off after 4, 8 or 12 hours|On until/.test(d.text) || JSON.stringify(d); });
     sh({ op: 'launch', app: 'nothing' }, function (e) { return !e.ok && e.error === 'no app nothing' || JSON.stringify(e); });
     sh({ op: 'launch', app: 'settings', params: { section: 'keyboard' } }, function (e, d) { return e.ok && d.app === 'settings' || JSON.stringify(d); });
     sh({ op: 'type', field: 'Nowhere', text: 'x' }, function (e) { return !e.ok && /^no text field “Nowhere”/.test(e.error) || JSON.stringify(e); });
@@ -267,7 +304,7 @@
       .launch('selftest').tap('Remote testing').until(function () { return X.title() === 'Remote testing'; }, 'its page again')
       // off
       .tap('switch Remote testing')
-      .until(function () { return X.rowSub('Remote testing') === 'Turns itself off after 4 hours'; }, 'off')
+      .until(function () { return X.rowSub('Remote testing') === 'Turns itself off after 4, 8 or 12 hours'; }, 'off')
       .until(function () { return !mark(); }, 'the antenna went')
       .back()
       .ok(function () { return X.rowSub('Remote testing') === 'Claude tests this Kindle from your computer'; }, 'the Self-test page says it is off')
@@ -290,13 +327,101 @@
       .api('POST', '/api/settings', { claude: { bridge: bridge } }, function () { return true; });
   }, { timeout: 180000 });
 
+  // The owner, 28 Dec 2026: four hours ended in the middle of a night's tests ("We might have to up
+  // the time from 4 hours"), and then "add an option for 8 hours too". Four stays what it is when
+  // nothing is chosen; a long evening is eight, a night is twelve.
+  T('Remote testing for longer: twelve hours or eight chosen in the question, and the row says until when; off and on again it is four; Back on the question leaves it off and puts the switch back; the kernel takes no other number of hours', function (t) {
+    var bridge = KOS.settings.get('claude.bridge', '');
+    function sw() { return ST.find('switch Remote testing'); }
+    function swOn() { var s = sw(); return !!(s && U.hasClass(s, 'on')); }
+    function hoursLeft(d) { return (d.until - Date.now()) / 3600000; }
+    t.api('POST', '/api/lab', { on: false })
+      .api('POST', '/api/claude/pair', { address: ST.fixtures, code: '246810' }, function (d, st) { return st === 200 || st; })
+      ['do']('the shell knows the bridge', function () { KOS.settings.apply({ claude: { bridge: ST.fixtures } }); })
+      .launch('selftest').tap('Remote testing')
+      .until(function () { return X.title() === 'Remote testing' && X.rowSub(ST.fixtures.replace(/^https?:\/\//, '')) === 'Paired' ? true : X.title(); }, 'its page, paired')
+      // twelve hours
+      .tap('switch Remote testing')
+      .see('Turn on remote testing?')
+      .tap('12 hours')
+      .ok(function () { return askSeg() === '4 hours | 8 hours | 12 hours*' ? true : askSeg(); }, 'twelve is chosen, four is not')
+      .ok(askGaps, 'the choice still stands as it did')
+      .tap('Turn on')
+      .until(function () { return /^On until \d/.test(X.rowSub('Remote testing') || '') ? true : X.rowSub('Remote testing'); }, 'on until a time')
+      .api('GET', '/api/lab', null, function (d) { var left = hoursLeft(d); return d.on === true && d.hours === 12 && left > 11.9 && left <= 12 ? true : JSON.stringify(d); })
+      .ok(function () {
+        var want = 'On until ' + KOS.time.clock(KOS.time.of(+KOS.settings.get('lab.until', 0)));
+        return X.rowSub('Remote testing') === want && Math.abs(+KOS.settings.get('lab.until', 0) - Date.now() - 12 * 3600000) < 60000 ? true : X.rowSub('Remote testing') + ', wanted ' + want;
+      }, 'the row says the hour twelve hours from now, and the shell knows it')
+      // off, and on again: four hours, as always when nothing is chosen
+      .tap('switch Remote testing')
+      .until(function () { return X.rowSub('Remote testing') === 'Turns itself off after 4, 8 or 12 hours' ? true : X.rowSub('Remote testing'); }, 'off')
+      .tap('switch Remote testing')
+      .see('Turn on remote testing?')
+      .ok(function () { return askSeg() === '4 hours* | 8 hours | 12 hours' ? true : askSeg(); }, 'the question offers four again: twelve was not kept')
+      .tap('Turn on')
+      .until(function () { return /^On until \d/.test(X.rowSub('Remote testing') || '') ? true : X.rowSub('Remote testing'); }, 'on again')
+      .api('GET', '/api/lab', null, function (d) { var left = hoursLeft(d); return d.on === true && d.hours === 4 && left > 3.9 && left <= 4 ? true : JSON.stringify(d); })
+      .tap('switch Remote testing')
+      .until(function () { return X.rowSub('Remote testing') === 'Turns itself off after 4, 8 or 12 hours' ? true : X.rowSub('Remote testing'); }, 'off again')
+      // eight hours, the one in the middle
+      .tap('switch Remote testing')
+      .see('Turn on remote testing?')
+      .tap('8 hours')
+      .ok(function () { return askSeg() === '4 hours | 8 hours* | 12 hours' ? true : askSeg(); }, 'eight is chosen, and only eight')
+      .ok(askGaps, 'the choice stands as it did, with the middle one on')
+      .tap('Turn on')
+      .until(function () { return /^On until \d/.test(X.rowSub('Remote testing') || '') ? true : X.rowSub('Remote testing'); }, 'on for eight hours')
+      .api('GET', '/api/lab', null, function (d) { var left = hoursLeft(d); return d.on === true && d.hours === 8 && left > 7.9 && left <= 8 ? true : JSON.stringify(d); })
+      .ok(function () {
+        var want = 'On until ' + KOS.time.clock(KOS.time.of(+KOS.settings.get('lab.until', 0)));
+        return X.rowSub('Remote testing') === want && Math.abs(+KOS.settings.get('lab.until', 0) - Date.now() - 8 * 3600000) < 60000 ? true : X.rowSub('Remote testing') + ', wanted ' + want;
+      }, 'the row says the hour eight hours from now, and the shell knows it')
+      .tap('switch Remote testing')
+      .until(function () { return X.rowSub('Remote testing') === 'Turns itself off after 4, 8 or 12 hours' ? true : X.rowSub('Remote testing'); }, 'off after the eight')
+      // Back on the question is a no: nothing is on, and the switch does not stand on
+      .tap('switch Remote testing')
+      .see('Turn on remote testing?')
+      .tap('12 hours')
+      .back()
+      .noOverlay()
+      .wait(400)
+      .ok(function () { return X.title() === 'Remote testing' ? true : 'Back left the page: ' + X.title(); }, 'Back closed the question, not the page')
+      .ok(function () { return !swOn() ? true : 'the switch stands on while nothing is on'; }, 'the switch is put back')
+      .api('GET', '/api/lab', null, function (d) { return d.on === false ? true : 'Back turned it on: ' + JSON.stringify(d); })
+      // the same on the Self-test page's own switch
+      .back()
+      .until(function () { return X.title() === 'Self-test' ? true : X.title(); }, 'the Self-test page')
+      .tap('switch Remote testing')
+      .see('Turn on remote testing?')
+      .back()
+      .noOverlay()
+      .wait(400)
+      .ok(function () { return !swOn() && X.title() === 'Self-test' ? true : X.title() + ', switch on: ' + swOn(); }, 'there too: Back is a no, and the switch says so')
+      // twelve from there, and the row says until when
+      .tap('switch Remote testing')
+      .tap('12 hours')
+      .tap('Turn on')
+      .until(function () { return /^On until \d/.test(X.rowSub('Remote testing') || '') ? true : X.rowSub('Remote testing'); }, 'on for a night, from the Self-test page')
+      .api('GET', '/api/lab', null, function (d) { return d.on === true && d.hours === 12 ? true : JSON.stringify(d); })
+      .api('POST', '/api/lab', { on: false }, function (d) { return d.on === false && d.hours === 4 ? true : JSON.stringify(d); })
+      // the kernel takes four, eight or twelve, and nothing else
+      .api('POST', '/api/lab', { on: true, hours: 24 }, function (d, st, err) { return st === 409 && /4, 8 or 12 hours/.test(err && err.message || '') ? true : st + ' ' + JSON.stringify(d); })
+      .api('POST', '/api/lab', { on: true, hours: 5 }, function (d, st) { return st === 409 ? true : st + ' ' + JSON.stringify(d); })
+      .api('POST', '/api/lab', { on: true, hours: 9 }, function (d, st) { return st === 409 ? true : st + ' ' + JSON.stringify(d); })
+      .api('GET', '/api/lab', null, function (d) { return d.on === false ? true : 'a refused number of hours turned it on'; })
+      .api('POST', '/api/claude/unpair', {})
+      ['do']('the bridge as it was', function () { KOS.settings.apply({ claude: { bridge: bridge } }); })
+      .api('POST', '/api/settings', { claude: { bridge: bridge } }, function () { return true; });
+  }, { timeout: 120000 });
+
   // The four hours end with nobody near. Both pages were drawn once and never
   // looked again: the switch stayed on, so the first tap "turned off" what was
   // off already and only the second asked (the owner, 26 Dec 2026: "I have to
   // turn it off and on each time").
   T('Remote testing ends by itself: the row and its switch go off untouched, on both pages, and one tap asks again', function (t) {
     var bridge = KOS.settings.get('claude.bridge', '');
-    var OFF = 'Claude tests this Kindle from your computer', OFF2 = 'Turns itself off after 4 hours';
+    var OFF = 'Claude tests this Kindle from your computer', OFF2 = 'Turns itself off after 4, 8 or 12 hours';
     function sub() { return X.rowSub('Remote testing') || ''; }
     function isOn() { return /^On until \d/.test(sub()) && X.swOn('Remote testing'); }
     function turnOn(why) {
@@ -420,6 +545,44 @@
   // work. Four tests are run inside this one. Their times are long enough for the Kindle, where a step
   // costs a second and more of looking at the screen before it begins (with limits of 400 ms this
   // very test fell there the first time: not one step had ended when the limit came).
+  // Found 28 Dec 2026: a check written "n === 60 || n" answered 30, the runner took every answer
+  // that was no string for a yes, and the check passed whatever the page showed. An until with it
+  // never waited: a test of the diary tapped a button a second time before the first tap's answer.
+  T('What a check answers: true is yes, a string says what is wrong, and anything else (a number, a list, an element, an object) is no and is shown; an until waits while it gets one', function (t) {
+    var r = {}, n = 30;
+    function play(name, fn) {
+      return t.step('a test whose check answers ' + name, function (done) { ST.runInside(name, fn, { timeout: 8000 }, function (x) { r[name] = x; done(); }); });
+    }
+    function got(name, state, detail) {
+      return function () {
+        var x = r[name];
+        return x.state === state && (detail instanceof RegExp ? detail.test(x.detail) : x.detail === detail) ? true : x.state + ': ' + x.detail;
+      };
+    }
+    play('true', function (x) { x.ok(function () { return true; }, 'yes').until(function () { return true; }, 'yes at once'); });
+    play('a number', function (x) { x.ok(function () { return n === 60 || n; }, 'sixty cards'); }); // selftest-lint: ok (what the runner makes of such an answer is what is tested)
+    play('a list', function (x) { x.ok(function () { return [].length === 2 || ['Notes']; }, 'two tiles'); }); // selftest-lint: ok (what the runner makes of such an answer is what is tested)
+    play('an element', function (x) { x.ok(function () { return document.body; }, 'the body'); }); // selftest-lint: ok (what the runner makes of such an answer is what is tested)
+    play('an object', function (x) { x.ok(function () { return { n: 1 }; }, 'an object'); }); // selftest-lint: ok (what the runner makes of such an answer is what is tested)
+    play('nothing', function (x) { x.ok(function () { return 0; }, 'zero'); });
+    play('a string', function (x) { x.ok(function () { return 'only thirty'; }, 'sixty cards'); });
+    t['do']('thirty now, sixty in 0.7 s', function () { n = 30; setTimeout(function () { n = 60; }, 700); });
+    play('a number, then true', function (x) { x.until(function () { return n === 60 || n; }, 'sixty cards', 4000); }); // selftest-lint: ok (what the runner makes of such an answer is what is tested)
+    play('a number for ever', function (x) { x.until(function () { return 30; }, 'sixty cards', 600); }); // selftest-lint: ok (what the runner makes of such an answer is what is tested)
+    play('a list for ever', function (x) { x.until(function () { return ['Notes']; }, 'two tiles', 600); }); // selftest-lint: ok (what the runner makes of such an answer is what is tested)
+    t.ok(got('true', 'pass', ''), 'true passes')
+      .ok(got('a number', 'fail', 'sixty cards: 30'), 'a number is no, and is shown')
+      .ok(got('a list', 'fail', 'two tiles: ["Notes"]'), 'a list is no, and is shown')
+      .ok(got('an element', 'fail', 'the body: an element <body>, where true or a reason was wanted'), 'an element is no')
+      .ok(got('an object', 'fail', 'an object: {"n":1}'), 'an object is no, and is shown')
+      .ok(got('nothing', 'fail', 'zero'), 'nothing is no, as it was')
+      .ok(got('a string', 'fail', 'sixty cards: only thirty'), 'a string says what is wrong, as it did')
+      .ok(got('a number, then true', 'pass', ''), 'an until with a number goes on when true comes')
+      .ok(function () { return r['a number, then true'].ms >= 600 ? true : 'it went on after ' + r['a number, then true'].ms + ' ms, while the number was still thirty'; }, 'and not before')
+      .ok(got('a number for ever', 'fail', 'sixty cards (30)'), 'an until that only ever gets a number fails, with the number')
+      .ok(got('a list for ever', 'fail', 'two tiles (["Notes"])'), 'and one that only ever gets a list, with the list');
+  });
+
   T('A test’s time limit: one that is slow but getting on is given more, one that stands still fails, and none goes on for ever', function (t) {
     var slow = null, stuck = null, hung = null, endless = null;
     function steps(n, ms) { return function (x) { for (var i = 0; i < n; i++) x.wait(ms); }; }
@@ -441,4 +604,30 @@
       })
       .ok(function () { return endless.state === 'fail' && /^took longer than 10 s and was still getting on, at: wait 100/.test(endless.detail) || endless.state + ': ' + endless.detail; }, 'five times its limit is the end');
   });
+
+  // ------------------------------------------------------------ on show
+  // The question before Remote testing, with eight hours chosen, held as it is for the Kindle's
+  // own picture (rule 14). 98-onshow.js makes the tests of it, in three looks, and only in a run
+  // the lab is watching: [how to get there, what follows the picture].
+  ST.shows = ST.shows || {};
+  ST.shows.labAsk = [function (t) {
+    ST.shows.labBridge = KOS.settings.get('claude.bridge', '');
+    return t.api('POST', '/api/lab', { on: false })
+      .api('POST', '/api/claude/pair', { address: ST.fixtures, code: '246810' }, function (d, st) { return st === 200 || st; })
+      ['do']('the shell knows the bridge', function () { KOS.settings.apply({ claude: { bridge: ST.fixtures } }); })
+      .launch('selftest').tap('Remote testing')
+      .until(function () { return X.title() === 'Remote testing' ? true : X.title(); }, 'its page')
+      .tap('switch Remote testing')
+      .see('Turn on remote testing?')
+      .tap('8 hours')
+      .ok(function () { return askSeg() === '4 hours | 8 hours* | 12 hours' ? true : askSeg(); }, 'eight is chosen');
+  }, function (t) {
+    var bridge = ST.shows.labBridge;
+    return t.tap('Cancel')
+      .noOverlay()
+      .api('GET', '/api/lab', null, function (d) { return d.on === false ? true : 'Cancel turned it on: ' + JSON.stringify(d); })
+      .api('POST', '/api/claude/unpair', {})
+      ['do']('the bridge as it was', function () { KOS.settings.apply({ claude: { bridge: bridge } }); })
+      .api('POST', '/api/settings', { claude: { bridge: bridge } }, function () { return true; });
+  }];
 })();

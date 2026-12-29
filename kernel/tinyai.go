@@ -744,11 +744,7 @@ func (k *Kernel) tinyUnderstand(text string) (tinyUnderstood, error) {
 	out := tinyUnderstood{Understood: u.Understand(text)}
 	out.Ask = out.Sure < tinySure
 	if out.When != "" {
-		first := 1
-		if n, ok := k.Settings.Get("weekStart").(float64); ok {
-			first = int(n) % 7
-		}
-		if w, ok := tiny.ParseWhen(out.When, k.now(), tiny.WhenOpt{Early: out.Intent == "alarm", WeekStart: first}); ok {
+		if w, ok := k.tinyWhen(out.When, out.Intent == "alarm"); ok {
 			out.At, out.Day = &w, w.Words()
 		}
 	}
@@ -759,6 +755,16 @@ func (k *Kernel) tinyUnderstand(text string) (tinyUnderstood, error) {
 	}
 	out.Arg = tiny.Arg(out.Intent, text)
 	return out, nil
+}
+
+// tinyWhen reads a day and a time out of words, with the owner's first day of
+// the week. early: a bare hour is the next one to come (an alarm's).
+func (k *Kernel) tinyWhen(words string, early bool) (tiny.When, bool) {
+	first := 1
+	if n, ok := k.Settings.Get("weekStart").(float64); ok {
+		first = int(n) % 7
+	}
+	return tiny.ParseWhen(words, k.now(), tiny.WhenOpt{Early: early, WeekStart: first})
 }
 
 // ------------------------------------------------------------ what there is

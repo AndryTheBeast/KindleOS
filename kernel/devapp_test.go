@@ -107,8 +107,8 @@ func TestDevAppFromTheBridge(t *testing.T) {
 		first = logs[0]
 	}
 	mu.Unlock()
-	// (a busy computer needs more than a second for the 55: 50 more may go then)
-	if most := 50 * (1 + int(time.Since(from)/time.Second)); n < 1 || n > most || first != "error boom" {
+	// (the kernel counts by the clock's own seconds: where the 55 lie across the end of one, 50 more may go)
+	if most := 50 * (1 + int(time.Now().Unix()-from.Unix())); n < 1 || n > most || first != "error boom" {
 		t.Errorf("logs: %d %q", n, first)
 	}
 

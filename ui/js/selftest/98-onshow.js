@@ -198,6 +198,12 @@
     ['hide and seek, before', function (t) { grown(t); game(t, 'hide', 'Hide and seek'); t.wait(600); }]
   ];
   SCREENS = SCREENS.concat(MORE);
+  // Screens of other apps, which only their own suites can set up (63-computer.js, 53-selftest.js:
+  // ST.shows.NAME = [how to get there, what follows the picture])
+  U.each([['Local AI, while an answer goes on', 'aiStill'], ['Local AI, a sentence of the Kindle\u2019s own', 'aiKindle'], ['Local AI, an event put right', 'aiChange'], ['the question before Remote testing, eight hours', 'labAsk']], function (o) {
+    var s = ST.shows && ST.shows[o[1]];
+    if (s) SCREENS.push([o[0], s[0], s[1]]);
+  });
   U.each(SCREENS, function (s) {
     U.each(LOOKS, function (look) {
       var name = s[0] + ' (' + look.name + ')';
@@ -208,6 +214,7 @@
         K.set(t, U.extend({ pet: { quiet: false }, scrollMode: 'finger' }, look.set));
         s[1](t);
         t.wait(500).step('held for its picture: ' + name, function (done) { ST.show(name, function () { done(); }); });
+        if (s[2]) s[2](t);
         t['do']('nothing stands over the page', function () { G.rig([]); KOS.ui.untoast(); KOS.ui.closeSheets(); });
         t.home();
         // (what a screen wrote for its picture: the sandbox's own, taken away again)

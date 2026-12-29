@@ -73,6 +73,10 @@
     text: function (a, done) { var w = where(); w.text = D.textIn(); done(null, w); },
     launch: function (a, done) {
       if (!KOS.apps.get(a.app)) return done('no app ' + a.app);
+      // A run over a running one is refused by the kernel, and the app says so in a dialog: the
+      // computer heard nothing and waited, and the owner found a message on the Kindle that they
+      // had not asked for (29 Dec 2026). Said to the computer, and nothing comes on the screen.
+      if (a.app === 'selftest' && a.params && KOS.selftestOn) return done('a self-test is already running on the Kindle: wait for it, or tap its Stop (lab shell op=tap label=Stop)');
       KOS.shell.launch(a.app, a.params || null, { sure: true });
       setTimeout(function () { done(null, where()); }, 300);
     },

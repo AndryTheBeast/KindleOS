@@ -99,13 +99,20 @@
     });
   }
   // what the kernel holds, read once: check(value) is true, or says what it found
+  // (asked again while a save lands, as the runner's own kv: a tap's save and this question go to the
+  // kernel side by side, and on a busy computer the question came first; 29 Dec 2026)
   function got(t, path, check, what) {
     return t.step(what, function (done) {
-      KOS.get(path, function (err, v) {
-        var r;
-        try { r = check(err ? null : v); } catch (e) { r = e.message; }
-        done(r === true ? null : what + ': ' + (r || JSON.stringify(v)));
-      });
+      var end = Date.now() + 7000;
+      (function ask() {
+        KOS.get(path, function (err, v) {
+          var r;
+          try { r = check(err ? null : v); } catch (e) { r = e.message; }
+          if (r === true) return done();
+          if (Date.now() > end) return done(what + ': ' + (r || JSON.stringify(v)));
+          setTimeout(ask, 250);
+        });
+      })();
     });
   }
   function pet(t, check, what) {
@@ -417,7 +424,7 @@
     card(t, function (c) { return /^Good morning!( [\u2212\d]+\u00B0(, [a-z][a-z ]*)?\.)?$/.test(c.line || '') && c.sub === '10:00 Dentist \u00B7 2 due'; }, 'at nine: good morning, and under it the first event and what is due');
     // its switches, where the card is
     t.launch('settings', { section: 'companion', only: true })
-      .until(function () { return !!K.row('Morning word') && !!K.row('Evening look back') || K.titles(); }, 'Settings \u203a Companion has a switch for each', 8000)
+      .until(function () { return !!K.row('Morning word') && !!K.row('Evening look back') || K.titles().join(', '); }, 'Settings \u203a Companion has a switch for each', 8000)
       .ok(function () { return K.sub(K.row('Morning word')) === 'Until noon: the weather, the first event, what is due' || K.sub(K.row('Morning word')); }, 'the morning word: until noon')
       .ok(function () { return K.sub(K.row('Evening look back')) === 'From eight in the evening: the day that was, and tomorrow' || K.sub(K.row('Evening look back')); }, 'the look back: from eight')
       .tap('switch Morning word')
@@ -447,7 +454,7 @@
     K.set(t, { lockscreen: { widget: 'quote' } });
     card(t, function (c) { return !c.line && !c.sub; }, 'with another card chosen there is none of it');
     t.back().launch('settings', { section: 'companion', only: true })
-      .until(function () { return !!K.row('Lock screen') && !K.row('Morning word') && !K.row('Evening look back') || K.titles(); }, 'and Settings shows no switch for a card that is not there', 8000);
+      .until(function () { return !!K.row('Lock screen') && !K.row('Morning word') && !K.row('Evening look back') || K.titles().join(', '); }, 'and Settings shows no switch for a card that is not there', 8000);
     K.set(t, { lockscreen: { widget: 'pet' }, pet: { quiet: true } });
     card(t, function (c) { return !c.line && !c.sub; }, 'kept to its room, its card is empty');
     K.noErrors(t);
@@ -550,7 +557,7 @@
     t.back();
     // Settings: the kind is off there, and comes back there
     t.launch('settings', { section: 'companion', only: true })
-      .until(function () { var r = K.row('Suggestions'); return !!r && ST.norm(r.querySelector('.r-end').textContent) === '5 of 6' || (r ? ST.norm(r.textContent) : K.titles()); }, 'Settings \u203a Companion: Suggestions, 5 of 6', 8000)
+      .until(function () { var r = K.row('Suggestions'); return !!r && ST.norm(r.querySelector('.r-end').textContent) === '5 of 6' || (r ? ST.norm(r.textContent) : K.titles().join(', ')); }, 'Settings \u203a Companion: Suggestions, 5 of 6', 8000)
       .ok(function () { return K.sub(K.row('Suggestions')) === 'One a day at most, where you ask it; each only once' || K.sub(K.row('Suggestions')); }, 'said in a line')
       .tap('Suggestions')
       .until(function () { return D.bar() === 'Suggestions' && K.titles().join(',') === 'Suggestions,An early day,A task that has waited,A habit near its week,A book left lying,The journal,Backups' || K.titles().join(','); }, 'its page: the switch for all of them, and one for each kind', 8000)

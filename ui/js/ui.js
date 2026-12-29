@@ -747,15 +747,19 @@
   // The white a big sign has on its left and after its ink, per px of its size:
   // measured at 100 px, a figure of 380 px was up to 2 px out (Focus's 25 stood
   // 1.5 px left of the middle on the Kindle, 25 Dec 2026). Its two edges again
-  // at 400 px, each through a slit 24 px wide.
+  // at 400 px, each through a slit 24 px wide, and its width too: the Kindle
+  // gives that in whole pixels, so at 100 px it was up to half a pixel out and
+  // the desk clock's 00:11 at the largest text, 343 px of letter, had 137 px of
+  // white on its left and 134 on its right (photographed, 29 Dec 2026).
   function rooms(font, sign) { // font: with 100px in it
-    var key = 'rooms|' + font + '|' + sign, b = inkBox(font, sign), at = [], i;
+    var key = 'rooms4|' + font + '|' + sign, b = inkBox(font, sign), at = [], wide, i;
     if (inkCache[key] || !b) return inkCache[key] || null;
     for (i = 0; i < 2; i++) {
       var cv = document.createElement('canvas'), g, id, d, x, y, hit = -1;
       cv.width = 24; cv.height = 1040;
       g = cv.getContext('2d');
       g.font = font.replace('100px', '400px'); g.textBaseline = 'alphabetic'; g.fillStyle = '#000';
+      wide = g.measureText(sign).width / 4;
       g.fillText(sign, 12 - 4 * (i ? b.right : b.left), 720);
       id = ui.imageData(g, 0, 0, 24, 1040, true); d = id.data;
       cv.width = cv.height = 0;
@@ -766,7 +770,7 @@
       at[i] = hit < 0 ? (i ? b.right : b.left) : (i ? b.right : b.left) + (hit / id.scale - 12) / 4;
     }
     inkDirty = true;
-    return inkCache[key] = { before: at[0] / 100, after: (b.wide - at[1]) / 100 };
+    return inkCache[key] = { before: at[0] / 100, after: (wide - at[1]) / 100 };
   }
 
   /**
@@ -1229,7 +1233,8 @@
    * ui.composer(page, input, sendBtn): a chat's writing box, pinned to the
    * foot of a ui.page (Claude, Gemini, AI chat): the field and Send, with the
    * same space above and below. Returns its element; show(on) shows or hides
-   * it and keeps the page's text clear of it.
+   * it and keeps the page's text clear of it; hint(text) says something in the
+   * empty field for a while.
    */
   ui.composer = function (page, input, sendBtn) {
     // The hint ("Message Claude…") is our own line over the empty field, not
@@ -1277,6 +1282,8 @@
       if (n !== lines) { lines = n; if (shown) el.show(true, true); }
     }
     el.grow = grow;
+    /** The line over the empty field: hint('Still writing…'), and hint('') for its own words again. */
+    el.hint = function (text) { text = text || hintText; if (hint.textContent !== text) hint.textContent = text; };
     U.each(['input', 'keyup', 'change', 'focus', 'blur'], function (ev) { input.addEventListener(ev, grow, false); });
     el.show(true);
     return el;

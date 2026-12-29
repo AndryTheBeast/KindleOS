@@ -552,7 +552,7 @@
         setTimeout(next, 60);
       })();
     });
-    t.launch('calculator').tap('Units').until(function () { return document.querySelector('.cvt-l'); }, 'the converter');
+    t.launch('calculator').tap('Units').until(function () { return !!document.querySelector('.cvt-l'); }, 'the converter');
     t.ok(function () {
       var bad = [], n = 0;
       U.each(document.querySelectorAll('style'), function (s) {

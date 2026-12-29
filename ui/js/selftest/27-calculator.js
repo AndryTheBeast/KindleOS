@@ -1063,7 +1063,7 @@
       .tap('Examples').tap('Quadratic equation').see('x = 2 or x = 3')
       .tap('Examples').tap('Tangent')
       .until(function () { return paths().length === 1; }, 'the tangent')
-      .ok(function () { return (paths()[0].getAttribute('d').match(/M/g) || []).length === 5 || paths()[0].getAttribute('d').match(/M/g).length; }, 'five pieces: its jumps are gaps');
+      .ok(function () { return (paths()[0].getAttribute('d').match(/M/g) || []).length === 5 || (paths()[0].getAttribute('d').match(/M/g) || []).length + ' pieces'; }, 'five pieces: its jumps are gaps');
     function fits() {
       var sc = ST.layer().querySelector('.body');
       return sc.clientHeight > 0 && sc.scrollHeight <= sc.clientHeight + 1 || 'runs over by ' + (sc.scrollHeight - sc.clientHeight);

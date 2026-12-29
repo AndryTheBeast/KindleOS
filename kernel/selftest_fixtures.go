@@ -718,6 +718,10 @@ func (f *fixtures) geminiChat(w http.ResponseWriter, r *http.Request) {
 			parts = []string{a[:mid], a[mid:]}
 		}
 	}
+	// "take your time": a long breath after the first words, so that the page, which
+	// asks every 1.2 s, sees an answer that has begun and is not at its end
+	words, _ := json.Marshal(in["contents"])
+	slowly := strings.Contains(string(words), "take your time")
 	for i, p := range parts {
 		chunk := map[string]any{"candidates": []map[string]any{{"content": map[string]any{"role": "model", "parts": []map[string]any{{"text": p}}}}}}
 		if i == len(parts)-1 {
@@ -729,10 +733,14 @@ func (f *fixtures) geminiChat(w http.ResponseWriter, r *http.Request) {
 		if fl != nil {
 			fl.Flush()
 		}
+		pause := 250 * time.Millisecond
+		if slowly && i == 0 {
+			pause = 3500 * time.Millisecond
+		}
 		select {
 		case <-r.Context().Done():
 			return
-		case <-time.After(250 * time.Millisecond):
+		case <-time.After(pause):
 		}
 	}
 }

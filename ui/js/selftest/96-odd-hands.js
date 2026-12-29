@@ -1434,7 +1434,7 @@
   function toPage(n, p) { reader().go(n, function (f) { return Math.min(p, f.pages.length - 1); }); }
   function reader() { return KOS.reader.page && KOS.reader.page.reader; }
   function openBook(t, title) {
-    return t.launch('library').tap(title || 'Self-test Book').until(function () { return !!reader() && reader().at().pages > 0 && KOS.reader.page.el.parentNode; }, 'the book opens', 15000);
+    return t.launch('library').tap(title || 'Self-test Book').until(function () { return !!reader() && reader().at().pages > 0 && !!KOS.reader.page.el.parentNode; }, 'the book opens', 15000);
   }
 
   T('Text size, theme, font, targets, one hand and scrolling changed with a dialog, a book or a game open: it follows, nothing is cut', function (t) {

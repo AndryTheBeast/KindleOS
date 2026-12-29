@@ -62,10 +62,12 @@ suite had made.
 Before a run, `node tools/check-selftest.js` (also run by `build.ps1` and
 `build.sh`) reads every check and flags one that judges itself wrongly: an
 `ok`/`until` that can return text it read on success (`return el &&
-el.textContent`, or a helper that returns a row's title), a `kv`/`setting`/
-`kernel`/`api` check that returns a number, an object or text instead of
-`true`, a `do` that returns a message (`do` ignores strings), or a check with
-no `return`. It follows helpers in the same file and `X.name = function` in
+el.textContent`, or a helper that returns a row's title), any check (`ok`,
+`until`, `kv`, `setting`, `kernel`, `api`) that can return a number, a list,
+an element or an object instead of `true`, a `do` that returns a message (`do`
+ignores strings), or a check with no `return`. It found 48 such `ok`/`until`
+checks on 28 Dec 2026, 22 of them hollow: written `n === 60 || n`, they
+answered 30, which the runner took for a yes. It follows helpers in the same file and `X.name = function` in
 any suite. Strings in failure positions (after `||`, the other branch of
 `cond ? true : …`, `'…' + x`, `JSON.stringify`) are messages and are fine. A
 line that really means it can end with `// selftest-lint: ok`.
@@ -84,7 +86,7 @@ runner closes dialogs and goes Home.
 | `type(target, text, {enter, append, blur})` | types into a field |
 | `see(text or RegExp)`, `notSee(text)` | text on the top layer |
 | `toast(text)` | a toast appeared |
-| `until(fn, what, ms)`, `ok(fn, what)` | wait for, or check, anything: `fn` passes with any value but `false`, `null`, `0`, `''` or a string; a string says what is wrong and becomes the failure's detail (as in `kv` and `api` checks), so write `return cond || 'what I saw'` |
+| `until(fn, what, ms)`, `ok(fn, what)` | wait for, or check, anything: `fn` passes **only with `true`**. A string says what is wrong and becomes the failure's detail (as in `kv` and `api` checks), so write `return cond \|\| 'what I saw'`, with words: `\|\| list.length + ' rows'`, `\|\| names.join(', ')`. Any other answer (a number, a list, an element, an object) is a failure too and is shown as it is; for "it is there" write `!!el` |
 | `do(label, fn)` | runs fn; returning `false` fails |
 | `step(label, fn(done))` | anything asynchronous: `done()` or `done('what went wrong')` |
 | `wait(ms)` | a pause (prefer `until`) |
@@ -157,6 +159,22 @@ Before, such a throw stopped the whole run without a word.
 - *Two taps on the pet's tiles need a third of a second between them* while the
   first is still being answered: the page takes a quicker one for the same
   touch (`quickBath` in 65-petcare.js).
+- *What a tap saved is asked for more than once.* The save and the question go to
+  the kernel side by side, and on a busy computer the question comes first. `t.kv`
+  waits up to seven seconds; a helper of a suite's own must too (`got` in
+  `69-pethelp.js` asked once until 29 Dec 2026, and fell in a whole run).
+- *Only `true` is a yes.* Until 28 Dec 2026 `ok` and `until` passed with any
+  answer that was no string. A check written `cards().length === 60 ||
+  cards().length` answered 30 and passed; as an `until` it never waited, and
+  the diary's test tapped "Earlier days" a second time before the first tap's
+  answer had come (which found a fault of the page too: the same thirty days
+  twice). "What a check answers" in 53-selftest.js holds the rule, and the
+  lint finds such a check before it runs.
+- *An answer held back is one request, caught by its address.* To play a slow
+  kernel, stand in for `KOS.get` for the one address and give the stand-in back
+  when it has caught it, as `hold()` in 70-petdiary.js does; the runner puts
+  `KOS.get`, `post`, `api`, `put` and `del` back at each test's end whatever
+  happened.
 - *Something of the test's own on the page* (a field under the bar, to scroll
   to) is seen by the runner as the page's: make it a thing the runner does not
   count as a control, or take it away within the same step.

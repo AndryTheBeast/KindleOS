@@ -44,7 +44,7 @@
 
   T('Stop while it downloads; a page half written holds it up; Start twice', function (t) {
     clean(t); put(t, { net: 'slow' });
-    open(t).tap('Look now').until(function () { return ST.find('Update now'); }, 'it is there', 15000)
+    open(t).tap('Look now').until(function () { return !!ST.find('Update now'); }, 'it is there', 15000)
       .tap('Update now').see('Downloading').see('Nothing has changed yet')
       .until(function () { return /\d.* of 0\.4 MB/.test(lines()) || lines(); }, 'how far it is', 15000)
       .api('POST', '/api/update/start', {}, function (d, s) { return s === 409 || s; })

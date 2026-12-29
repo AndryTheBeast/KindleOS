@@ -80,7 +80,7 @@
   function openIt(t) {
     return t.launch('library')
       .tap('Self-test Book')
-      .until(function () { return at().pages > 0 && el().parentNode; }, 'the book opens', 15000);
+      .until(function () { return at().pages > 0 && !!el().parentNode; }, 'the book opens', 15000);
   }
   function where(t, part, page, what) {
     return t.until(function () { var a = at(); return a.part === part && (page === null || a.page === page) || 'part ' + a.part + ', page ' + a.page; }, what, 15000);
@@ -646,7 +646,7 @@
     t['do']('at forty per cent', function () { KOS.shell.launch('clock'); })
       .launch('library')
       .step('open it at 40%', function (done) { var c = null; KOS.shell.launch('library', { open: { path: BOOK, title: 'Self-test Book', pct: 40 } }, { stack: true }); done(c); })
-      .until(function () { return at().pages > 0 && el().parentNode; }, 'the book opens', 15000);
+      .until(function () { return at().pages > 0 && !!el().parentNode; }, 'the book opens', 15000);
     // begun on the Kindle's own reader: the Library opens it that far
     t.home();
     ST.kit.fake(t, '/api/reading', null, { sim: true, sources: ['kindle', 'kindleos'], streak: 0, best: 0, days: [], books: [{ path: BOOK, title: 'Self-test Book', source: 'kindle', percent: 40, at: Date.now() }] });
@@ -838,13 +838,13 @@
       ['do']('into chapter 2', function () { while (at().part < 1) R().turn(1); R().turn(1); place = JSON.stringify(at().place); })
       .kv('library', 'places', function (v) { return v && v[BOOK] && v[BOOK].p === 1 && v[BOOK].pct > 0 && v[BOOK].author === 'KindleOS' || JSON.stringify(v); })
       .back()
-      .until(function () { var c = ST.layer().querySelector('.card.action'); return c && /Continue reading\s*Self-test Book/.test(c.textContent) && c.querySelector('.meter'); }, 'Continue reading has it, with its progress')
+      .until(function () { var c = ST.layer().querySelector('.card.action'); return c && /Continue reading\s*Self-test Book/.test(c.textContent) && !!c.querySelector('.meter'); }, 'Continue reading has it, with its progress')
       .api('GET', '/api/reading', null, function (d) {
         var b = d.books[0];
         return b && b.path === BOOK && b.source === 'kindleos' && b.percent > 0 && d.sources.join().indexOf('kindleos') >= 0 || JSON.stringify(b);
       })
       .tap(/^Continue reading/)
-      .until(function () { return at().part === 1 && el().parentNode; }, 'it opens again here', 15000)
+      .until(function () { return at().part === 1 && !!el().parentNode; }, 'it opens again here', 15000)
       .ok(function () { return JSON.stringify(at().place) === place || JSON.stringify(at().place) + ' was ' + place; }, 'on the page it was left at')
       // the whole system's text larger: the book lays itself out again
       ['do']('chapter 2, one more page', function () { R().turn(1); place = JSON.stringify(at().place); })

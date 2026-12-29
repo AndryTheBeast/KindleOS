@@ -879,6 +879,25 @@ chapter's questions, the words it keeps). Use it, don't rebuild it.
   It can't be dismissed by tapping outside; a request that goes away closes it with
   a toast.
 - What was changed is listed on the reply afterwards with a check icon per line.
+- **A question with a choice in it** ("Turn on remote testing?", for 4, 8 or 12 hours): the
+  words end in what is chosen ("It turns itself off after:"), then a `ui.seg` as wide as the
+  two buttons, 1.1rem under the words and 1.1rem over the buttons (`.dialog > .seg`), its
+  safest choice on, and on again each time the question opens. Such a question is its own
+  dialog on `ui.overlay` with `onclose`: Cancel, Back and a tap beside it are all a no, and
+  each puts back the switch that asked. The Self-test suite's `askGaps` measures it.
+- **An answer that goes on:** while more of an answer is on its way, a gray italic line
+  under it says so ("Still writing…", like "Thinking…" before the first words); it goes when
+  the answer is whole. Where the answer is longer than the screen, that line is below its
+  edge, and the page is not moved under a reader's eyes: then the empty writing box says it
+  (`composer.hint()`), which is always in view. Under a whole answer stands who wrote it; a
+  sentence that the Kindle said itself is marked "This Kindle", never with a model's name.
+- **What has been changed, the Kindle says itself** ("I added “Work” to your Calendar:
+  Tuesday, 29 December (tomorrow), 08:30 – 19:30, at the library."): with every value it
+  wrote, so that a wrong one is seen at once. Never a model's word for it, and no toast
+  beside it that says the same.
+- **A change of something that is there** shows each value that changes with the old one
+  under it, on a line of its own in regular weight ("was 08:30 – 19:30"), and the others as
+  they are; the button names the deed ("Change event").
 - A tick by hand (a task, a habit, wherever it is) says so in a toast with
   **Undo**: the message on the left in bold, the button on the right, inset
   0.4rem from the toast's top, right and bottom (white on the black toast,

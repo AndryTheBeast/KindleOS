@@ -119,7 +119,7 @@
     newPerDay(t, 10);
     t.launch('cards', { id: 'st-d1', only: true })
       .ok(function () { return ST.layer().textContent.indexOf('All caught up') < 0; }, 'not “All caught up” before it is known')
-      .until(function () { return reviewCard('3 cards'); }, 'Review: 3 cards');
+      .until(function () { return !!reviewCard('3 cards'); }, 'Review: 3 cards');
   });
 
   T('A review: the answer when asked, the grades say when it comes back, progress kept, All done', function (t) {
@@ -127,7 +127,7 @@
     fresh(t);
     newPerDay(t, 10);
     t.launch('cards')
-      .until(function () { return reviewCard('3 cards'); }, 'Review: 3 cards')
+      .until(function () { return !!reviewCard('3 cards'); }, 'Review: 3 cards')
       .see('3 new · about 1 minute')
       .see('3 cards · 3 new');
     tapReview(t, '3 cards')
@@ -138,7 +138,7 @@
       .tap('Show the answer')
       .ok(function () { return Math.abs(sizeOf('.fc-front') - sizeOf('.fc-back')) < 0.01; }, 'both sides alike')
       .until(function () { return back() === 'ST A1'; }, 'the answer')
-      .ok(function () { return !pick('Show the answer') && pick({ text: /^Again ?Tomorrow$/ }) && pick({ text: /^Good ?4 days$/ }) && pick({ text: /^Easy ?6 days$/ }); }, 'Again tomorrow, Good in 4 days, Easy in 6')
+      .ok(function () { return !pick('Show the answer') && !!pick({ text: /^Again ?Tomorrow$/ }) && !!pick({ text: /^Good ?4 days$/ }) && !!pick({ text: /^Easy ?6 days$/ }); }, 'Again tomorrow, Good in 4 days, Easy in 6')
       .until(function () {
         var out = [];
         U.each(document.querySelectorAll('.fc-grades .btn'), function (b) { if (b.offsetWidth) out.push(ST.twoLines(b)); });
@@ -170,12 +170,12 @@
     newPerDay(t, 10);
     t.launch('cards')
       .see('10 new cards a day')
-      .until(function () { return reviewCard('10 cards'); }, '10 across the two decks');
+      .until(function () { return !!reviewCard('10 cards'); }, '10 across the two decks');
     ST.sa.tapEl(t, 'Less on new cards a day', function () { var s = ST.layer().querySelectorAll('.stepper'); return s.length ? s[s.length - 1].querySelector('[aria-label="Less"]') : null; })
       .setting('cards.newPerDay', function (v) { return v === 9 || 'newPerDay ' + v; })
-      .until(function () { return reviewCard('9 cards'); }, 'the review follows: 9')
+      .until(function () { return !!reviewCard('9 cards'); }, 'the review follows: 9')
       .tap('ST Words')
-      .until(function () { return reviewCard('4 cards'); }, 'one deck: its 4');
+      .until(function () { return !!reviewCard('4 cards'); }, 'one deck: its 4');
     tapReview(t, '4 cards')
       .until(function () { return front() === 'ST Q1' && D.bar() === 'Review 1 of 4'; }, 'that deck only');
     newPerDay(t, 10);
@@ -244,7 +244,7 @@
       .api('POST', '/api/kids/start', { apps: ['cards'] }, function (d, st) { return st === 200 || 'start: ' + st; })
       ['do']('take it in', function () { KOS.settings.apply({ kids: { on: true, apps: ['cards'] } }); })
       .launch('cards')
-      .until(function () { return reviewCard('2 cards'); }, 'the review')
+      .until(function () { return !!reviewCard('2 cards'); }, 'the review')
       .ok(function () { return !pick('New deck') && !ST.layer().querySelector('.stepper') && !pick('Recently deleted'); }, 'no New deck, no stepper, no Recently deleted')
       .tap('ST Numbers')
       .ok(function () { return !pick('Add a card') && !pick('More'); }, 'no Add or More on the deck')

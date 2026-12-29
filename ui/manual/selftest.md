@@ -11,8 +11,8 @@ One tap checks every part of KindleOS.
 **Remote testing** lets Claude, on the computer you paired through kosbridge, test this Kindle for you: run the self-test and the Kindle checks, take pictures of the E-Ink screen, open apps and tap through them, read `kosd.log`, and install a new build of KindleOS. You don't copy files or tap anything; you only look at the pictures.
 
 1. Pair the Kindle with kosbridge first (see Pair the Kindle), and have kosbridge running on the computer.
-2. Turn on **Remote testing** and confirm **Turn on**.
-3. While it is on, a small antenna shows by the clock in the bottom bar, the Kindle stays awake (closing the cover still locks it), and the battery saver leaves the Wi-Fi on. It turns itself off after **4 hours**; turn it off sooner with the same switch.
+2. Turn on **Remote testing**. The question offers **4 hours** (chosen), **8 hours** or **12 hours**, for a long evening or a night of tests; then **Turn on**. **Cancel** or **Back** leaves it off.
+3. While it is on, a small antenna shows by the clock in the bottom bar, the Kindle stays awake (closing the cover still locks it), and the battery saver leaves the Wi-Fi on. It turns itself off after the hours you chose, and its row says when (“On until”, and the time); turn it off sooner with the same switch. The next time it is 4 hours again unless you choose otherwise: for 8 or 12 hours awake, leave the Kindle on its charger.
 
 The page shows the computer it listens to and what it did last. Every command is written to `kindleos/logs/kosd.log`. A new build is checked file by file before anything changes; if the new KindleOS doesn't start within a minute, the old one is put back by itself. Only the paired computer can send commands, and only while the switch is on. Over a USB cable (USBNetwork in KUAL) it works the same way: pair with the computer's USB address.
 

@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"testing"
-	"time"
 )
 
 // inkBox is the box around what is drawn in a part of the picture: left,
@@ -29,7 +28,8 @@ func inkBox(g *image.Gray, x0, y0, x1, y1 int) (int, int, int, int) {
 // in a box stands in its middle, by its ink, on 24 and on 12 hours.
 func TestLockInkCentred(t *testing.T) {
 	k := cloudyKernel(t)
-	now := time.Now()
+	atNoon(t, k)
+	now := k.now()
 	putKV(t, k, "calendar", "events", []map[string]any{
 		{"id": "a", "title": "Gym", "date": now.Format("2006-01-02"), "time": "23:58"},
 		{"id": "b", "title": "A walk", "date": now.Format("2006-01-02"), "allDay": true},

@@ -151,21 +151,35 @@
         list.appendChild(more);
       }
 
-      // turning Remote testing on asks first; done() runs after either answer
-      function labSet(want, done) {
-        KOS.post('/api/lab', { on: want }, function (err, s) {
+      // turning Remote testing on asks first; done() runs after either answer.
+      // hours: 4, or 8 or 12 for a long evening or a night of tests (the kernel takes no other number)
+      function labSet(want, done, hours) {
+        KOS.post('/api/lab', want ? { on: true, hours: hours || 4 } : { on: false }, function (err, s) {
           if (err) ui.toast(err.message);
-          else KOS.settings.sync({ lab: { on: s.on, until: s.until } });
+          else KOS.settings.sync({ lab: { on: s.on, until: s.until, hours: s.hours } });
           if (done) done(err, s);
         });
       }
+      // The question, with how long in it: four hours as it always was, or eight, or twelve for a night
+      // (an evening's four hours ended in the middle of a night's tests, and "add an option for 8 hours
+      // too": the owner, 28 Dec 2026). It is four each time it opens: more hours awake are asked for,
+      // not kept from the last time.
+      // Whichever way it closes without a yes, Cancel, Back or a tap beside it, done() puts the
+      // switch back (Back left it standing on while nothing was on).
       function labAsk(done) {
-        ui.confirm('Turn on remote testing?', 'Your computer can then use this Kindle: open apps, tap, read what’s on screen and install new versions of KindleOS, for 4 hours.', 'Turn on',
-          function () { labSet(true, done); });
-        // "Cancel" leaves the switch off
-        var dlg = document.querySelector('#overlay .dialog');
-        var no = dlg && dlg.querySelector('.btn:not(.primary)');
-        if (no) ui.tap(no, function () { if (done) done(); });
+        var hours = 4, yes = false;
+        var box = h('div', { cls: 'dialog' }, [
+          h('h2', { text: ui.lastTwo('Turn on remote testing?') }),
+          h('p', { text: ui.said('Your computer can then use this Kindle: open apps, tap, read what’s on screen and install new versions of KindleOS. It turns itself off after:') }),
+          ui.seg([{ value: 4, label: '4 hours' }, { value: 8, label: '8 hours' }, { value: 12, label: '12 hours' }], 4, function (v) { hours = v; })
+        ]);
+        var close = ui.overlay(box, { onclose: function () { if (!yes && done) done(); } });
+        box.appendChild(h('div', { cls: 'btn-row' }, [
+          h('button', { cls: 'btn', text: 'Cancel', onclick: function () { close(); } }),
+          h('button', { cls: 'btn primary', text: 'Turn on', onclick: function () { yes = true; close(); labSet(true, done, hours); } })
+        ]));
+        ui.fitButtons(box.lastChild);
+        ui.fitDialog(box);
       }
 
       // Remote testing ends after four hours with nobody near, and its row
@@ -289,7 +303,7 @@
           b.appendChild(h('p', { cls: 'muted', style: 'margin-bottom:1rem', text: 'Let Claude test this Kindle from your computer: it runs the self-test here, takes pictures of the screen and installs new builds, so you don’t have to. Only the computer paired through kosbridge can.' }));
           var l1 = h('div', { cls: 'list boxed' });
           l1.appendChild(ui.row({ icon: 'remote', title: 'Remote testing',
-            sub: on ? 'On until ' + KOS.time.clock(KOS.time.of(st.until)) : 'Turns itself off after 4 hours',
+            sub: on ? 'On until ' + KOS.time.clock(KOS.time.of(st.until)) : 'Turns itself off after 4, 8 or 12 hours',
             end: ui.switchEl(on, function (want) { if (want) ask(); else set(false); }), endCls: 'narrow' }));
           b.appendChild(l1);
           b.appendChild(h('div', { cls: 'caps section-title', text: 'From kosbridge' }));
@@ -466,6 +480,7 @@
       // ({started, only, results, current}); the tests it finished are skipped
       function begin(s, only, resumed) {
         var started = Date.now(), results = [], frame = null, stopped = false, info = s, current = null, skip = null, togo = 0;
+        KOS.selftestOn = true; // (js/lab.js: the computer starts no second run over this one)
         if (resumed) {
           started = resumed.started || started;
           results = (resumed.results || []).slice();
@@ -551,6 +566,7 @@
         function finish(why, d) {
           if (stopped) return;
           stopped = true;
+          KOS.selftestOn = false;
           clearInterval(keepAlive);
           window.removeEventListener('message', onMsg, false);
           if (d && d.results) results = (resumed ? results.slice(0, results.length - d.results.length) : []).concat(d.results);

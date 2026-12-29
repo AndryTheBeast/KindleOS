@@ -1,8 +1,11 @@
 // Lints the Self-test suites (ui/js/selftest) for checks that judge themselves
 // wrongly. In the runner a check's return value is its verdict:
 //
-//   ok(fn) / until(fn)          passes on any truthy value except a string; a
-//                               string means FAILED (it is the failure's detail)
+//   ok(fn) / until(fn)          pass only on exactly `true`. A string means FAILED
+//                               (it is the failure's detail), and so does every
+//                               other answer: a number, a list, an element.
+//                               (Until 28 Dec 2026 any of those passed: a check
+//                               written `n === 60 || n` passed with thirty.)
 //   kv / setting / kernel(fn)   pass only on exactly `true` (a string is the detail)
 //   api(…, fn)                  passes on `true` or `undefined`
 //   do(label, fn)               fails only on `false`: a string is ignored
@@ -43,7 +46,7 @@ var NUM_PROPS = /^(length|offsetWidth|offsetHeight|offsetTop|offsetLeft|scrollTo
 var EL_PROPS = /^(parentNode|firstChild|lastChild|nextSibling|previousSibling|firstElementChild|lastElementChild|nextElementSibling|previousElementSibling|activeElement|body|documentElement|style|dataset|childNodes|children|options)$/;
 var STR_METHODS = /^(join|trim|toLowerCase|toUpperCase|substring|substr|charAt|toFixed|toString|getAttribute|textIn|norm|labelOf|clock|dateLong|dateShort|ymd|getPropertyValue)$/;
 var KEEP_METHODS = /^(slice|replace|concat)$/;          // same kind as the receiver
-var BOOL_METHODS = /^(test|hasAttribute|contains|some|every|isArray|hasOwnProperty|on|matches|isFinite|isNaN|visible)$/;
+var BOOL_METHODS = /^(test|hasAttribute|contains|some|every|isArray|hasOwnProperty|on|matches|isFinite|isNaN|visible|hasClass)$/;
 var NUM_METHODS = /^(indexOf|lastIndexOf|search|charCodeAt|getTime|now|round|floor|ceil|max|min|abs|parseInt|parseFloat|valueOf)$/;
 var EL_METHODS = /^(querySelector|getElementById|find|layer|createElement|getBoundingClientRect|getComputedStyle|up|closest)$/;
 var ARR_METHODS = /^(querySelectorAll|getElementsByTagName|getElementsByClassName|filter|match|exec|keys|all)$/;
@@ -78,6 +81,11 @@ files.forEach(function (f) {
       if (n.right.type === 'FunctionExpression' || n.right.type === 'Identifier') {
         (globalFns[nm] = globalFns[nm] || []).push({ node: n.right, prog: prog });
       }
+    }
+    // a helper written as a part of an object: D = { on: function (el) { … } }
+    if (n.type === 'Property' && !n.computed && n.value.type === 'FunctionExpression' && (n.key.type === 'Identifier' || typeof n.key.value === 'string')) {
+      var pn = n.key.type === 'Identifier' ? n.key.name : n.key.value;
+      (globalFns[pn] = globalFns[pn] || []).push({ node: n.value, prog: prog });
     }
     if (n.type === 'CallExpression') prog.calls.push(n);
   });
@@ -286,6 +294,8 @@ function memberKinds(e) {
     var o = kinds(e.object);
     if (has(o, 'strarr')) return K('str', 'falsy');
     if (has(o, 'str') && only(o, ['str', 'falsy'])) return K('str', 'falsy');
+    // one of a list (rows[i], where rows are a page's parts): a thing, not a yes
+    if (has(o, 'arr') && only(o, ['arr', 'falsy'])) return K('el', 'falsy');
     return K('unk');
   }
   var p = e.property.name;
@@ -351,8 +361,8 @@ function success(e) {
 // ------------------------------------------------------------ the checks
 
 var CHECKS = {
-  ok: { arg: 0, bad: ['str'], why: 'a string means FAILED in ok(): compare it, or test it with !!' },
-  until: { arg: 0, bad: ['str'], why: 'a string means "not yet" in until(): it never passes' },
+  ok: { arg: 0, bad: ['str', 'num', 'el', 'arr', 'strarr'], why: 'ok() passes only on exactly true: compare it, or test it with !!; what is wrong is said with a string' },
+  until: { arg: 0, bad: ['str', 'num', 'el', 'arr', 'strarr'], why: 'until() goes on only on exactly true: anything else means "not yet", for ever' },
   kv: { arg: 2, bad: ['str', 'num', 'el', 'arr', 'strarr'], why: 'kv() passes only on exactly true' },
   setting: { arg: 1, bad: ['str', 'num', 'el', 'arr', 'strarr'], why: 'setting() passes only on exactly true' },
   kernel: { arg: 2, bad: ['str', 'num', 'el', 'arr', 'strarr'], why: 'kernel() passes only on exactly true' },

@@ -24,10 +24,13 @@
   var U = KOS.util, ui = KOS.ui, h = ui.h;
 
   var CSS = [
-    '.aic-more { float: right; width: 2.4rem; height: 1.9rem; line-height: 1.9rem; text-align: center; border-radius: 0.4rem; margin-top: -0.45rem; }',
-    '.aic-more .ic { width: 1.2rem; height: 1.2rem; }',
+    // (its picture is placed as .btn-ic places one, by the button's box: on a line of text it goes by
+    // the letters' height, and stood 3 px low on the Kindle's own page, 28 Dec 2026)
+    '.aic-more { float: right; position: relative; width: 2.4rem; height: 1.9rem; border-radius: 0.4rem; margin-top: -0.45rem; }',
+    '.aic-more .ic { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: auto; width: 1.2rem; height: 1.2rem; }',
     '.aic-more:active { background: #000; color: #fff; }',
-    '.aic-think { color: #444; font-style: italic; }',
+    '.aic-think, .aic-still { color: #444; font-style: italic; }',
+    '.aic-still { margin-top: 0.3rem; }',
     '.aic-err { font-weight: bold; margin-top: 0.4rem; }',
     '.aic-usage { font-size: 0.8rem; color: #767676; margin-top: 0.3rem; }',
     '.aic-onb h3 { margin: 0.3rem 0 0.4rem; }',
@@ -36,7 +39,7 @@
     '.aic-help { font-size: 0.8rem; color: #444; margin: 0.4rem 0 0.2rem; }',
     '.aic-prev { font-size: 0.8rem; color: #444; white-space: pre-wrap; word-wrap: break-word; margin-top: 0.4rem; }',
     '.aic-onb .btn + .btn { margin-left: 0.6rem; }',
-    'body.t-ink .aic-think, body.t-ink .aic-help, body.t-ink .aic-prev { color: #bbb; }',
+    'body.t-ink .aic-think, body.t-ink .aic-still, body.t-ink .aic-help, body.t-ink .aic-prev { color: #bbb; }',
     'body.t-ink .aic-more:active { background: #fff; color: #000; }'
   ].join('\n');
 
@@ -75,6 +78,7 @@
     var keyState = null; // {set, hint} once known
     // the computer's own AI: no key; "set" is that its model is ready there
     var local = cfg.provider === 'computer', pc = null, who = cfg.who || cfg.appName;
+    var onPc = null; // (the chat that is open hears of the computer's state when it comes: it may come after "New chat")
 
     function savePrefs() { db.put('prefs', prefs); }
     function currentModel() {
@@ -250,7 +254,7 @@
 
       var turn = 0; // (start() counts the turns: an answer says which one it belongs to)
       var buffer = '', offset = 0, failures = 0, aiMsg = null, aiEl = null, aiBody = null, lastH = 0;
-      var usageEl = null, hintEl = null;
+      var usageEl = null, hintEl = null, stillEl = null, hintModel = '';
       var began = 0, stage = '', seen = '/0', looked = '', askBox = null; // the computer's AI: since when, what it does, where it looked, a dialog of its
 
       var cp = ui.page({
@@ -268,8 +272,17 @@
       var composer = ui.composer(cp, ta, sendBtn); // keeps the messages clear of it
 
       cp.onShow = function () { cp.setTitle(meta.title, modelLabel(meta.model || currentModel())); };
+      // "New chat" tapped before the computer had said who it is: the title and the empty chat
+      // name its model when the answer comes (only then, and only if it is another: no needless redraw)
+      function heard() {
+        if (closed) return;
+        cp.setTitle(meta.title, modelLabel(meta.model || currentModel()));
+        if (!msgs.length && !running && hintModel !== modelLabel(currentModel())) renderMessages();
+      }
+      onPc = heard;
       cp.onClose = function () {
         closed = true;
+        if (onPc === heard) onPc = null;
         clearTimeout(timer);
         if (running) {
           if (jobId) KOS.api('DELETE', '/api/ai/jobs/' + jobId, null, null);
@@ -295,7 +308,8 @@
       function usageText(u) {
         if (!u) return '';
         var parts = [];
-        if (u.model) parts.push(modelLabel(u.model));
+        if (u.kindle) parts.push('This Kindle'); // (a sentence of the Kindle's own: no model wrote it)
+        else if (u.model) parts.push(modelLabel(u.model));
         if (u.here) parts.push('on your computer');
         if (u.from) parts.push('from your ' + u.from);
         if (u.secs) parts.push(u.secs < 90 ? u.secs + ' s' : Math.round(u.secs / 60) + ' min');
@@ -304,7 +318,8 @@
       }
 
       function bodyHtml(m) {
-        var html = m.text ? ui.markdown(m.text) : '';
+        // (what the Kindle says itself is plain text: a task called "2*3*4" is no Markdown)
+        var html = !m.text ? '' : m.usage && m.usage.kindle ? '<p>' + U.esc(m.text) + '</p>' : ui.markdown(m.text);
         if (m.local) html += '<p class="aic-usage">Worked out on this Kindle. To ask ' + U.esc(who) + ' instead: ⋯, then Retry.</p>';
         if (m.stopped) html += '<p class="aic-usage">Stopped</p>';
         // (ui.dots: "Wi-Fi" is one word; "on this Wi-" ended a line of the error at the largest text)
@@ -329,6 +344,21 @@
         return el;
       }
 
+      // Under an answer that has begun and is not at its end: that more is coming.
+      // Before its first sentence the bubble says “Thinking…”; after it one had to
+      // guess whether the answer was whole (the user, 28 Dec 2026). The line stands
+      // where the answer's own line (the model, how long it took) comes at the end.
+      function still(on) {
+        if (stillEl && (!on || stillEl.parentNode !== aiEl)) { if (stillEl.parentNode) stillEl.parentNode.removeChild(stillEl); stillEl = null; }
+        if (on && aiEl && !stillEl) {
+          stillEl = h('div', { cls: 'aic-still', text: 'Still writing…' });
+          aiEl.appendChild(stillEl);
+        }
+        // An answer longer than the screen has that line below its edge (the page stays where one
+        // reads): then the empty writing box says it, which is always in view (28 Dec 2026).
+        composer.hint(stillEl && stillEl.getBoundingClientRect().bottom > cp.scroller.getBoundingClientRect().bottom + 1 ? 'Still writing…' : '');
+      }
+
       function showUsage(el, m) {
         if (usageEl && usageEl.parentNode) usageEl.parentNode.removeChild(usageEl);
         usageEl = null;
@@ -340,9 +370,10 @@
 
       function renderMessages() {
         ui.clear(chatEl);
-        usageEl = null; hintEl = null;
+        usageEl = null; hintEl = null; stillEl = null;
         if (!msgs.length) {
           var pers = persona();
+          hintModel = modelLabel(currentModel());
           hintEl = ui.empty(cfg.icon, 'Ask ' + who + ' anything',
             (pers.id !== 'default' ? 'Persona: ' + pers.name + '  ·  ' : '') + (local ? (modelLabel(currentModel()) ? modelLabel(currentModel()) + '  ·  ' : '') + 'Nothing leaves your home' : modelLabel(currentModel()) + (prefs.webSearch ? '  ·  Web search on' : '')));
           chatEl.appendChild(hintEl);
@@ -460,24 +491,42 @@
       // The computer's AI, through the one door. tool: what a tool of the
       // Kindle's just gave, for the answer (then it isn't offered the tools again).
       function ask(req, tool) {
-        var mine = turn; // (the turn it is asked in: start() counts them)
+        var mine = turn, ev = tool || prefs.tools === false || KOS.kids.on() ? null : lastAdded(); // (the turn it is asked in: start() counts them)
         stage = '';
         seen = '/0';
         jobId = null;
         offset = 0;
-        KOS.post('/api/ai/ask', {
-          kind: 'chat', 'for': 'chat', brain: 'computer', system: system(req[req.length - 1].text), messages: req,
-          // (in the Kids profile the owner's To-Do, Calendar and Notes are not looked at: the kernel refuses it too)
-          tools: prefs.tools !== false && !tool && !KOS.kids.on(), tool: tool || undefined
-        }, function (err, d) {
-          if (mine !== turn) { if (d && d.id) KOS.api('DELETE', '/api/ai/jobs/' + d.id, null, null); return; }
-          if (closed && !running) return;
-          if (err || !d || !d.id) return finish({ error: err ? err.message : 'No reply from the KindleOS service' });
-          if (!running) { KOS.api('DELETE', '/api/ai/jobs/' + d.id, null, null); return; }
-          jobId = d.id;
-          if (d.model) meta.model = d.model;
-          poll();
-        }, { timeout: 30000 });
+        if (!ev) return post(null);
+        // the event this chat added last goes along as it stands now: "it's from 9 to 17" is said of it
+        KOS.claudeTools.event(ev.id, function (e) {
+          if (mine !== turn || !running || closed) return;
+          post(e && { title: e.title, date: e.date, time: e.allDay ? '' : e.time || '', end: e.allDay ? '' : e.end || '', location: e.location || '', turns: ev.turns });
+        });
+        function post(last) {
+          KOS.post('/api/ai/ask', {
+            kind: 'chat', 'for': 'chat', brain: 'computer', system: system(req[req.length - 1].text), messages: req,
+            // (in the Kids profile the owner's To-Do, Calendar and Notes are not looked at: the kernel refuses it too)
+            tools: prefs.tools !== false && !tool && !KOS.kids.on(), tool: tool || undefined, last: last || undefined
+          }, function (err, d) {
+            if (mine !== turn) { if (d && d.id) KOS.api('DELETE', '/api/ai/jobs/' + d.id, null, null); return; }
+            if (closed && !running) return;
+            if (err || !d || !d.id) return finish({ error: err ? err.message : 'No reply from the KindleOS service' });
+            if (!running) { KOS.api('DELETE', '/api/ai/jobs/' + d.id, null, null); return; }
+            jobId = d.id;
+            if (d.model) meta.model = d.model;
+            poll();
+          }, { timeout: 30000 });
+        }
+      }
+      // the event that this chat added or changed last, and how many messages ago (1: this one is
+      // the first since); null where there is none, or it is long past
+      function lastAdded() {
+        var n = 0, i, m;
+        for (i = msgs.length - 1; i >= 0; i--) {
+          m = msgs[i];
+          if (m.role === 'user') { if (++n > 6) return null; } else if (m.added) return { id: m.added, turns: Math.max(1, n) };
+        }
+        return null;
       }
       // what it does before its first sentence, in the bubble
       function waiting(d) {
@@ -491,15 +540,23 @@
       // change is shown first. Then it is asked again, with what the tool gave.
       function runTool(t, req) {
         var T = KOS.claudeTools, mine = began;
+        still(false);
         aiBody.innerHTML = '<p class="aic-think">' + U.esc(ui.dots(t.doing || 'Looking')) + '…</p>';
         function gave(r) {
           if (mine !== began) return; // (stopped, and another question is on its way)
           askBox = null;
           if (!running || closed) return;
+          // what became of a change the Kindle says itself: it knows, and the model does not
+          if (T.isChange(t.name)) {
+            buffer = r.said;
+            if (r.ok && r.id) aiMsg.added = r.id;
+            return finish({ brain: 'kindle' });
+          }
           looked = t.from || '';
           aiBody.innerHTML = '<p class="aic-think">Thinking…</p>';
           ask(req, { name: t.name, ok: !!(r && r.ok), text: T.plain(r && r.text) });
         }
+        if (t.name === 'change_event') t.args = U.extend({ id: (lastAdded() || {}).id }, t.args);
         if (T.isChange(t.name)) T.change(t.name, t.args || {}, gave, function (close) { askBox = close; }, cfg.appName);
         else T.read(t.name, t.args || {}, gave);
       }
@@ -543,6 +600,7 @@
             }
           }
           if (local && !d.done) waiting(d);
+          still(!d.done && !!buffer);
           if (local && d.done && d.tool && !d.error) return runTool(d.tool, apiMessages());
           if (d.done) finish(d);
         }, local ? { timeout: 40000 } : undefined);
@@ -559,6 +617,7 @@
 
       function finish(d) {
         clearTimeout(timer);
+        still(false);
         if (!aiMsg) return;
         var m = aiMsg, el = aiEl;
         aiMsg = null; aiEl = null;
@@ -572,6 +631,8 @@
         }
         // the computer's: that it stayed there, where it looked, how long it took
         if (local && !d.stopped && !d.error) m.usage = { model: d.model || meta.model, here: true, from: looked, secs: Math.max(1, Math.round((Date.now() - began) / 1000)) };
+        // (what the Kindle answered itself, without the computer: "Which day is it?")
+        if (local && d.brain === 'kindle' && !d.stopped && !d.error) m.usage = { kindle: true };
         save();
         if (closed) return;
         if (el && el.bodyEl) {
@@ -920,7 +981,7 @@
 
     renderList();
     ctx.show(p);
-    checkKey(renderList);
+    checkKey(function () { renderList(); if (onPc) onPc(); });
     db.get('convos', function (err, v) {
       if (v instanceof Array && JSON.stringify(v) !== JSON.stringify(convos)) { convos = v; renderList(); }
     }, []);

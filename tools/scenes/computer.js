@@ -27,9 +27,18 @@ module.exports = [
   { name: 'ready, no chats', do: "KOS.shell.home();window.__ai=" + READY + ";setTimeout(function(){KOS.shell.launch('computer')},300);1", ms: 1500 },
   { name: 'the model is starting', do: "window.__slow=300;window.__job={text:'',length:0,done:false,stage:'loading',ahead:0};tap('New chat');setTimeout(function(){" + type('Tell me of lamps') + "},500);1", ms: 1900 },
   { name: 'its turn', do: "window.__job={text:'',length:0,done:false,stage:'waiting',ahead:2};1", ms: 1200 },
-  { name: 'answered', do: "window.__n=0;window.__job=function(){return ++window.__n>1?{text:'',length:118,done:true,model:'Qwen 3.5 2B'}:{text:'A lamp is a light that is carried by hand. People hung one at the harbour, where the boats came home before dark.',length:118,done:false,stage:'answering'}};1", ms: 1900 },
+  // (a first sentence is there and more is on its way: the owner had to guess whether it had ended, 28 Dec 2026)
+  { name: 'still writing', do: "window.__n=0;window.__job=function(){return ++window.__n>1?{text:'',length:42,done:false,stage:'answering'}:{text:'A lamp is a light that is carried by hand.',length:42,done:false,stage:'answering'}};1", ms: 1700 },
+  { name: 'answered', do: "window.__n=0;window.__job=function(){return ++window.__n>1?{text:'',length:118,done:true,model:'Qwen 3.5 2B'}:{text:' People hung one at the harbour, where the boats came home before dark.',length:118,done:false,stage:'answering'}};1", ms: 1900 },
   { name: 'a change asks first', do: "window.__n=0;window.__job=function(){return{text:'',length:0,done:true,tool:{name:'add_task',args:{text:'Buy milk',due:KOS.util.ymd(new Date(Date.now()+86400000))},change:true,from:'To-Do',doing:'Asking you to add a task'}}};" + type('Add milk to my to-do for tomorrow'), ms: 1900 },
   { name: 'away', do: "tap('Don’t');window.__job={text:'',length:0,done:true,error:'Your computer doesn’t answer: is it awake, with kosbridge open, on this Wi-Fi?'};1", ms: 1700 },
+  // (a sentence of the Kindle's own: an event without a day; no model wrote it, and the line under it says so)
+  { name: 'the Kindle asks for the day', do: "window.__job={text:'I can put that into your Calendar. Which day is it, and at what time?',length:69,done:true,brain:'kindle'};" + type('Add an event called Dinner with Ana'), ms: 1900 },
+  // (an event with its end and its place; then the time put right, as the owner tried to on 28 Dec 2026)
+  { name: 'an event with its end and its place', do: "KOS.kv('calendar').put('events',[]);window.__job={text:'',length:0,done:true,tool:{name:'add_event',args:{title:'Work',date:KOS.util.ymd(new Date(Date.now()+86400000)),time:'08:30',end:'19:30',location:'Lamp Works, Harbour Row'},change:true,from:'Calendar',doing:'Asking you to add an event'}};" + type('Can you add an event for tomorrow between 8:30 and 19:30? Name it work, it is located at Lamp Works, Harbour Row'), ms: 1900 },
+  { name: 'added, in the Kindle’s own words', do: "tap('Add event');1", ms: 1500 },
+  { name: 'the event put right', do: "window.__job={text:'',length:0,done:true,tool:{name:'change_event',args:{time:'09:00',end:'18:15'},change:true,from:'Calendar',doing:'Asking you to change the event'}};" + type('You set the time wrong its from 09:00 to 18:15'), ms: 2100 },
+  { name: 'put right', do: "tap('Change event');1", ms: 1500 },
   { name: 'chats', do: BACK + "KOS.shell.home();" + CHATS + "setTimeout(function(){KOS.shell.launch('computer')},700);1", ms: 2100 },
   { name: 'a chat, with where it looked', do: "tap('What is in my calendar this week?');1", ms: 1300 },
   { name: 'its settings', do: BACK + "setTimeout(function(){KOS.shell.launch('computer');setTimeout(function(){var b=document.querySelector('#view .page:last-child [aria-label=\"Settings\"]');if(b)b.click()},600)},300);1", ms: 1900 },

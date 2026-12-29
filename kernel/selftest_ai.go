@@ -45,6 +45,7 @@ type fixAIJob struct {
 	polls   int
 	stopped bool
 	woke    time.Time // when it began to "start"
+	paused  time.Time // "halting": when its first words went out
 }
 
 type fixAIAsk struct {
@@ -110,6 +111,8 @@ func fixAISays(a fixAIAsk, now time.Time) string {
 			return `{"tool":"list_tasks"}`
 		}
 		return `{"tool":"none"}`
+	case strings.HasPrefix(a.System, "You read one message that a person wrote"): // one thing out of a request (aidoor_tools.go, words)
+		return fixAIWords(a.System, low)
 	case strings.Contains(schema, `"answer"`):
 		return fmt.Sprintf(`{"answer":%v}`, strings.Contains(low, "wet"))
 	case schema != "":
@@ -122,11 +125,8 @@ func fixAISays(a fixAIAsk, now time.Time) string {
 		_, found, _ := strings.Cut(rest, ":\n")
 		found, _, _ = strings.Cut(found, "\n]")
 		lines := strings.Split(strings.TrimSpace(found), "\n")
-		switch {
-		case strings.Contains(last, "did not happen"):
+		if strings.Contains(last, "did not happen") { // (only of what was read: a change the Kindle says itself)
 			return "That didn’t happen: " + lines[0]
-		case strings.Contains(last, "after they agreed"):
-			return "Done. " + lines[0]
 		}
 		return "From your " + app + ": " + lines[len(lines)-1]
 	case strings.HasPrefix(a.System, "You write the morning line"):
@@ -145,6 +145,64 @@ func fixAISays(a fixAIAsk, now time.Time) string {
 		return "My instructions: " + a.System[strings.LastIndex(a.System, "\n")+1:]
 	}
 	return "You asked: “" + clip(strings.TrimSpace(last), 60) + "”. I am the stand-in on your computer. Nothing left your home."
+}
+
+// fixAIWords: an event's title, a task's text, a note's title or text, as a
+// small model takes them out of a request. Where it knows none it gives what
+// such a model gives: "Event" for an event without a name, nothing otherwise.
+func fixAIWords(system, low string) string {
+	has := func(s string) bool { return strings.Contains(low, s) }
+	one := func(key, v string) string {
+		b, _ := json.Marshal(map[string]string{key: v})
+		return string(b)
+	}
+	switch {
+	case strings.Contains(system, "the title of the calendar event"):
+		switch {
+		case has("dentist"):
+			return one("title", "Dentist")
+		case has("dinner"):
+			return one("title", "Dinner with Ana")
+		case has("yoga"):
+			return one("title", "yoga.") // (small letters and a full stop: the Kindle tidies it)
+		}
+		return one("title", "Event")
+	case strings.Contains(system, "the task they say is done"):
+		if has("plants") {
+			return one("text", "water plants")
+		}
+		return one("text", "")
+	case strings.Contains(system, "the task they want"):
+		switch {
+		case has("milk"):
+			return one("text", "Buy milk")
+		case has("call ana"):
+			return one("text", "call Ana")
+		}
+		return one("text", "")
+	case strings.Contains(system, "added to their note"):
+		if has("eggs") {
+			return one("text", "Eggs")
+		}
+		return one("text", "")
+	case strings.Contains(system, "a title for the note"):
+		switch {
+		case has("harbour"):
+			return one("title", "Harbour")
+		case has("plumber"):
+			return one("title", "Plumber")
+		}
+		return one("title", "")
+	case strings.Contains(system, "the text of the note"):
+		switch {
+		case has("harbour"):
+			return one("body", "The lamp is lit at dusk.")
+		case has("plumber"):
+			return one("body", "The plumber comes at noon.")
+		}
+		return one("body", "")
+	}
+	return `{}`
 }
 
 // fixBriefSays: the morning line from the facts it was given. "odd numbers"
@@ -267,6 +325,13 @@ func (f *fixtures) aiRoutes(mux *http.ServeMux) {
 			say(0, true, "no answer", "done", 0)
 		case j.how == "gone" && from > 0:
 			say(from, true, "the answer broke off: unexpected EOF", "done", 0)
+		// its first sentence, then nothing for a second and a half, then the rest:
+		// what a small model on a slow processor looks like from the Kindle
+		case j.how == "halting" && from > 0 && (j.paused.IsZero() || time.Since(j.paused) < 1500*time.Millisecond):
+			if j.paused.IsZero() {
+				j.paused = time.Now()
+			}
+			say(from, false, "", "answering", 0)
 		default: // some words at a time, never half a letter
 			to := min(len(j.text), from+max(24, len(j.text)/3))
 			for to < len(j.text) && j.text[to]&0xC0 == 0x80 {

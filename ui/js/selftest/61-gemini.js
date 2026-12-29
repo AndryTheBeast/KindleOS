@@ -18,7 +18,7 @@
   var T = function (name, fn, o) { ST.test('Gemini', name, fn, o); };
   var S = { t0: 0, job: null, polls: [] };
   // a chat's row in the list is made from data: one control (aichat.js)
-  ST.alike('gemini', /^(Hello Gemini|Tell me something|Stop me|Which model\?|With a wrong key|Old chat|Renamed chat|Menu renamed|Copy this|Teach me|Ahoy|Chat one|Chat two|Leave this chat while the answer is stil…)$/, 'a chat');
+  ST.alike('gemini', /^(Hello Gemini|Please take your time|Tell me something|Stop me|Which model\?|With a wrong key|Old chat|Renamed chat|Menu renamed|Copy this|Teach me|Ahoy|Chat one|Chat two|Leave this chat while the answer is stil…)$/, 'a chat');
 
   // ------------------------------------------------------------ helpers
 
@@ -309,6 +309,34 @@
   });
 
   // ------------------------------------------------------------ models
+
+  // (the same page as Local AI's, where the user missed it on 28 Dec 2026: after an answer's first
+  // words one had to guess whether it had finished. The stand-in takes a long breath after its
+  // first words when asked to take its time.)
+  T('While it writes, “Still writing…” stands under the answer; with the answer’s end it goes, and the usage stands there', function (t) {
+    var saw = 0, bad = '';
+    function still() { var m = lastAi(), e = m && m.querySelector('.aic-still'); return e ? ST.norm(e.textContent) : ''; }
+    clean(t);
+    withKey(t)
+      .launch('gemini')
+      .tap('New chat')
+      .type('Message Gemini…', 'Please take your time');
+    mark(t)
+      .tap('Send')
+      .step('watch it write', function (done) {
+        var end = Date.now() + 15000;
+        (function poll() {
+          var m = lastAi(), body = m && m.querySelector('.m-body'), tx = body ? ST.textIn(body) : '', th = !!(m && m.querySelector('.aic-think'));
+          if (running() && tx && !th) { if (still() === 'Still writing…') saw++; else bad = bad || 'words without the line: ' + tx; }
+          if (still() && (th || !tx)) bad = bad || 'the line without words above it';
+          if (!running() && tx && !th) return done(bad || null);
+          if (Date.now() > end) return done('no answer');
+          setTimeout(poll, 60);
+        })();
+      })
+      .ok(function () { return saw >= 10 || 'seen ' + saw + ' times'; }, 'the line stood under the first words while the rest was on its way')
+      .ok(function () { return still() === '' && /three parts/.test(ST.textIn(lastAi())) && !!lastAi().querySelector('.aic-usage') || ST.textIn(lastAi()); }, 'at the end it is gone, and the usage stands there');
+  });
 
   T('The “i” beside a model: its price, its limits (what Google has said, and what it has not), what this Kindle asked, its length; and Use this model', function (t) {
     function line(title) {

@@ -38,7 +38,7 @@
     models(t, 'none');
     t.api('PUT', '/api/kv/todo/items', []);
     t.launch('settings', { section: 'ai', only: true })
-      .until(function () { return !!row('This Kindle') && sub('This Kindle') === 'Understands a request · offline'; }, 'AI assistants names This Kindle and what it does');
+      .until(function () { return !!row('This Kindle') && sub('This Kindle') === 'Understands a request, offline' || sub('This Kindle') || 'no row “This Kindle”'; }, 'AI assistants names This Kindle and what it does');
     tapRow(t, 'This Kindle')
       .until(function () { return !!row('Understands a request'); }, 'its page opens')
       .ok(function () { return /^In Find: a sentence becomes something to tap · 22 kinds of request · a part of KindleOS, nothing to add$/.test(sub('Understands a request')); }, 'understanding is built in')
@@ -177,6 +177,10 @@
 
   T('With models: the one that speaks answers a test question; half a fetch and a file that is no model can be removed', function (t) {
     models(t, 'both');
+    // (the row in AI assistants says all three, as one sentence: with "· offline" at its end that
+    // word stood alone on a second line in Mono at 140 %, 28 Dec 2026)
+    t.launch('settings', { section: 'ai', only: true })
+      .until(function () { return !!row('This Kindle') && sub('This Kindle') === 'Understands a request, finds by meaning, writes short answers, all offline' || sub('This Kindle') || 'no row “This Kindle”'; }, 'AI assistants says what this Kindle does with both models');
     open(t)
       .ok(function () { return /^made-up-talk, [\d.]+ [KM]B · asked only by name, and gone from memory a minute later$/.test(sub('Writes short answers')); }, 'the speaking model is named')
       .ok(function () { return /^Writes short answers · [\d.]+ [KM]B$/.test(sub('made-up-talk')) && /^Finds by meaning · [\d.]+ [KM]B$/.test(sub('made-up-words')); }, 'both are listed with what they do and their size')

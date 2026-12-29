@@ -383,7 +383,7 @@
     K.save(t, ['wall/config'], []);
     K.put(t, 'wall', 'config', { tiles: ['light.kitchen'], weather: false, events: false, tasks: false });
     t['do']('the clock of minutes', function () { w = longWait(300000); }).launch('wall').wait(400)
-      .ok(function () { return w.left() === 2 || w.left(); }, 'two things to do again');
+      .ok(function () { return w.left() === 2 || w.left() + ' left'; }, 'two things to do again');
     calls(t, 'five minutes on', function () { w.now(); }, function (l) { return has(l, '/api/wall/awake {"on":true}') && l.length > 1 || l.join(); });
     t.home().ok(function () { var n = w.left(); w.off(); return n === 0 || n + ' go on'; }, 'nothing goes on after it');
     K.restore(t);
@@ -401,7 +401,7 @@
     t['do']('half a minute', function () { w.now(); }).wait(200).ok(function () { return KOS.readers.covered; }, 'still open: still covered');
     K.unfake(t); K.fake(t, '/api/koreader', null, { there: true, open: false });
     t['do']('half a minute more', function () { w.now(); }).until(function () { return !KOS.readers.covered; }, 'closed: KindleOS is back')
-      .ok(function () { return w.left() === 0 || w.left(); }, 'and asks no more');
+      .ok(function () { return w.left() === 0 || w.left() + ' left'; }, 'and asks no more');
     K.unfake(t);
   });
 
@@ -839,12 +839,12 @@
     t['do']('lock again', function () {
       L().onclick = function () { tapped++; };
       lock(4);
-    }).until(cover, 'there again')
+    }).until(function () { return !!cover(); }, 'there again')
       ['do']('a touch', function () { var c = cover(); ST.mouse(c, 'mousedown', 50, 300); }).ok(function () { return !cover() && !tapped; }, 'gone, and nothing under it was touched')
       ['do']('a picture that comes too late', function () { KOS.events.emit('lockscreen', { at: 5 }); }).wait(200).ok(function () { return !cover(); }, 'isn’t shown');
     // kosd was started again meanwhile and says how it is
     K.fake(t, '/api/lockscreen/state', null, { locked: true });
-    t['do']('lock once more', function () { lock(6); }).until(cover, 'there')
+    t['do']('lock once more', function () { lock(6); }).until(function () { return !!cover(); }, 'there')
       ['do']('kosd is back', function () { KOS.events.emit('kernel', { online: true }); }).wait(250).ok(function () { return !!cover(); }, 'still locked: it stays');
     K.fake(t, '/api/lockscreen/state', null, { locked: false });
     t['do']('kosd is back', function () { KOS.events.emit('kernel', { online: true }); }).until(function () { return !cover(); }, 'open: gone')
@@ -854,7 +854,7 @@
       // a picture that can't be had (kosd still draws its first): the next minute's
       ['do']('no picture yet', function () { size = [window.innerWidth, window.innerHeight]; loads = 0; none = true; lock(9); }).wait(300)
       .ok(function () { return !cover() && loads === 1 || loads + ' loaded'; }, 'nothing there')
-      ['do']('a minute later', function () { none = false; lock(10); }).until(cover, 'there now')
+      ['do']('a minute later', function () { none = false; lock(10); }).until(function () { return !!cover(); }, 'there now')
       ['do']('open it again', function () { KOS.url = real; KOS.events.emit('power', 'unlock'); });
     K.unfake(t);
     t.home();
@@ -867,7 +867,7 @@
       ['do']('it didn’t reload', function () { return false; });
   }, { reloads: true, after: function (t) {
     t.ok(function () { return !window.ST_BEFORE && /1$/.test(KOS.stamp) || 'its stamp is “' + KOS.stamp + '”'; }, 'a new page with the new stamp')
-      .until(function () { return !KOS.shell.current && document.querySelector('#view .home-apps'); }, 'KindleOS starts on Home');
+      .until(function () { return !KOS.shell.current && !!document.querySelector('#view .home-apps'); }, 'KindleOS starts on Home');
   } });
 
   // Save at the foot of a long page, and its first field empty far above
@@ -939,11 +939,11 @@
     function off() { var c = document.querySelector('.kb-caret').getBoundingClientRect(), i = f().getBoundingClientRect(); return c.height > 0 ? Math.round(c.left - i.left) : 'no caret'; }
     var far = 0;
     t.home()['do']('a question', function () { ui.prompt('ST caret', { value: 'thirty letters of a long answer', placeholder: 'ST' }, function () {}); })
-      .until(function () { return KOS.keyboard.shown() && off() > 100 || off(); }, 'the caret is at the end of the text')
+      .until(function () { return KOS.keyboard.shown() && off() > 100 || 'the caret: ' + off(); }, 'the caret is at the end of the text')
       ['do']('the app empties it', function () { far = off(); f().value = ''; })
-      .until(function () { return off() < 8 || off(); }, 'at the start of the empty field')
+      .until(function () { return off() < 8 || 'the caret: ' + off(); }, 'at the start of the empty field')
       ['do']('and writes in it', function () { f().value = 'thirty letters of a long answer'; f().selectionStart = f().selectionEnd = 31; })
-      .until(function () { return Math.abs(off() - far) < 3 || off(); }, 'and at the end again')
+      .until(function () { return Math.abs(off() - far) < 3 || 'the caret: ' + off() + ', it was at ' + far; }, 'and at the end again')
       .tap('Cancel').noOverlay();
   });
 
@@ -1167,8 +1167,8 @@
         var bad = [];
         U.each([[9, 9, 1], [10, 10, 1], [2, 99, 98], [100, 100, 1]], function (x) { bad.push(sticksOut('md', ui.markdown(list(x[0], x[2])), x[1])); });
         U.each([9, 10, 99, 100], function (n) { bad.push(sticksOut('wb-page', li(n), n), sticksOut('rd-flow', li(n), n)); });
-        bad = bad.join(' ').replace(/ +/g, ' ').replace(/^ | $/g, '');
-        return !bad || bad;
+        var said = bad.join(' ').replace(/ +/g, ' ').replace(/^ | $/g, '');
+        return !said || said;
       }, 'the numbers have their room in ' + f);
     });
     ST.kit.set(t, { font: 'sans' });

@@ -665,7 +665,7 @@
       });
     }
     t.do('open a page of the test app by hand (no shell)', function () { clearBare(); f = bare('main'); })
-      .until(function () { try { return f.contentDocument.readyState === 'complete' && f.contentWindow.KOS && f.contentWindow.KOS.ready; } catch (e) { return false; } }, 'the page loaded')
+      .until(function () { try { return f.contentDocument.readyState === 'complete' && !!f.contentWindow.KOS && !!f.contentWindow.KOS.ready; } catch (e) { return false; } }, 'the page loaded')
       .do('before kos-init', function () {
         w = f.contentWindow;
         w.addEventListener('resize', function () { resizes++; }, false);
@@ -779,7 +779,7 @@
     // a wrong token, and no kernel at all
     var f2 = null, f3 = null;
     t.do('a page with a wrong token', function () { f2 = bare('badtoken'); f3 = bare('nokernel'); })
-      .until(function () { try { return f2.contentDocument.readyState === 'complete' && f3.contentDocument.readyState === 'complete' && f2.contentWindow.KOS && f3.contentWindow.KOS; } catch (e) { return false; } }, 'the pages loaded')
+      .until(function () { try { return f2.contentDocument.readyState === 'complete' && f3.contentDocument.readyState === 'complete' && !!f2.contentWindow.KOS && !!f3.contentWindow.KOS; } catch (e) { return false; } }, 'the pages loaded')
       .do('init them', function () { init(f2, { token: 'wrong' }); init(f3, { apiBase: 'http://127.0.0.1:1' }); })
       .wait(300);
     call('a wrong token is refused', function (cb) { f2.contentWindow.KOS.storage.get('x', cb); }, function (err) { return err && /token/.test(err.message) ? true : 'answer: ' + (err && err.message); });
@@ -866,8 +866,11 @@
       K.save(t, [], ['textScale', 'bigTargets', 'font']);
       K.set(t, { bigTargets: true, font: 'serif' });
       t['do']('the text as large as on the whole screen', ST.fullText);
-      t.seed(ID, 'game', g === '2048' ? { cells: [2, 4, 8, 16, 2, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], score: 40, moves: 9 } : null)
-        .openApp(ID, function (d) { return up(d) || (g === '2048' ? /2/.test(d.getElementById('board').textContent) : !!d.querySelector('#board, #table')); }, 20000)
+      // (2048 asks before a new game only when one is going: a kept game of nine moves, which is there when
+      // its 16 is on the board. Until 28 Dec 2026 the game was kept here as "cells", which 2048 does not
+      // know: it began a new one each time, and "New" asked only if the one move of this test moved a tile.)
+      t.seed(ID, 'game', g === '2048' ? { grid: [2, 4, 8, 16, 2, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], score: 40, moves: 9, won: false } : null)
+        .openApp(ID, function (d) { return up(d) || (g === '2048' ? /16/.test(d.getElementById('board').textContent) : !!d.querySelector('#board, #table')); }, 20000)
         .wait(300)
         .fok(function (d) { return !up(d) || whole(d); }, 'the first sheet is whole')
         .fdo('begin a game', function (d) {

@@ -9,11 +9,13 @@ package main
 // and its firewall doesn't matter; over USB (USBNetwork) the same protocol
 // runs on the USB link. The bridge takes commands only from its own computer
 // (`kosbridge lab …`, see bridge/lab.go). It turns itself off after four
-// hours; while it is on the Kindle stays awake and the battery saver leaves
-// the Wi‑Fi alone. Every command is written to kosd.log.
+// hours, or after eight or twelve where its owner chose more; while it is on
+// the Kindle stays awake and the battery saver leaves the Wi‑Fi alone. Every
+// command is written to kosd.log.
 //
-//	GET  /api/lab         {on, until, paired, kids, count, last, at, error, build}
-//	POST /api/lab         {on}: turn Remote testing on (for 4 hours) or off
+//	GET  /api/lab         {on, until, hours, paired, kids, count, last, at, error, build}
+//	POST /api/lab         {on, hours}: turn Remote testing on (for 4 hours, or
+//	                      for 8 or 12 with hours: 8 or 12) or off
 //	POST /api/lab/reply   {rid, ok, data, error}: the shell's answer to a
 //	                      "lab" event (it drives the screen for the lab)
 //
@@ -44,7 +46,9 @@ import (
 )
 
 const (
-	labLasts     = 4 * time.Hour
+	labLasts     = 4 * time.Hour  // as long as Remote testing lasts, unless more was asked for
+	labLong      = 8 * time.Hour  // a long evening of it ("add an option for 8 hours too", the owner, 28 Dec 2026)
+	labNight     = 12 * time.Hour // a night of it: an evening's four hours ended in the middle of a night's tests (the owner, 28 Dec 2026)
 	labShellWait = 30 * time.Second
 	labMaxFile   = 64 << 20
 )
@@ -86,13 +90,26 @@ func (l *Lab) until() int64 {
 		return 0
 	}
 	u := int64(l.k.Settings.Float("lab.until"))
-	// Never longer than its four hours, whatever the settings say (written
-	// past /api/lab and its question, put back from a backup, the clock set
-	// back a day): an end that far off is one that has passed.
-	if u > time.Now().Add(labLasts+time.Minute).UnixMilli() {
+	// Never longer than the hours it was turned on for, four, eight or twelve,
+	// whatever the settings say (written past /api/lab and its question, put
+	// back from a backup, the clock set back a day): an end that far off is
+	// one that has passed.
+	if u > time.Now().Add(l.lasts()+time.Minute).UnixMilli() {
 		return 1
 	}
 	return u
+}
+
+// lasts: how long it was turned on for: four hours, or the eight or twelve
+// that were asked for. Any other number in the settings is four.
+func (l *Lab) lasts() time.Duration {
+	switch l.k.Settings.Float("lab.hours") {
+	case labLong.Hours():
+		return labLong
+	case labNight.Hours():
+		return labNight
+	}
+	return labLasts
 }
 
 // active: on, not run out, not in the Kids profile, and paired.
@@ -108,7 +125,19 @@ func (l *Lab) active() bool {
 	return tok != "" && l.k.bridgeURL() != ""
 }
 
-func (l *Lab) setOn(on bool) error {
+func (l *Lab) setOn(on bool) error { return l.setOnFor(on, 0) }
+
+// setOnFor turns it on for so many hours: 4 (or 0, which is 4), 8 or 12.
+func (l *Lab) setOnFor(on bool, hours int) error {
+	lasts := labLasts
+	switch {
+	case on && hours == int(labLong.Hours()):
+		lasts = labLong
+	case on && hours == int(labNight.Hours()):
+		lasts = labNight
+	case on && hours != 0 && hours != int(labLasts.Hours()):
+		return errors.New("Remote testing lasts 4, 8 or 12 hours")
+	}
 	if on {
 		if l.k.kidsOn() {
 			return errors.New("not in the Kids profile")
@@ -120,9 +149,9 @@ func (l *Lab) setOn(on bool) error {
 	}
 	until := int64(0)
 	if on {
-		until = time.Now().Add(labLasts).UnixMilli()
+		until = time.Now().Add(lasts).UnixMilli()
 	}
-	patch := map[string]any{"lab": map[string]any{"on": on, "until": until}}
+	patch := map[string]any{"lab": map[string]any{"on": on, "until": until, "hours": lasts.Hours()}}
 	if err := l.k.Settings.Merge(patch); err != nil {
 		return err
 	}
@@ -131,7 +160,7 @@ func (l *Lab) setOn(on bool) error {
 		l.count, l.err = 0, ""
 	}
 	l.mu.Unlock()
-	log.Printf("lab: remote testing %s", map[bool]string{true: "on for 4 hours", false: "off"}[on])
+	log.Printf("lab: remote testing %s", map[bool]string{true: fmt.Sprintf("on for %.0f hours", lasts.Hours()), false: "off"}[on])
 	l.k.Events.Publish("settings", patch)
 	l.hold(on)
 	return nil
@@ -153,7 +182,7 @@ func (l *Lab) status() map[string]any {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	u := l.until()
-	return map[string]any{"on": u > 0 && time.Now().UnixMilli() < u, "until": u, "paired": tok != "" && l.k.bridgeURL() != "",
+	return map[string]any{"on": u > 0 && time.Now().UnixMilli() < u, "until": u, "hours": l.lasts().Hours(), "paired": tok != "" && l.k.bridgeURL() != "",
 		"bridge": l.k.bridgeURL(), "kids": l.k.kidsOn(), "count": l.count, "last": l.last, "at": l.at, "error": l.err, "build": l.k.build()}
 }
 
@@ -1082,12 +1111,15 @@ func (k *Kernel) labRoutes(mux *routeMux) {
 	l := k.Lab
 	mux.HandleFunc("/api/lab", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
-			var in struct{ On bool }
+			var in struct {
+				On    bool
+				Hours int
+			}
 			if err := readJSON(r, &in); err != nil {
 				writeErr(w, 400, err)
 				return
 			}
-			if err := l.setOn(in.On); err != nil {
+			if err := l.setOnFor(in.On, in.Hours); err != nil {
 				writeErr(w, 409, err)
 				return
 			}

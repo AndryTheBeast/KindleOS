@@ -332,7 +332,7 @@
     ST.kit.set(t, { font: 'mono', textScale: 1, bigTargets: false });
     X.openSettings(t, 'Lock screen').ok(function () { return document.querySelectorAll('.seg').length > 1 && cut('.seg > button'); }, 'every choice of the lock screen is whole');
     t.back().tap('Manual').ok(function () { return cut('.row .r-title'); }, 'every page of the manual has its whole name')
-      .home().launch('today').until(function () { return document.querySelector('.adder input'); }, 'Today is there')
+      .home().launch('today').until(function () { return !!document.querySelector('.adder input'); }, 'Today is there')
       .ok(function () {
         var i = document.querySelector('.adder input'), cs = window.getComputedStyle(i), m = document.createElement('span'), w;
         m.style.cssText = 'position:absolute;white-space:nowrap;font-family:' + cs.fontFamily.replace(/"/g, "'") + ';font-size:' + cs.fontSize;
@@ -392,7 +392,7 @@
       .until(function () { return !X.body('a-big'); }, 'big targets are off')
       // one hand: Back and page up/down take the favourites' place
       .tap('Left hand')
-      .until(function () { return X.body('one-hand') && seek({ text: 'Back', 'in': '#silk' }); }, 'the bar has Back for the left hand')
+      .until(function () { return X.body('one-hand') && !!seek({ text: 'Back', 'in': '#silk' }); }, 'the bar has Back for the left hand')
       .setting('oneHand', function (v) { return v === 'left'; })
       .ok(function () { return !document.querySelector('#silk .mirror'); }, 'not mirrored for the left hand')
       .tap('Right hand')
@@ -576,7 +576,7 @@
       // what Home shows, the new app last, the gone one not at all
       .do('an app that is gone', function () { S.apply({ homeApps: S.get('homeApps').concat(['com.nobody.gone']) }); })
       .api('POST', '/api/store/install', { id: 'com.andrythebeast.nonograms' }, function (m) { return m && m.id === 'com.andrythebeast.nonograms'; })
-      .until(function () { return KOS.apps.get('com.andrythebeast.nonograms'); }, 'Nonograms is installed')
+      .until(function () { return !!KOS.apps.get('com.andrythebeast.nonograms'); }, 'Nonograms is installed')
       .launch('settings', { section: 'home' })
       .tap('Arrange apps')
       .until(function () { var ts = ST.layer().querySelectorAll('.row .r-title'); return ts.length === KOS.apps.list().length && ST.norm(ts[ts.length - 1].textContent) === 'Nonograms' && ST.norm(ts[0].textContent) === second; }, 'Units is listed last, the arranged order kept')
@@ -1072,13 +1072,13 @@
       .tap('Page by page')
       .toast('Swipe or use ▲▼ to turn the page')
       .setting('scrollMode', function (v) { return v === 'pages'; })
-      .until(function () { return X.title() === 'Display & refresh' && ST.layer().querySelector('.pager'); }, 'the page turns page by page')
+      .until(function () { return X.title() === 'Display & refresh' && !!ST.layer().querySelector('.pager'); }, 'the page turns page by page')
       .tapIf('Next page')
       .tapIf('Previous page')
       .tap('Follow finger')
       .toast('Drag to scroll')
       .setting('scrollMode', function (v) { return v === 'finger'; })
-      .until(function () { return X.title() === 'Display & refresh' && !ST.layer().querySelector('.pager') && ST.layer().querySelector('.scroll-ind'); }, 'the page follows the finger');
+      .until(function () { return X.title() === 'Display & refresh' && !ST.layer().querySelector('.pager') && !!ST.layer().querySelector('.scroll-ind'); }, 'the page follows the finger');
     X.tapStep(t, 'Clean the screen after', 'More')
       .setting('fullRefreshEvery', function (v) { return v === 14; });
     X.tapStep(t, 'Clean the screen after', 'Less', 8)
@@ -1495,7 +1495,7 @@
       // a built-in app's own page: its part of the manual
       .tap('Calculator')
       .tap('How it works')
-      .until(function () { return X.title() === 'Calculator' && ST.layer().querySelector('.md p'); }, 'its page opens, with its part of the manual')
+      .until(function () { return X.title() === 'Calculator' && !!ST.layer().querySelector('.md p'); }, 'its page opens, with its part of the manual')
       .see('Part of KindleOS ' + KOS.version)
       .ok(function () { return ST.layer().querySelectorAll('.md li').length > 3 && !/\*\*|\]\(/.test(ST.textIn(ST.layer().querySelector('.md'))); }, 'the text is laid out')
       .tap('Open')
@@ -1527,16 +1527,16 @@
       // a Store app: View in Store opens its page. (Nonograms, put on for this
       // test and taken off again: the Store suite updates the test app.)
       .api('POST', '/api/store/install', { id: 'com.andrythebeast.nonograms' }, function (m) { return m && m.id === 'com.andrythebeast.nonograms'; })
-      .until(function () { return KOS.apps.get('com.andrythebeast.nonograms'); }, 'Nonograms is installed')
+      .until(function () { return !!KOS.apps.get('com.andrythebeast.nonograms'); }, 'Nonograms is installed')
       .launch('settings', { section: 'apps' })
       .ok(function () { return X.rowSub('Nonograms') === 'From the Store · v' + KOS.apps.get('com.andrythebeast.nonograms').manifest.version; }, 'Nonograms is from the Store')
       .tap('Nonograms')
       .see('View in Store')
       .tap('View in Store')
       .until(function () { return KOS.shell.current === 'store' && X.title() === 'Nonograms'; }, 'the Store opens its page')
-      .until(function () { return seek('Open'); }, 'the page offers Open')
+      .until(function () { return !!seek('Open'); }, 'the page offers Open')
       .tap('Open')
-      .until(function () { return KOS.shell.current === 'com.andrythebeast.nonograms' && document.querySelector('#view .app-frame'); }, 'Nonograms opens')
+      .until(function () { return KOS.shell.current === 'com.andrythebeast.nonograms' && !!document.querySelector('#view .app-frame'); }, 'Nonograms opens')
       .tap('Refresh the screen')
       .tap('Back')
       .until(function () { return !KOS.shell.current; }, 'back Home')
@@ -1572,7 +1572,7 @@
       .ok(function () { return ST.norm(ST.layer().querySelector('h2').textContent) === 'Screen basics'; }, 'with its name on top')
       .back()
       .tap('Notes')
-      .until(function () { return /Notes/.test(ST.textIn(ST.layer().querySelector('h2'))) && ST.layer().querySelector('.md li'); }, 'and an app’s part')
+      .until(function () { return /Notes/.test(ST.textIn(ST.layer().querySelector('h2'))) && !!ST.layer().querySelector('.md li'); }, 'and an app’s part')
       .back()
       .until(function () { return X.title() === 'Manual'; }, 'Back is the list again');
   });
@@ -1750,7 +1750,7 @@
       .do('it didn’t reload', function () { return false; });
   }, { reloads: true, after: function (t) {
     t.ok(function () { return !window.ST_E_BEFORE_RELOAD; }, 'a new page')
-      .until(function () { return !KOS.shell.current && document.querySelector('#view .home-apps'); }, 'KindleOS starts on Home');
+      .until(function () { return !KOS.shell.current && !!document.querySelector('#view .home-apps'); }, 'KindleOS starts on Home');
   } });
 
   T('Advanced: Reset all settings (asks first), then setup opens', function (t) {

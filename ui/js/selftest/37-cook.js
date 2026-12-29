@@ -145,7 +145,7 @@
       .tap('Previous')
       .until(function () { return stepText() === 'Whisk the flour, eggs and milk.'; }, 'back to step 1')
       .tap('Next').tap('Next')
-      .until(function () { return D.bar() === 'Step 3 of 3 ST Pancakes' && pick('Done'); }, 'the last step: Done')
+      .until(function () { return D.bar() === 'Step 3 of 3 ST Pancakes' && !!pick('Done'); }, 'the last step: Done')
       .tap('Done')
       .toast('Enjoy your meal')
       .until(function () { return /^ST Pancakes/.test(D.bar()); }, 'back on the recipe');

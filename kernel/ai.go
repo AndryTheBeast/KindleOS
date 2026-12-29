@@ -64,6 +64,11 @@ func (j *Job) stage(s string, ahead int) {
 		j.mu.Unlock()
 	}
 }
+func (j *Job) at(stage string) bool {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	return j.Stage == stage
+}
 func (j *Job) finish(stop string, err error) {
 	j.mu.Lock()
 	j.Done = true

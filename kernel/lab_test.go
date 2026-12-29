@@ -194,6 +194,57 @@ func TestLabTurnsOnOnlyWhenPaired(t *testing.T) {
 	if !k.Lab.active() {
 		t.Fatal("off within its four hours")
 	}
+	// a long evening of it: eight hours, where its owner asked for them (28 Dec 2026), and never nine
+	if err := k.Lab.setOnFor(true, 8); err != nil {
+		t.Fatal(err)
+	}
+	if u := k.Lab.until(); u < time.Now().Add(479*time.Minute).UnixMilli() || u > time.Now().Add(481*time.Minute).UnixMilli() || k.Lab.status()["hours"] != 8.0 || !k.Lab.active() {
+		t.Fatalf("not eight hours: %d %v", u, k.Lab.status())
+	}
+	_ = k.Settings.Merge(map[string]any{"lab": map[string]any{"until": float64(time.Now().Add(9 * time.Hour).UnixMilli())}})
+	if k.Lab.active() {
+		t.Fatal("on for nine hours where eight were asked for")
+	}
+	// a night of it: twelve hours
+	if err := k.Lab.setOnFor(true, 12); err != nil {
+		t.Fatal(err)
+	}
+	if u := k.Lab.until(); u < time.Now().Add(719*time.Minute).UnixMilli() || u > time.Now().Add(721*time.Minute).UnixMilli() || k.Lab.status()["hours"] != 12.0 || !k.Lab.active() {
+		t.Fatalf("not twelve hours: %d %v", u, k.Lab.status())
+	}
+	// ...and never longer than those twelve
+	_ = k.Settings.Merge(map[string]any{"lab": map[string]any{"until": float64(time.Now().Add(13 * time.Hour).UnixMilli())}})
+	if k.Lab.active() {
+		t.Fatal("on for thirteen hours")
+	}
+	// turned on again without a word about hours, it is four, and an end twelve hours off is one that has passed
+	if err := k.Lab.setOn(true); err != nil || k.Lab.status()["hours"] != 4.0 {
+		t.Fatalf("%v %v", err, k.Lab.status())
+	}
+	_ = k.Settings.Merge(map[string]any{"lab": map[string]any{"until": float64(time.Now().Add(12 * time.Hour).UnixMilli())}})
+	if k.Lab.active() {
+		t.Fatal("twelve hours where four were asked for")
+	}
+	// hours written past the question: twelve are the most, and any other number is four
+	_ = k.Settings.Merge(map[string]any{"lab": map[string]any{"on": true, "hours": 99.0, "until": float64(time.Now().Add(5 * time.Hour).UnixMilli())}})
+	if k.Lab.active() {
+		t.Fatal("ninety-nine hours were taken for more than four")
+	}
+	// no other number of hours
+	for _, h := range []int{1, 5, 9, 13, 24, -4, -8} {
+		if err := k.Lab.setOnFor(true, h); err == nil || !strings.Contains(err.Error(), "4, 8 or 12 hours") {
+			t.Fatalf("%d hours: %v", h, err)
+		}
+	}
+	if err := k.Lab.setOnFor(true, 4); err != nil {
+		t.Fatal(err)
+	}
+	// off: the next one is four hours again, whatever the last was
+	_ = k.Lab.setOnFor(true, 12)
+	_ = k.Lab.setOn(false)
+	if k.Lab.status()["hours"] != 4.0 || k.Lab.until() != 0 {
+		t.Fatalf("after off: %v", k.Lab.status())
+	}
 	// never in the Kids profile
 	_ = k.Lab.setOn(true)
 	_ = k.Settings.Merge(map[string]any{"kids": map[string]any{"on": true}})

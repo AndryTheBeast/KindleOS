@@ -320,7 +320,7 @@
       .until(function () { return KOS.shell.current === 'todo'; }, 'the To-Do tile opens To-Do')
       .home();
     A.set(t, 'homeCategory', 'essentials').home()
-      .ok(function () { return A.same(A.homeTiles().slice(0, 2), ['To-Do', 'Notes']) && A.same(A.homeTiles().slice(0).sort(), A.names(KOS.apps.list(function (a) { return a.category === 'essentials'; })).sort()) || A.homeTiles(); }, 'Essentials has its apps in the arranged order too');
+      .ok(function () { return A.same(A.homeTiles().slice(0, 2), ['To-Do', 'Notes']) && A.same(A.homeTiles().slice(0).sort(), A.names(KOS.apps.list(function (a) { return a.category === 'essentials'; })).sort()) || A.homeTiles().join(', '); }, 'Essentials has its apps in the arranged order too');
     A.set(t, 'homeCategory', 'all');
     A.set(t, 'homeApps', []).home()
       .ok(function () { return A.same(A.homeTiles(), A.names(KOS.apps.list())); }, 'the default order is back');
@@ -372,9 +372,9 @@
       .ok(function () { return subOf('Essentials').indexOf('Notes') < 0; }, 'Essentials has Notes no more');
     // up, past the others; the first has nowhere to go
     A.tapEl(t, 'Evenings up', function () { return rowOf('Evenings').querySelector('[aria-label="Move up"]'); })
-      .until(function () { return rowNames()[7] === 'Evenings' || rowNames(); }, 'one place up');
+      .until(function () { return rowNames()[7] === 'Evenings' || rowNames().join(', '); }, 'one place up');
     A.tapEl(t, 'Evenings down', function () { return rowOf('Evenings').querySelector('[aria-label="Move down"]'); })
-      .until(function () { return rowNames()[8] === 'Evenings' || rowNames(); }, 'and down again');
+      .until(function () { return rowNames()[8] === 'Evenings' || rowNames().join(', '); }, 'and down again');
     A.tapEl(t, 'the last one down', function () { return rowOf('Evenings').querySelector('[aria-label="Move down"]'); })
       .ok(function () { return rowNames()[8] === 'Evenings'; }, 'nothing below the last');
     A.tapEl(t, 'the first one up', function () { return rowOf('Essentials').querySelector('[aria-label="Move up"]'); })
@@ -383,7 +383,7 @@
     // on Home
     A.tapEl(t, 'the category picker', function () { return A.home().querySelector('.popup-trigger'); })
       .tap({ text: 'Evenings', 'in': '#overlay' })
-      .until(function () { return A.same(A.homeTiles(), ['Notes', 'Library']) || A.homeTiles(); }, 'Home shows its two apps')
+      .until(function () { return A.same(A.homeTiles(), ['Notes', 'Library']) || A.homeTiles().join(', '); }, 'Home shows its two apps')
       .ok(function () { return ST.norm(A.home().querySelector('.popup-trigger').textContent) === 'Evenings'; }, 'the picker says Evenings');
     // another name
     editCats(t).tap('Evenings').tap('Rename').type('Name', 'Mornings', { keep: true }).tap('Save').noOverlay()
@@ -411,7 +411,7 @@
       .tap({ text: 'New category', 'in': '#overlay' })
       .type('Name', 'Mornings', { keep: true }).tap('Add').noOverlay()
       .toast('Weather is in Mornings now')
-      .ok(function () { return A.same(inCat('Mornings'), ['Weather']) || inCat('Mornings'); }, 'it is');
+      .ok(function () { return A.same(inCat('Mornings'), ['Weather']) || 'in it: ' + inCat('Mornings').join(', '); }, 'it is');
     t.hold({ text: 'Weather', 'in': '#view .page.home .home-apps' })
       .see('Mornings').tap(/^Category/).tap({ text: 'Tools', 'in': '#overlay' }).noOverlay()
       .toast('Weather is in Tools now')
@@ -478,7 +478,7 @@
     })
       .see('Nothing here');
     A.tapEl(t, 'the category picker', function () { return A.home().querySelector('.popup-trigger'); })
-      .ok(function () { return A.menuItems().indexOf('AI') < 0 && A.menuItems().indexOf(MARKS) > 0 || A.menuItems(); }, 'AI isn’t offered, the one with marks is')
+      .ok(function () { return A.menuItems().indexOf('AI') < 0 && A.menuItems().indexOf(MARKS) > 0 || A.menuItems().join(', '); }, 'AI isn’t offered, the one with marks is')
       .tap({ text: 'All', 'in': '#overlay' })
       .until(function () { return A.homeTiles().length === KOS.apps.list().length; }, 'no app is lost');
     // forty: the menu and the page reach their last one
@@ -486,7 +486,7 @@
     A.tapEl(t, 'the category picker', function () { return A.home().querySelector('.popup-trigger'); })
       .ok(function () { return A.menuItems().length > 12; }, 'many to pick from')
       .tap('Edit categories')
-      .ok(function () { return rowNames().length === 40 || rowNames().length; }, 'forty on the page')
+      .ok(function () { return rowNames().length === 40 || rowNames().length + ' rows'; }, 'forty on the page')
       // back to the built-in ones, at once
       .tap('Back to the built-in ones').tap('Cancel').noOverlay()
       .tap('Back to the built-in ones').tap('Reset').noOverlay()
@@ -497,9 +497,9 @@
         .ok(function () { return A.homeTiles().length === KOS.apps.list().length; }, 'every app is on Home with ' + JSON.stringify(v).slice(0, 30));
       A.tapEl(t, 'the category picker', function () { return A.home().querySelector('.popup-trigger'); })
         .tap('Edit categories')
-        .ok(function () { return rowNames().length >= 8 && rowNames().indexOf('Tools') > -1 || rowNames(); }, 'the page opens').home();
+        .ok(function () { return rowNames().length >= 8 && rowNames().indexOf('Tools') > -1 || rowNames().join(', '); }, 'the page opens').home();
     });
-    t.ok(function () { return A.same(catNames().slice(0, 2), ['Work', 'Tools']) && inCat('Tools').indexOf('Notes') > -1 || catNames(); }, 'what could be read of it counts');
+    t.ok(function () { return A.same(catNames().slice(0, 2), ['Work', 'Tools']) && inCat('Tools').indexOf('Notes') > -1 || catNames().join(', '); }, 'what could be read of it counts');
     A.set(t, 'homeCats', []);
     // a child has nothing to arrange (Home in the Kids profile)
     t['do']('as in the Kids profile', function () { KOS.settings.apply({ kids: { on: true, apps: ['clock', 'sketch'] } }); KOS.shell.home(); })

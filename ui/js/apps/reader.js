@@ -1207,6 +1207,11 @@
         exact = null;
         var pgn = where(f);
         show(pgn, keep, exact);
+        // A jump leaves the pages it came from far behind. Where pages are pictures they go at once,
+        // megabytes each, and not with the look ahead half a second later, which every further jump
+        // puts off: seven pages gone to one after another kept seven pages' pictures (the self-test
+        // "Under a finger", 28 Dec 2026, whose wait before it had never waited).
+        if (paged()) tidy();
       });
     }
     function turn(d) {

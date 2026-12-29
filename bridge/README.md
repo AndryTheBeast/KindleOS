@@ -168,7 +168,7 @@ kosbridge lab sheet
 ```
 
 lets this computer test the paired Kindle. On the Kindle, open Self-test › Remote testing
-and turn it on (4 hours at most; an antenna by the clock shows it). The Kindle then asks the
+and turn it on (for 4 hours, or 8, or 12 for a night; an antenna by the clock shows it). The Kindle then asks the
 running bridge for work (a long poll on `GET /lab/next`) and posts each result back, so
 nothing listens on the Kindle. `kosbridge lab help` lists every command:
 

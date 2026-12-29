@@ -411,11 +411,11 @@
     });
     function me() { return box; }
     draw(t, 'stays', me, [[250, 340]], { hold: 700 });
-    t.ok(function () { return n === 1 || n; }, 'held')
+    t.ok(function () { return n === 1 || n + ' holds'; }, 'held')
       ['do']('the click its end makes', function () { box.click(); })
-      .ok(function () { return taps === 0 || taps; }, 'is not a tap');
+      .ok(function () { return taps === 0 || taps + ' taps'; }, 'is not a tap');
     draw(t, 'a finger that trembles', me, [[250, 340], [255, 344]], { hold: 700 });
-    t.ok(function () { return n === 2 || n; }, 'still a hold').wait(600);
+    t.ok(function () { return n === 2 || n + ' holds'; }, 'still a hold').wait(600);
     t.step('slips away before', function (done) {
       touch(box, 'touchstart', [250, 340]);
       touch(box, 'touchmove', [250, 310]);
@@ -429,10 +429,19 @@
       touch(box, 'touchcancel', [250, 340]);
       setTimeout(done, 700);
     }).step('the mouse leaves', function (done) {
+      // (pressed, moved off it and kept down. The hold follows the mouse over the whole page, since the
+      // Kindle's browser sends no mouseleave. This step sent a mouseleave alone until 28 Dec 2026, which
+      // no hand can do and which the hold no longer hears: it was a hold, the count said 3, and the check
+      // below, written "n === 2 || n", passed with the 3.)
       ST.mouse(box, 'mousedown');
-      ST.mouse(box, 'mouseleave');
-      setTimeout(done, 700);
-    }).ok(function () { return n === 2 || n; }, 'none of them is a hold')
+      ST.mouse(document, 'mousemove', 250, 520);
+      setTimeout(function () { ST.mouse(document, 'mouseup', 250, 520); done(); }, 700);
+    }).ok(function () { return n === 2 || n + ' holds, where 2 were'; }, 'none of them is a hold')
+      .step('the mouse stays', function (done) {
+        ST.mouse(box, 'mousedown');
+        setTimeout(function () { ST.mouse(box, 'mouseup'); done(); }, 700);
+      })
+      .ok(function () { return n === 3 || n + ' holds, where 3 are'; }, 'a mouse that stays is a hold too')
       .ok(function () { var e = document.createEvent('Event'); e.initEvent('contextmenu', true, true); box.dispatchEvent(e); return e.defaultPrevented; }, 'no menu of the browser’s own')
       ['do']('away', function () { box.parentNode.removeChild(box); });
   });

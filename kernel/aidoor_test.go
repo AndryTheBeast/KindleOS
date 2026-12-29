@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
@@ -62,6 +63,31 @@ func (p *pcStandIn) answer(a pcAsked) string {
 	case p.how == "nonsense" && schema != "", p.how == "nonsense-once" && schema != "" && p.nons == 0:
 		p.nons++
 		return "Well, I would say that it is probably so!"
+	case strings.HasPrefix(a.System, "You read one message that a person wrote"): // one thing out of a request
+		is := func(what, word string) bool { return strings.Contains(a.System, what) && strings.Contains(last, word) }
+		switch {
+		case is("the title of the calendar event", "dentist"):
+			return `{"title":"Dentist"}`
+		case is("the title of the calendar event", "Dinner"):
+			return `{"title":" dinner with Ana. "}`
+		case is("the title of the calendar event", ""):
+			return `{"title":"10"}` // (as Qwen3.5 2B named an event that was given no name)
+		case is("the task they say is done", "plants"):
+			return `{"text":"water plants"}`
+		case is("the task they want", "milk"):
+			return `{"text":"Buy milk"}`
+		case is("added to their note", "eggs"):
+			return `{"text":"Eggs"}`
+		case is("a title for the note", "plumber"):
+			return `{"title":"Plumber"}`
+		case is("the text of the note", "plumber"):
+			return `{"body":"The plumber comes at noon."}`
+		}
+		return `{}`
+	case strings.Contains(schema, `"anyOf"`) && strings.Contains(last, "a wrong day"): // (a small model miscounts the days)
+		return `{"tool":"add_event","title":"Lamp day","date":"2001-01-01","time":"03:00"}`
+	case strings.Contains(schema, `"anyOf"`) && !strings.Contains(schema, "list_events") && strings.Contains(last, "calendar"): // (only the tools that add)
+		return `{"tool":"add_event","title":"Lamp day","date":"` + time.Now().AddDate(0, 0, 1).Format("2006-01-02") + `"}`
 	case strings.Contains(schema, `"anyOf"`) && strings.Contains(last, "milk"):
 		return `{"tool":"add_task","text":"Buy milk","due":"` + time.Now().AddDate(0, 0, 1).Format("2006-01-02") + `"}`
 	case strings.Contains(schema, `"anyOf"`) && strings.Contains(last, "calendar"):
@@ -214,7 +240,8 @@ func newPC(t *testing.T) (*Kernel, *pcStandIn) {
 // the pieces as they came, and the stages before the first one.
 func wholeJob(t *testing.T, j *Job) (text, failed string, pieces []string, stages []string) {
 	t.Helper()
-	for end := time.Now().Add(20 * time.Second); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+	// (two minutes: a job that hangs is found, and the Kindle's own model may calculate for half a minute beside other tests)
+	for end := time.Now().Add(120 * time.Second); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
 		j.mu.Lock()
 		now, done, st := j.Text, j.Done, j.Stage
 		failed = j.Error
@@ -547,11 +574,12 @@ func TestDoorTools(t *testing.T) {
 	if _, has := j.Tool.Args["tool"]; has {
 		t.Error("the tool's name is among its arguments")
 	}
-	// a read, with a fence around its JSON and an empty word in it
-	j, _ = run(aiAsk{Text: "What is in my calendar?", Tools: true})
+	// a read the Kindle is not sure of: the model chooses, with a fence around its JSON and an empty word in it
+	j, _ = run(aiAsk{Text: "Is the calendar app any good?", Tools: true})
 	if j.Tool == nil || j.Tool.Name != "list_events" || j.Tool.Change || j.Tool.Args["days"] != 2.0 || len(j.Tool.Args) != 1 {
 		t.Fatalf("%+v", j.Tool)
 	}
+	doorOwnRoute(t, k, pc, run)
 	// a tool that doesn't exist is no tool: the chat answers as it is
 	n := len(pc.asked)
 	j, text = run(aiAsk{Text: "Use an odd tool on my notes", Tools: true})
@@ -568,7 +596,7 @@ func TestDoorTools(t *testing.T) {
 	for _, c := range []struct {
 		done aiToolDone
 		want string
-	}{{aiToolDone{Name: "add_task", OK: true, Text: "Added the task “Buy milk”."}, "after they agreed to it"}, {aiToolDone{Name: "add_task", Text: "The user declined on the Kindle."}, "it did not happen"}, {aiToolDone{Name: "nothing", OK: true, Text: "x"}, ""}} {
+	}{{aiToolDone{Name: "add_task", OK: true, Text: "Added the task “Buy milk”."}, ""}, {aiToolDone{Name: "change_event", OK: true, Text: "Changed."}, ""}, {aiToolDone{Name: "read_note", Text: "There is no note called “Harbour”."}, "it did not happen"}, {aiToolDone{Name: "nothing", OK: true, Text: "x"}, ""}} {
 		if got := c.done.note(); (c.want == "") != (got == "") || !strings.Contains(got, c.want) {
 			t.Errorf("%+v: %q", c.done, got)
 		}
@@ -589,6 +617,224 @@ func TestDoorTools(t *testing.T) {
 		`{"tool":"list_events","days":"two"}`: false, `{"tool":"none","text":"x"}`: false, `{"tool":"wipe"}`: false} {
 		if _, err := fitsShape(text, toolShape()); (err == nil) != ok {
 			t.Errorf("%s: %v", text, err)
+		}
+	}
+}
+
+// TestDoorFix: a correction of the event that the chat added last. The first
+// ones are the user's own, on the Kindle, 28 Dec 2026: the computer's model
+// answered them that the Kindle has no calendar.
+func TestDoorFix(t *testing.T) {
+	k := newTestKernel(t)
+	now := time.Now()
+	day := func(n int) string { return now.AddDate(0, 0, n).Format("2006-01-02") }
+	friday := now.AddDate(0, 0, 1)
+	for friday.Weekday() != time.Friday {
+		friday = friday.AddDate(0, 0, 1)
+	}
+	fri := friday.Format("2006-01-02")
+	work := aiLast{Title: "Work", Date: day(1), Time: "19:30", End: "20:30", Turns: 1}
+	at := func(turns int) aiLast { l := work; l.Turns = turns; return l }
+	what := "“Work” is in your Calendar. " + toolWhatFix
+	type m = map[string]any
+	for _, c := range []struct {
+		text  string
+		last  aiLast
+		asked bool
+		name  string // "": no tool
+		args  m
+		say   string // "" and no tool: no correction, read as any other message
+	}{
+		{"You set the time wrong its from 08:30 to 19:30", work, false, "change_event", m{"time": "08:30", "end": "19:30"}, ""},
+		{"Add it again then", at(2), false, "", nil, what},
+		// one thing, and the rest stays; it lasts as long as it did
+		{"make it 10", work, false, "change_event", m{"time": "10:00", "end": "11:00"}, ""},
+		{"No, at 9", work, false, "change_event", m{"time": "09:00", "end": "10:00"}, ""},
+		{"it ends at 21:30", work, false, "change_event", m{"time": "19:30", "end": "21:30"}, ""},
+		{"Move it to Friday", work, false, "change_event", m{"date": fri}, ""},
+		{"Can you move it to Friday at 9?", work, false, "change_event", m{"date": fri, "time": "09:00", "end": "10:00"}, ""},
+		{"Rename it to Gym", work, false, "change_event", m{"title": "Gym"}, ""},
+		{"no, call it Gym", work, false, "change_event", m{"title": "Gym"}, ""},
+		{"The place should be the library", work, false, "change_event", m{"location": "the library"}, ""},
+		{"it's at Rosa's", work, false, "change_event", m{"location": "Rosa's"}, ""},
+		{"Work is from 9 to 5", at(3), false, "change_event", m{"time": "09:00", "end": "17:00"}, ""},
+		{"it should be all day", work, false, "change_event", m{"allDay": true}, ""},
+		{"Está errado, é das 9 às 17", work, false, "change_event", m{"time": "09:00", "end": "17:00"}, ""},
+		{"Muda para sexta às 11", work, false, "change_event", m{"date": fri, "time": "11:00", "end": "12:00"}, ""},
+		{"it lasts too long, make it from 22:30 to 6:00", work, false, "change_event", m{"time": "22:30", "end": "23:59"}, ""},
+		// nothing is named: asked for; then said as it should be
+		{"That's wrong", work, false, "", nil, what},
+		{"from 9 to 17", work, true, "change_event", m{"time": "09:00", "end": "17:00"}, ""},
+		{"Friday", work, true, "change_event", m{"date": fri}, ""},
+		{"the time", work, true, "", nil, toolSayFix},
+		{"never mind", work, true, "", nil, ""},
+		// it is so already
+		{"it's from 19:30 to 20:30", work, false, "", nil, "“Work” stands like that in your Calendar already."},
+		// the same on another day is one more
+		{"Add the same again on Friday", work, false, "add_event", m{"title": "Work", "date": fri, "time": "19:30", "end": "20:30"}, ""},
+		// another event by its name is not this one
+		{"Move my dentist to Friday", work, false, "", nil, ""},
+		{"Can you move the lamp dinner to Friday?", work, false, "", nil, ""},
+		{"Change the gym to 9:00", work, false, "", nil, ""},
+		{"Muda o dentista para sexta", work, false, "", nil, ""},
+		{"Move my work to Friday", work, false, "change_event", m{"date": fri}, ""},
+		{"Move the event to Friday", work, false, "change_event", m{"date": fri}, ""},
+		{"Change the start to 9:00", work, false, "change_event", m{"time": "09:00", "end": "10:00"}, ""},
+		// something else
+		{"Add an event on Friday at 9: dentist", work, false, "", nil, ""},
+		{"Create a task to change the lamp", work, false, "", nil, ""},
+		{"Change my shopping note", work, false, "", nil, ""},
+		{"Delete it", work, false, "", nil, ""},
+		{"Why is the sky blue?", work, false, "", nil, ""},
+		{"What do I have on Friday?", work, false, "", nil, ""},
+		{"Yes you can.... You just did it a moment agoo", at(3), false, "", nil, what},
+		{"You did a good job of telling me about the lamps that burn at the harbour every night, thank you very much", work, false, "", nil, ""},
+		{"Thanks!", work, false, "", nil, ""},
+		{"Tell me of lamps", work, false, "", nil, ""},
+		{"I moved to Lisbon on 3 March and it was from 9 to 5 every day, tell me how to rest from all of that work I did there", at(5), false, "", nil, ""},
+		{"make it 10", aiLast{}, false, "", nil, ""},
+	} {
+		last := c.last
+		call, say, is := k.Door.fix(c.text, &last, c.asked)
+		got := ""
+		var args m
+		if call != nil {
+			got, args = call.Name, call.Args
+		}
+		if got != c.name || say != c.say || is != (c.name != "" || c.say != "") || c.name != "" && !reflect.DeepEqual(args, c.args) {
+			t.Errorf("%q: %s %v, %q (%v); wanted %s %v, %q", c.text, got, args, say, is, c.name, c.args, c.say)
+		}
+	}
+	if _, _, is := k.Door.fix("make it 10", nil, false); is {
+		t.Error("no event was added, and a correction was read")
+	}
+}
+
+// doorOwnRoute: what the Kindle's own understanding decides, and what is left
+// to the computer's model. "Create an event on my Kindle for tomorrow at 10:
+// dentist": a small model chose list_events, found no such event and said it
+// would have to exist already (the user, on the Kindle, 28 Dec 2026).
+func doorOwnRoute(t *testing.T, k *Kernel, pc *pcStandIn, run func(aiAsk) (*Job, string)) {
+	t.Helper()
+	day := func(n int) string { return time.Now().AddDate(0, 0, n).Format("2006-01-02") }
+	friday := time.Now().AddDate(0, 0, 1)
+	for friday.Weekday() != time.Friday {
+		friday = friday.AddDate(0, 0, 1)
+	}
+	talk := func(texts ...string) aiAsk {
+		var m []ChatMessage
+		for i, s := range texts {
+			m = append(m, ChatMessage{Role: map[bool]string{true: "user", false: "assistant"}[i%2 == 0], Text: s})
+		}
+		return aiAsk{Messages: m, Tools: true}
+	}
+	type want struct {
+		name  string
+		args  map[string]any
+		asked int    // how often the computer is asked on the way (-1: not counted)
+		say   string // the Kindle's own sentence, without a tool
+	}
+	for _, c := range []struct {
+		in   aiAsk
+		want want
+	}{
+		// the user's own sentence, and its kin: the day and the time by the Kindle's rules, the title from the model
+		{talk("Create an event on my Kindle for tomorrow at 10: dentist"), want{name: "add_event", args: map[string]any{"title": "Dentist", "date": day(1), "time": "10:00"}, asked: 1}},
+		// (a name that the message gives is taken as it stands: the computer isn't asked)
+		{talk("Create an event called Dinner with Ana on Friday at 8pm"), want{name: "add_event", args: map[string]any{"title": "Dinner with Ana", "date": friday.Format("2006-01-02"), "time": "20:00"}, asked: 0}},
+		// its end, its place and its name (the user's own words that evening, with a made-up place): it was added
+		// with the last hour as its start, an hour long, and nowhere
+		{talk("Can you add a new event fo tomorrow between 8:30 and 19:30... Name it work and its located at Lamp Works, Harbour Row"),
+			want{name: "add_event", args: map[string]any{"title": "Work", "date": day(1), "time": "08:30", "end": "19:30", "location": "Lamp Works, Harbour Row"}, asked: 0}},
+		{talk("Create an event for tomorrow at 10 for two hours at Rosa's: dentist"), want{name: "add_event", args: map[string]any{"title": "Dentist", "date": day(1), "time": "10:00", "end": "12:00", "location": "Rosa's"}, asked: 1}},
+		// a polite request ends in a question mark, and is one; whether it can is another question
+		{talk("Can you add an event for tomorrow from 14:00 to 15:30 called Haircut?"), want{name: "add_event", args: map[string]any{"title": "Haircut", "date": day(1), "time": "14:00", "end": "15:30"}, asked: 0}},
+		{talk("Can you add events to my calendar?"), want{say: toolCan}},
+		{talk("Are you able to create tasks?"), want{say: toolCan}},
+		{talk("What can you do with my calendar?"), want{say: toolCan}},
+		{talk("Put the dentist in my calendar", toolNeedsDay, "tomorrow from 9 to 10:30"), want{name: "add_event", args: map[string]any{"title": "Dentist", "date": day(1), "time": "09:00", "end": "10:30"}, asked: 1}},
+		// without a day: the Kindle asks for it itself, and the computer is not asked at all
+		{talk("Put the dentist in my calendar"), want{say: toolNeedsDay}},
+		{talk("Can you create an event in my calendar?"), want{say: toolNeedsDay}},
+		// the answer to that question and the request before it are one request
+		{talk("Put the dentist in my calendar", toolNeedsDay, "the day after tomorrow at 9:30"), want{name: "add_event", args: map[string]any{"title": "Dentist", "date": day(2), "time": "09:30"}, asked: 1}},
+		// without a name: "10" is none
+		{talk("Create an event tomorrow at 10"), want{say: toolNeedsWhat, asked: 1}},
+		{talk("Create an event tomorrow at 10", toolNeedsWhat, "the dentist"), want{name: "add_event", args: map[string]any{"title": "Dentist", "date": day(1), "time": "10:00"}, asked: 1}},
+		// across both questions
+		{talk("Add an event", toolNeedsDay, "the dentist", toolNeedsDay, "tomorrow at 10"), want{name: "add_event", args: map[string]any{"title": "Dentist", "date": day(1), "time": "10:00"}, asked: 1}},
+		// "never mind" is no answer to it, and neither is another question: the computer answers as it is
+		{talk("Put the dentist in my calendar", toolNeedsDay, "never mind"), want{asked: 1}},
+		{talk("Put the dentist in my calendar", toolNeedsDay, "Why is the sea salty?"), want{asked: 1}},
+		// a day said to another answer than the Kindle's own question is no event
+		{talk("Put the dentist in my calendar", "Shall I?", "tomorrow at 10"), want{asked: 1}},
+		// nothing here changes or deletes: said at once, by the Kindle
+		{talk("Delete my dentist event"), want{say: toolCannot}},
+		{talk("Move the dentist to Friday"), want{say: toolCannot}},
+		{talk("Please cancel my meeting tomorrow"), want{say: toolCannot}},
+		{talk("Apaga o evento do dentista"), want{say: toolCannot}},
+		// ...but a task that is about cancelling something is a task
+		{talk("Remind me to cancel the milk order tomorrow"), want{name: "add_task", args: map[string]any{"text": "Buy milk", "due": day(1)}, asked: 1}},
+		// reads: no question to the computer at all
+		{talk("What is in my calendar?"), want{name: "list_events", args: map[string]any{}}},
+		{talk("What do I have tomorrow?"), want{name: "list_events", args: map[string]any{"from": day(1), "days": 1.0}}},
+		{talk("Which tasks are open?"), want{name: "list_tasks", args: map[string]any{}}},
+		// a task ticked by its words, a note, a line into a note that is named
+		{talk("I am done with the plants, tick that task"), want{name: "complete_task", args: map[string]any{"text": "water plants"}, asked: 1}},
+		{talk("Write a note that the plumber comes at noon"), want{name: "add_note", args: map[string]any{"title": "Plumber", "body": "The plumber comes at noon."}, asked: 2}},
+		{talk("Add eggs to my shopping note"), want{name: "append_to_note", args: map[string]any{"title": "Shopping", "text": "Eggs"}, asked: 1}},
+		// how something is done is a question: the model chooses, as before (here: no tool), and answers
+		{talk("How do I create an event in the Calendar app?"), want{asked: -1}},
+		// the model chooses, and gets the day wrong: the day and the hour that the message names are the Kindle's own reading
+		{talk("Why not put an event with a wrong day in my calendar on Friday at 8pm"), want{name: "add_event", args: map[string]any{"title": "Lamp day", "date": friday.Format("2006-01-02"), "time": "20:00"}, asked: 1}},
+		// the model chose a tool that reads where something new is asked for: it is asked again, with the tools that add
+		{talk("Open the calendar and add it"), want{name: "add_event", args: map[string]any{"title": "Lamp day", "date": day(1)}, asked: 2}},
+	} {
+		last := c.in.Messages[len(c.in.Messages)-1].Text
+		n := len(pc.asked)
+		j, text := run(c.in)
+		asked := len(pc.asked) - n
+		switch {
+		case c.want.say != "":
+			if j.Tool != nil || text != c.want.say || j.Brain != aiKindle || asked != c.want.asked {
+				t.Errorf("%q: tool %+v, %q by %q, the computer asked %d times", last, j.Tool, text, j.Brain, asked)
+			}
+		case c.want.name == "":
+			if j.Tool != nil || text == "" || j.Brain != aiComputer || text == toolNeedsDay || text == toolNeedsWhat || text == toolCannot {
+				t.Errorf("%q: tool %+v, %q by %q", last, j.Tool, text, j.Brain)
+			}
+			if c.want.asked == 1 && asked != 1 { // (only the answer)
+				t.Errorf("%q: the computer was asked %d times", last, asked)
+			}
+		default:
+			if j.Tool == nil || j.Tool.Name != c.want.name || !reflect.DeepEqual(j.Tool.Args, c.want.args) || text != "" {
+				t.Errorf("%q: %+v %q, not %s %v", last, j.Tool, text, c.want.name, c.want.args)
+			} else if asked != c.want.asked {
+				t.Errorf("%q: the computer was asked %d times, not %d", last, asked, c.want.asked)
+			}
+		}
+	}
+	// the computer gives no usable words: the Kindle's own are taken
+	pc.how = "nonsense"
+	if j, _ := run(talk("Remind me to call Ana tomorrow")); j.Tool == nil || j.Tool.Name != "add_task" || j.Tool.Args["text"] != "Call Ana" || j.Tool.Args["due"] != day(1) {
+		t.Errorf("without the computer's words: %+v", j.Tool)
+	}
+	pc.how = ""
+	// what names something, and what is said to the Kindle's question
+	for title, ok := range map[string]bool{"Dentist": true, "Dinner with Ana": true, "10": false, "Event": false, "New event": false, "Tomorrow at 10": false, "Evento amanhã": false, "Yoga": true, "": false, "Rui’s birthday": true, "5 a side": true} {
+		if toolNames(title) != ok {
+			t.Errorf("%q names something: %v", title, !ok)
+		}
+	}
+	for text, undo := range map[string]bool{"Delete my dentist event": true, "Can you remove the meeting?": true, "please, cancel it": true, "Remind me to cancel it": false, "Add a note about deleting files": false, "Apaga a nota": true, "Rename the note": true, "Changeable weather today": false} {
+		if toolUndo.MatchString(text) != undo {
+			t.Errorf("%q asks to change or take away: %v", text, !undo)
+		}
+	}
+	for text, name := range map[string]string{"Add eggs to my shopping note": "shopping", "Write in the note called Harbour that the lamp was out": "Harbour", "Put it in my note about money.": "money", "What do my notes say?": "", "Add a note about eggs": ""} {
+		m := toolIntoNote.FindStringSubmatch(text)
+		if got := strings.TrimSpace(strings.Join(append(m, "", "", "")[1:3], "")); got != name {
+			t.Errorf("%q: the note %q, not %q", text, got, name)
 		}
 	}
 }

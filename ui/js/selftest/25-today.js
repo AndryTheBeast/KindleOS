@@ -276,7 +276,7 @@
   });
 
   T('Every section title opens its app', function (t) {
-    t.launch('today').until(function () { return sec('Reading') && sec('Highlights'); }, 'Reading and Highlights are shown (the simulator has books and highlights)');
+    t.launch('today').until(function () { return !!sec('Reading') && !!sec('Highlights'); }, 'Reading and Highlights are shown (the simulator has books and highlights)');
     U.each([['Weather', 'weather'], ['Schedule', 'calendar'], ['Tasks', 'todo'], ['Habits', 'habits'], ['Journal', 'journal'],
       ['Focus', 'focus'], ['Reading', 'library'], ['Highlights', 'highlights']], function (s) {
       opens(t, 'the ' + s[0] + ' title', function () { return sec(s[0]); }, s[1]);
@@ -291,7 +291,7 @@
     K.save(t, KEYS, ['location']);
     K.put(t, 'weather', 'last', null);
     t.launch('today')
-      .until(function () { return K.row(/^16° Partly cloudy$/); }, 'Today fetched the forecast (16° Partly cloudy)')
+      .until(function () { return !!K.row(/^16° Partly cloudy$/); }, 'Today fetched the forecast (16° Partly cloudy)')
       .ok(rowSub(/^16° Partly cloudy$/, 'Lisbon · 18° / 8°'), 'place, high and low (no rain today)')
       .ok(function () { return K.iconIs(K.row(/^16°/).querySelector('.r-ic'), 'cloud-sun'); }, 'the forecast’s icon')
       .kv('weather', 'last', function (v) { return !!v && v.place === 'Lisbon' && Math.round(v.temp) === 16; });
@@ -301,14 +301,14 @@
     K.set(t, { location: { name: 'Oslo', lat: 59.91, lon: 10.75 } });
     K.put(t, 'weather', 'last', { place: 'Oslo', temp: 3.6, text: 'Snow', icon: 'nope', daily: [{ max: 5.4, min: -2.6, rain: 40 }] });
     t.launch('today')
-      .until(function () { return K.row(/^4° Snow$/); }, 'the saved forecast is shown')
+      .until(function () { return !!K.row(/^4° Snow$/); }, 'the saved forecast is shown')
       .ok(rowSub(/^4° Snow$/, 'Oslo · 5° / −3° · 40% rain'), 'place, high, low and rain')
       .ok(function () { return K.iconIs(K.row(/^4° Snow$/).querySelector('.r-ic'), 'cloud'); }, 'an unknown icon shows a cloud')
       .wait(1200).ok(function () { return !!K.row(/^4° Snow$/); }, 'it stays (the fetch failed)');
     opens(t, 'the saved forecast', /^4° Snow$/, 'weather');
     K.put(t, 'weather', 'last', { temp: 21, text: 'Clear', icon: 'sun' });
     t.launch('today')
-      .until(function () { return K.row(/^21° Clear$/); }, 'a forecast without place or days')
+      .until(function () { return !!K.row(/^21° Clear$/); }, 'a forecast without place or days')
       .ok(function () { return !K.row(/^21° Clear$/).querySelector('.r-sub') && K.iconIs(K.row(/^21° Clear$/).querySelector('.r-ic'), 'sun'); }, 'no subtitle, the sun icon');
     opens(t, 'that forecast', /^21° Clear$/, 'weather');
     // another city's is not yours
@@ -653,7 +653,7 @@
       });
     });
     t.launch('today')
-      .until(function () { return rep && rep.books && rep.books[0] && K.row(rep.books[0].title); }, 'the book in progress is shown')
+      .until(function () { return !!rep && !!rep.books && !!rep.books[0] && !!K.row(rep.books[0].title); }, 'the book in progress is shown')
       .ok(function () {
         var R = KOS.readingUtil, b = rep.books[0];
         var want = R.progressLine(b) + '  ·  ' + R.streakText(rep);
@@ -661,7 +661,7 @@
         return true;
       }, 'progress, time left and the streak')
       .ok(function () { return KOS.highlightsUtil.toReview(hl) > 0; }, 'the simulator has highlights to review')
-      .until(function () { return K.row('Review ' + KOS.highlightsUtil.toReview(hl) + ' highlight' + (KOS.highlightsUtil.toReview(hl) === 1 ? '' : 's')); }, 'the review row')
+      .until(function () { return !!K.row('Review ' + KOS.highlightsUtil.toReview(hl) + ' highlight' + (KOS.highlightsUtil.toReview(hl) === 1 ? '' : 's')); }, 'the review row')
       .ok(function () { return K.sub(K.row(/^Review/)) === ST.norm(KOS.highlightsUtil.reviewLine(hl)); }, 'due, new and the minutes');
     opens(t, 'the book', function () { return K.row(rep.books[0].title); }, 'library');
     K.pick(t, 'the review', function () { return K.row(/^Review \d+ highlights?$/); });
@@ -677,7 +677,7 @@
       });
     });
     t.launch('today')
-      .until(function () { return K.row('“' + hl.daily.text + '”'); }, 'the highlight of the day')
+      .until(function () { return !!K.row('“' + hl.daily.text + '”'); }, 'the highlight of the day')
       .ok(function () { return K.sub(K.row('“' + hl.daily.text + '”')) === ST.norm(KOS.highlightsUtil.attribution(hl.daily)); }, 'its book and author')
       .notSee(/Review \d+ highlight/);
     K.pick(t, 'the highlight of the day', function () { return K.row('“' + hl.daily.text + '”'); });
@@ -687,7 +687,7 @@
     K.fake(t, '/api/reading', null, { books: [], finished: [], days: [], streak: 3, readToday: false });
     K.fake(t, '/api/highlights', null, { total: 0, hidden: 0, books: [], due: 0, fresh: 0, reviewed: 0 });
     t.launch('today')
-      .until(function () { return K.row('Nothing in progress'); }, 'a streak without a book')
+      .until(function () { return !!K.row('Nothing in progress'); }, 'a streak without a book')
       .ok(rowSub('Nothing in progress', '3-day streak, read today to keep it'), 'the streak to keep')
       .until(function () { return !sec('Highlights'); }, 'no Highlights section without highlights');
     opens(t, 'Nothing in progress', 'Nothing in progress', 'library');
@@ -779,7 +779,7 @@
     U.each(q[0].toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/), function (w) { if (w.length > word.length) word = w; });
     t['do']('open Find', function () { KOS.shell.openFind(); })
       .type('Search apps, notes, tasks, events…', 'agenda')
-      .until(function () { return K.row(ST.dateLong()); }, 'the day is found')
+      .until(function () { return !!K.row(ST.dateLong()); }, 'the day is found')
       .ok(function () {
         var s = KOS.todayUtil.summary();
         var want = s.events + ' event' + (s.events === 1 ? '' : 's') + '  ·  ' + s.due + ' due' + (s.habits ? '  ·  ' + s.habitsLeft + ' of ' + s.habits + ' habits left' : '');
@@ -790,7 +790,7 @@
     K.isApp(t, 'today');
     t['do']('open Find', function () { KOS.shell.openFind(); })
       .type('Search apps, notes, tasks, events…', word)
-      .until(function () { return K.row(q[0]); }, 'the quote is found by “' + word + '”')
+      .until(function () { return !!K.row(q[0]); }, 'the quote is found by “' + word + '”')
       .ok(function () { return K.sub(K.row(q[0])) === (q[1] || 'Quote of the day'); }, 'with its author');
     K.pick(t, 'the quote', function () { return K.row(q[0]); });
     K.isApp(t, 'today');

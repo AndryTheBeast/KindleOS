@@ -1069,7 +1069,9 @@
       function lookKindle() {
         KOS.get('/api/tiny', function (e, d) {
           if (gone || e || !d) return;
-          sub(kr, 'Understands a request' + (d.words.length ? ', finds by meaning' : '') + (d.talk.length ? ', writes short answers' : '') + ' · offline');
+          // (a sentence, its last two words together: as "… a request · offline" the one word stood alone
+          // on the second line in Mono at 140 %, 28 Dec 2026)
+          sub(kr, 'Understands a request' + (d.words.length ? ', finds by meaning' : '') + (d.talk.length ? ', writes short answers' : '') + (d.words.length || d.talk.length ? ', all offline' : ', offline'));
         });
       }
       function pcSays(pc) {

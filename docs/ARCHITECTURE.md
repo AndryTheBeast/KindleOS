@@ -795,7 +795,7 @@ and kosbridge asks a program that listens on 127.0.0.1 only.
   `text` (the asker's own instructions alone: Translate, Ask, the morning line),
   `sentence`, `yesno` (→ `yes` / `no`), `json` (checked against `shape`, asked again once
   with what was wrong, then an error), `summary` (a long text in parts, then a summary of
-  the summaries; the stage says `part 2 of 5`).
+  the summaries; the stage says `part 2 of 5`, then `putting it together` until the first words).
 - **Whole sentences.** The answer is passed to the page a sentence at a time
   (`sentences`): a partial refresh for each, not for each word.
 - **Who answers** (`choose`): the brain that was asked for; without one, the computer
@@ -812,10 +812,41 @@ and kosbridge asks a program that listens on 127.0.0.1 only.
   changed) drops it. `GET /api/ai[?fresh=1]` → `{computer: {paired, ready, chosen, why,
   model, by, state, speed, away, old}, gemini, claude, only, week: {week, asked: {brain:
   [questions, words]}}, waiting}`.
-- **Tools** (`aidoor_tools.go`): the nine tools Claude has. The model is given their
-  names and shapes and answers with one call as JSON; the page (`KOS.claudeTools`) runs a
-  read at once and shows the same confirm dialog for a change, then asks again with what
-  the tool gave. What it says about the owner's things carries where it was found (`from`).
+- **Tools** (`aidoor_tools.go`): the nine tools Claude has. The page (`KOS.claudeTools`)
+  runs a read at once and shows the same confirm dialog for a change, then asks again with
+  what the tool gave. What it says about the owner's things carries where it was found (`from`).
+  **Which tool, and with what, is decided in `route()`, by the Kindle first**: the kernel's
+  own understanding of a request (`kernel/tiny`: `tinyUnderstand`, the intent and the day)
+  says whether it is an event, a task, a note, a look into the calendar or the list, and
+  `tiny.ParseWhen` gives the date and the time, in code. The computer's model is then asked
+  only for the words (`words()`: an event's title, a task's text, a note's title and text;
+  one small JSON shape with three or four examples). Asked to choose among all nine tools at
+  once, a 2B model took the one that needs least: for "Create an event for tomorrow at 10:
+  dentist" it chose `list_events`, found none, and said the event would have to exist
+  already (the owner, 28 Dec 2026). So the model chooses (`chosen()`, the `anyOf` shape) only
+  where the Kindle is not sure, and where it then takes a tool that reads for a request that
+  makes something new, it is asked once more with the tools that add. An event's end, its
+  place and a name that the message gives are read in code too (`aidoor_span.go`: `toolSpan`,
+  `toolPlace`, `toolNamed`), and the model is never asked for them. Four sentences are the
+  Kindle's own and never the model's (`toolNeedsDay`, `toolNeedsWhat`, `toolCannot`,
+  `toolCan`: an event without a day or a name, a request to change or delete what no tool
+  does, and "can you add events?"): the job
+  ends with them and `brain: "kindle"`, and the page writes **This Kindle** under them. An
+  answer to one of the two questions is read together with the request before it. A title is
+  taken only if it names something (`toolNames`: "Event" and "10" do not). What the route
+  decided is logged without a word of the message (`ai: tools: the Kindle reads "event"
+  (0.99, decides: true), tool add_event`).
+  **What became of a change the page says itself** (`said` in `claudetools.js`), without
+  asking the model again: told that the event was added and asked to say so in one sentence,
+  the 2B model said "I cannot add events to the calendar" (the owner, 28 Dec 2026). Only what
+  a tool read goes back to the model (`note()`).
+  **A correction** (`aidoor_fix.go`): the page keeps on its message which event it added
+  (`added`), and sends that event as it stands now with each of the next six messages
+  (`last`). `fix()` reads the message against it, with the same readers as a new event, and
+  gives `change_event` with only what changes. That tool is the Kindle's own: neither the
+  model nor Claude is offered it. With nothing named it asks what to change; the same said
+  of another day is a new event like it; an event that is gone meanwhile is not sent, so its
+  correction is plain talk.
 - **The morning line** (`aibrief.go`): with `lockscreen.brief` and `lockscreen.briefAI`,
   the facts of the day (weather, first event, how many more, tasks due; nothing from a
   locked app) go to the computer the evening before, and one sentence comes back.
@@ -2539,7 +2570,8 @@ tools/temp-clean.js [hours] [--dry]`.
 ```
 
 - **The link.** The Kindle asks, like `kosbridge dev`: while `lab.on` and
-  `lab.until` (now + 4 h, set only by `POST /api/lab`) hold, not in the Kids
+  `lab.until` (now + 4 h, or + 8 or 12 h with `{on, hours: 8}` or `12`, kept as `lab.hours`; set only
+  by `POST /api/lab`, and never honoured beyond the hours it was turned on for) hold, not in the Kids
   profile, and paired, `Lab.RunCtx` long-polls `<bridge>/lab/next` with the
   bridge token and posts each result. Nothing listens on the Kindle, so its
   firewall doesn't matter; over USBNetwork the same protocol runs on the USB

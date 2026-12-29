@@ -90,7 +90,7 @@
     seed(t, 'journal', 'entries', entries);
     openFind(t)
       .type(FIELD, 'zebra')
-      .until(function () { return group('Tasks') && group('Notes') && group('Sketches') && group('Events') && group('Journal'); }, 'every kind is found')
+      .until(function () { return !!group('Tasks') && !!group('Notes') && !!group('Sketches') && !!group('Events') && !!group('Journal'); }, 'every kind is found')
       .ok(function () { var r = row('Tasks', 'Buy zebra paint'); return r && r.sub === 'Today'; }, 'an open task shows its due date')
       .ok(function () { var r = row('Tasks', 'Old chore'); return r && r.sub === 'Done' && !!r.el.querySelector('.r-ic svg'); }, 'a done task (matched in its notes) says Done')
       .ok(function () { var r = row('Notes', 'Zebra facts'); return r && r.sub === '…A group of zebras is a dazzle.' || r && r.sub; }, 'a note shows the text around the match, from a whole word on')
@@ -162,7 +162,7 @@
       .wait(1500);
     openFind(t)
       .type(FIELD, 'self-test')
-      .until(function () { return row('Books', 'Self-test Book') && row('Books', 'Self-test Story'); }, 'the books are found')
+      .until(function () { return !!row('Books', 'Self-test Book') && !!row('Books', 'Self-test Story'); }, 'the books are found')
       .ok(function () { return !row('Books', 'Self-test Guide') || 'the locked PDF is found'; }, 'but not the locked one: KindleOS doesn’t read it, so it isn’t offered')
       .ok(function () { return !!row('Books', 'Self-test Book').el.querySelector('.r-ic svg'); }, 'with a book icon');
     A.tapEl(t, 'the book result', function () { return row('Books', 'Self-test Book').el; })

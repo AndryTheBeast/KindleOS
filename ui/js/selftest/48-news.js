@@ -202,9 +202,9 @@
       KOS.get.real = get;
       done();
     }).home().launch('news').tap('All');
-    t.until(function () { var n = L().querySelectorAll('.nw-row').length; return n > 0 && n < 60 && !!L().querySelector('.nw-more') || n; }, 'some of them, and the way to the rest', 8000);
+    t.until(function () { var n = L().querySelectorAll('.nw-row').length; return n > 0 && n < 60 && !!L().querySelector('.nw-more') || n + ' rows'; }, 'some of them, and the way to the rest', 8000);
     for (var i = 0; i < 3; i++) t.step('Show more', function (done) { var m = L().querySelector('.nw-more'); if (m) m.click(); setTimeout(done, 200); });
-    t.ok(function () { return L().querySelectorAll('.nw-row').length === 60 && !L().querySelector('.nw-more') || L().querySelectorAll('.nw-row').length; }, 'all sixty, once each')
+    t.ok(function () { return L().querySelectorAll('.nw-row').length === 60 && !L().querySelector('.nw-more') || L().querySelectorAll('.nw-row').length + ' rows'; }, 'all sixty, once each')
       ['do']('as it was', function () { KOS.get = KOS.get.real; });
     t.step('three thousand read, long ago', function (done) {
       var m = {};
