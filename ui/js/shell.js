@@ -260,6 +260,10 @@
     ui.clear(view);
     ui.moved();
     view.appendChild(page.el);
+    // The keys of the page before go now when this one has no field to take them over: what fits itself
+    // to the screen (the Companion's room, a drawing) was measured over keys that left a moment later,
+    // and stayed half as tall (from Today's "Add" field to Pip, found in the sweep 29 Dec 2026).
+    if (KOS.keyboard && KOS.keyboard.shown() && !page.el.querySelector('input, textarea')) KOS.keyboard.hide();
     if (page.begin) page.begin();
     if (page.centreTitle) page.centreTitle();
     ui.recentre(page.el);
@@ -290,6 +294,9 @@
   }
   function touched() { comingBack = null; }
   U.each(['touchstart', 'mousedown', 'mousewheel', 'wheel', 'keydown', 'click'], function (e) { document.addEventListener(e, touched, true); });
+
+  // The page on top, for somebody whose answer comes late: null on Home.
+  shell.top = function () { return stack.length ? stack[stack.length - 1].page : null; };
 
   // The page on top re-measures what fits (the keyboard opened or closed).
   shell.refreshTop = function () {

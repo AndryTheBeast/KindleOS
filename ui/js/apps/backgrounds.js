@@ -426,7 +426,10 @@
       ui.clear(out);
       btns = [];
       if (!ways.length) {
-        out.appendChild(h('p', { cls: 'small muted', style: 'margin:0.4rem 0 0', text: 'Gemini draws it with a free key from Google (Gemini app), Claude through your computer (Claude app). Neither is set up yet.' }));
+        out.appendChild(h('p', { cls: 'small muted', style: 'margin:0.4rem 0 0', text: 'Claude draws it on your computer, or Gemini with a free key from Google. Neither is set up yet.' }));
+        out.appendChild(h('button', { cls: 'btn block', style: 'margin-top:0.7rem', html: KOS.icon('laptop') + 'Connect your computer', onclick: function () {
+          KOS.computer.need({ what: 'Make a background', icon: 'sparkle', line: 'kosbridge, a small program there, has Claude Code draw the picture, with your own sign-in.' }, load);
+        } }));
         out.appendChild(h('button', { cls: 'btn block', style: 'margin-top:0.7rem', html: KOS.icon('star4') + 'Set up Gemini', onclick: function () { KOS.shell.launch('gemini', {}, { stack: true }); } }));
         out.appendChild(h('button', { cls: 'btn block', style: 'margin-top:0.7rem', html: KOS.icon('moon') + 'Draw a scene instead', onclick: function () { scenes(ctx); } }));
         return p.refreshPager();

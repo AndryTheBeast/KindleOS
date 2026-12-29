@@ -502,7 +502,7 @@ func cmdInstall(noAutostart, noStart bool) error {
 	if err != nil {
 		return err
 	}
-	fmt.Println("\nOn the Kindle, open Claude: it finds this computer by itself. Type the code there.")
+	fmt.Println("\nOn the Kindle, open Settings › Your computer: it finds this computer by itself. Type the code there.")
 	fmt.Printf("  Code:     %s   (valid until %s; `kosbridge pair` makes a new one)\n", code, exp.Format("15:04"))
 	printAddresses(cfg)
 	fmt.Println("\nClaude Code sessions started from now on report to the bridge (restart running ones).")
@@ -525,7 +525,7 @@ func cmdPair() error {
 	if err != nil {
 		return err
 	}
-	fmt.Println("On the Kindle, open Claude: it finds this computer by itself. Type the code there.")
+	fmt.Println("On the Kindle, open Settings › Your computer: it finds this computer by itself. Type the code there.")
 	fmt.Printf("  Code:     %s   (valid until %s, once)\n", code, exp.Format("15:04"))
 	printAddresses(cfg)
 	if serverInfo(cfg) == nil {

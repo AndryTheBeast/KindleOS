@@ -102,6 +102,7 @@
       '.pt-need .meter{margin-top:0.3rem}' +
       '.pt-care{margin-bottom:-0.3rem}' +
       '.pt-how .meter{margin:0.4rem 0 0.1rem}' +
+      '.pt-how .r-main{padding-top:0.59rem;padding-bottom:0.81rem}' + // (a bar ends in ink, a line of words in air: without this the two stood 4 px low between the hairlines)
       // the growth chart: the same bars as Battery's and Focus's
       '.pt-chart{width:100%;border-collapse:collapse;table-layout:fixed}' +
       '.pt-chart td{vertical-align:bottom;padding:0 0.1rem}' +

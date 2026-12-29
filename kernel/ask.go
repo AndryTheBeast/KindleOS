@@ -66,7 +66,7 @@ func (k *Kernel) askWays(ctx context.Context) []askWay {
 	if key, _ := k.Secrets.Get("gemini").(string); key != "" && !only {
 		out = append(out, askWay{"gemini", "Gemini", "Google"})
 	}
-	if tok, _ := k.Secrets.Get(bridgeSecret).(string); tok != "" && k.bridgeURL() != "" && !only {
+	if k.bridgePaired() && !only {
 		out = append(out, askWay{"claude", "Claude", "your computer, and from there to Anthropic"})
 	}
 	return out
@@ -206,7 +206,7 @@ func (a *AI) bridgeCall(ctx context.Context, method, path string, in, out any, q
 		return err
 	}
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		return errors.New("kosbridge no longer accepts this Kindle: pair again in Claude")
+		return a.k.pcRefused(tok)
 	}
 	if resp.StatusCode >= 300 {
 		var e struct{ Error string }
@@ -218,6 +218,7 @@ func (a *AI) bridgeCall(ctx context.Context, method, path string, in, out any, q
 	if json.Unmarshal(b, out) != nil {
 		return errOdd
 	}
+	a.k.pcHeard(out)
 	return nil
 }
 

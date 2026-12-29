@@ -7,7 +7,8 @@
  *
  * KOS.ask:
  *   ways()           who can be asked: [{id, name, to}], the one asked first at the front
- *   look(cb)         reads that again (a key was pasted, a computer paired); cb(true) when it changed
+ *   look(cb, sure)   reads that again (a key was pasted, a computer paired); cb(true) when it changed,
+ *                    with sure in any case
  *   lang()           the language to translate into, or ''
  *   langName(id)     as its own readers write it
  *   pickLang(cb)     the list of languages; kept in the setting ask.lang
@@ -34,14 +35,14 @@
     U.each(ways, function (w) { if (w.id === first) out.unshift(w); else out.push(w); });
     return out;
   };
-  A.look = function (cb) {
+  A.look = function (cb, sure) {
     if (KOS.kids.on()) return;
     KOS.get('/api/ask', function (err, d) {
-      if (err || !d) return;
+      if (err || !d) { if (cb && sure) cb(false); return; }
       var was = JSON.stringify(ways);
       ways = d.ways || [];
       langs = d.langs || [];
-      if (cb && JSON.stringify(ways) !== was) cb(true);
+      if (cb && (sure || JSON.stringify(ways) !== was)) cb(JSON.stringify(ways) !== was);
     });
   };
   setTimeout(function () { A.look(); }, 4000); // so the first word held knows it at once
@@ -124,7 +125,8 @@
   };
 
   // o: { text, lang (the text's own, if known), head() (the marked words as the
-  // panel shows them), show(el), shut(), copy(s), note(m), card(m) }. Returns stop().
+  // panel shows them), show(el), shut(), again() (the panel anew, translating: it went when
+  // the computer was connected), copy(s), note(m), card(m) }. Returns stop().
   A.translate = function (o) {
     var stop = null, gone = false, words = one(o.text);
     function halt() { if (stop) stop(); stop = null; }
@@ -170,10 +172,9 @@
       var all = A.ways(), b = null;
       w = w || all[0];
       if (!w) {
-        return panel('To translate, set up the AI on your own computer, Gemini with a free key, or Claude on your computer.', '', [
-          ['pcai', 'Local AI', function () { o.shut(); KOS.shell.launch('computer', null, { stack: true }); }],
-          ['star4', 'Gemini', function () { o.shut(); KOS.shell.launch('gemini', null, { stack: true }); }],
-          ['sparkle', 'Claude', function () { o.shut(); KOS.shell.launch('claude', null, { stack: true }); }]
+        return panel('Your own computer translates, with its local AI or with Claude there; or Gemini, with a free key from Google.', '', [
+          ['laptop', 'Your computer', connect],
+          ['star4', 'Gemini', function () { o.shut(); KOS.shell.launch('gemini', null, { stack: true }); }]
         ]);
       }
       // the button beside the answer asks the next one in the row, and so round all of them
@@ -184,6 +185,15 @@
         var swap = b && [ICON[b.id] || 'star4', b.name, function () { online(b, to); }];
         if (err) return panel(err, '', [['refresh', 'Try again', function () { online(w, to); }], swap, ['globe', 'Language', other]]);
         answer(A.langName(to) + ' · ' + w.name, text, to, swap);
+      });
+    }
+    // connected, and then on with these words. A computer that can't do it yet: its page says what is missing.
+    function connect() {
+      KOS.computer.need({ what: 'Translate', icon: 'translate', line: 'kosbridge, a small program there, translates with a small AI on the computer itself, or with Claude Code there.' }, function () {
+        A.look(function () {
+          if (!A.ways().length) { if (!gone) o.shut(); return KOS.shell.launch('computer', null, { stack: true }); }
+          if (gone) o.again(); else begin();
+        }, true);
       });
     }
     begin();
@@ -210,9 +220,14 @@
         way = way || all[0];
         ui.clear(p.body);
         if (!text || !way) {
-          p.body.appendChild(text ? ui.empty('ask', 'Nobody to ask yet', 'Your own computer answers through kosbridge, by itself or with Claude; Gemini with a free key from Google.',
-            { label: 'Set one up', onclick: function () { KOS.shell.launch('settings', { section: 'ai', only: true }, { stack: true }); } })
+          var no = p.body.appendChild(text ? ui.empty('ask', 'Nobody to ask yet', 'Your own computer answers through kosbridge, by itself or with Claude; Gemini with a free key from Google.',
+            { icon: 'laptop', label: 'Use my computer', onclick: function () {
+              KOS.computer.need({ what: 'Ask', icon: 'ask', line: 'kosbridge, a small program there, answers with a small AI on the computer itself, or with Claude Code there.' }, function () {
+                A.look(function () { if (closed) return; if (A.ways().length) begin(); else KOS.shell.launch('computer', null, { stack: true }); }, true);
+              });
+            } })
             : ui.empty('ask', 'Nothing to ask about', 'Hold a word on any page, then tap Ask.'));
+          if (text) no.appendChild(h('div', { style: 'margin-top:0.7rem' }, h('button', { cls: 'btn', html: KOS.icon('star4') + 'Use Gemini', onclick: function () { KOS.shell.launch('gemini', null, { stack: true }); } })));
           return p.refreshPager();
         }
         var q = ui.input('', 'Your question');

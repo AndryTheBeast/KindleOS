@@ -112,10 +112,10 @@
       .see('Gemini sent no picture. It said: I can only describe that one.')
       .tap('OK')
       .noOverlay();
-    makeOne(t, 'Ferns, close up').tap('Keep').toast('Kept in Backgrounds').noOverlay();
+    makeOne(t, 'Ferns, close up').tap('Keep').toast('Kept in Backgrounds', 20000).noOverlay();
     list(t, function (l) { S.other = l[0] && l[0].id; return l.length === 1 && !l[0].draft && l[0].name === 'Ferns, close up' && l[0].kind === 'picture' || JSON.stringify(l); });
     t.setting('lockscreen.style', function (v) { return v === 'tab'; });
-    makeOne(t, 'The Moon over the sea').tap('Use it').toast('On your lock screen').noOverlay();
+    makeOne(t, 'The Moon over the sea').tap('Use it').toast('On your lock screen', 20000).noOverlay();
     list(t, function (l, d) { S.id = d.current; return l.length === 2 && d.current === l[0].id || JSON.stringify(d); });
     t.setting('lockscreen.style', function (v) { return v === 'picture'; })
       .setting('lockscreen.picture', function (v) { return v === S.id; });
@@ -180,7 +180,7 @@
       .until(function () { return title() === 'Ferns'; }, 'the new name is the title');
     list(t, function (l) { return l[1].name === 'Ferns' || JSON.stringify(l); });
     t.tap('Use on the lock screen')
-      .toast('On your lock screen')
+      .toast('On your lock screen', 20000)
       .setting('lockscreen.picture', function (v) { return v === S.other; })
       .until(function () { return / · On your lock screen$/.test(ST.norm(ST.layer().querySelector('.bg-meta').textContent)); }, 'the page says so')
       .ok(function () { return !ST['find']('Use on the lock screen'); }, 'nothing to use twice')
@@ -241,11 +241,11 @@
       .noOverlay();
     makeOne(t, 'A lighthouse in a storm')
       .tap('Keep')
-      .toast('Kept in Backgrounds')
+      .toast('Kept in Backgrounds', 20000)
       .noOverlay();
     makeOne(t, 'Mountains in mist')
       .tap('Use it')
-      .toast('On your lock screen')
+      .toast('On your lock screen', 20000)
       .noOverlay()
       .setting('lockscreen.style', function (v) { return v === 'picture'; })
       .step('the text and targets as they were', function (done) { KOS.settings.set({ textScale: 1, bigTargets: false }, function (e) { done(e ? e.message : null); }); });
@@ -301,8 +301,8 @@
         t.tap(name).until(function () { return title() === name && loaded(ST.layer().querySelector('.bg-big')); }, name + ', large', 20000)
           .ok(function () { was = ST.layer().querySelector('.bg-big').src; return /seed=1&/.test(was) || was; }, 'as its tile showed it')
           .tap('Another one').until(function () { var i = ST.layer().querySelector('.bg-big'); return i.src !== was && loaded(i); }, 'another one', 20000);
-        if (name === 'A night sky') t.see('The Moon is as it is tonight.').tap('Keep').toast('Kept in Backgrounds');
-        if (name === 'Dunes') t.tap('Use on the lock screen').toast('On your lock screen').setting('lockscreen.style', function (v) { return v === 'picture'; });
+        if (name === 'A night sky') t.see('The Moon is as it is tonight.').tap('Keep').toast('Kept in Backgrounds', 20000);
+        if (name === 'Dunes') t.tap('Use on the lock screen').toast('On your lock screen', 20000).setting('lockscreen.style', function (v) { return v === 'picture'; });
         t.back();
       });
       t.back().until(function () { return title() === 'Backgrounds' && rowsOf3(n ? 3 : 2); }, 'they are in Backgrounds', 15000);
@@ -342,7 +342,7 @@
       .tap('Lighthouse 5')
       .until(function () { return !!review() && loaded(review().querySelector('img')); }, 'the photo, first to look at', 20000)
       .ok(function () { var s = ST.norm(review().querySelector('p').textContent); return s === 'Ana Silva · CC BY-SA 4.0 · Wikimedia Commons' || s; }, 'whose it is and its licence')
-      .tap('Use it').toast('On your lock screen').noOverlay();
+      .tap('Use it').toast('On your lock screen', 20000).noOverlay();
     list(t, function (l, d) { var x = l[0] || {}; return l.length === 1 && d.current === x.id && x.maker === 'commons' && x.credit === 'Ana Silva · CC BY-SA 4.0 · Wikimedia Commons' && x.name === 'Lighthouse 5' && x.kind === 'picture' || JSON.stringify(d); });
     t.type('What the photo shows', 'zzz').step('Enter', function (done) { var q = ST.layer().querySelector('input'), e = document.createEvent('Event'); e.initEvent('keydown', true, true); e.keyCode = 13; q.dispatchEvent(e); done(); })
       .see('Nothing found', 15000)
@@ -365,7 +365,7 @@
       t.type('What the picture shows', 'A hill under the Moon').tap('Draw it with ' + who)
         .until(function () { return !!review() && loaded(review().querySelector('img')); }, 'the drawing, first to look at', 30000)
         .ok(function () { var s = ST.norm(review().querySelector('p').textContent); return s === who + ' drew this for your lock screen.' || s; }, 'who drew it')
-        .tap('Keep').toast('Kept in Backgrounds').noOverlay()
+        .tap('Keep').toast('Kept in Backgrounds', 20000).noOverlay()
         .type('What the picture shows', 'nothing to draw').tap('Draw it with ' + who).see(who + ' sent no drawing. It said: I can only describe that one.', 30000).tap('OK').noOverlay()
         .type('What the picture shows', 'a broken one').tap('Draw it with ' + who).see(who + '’s drawing came out empty', 30000).tap('OK').noOverlay();
     });
@@ -374,7 +374,7 @@
       .api('POST', '/api/backgrounds/draw', { way: 'gemini', prompt: ' ' }, no(/should show/))
       .api('DELETE', '/api/secrets/gemini', null, null)
       .api('POST', '/api/claude/unpair', {}, function () { return true; })
-      .back().tap('Make one from words').see('Neither is set up yet')
+      .back().tap('Make one from words').see('Neither is set up yet').see('Connect your computer')
       .tap('Draw a scene instead').until(function () { return title() === 'Draw a scene'; }, 'a scene instead').back()
       .tap('Set up Gemini').until(function () { return title() !== 'Make a background' && title() !== 'Backgrounds'; }, 'the Gemini app');
     t.api('PUT', '/api/secrets/gemini', { value: KEY }, function (d) { return d && d.set === true; });

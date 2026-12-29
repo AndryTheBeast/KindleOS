@@ -13,15 +13,18 @@
     open: function (ctx) {
       var p = ui.page({ title: 'Settings' });
       // back from a section, the summaries show what was just changed
-      p.onShow = function () { draw(); p.refreshPager(); garden(); };
+      p.onShow = function () { draw(); p.refreshPager(); garden(); computer(); };
       draw();
       garden();
+      computer();
       // Whether a companion waits in Recently deleted is the kernel's to say:
       // asked once a look, and the line is drawn again only if it says something else.
       function garden() {
         var was = gardenIs();
         KOS.pet.garden.list(function (err) { if (!err && was !== gardenIs()) { draw(); p.refreshPager(); } });
       }
+      // The same for the computer that is connected (kernel/computer.go): its name on the line.
+      function computer() { KOS.computer.known(function (d, changed) { if (changed && ctx.front(p)) { draw(); p.refreshPager(); } }); }
       // { section } opens that section over Settings; with only: true (Find,
       // Notifications) the section alone, so Back returns to where it came from
       if (!(ctx.params.section && ctx.params.only)) ctx.show(p);
@@ -57,7 +60,8 @@
             ['night', 'moon', 'Night light', nightSummary()],
             ['time', 'clock', 'Date & time', S.get('clock24h', true) ? '24-hour' : '12-hour'],
             ['weather', 'cloud-sun', 'Weather & location', S.get('location.name') || 'Not set'],
-            ['network', 'wifi', 'Wi-Fi', status.online ? (status.ssid || 'Connected') : 'Offline']
+            ['network', 'wifi', 'Wi-Fi', status.online ? (status.ssid || 'Connected') : 'Offline'],
+            ['computer', 'laptop', 'Your computer', KOS.computer.summary()]
           ]],
           ['Apps', [
             ['ai', 'sparkle', 'AI assistants', ''],
@@ -108,6 +112,7 @@
     ['time', 'clock', 'Date & time', '24-hour 12-hour clock week starts monday sunday time zone'],
     ['weather', 'cloud-sun', 'Weather & location', 'city location place units celsius fahrenheit metric imperial'],
     ['network', 'wifi', 'Wi-Fi', 'wifi wireless network internet online offline stay connected while locked lock screen fresh weather background refresh'],
+    ['computer', 'laptop', 'Your computer', 'kosbridge bridge connect connection disconnect pair pairing code pc laptop desktop address claude local ai test the line last seen'],
     ['ai', 'sparkle', 'AI assistants', 'claude gemini api key kosbridge translate translation language ask question'],
     ['aikindle', 'brain', 'This Kindle’s own AI', 'local offline model understand request sentence find by meaning speaking small tiny download remove memory'],
     ['companion', 'pet', 'Companion', 'pet companion quiet voice model answers home widget lock screen card today focus habits journal question weather umbrella where it shows up reading along book who is who quiz words foot of the page suggestions suggest morning word evening look back'],
@@ -407,6 +412,13 @@
     list.appendChild(ui.row({ title: title, sub: sub, end: ui.switchEl(S.get(path, def), function (v) { S.set(path, v); if (after) after(v); }), endCls: 'narrow' }));
   }
 
+  // Something of the computer's own AI is switched on: with no computer yet that one is connected
+  // first (js/pc.js), and no() puts the switch back until then. One that sleeps now will do.
+  function needPc(what, line, then, no) {
+    KOS.computer.need({ what: what, asleep: true, icon: 'pcai', no: no, line: line + ' No account, no key, and it goes no further than the computer.' }, then);
+  }
+  function briefNeeds(then, no) { needPc('The morning brief', 'kosbridge, a small program there, has a small AI on the computer write the line in sentences.', then, no); }
+
   // The morning brief in sentences (kernel/aibrief.go): the line that is kept
   // for the next morning, and a way to have it written now. below: where the
   // explanation goes; after: when a new line was written.
@@ -441,6 +453,9 @@
   }
 
   var sections = {
+    // Your computer: connected or not, what it does here, the line to it (js/pc.js)
+    computer: function (ctx) { KOS.computer.about(ctx); },
+
     profile: function (ctx) {
       var p = ui.page({ title: 'Name & device' });
       var owner = ui.input(S.get('owner'), 'Your name');
@@ -799,6 +814,7 @@
         var at = h('div');
         switchRow(l, 'Morning brief', full() ? 'Until noon, instead of the card: weather, events, tasks' : 'Until noon: the weather, first event, tasks due', 'lockscreen.brief', false, function () { paintBrief(); refreshPreview(); });
         rest.appendChild(at);
+        brief.paint = paintBrief;
         function paintBrief() {
           ui.clear(at);
           if (S.get('lockscreen.brief', false)) {
@@ -807,7 +823,11 @@
             at.appendChild(say('On a day with an alarm before noon, it starts with that alarm. An alert still comes first.'));
             // in sentences, by the computer's own model (kernel/aibrief.go)
             var bl = at.appendChild(box(null, '0.8rem'));
-            switchRow(bl, 'In sentences', 'Local AI writes the line the evening before', 'lockscreen.briefAI', false, function () { paintBrief(); refreshPreview(); });
+            bl.appendChild(ui.row({ title: 'In sentences', sub: 'Local AI writes the line the evening before', end: ui.switchEl(S.get('lockscreen.briefAI', false), function (v) {
+              // (back from the page that connects the computer this page has drawn itself anew: brief.paint is its own)
+              function put() { S.set('lockscreen.briefAI', v); brief.paint(); refreshPreview(); }
+              if (v) briefNeeds(put, function () { brief.paint(); }); else put();
+            }), endCls: 'narrow' }));
             if (S.get('lockscreen.briefAI', false)) briefLine(bl, at, refreshPreview);
           }
           p.refreshPager();
@@ -1112,25 +1132,22 @@
           sub(kr, 'Understands a request' + (d.words.length ? ', finds by meaning' : '') + (d.talk.length ? ', writes short answers' : '') + (d.words.length || d.talk.length ? ', all offline' : ', offline'));
         });
       }
-      function pcSays(pc) {
-        return !pc.paired ? 'Not connected yet' : pc.old ? 'Its kosbridge is an older one, without a local AI'
-          : !pc.ready ? ui.said(String(pc.why || 'Its local AI isn’t set up yet').replace(/\.$/, '')) : pc.away ? (pc.model ? pc.model + ' · ' : '') + 'it doesn’t answer just now'
-          : (pc.model ? pc.model + ' · ' : '') + (pc.state === 'ready' ? 'awake' : pc.state === 'starting' ? 'starting' : 'sleeps until you ask');
-      }
       function paintWho() {
-        if (ai) sub(pr, pcSays(ai.computer || {}));
-        if (claude) sub(cr, only() ? OFF : claude.paired ? 'Connected to kosbridge at ' + claude.bridge : 'Not paired with kosbridge on your computer');
+        if (ai) sub(pr, KOS.computer.aiLine(ai.computer || {}));
+        if (claude) sub(cr, only() ? OFF : claude.paired ? 'On your computer, with your own Claude Code' : 'Not connected yet');
+        if (claude) sub(yr, claude.paired ? (KOS.computer.summary() || 'Connected') : 'Not connected yet: Local AI and Claude run there');
         if (gemini) sub(gr, only() ? OFF : gemini.set ? 'API key set (' + gemini.hint + ')' : 'No API key yet');
         paintWeek();
       }
       function look(fresh) {
         KOS.get('/api/ai' + (fresh ? '?fresh=1' : ''), function (e, d) { if (d) { ai = d; paintWho(); paintTest(); } });
       }
-      KOS.get('/api/claude/status', function (e, st) { claude = st || {}; paintWho(); });
+      function lookPc() { KOS.computer.known(function (st) { if (!gone) { claude = st || {}; paintWho(); } }); }
       KOS.get('/api/secrets/gemini', function (e, s) { gemini = s || {}; paintWho(); });
 
       var ol = p.body.appendChild(h('div', { cls: 'list boxed', style: 'margin-top:0.8rem' }));
-      ol.appendChild(ui.row({ title: 'Only my computer', sub: 'Nothing is ever sent to Gemini or Claude', end: ui.switchEl(only(), function (v) {
+      var yr = ol.appendChild(ui.row({ icon: 'laptop', title: 'Your computer', sub: 'Checking…', wrap: true, chevron: true, onclick: function () { section(ctx, 'computer'); } }));
+      ol.appendChild(ui.row({ icon: 'lock', title: 'Only my computer', sub: 'Nothing is ever sent to Gemini or Claude', end: ui.switchEl(only(), function (v) {
         S.set('ai.only', v, function () { KOS.ask.look(paintAsk); }); // (once the kernel knows it: it is the kernel that says who can be asked)
         paintWho();
       }), endCls: 'narrow' }));
@@ -1200,8 +1217,8 @@
         ui.clear(bmore);
         var on = !!S.get('lockscreen.brief', false) && !!S.get('lockscreen.briefAI', false);
         bl.appendChild(ui.row({ title: 'In sentences', sub: 'On the lock screen until noon, written by your computer', end: ui.switchEl(on, function (v) {
-          S.set({ lockscreen: v ? { brief: true, briefAI: true } : { briefAI: false } });
-          paintBrief();
+          function put() { S.set({ lockscreen: v ? { brief: true, briefAI: true } : { briefAI: false } }); paintBrief(); }
+          if (v) briefNeeds(put, paintBrief); else put();
         }), endCls: 'narrow' }));
         if (on) briefLine(bl, bmore);
         p.refreshPager();
@@ -1209,10 +1226,11 @@
       paintBrief();
 
       p.body.appendChild(h('p', { cls: 'small muted', style: 'margin-top:1rem', text: 'Local AI runs on your computer’s own processor, through kosbridge: no account, no key, and what you ask goes no further than your computer. Claude runs there too, with your own Claude Code sign-in: the Kindle keeps only a pairing token. The Gemini key stays on your Kindle (config/secrets.json) and is only sent to Google.' }));
-      p.onShow = function () { look(true); lookKindle(); KOS.ask.look(paintAsk); };
+      p.onShow = function () { look(true); lookKindle(); lookPc(); KOS.ask.look(paintAsk); };
       p.onClose = function () { gone = true; if (stop) stop(); stop = null; };
       look();
       lookKindle();
+      lookPc();
       ctx.show(p);
     },
 
@@ -1457,7 +1475,7 @@
     // The pet outside its room (ui/js/petaround.js, kernel/petaround.go): where
     // it may say a word, and Quiet, which keeps it to its room.
     companion: function (ctx) {
-      var p = ui.page({ title: 'Companion' }), b = p.body, rest = h('div', { cls: 'level' }), voiceCan = null; // (voiceCan: which models can write for it, once the kernel has said)
+      var p = ui.page({ title: 'Companion' }), b = p.body, rest = h('div', { cls: 'level' }), voiceCan = null, noPc = false; // (voiceCan: which models can write for it, once the kernel has said)
       var ql = h('div', { cls: 'list boxed' });
       switchRow(ql, 'Quiet', 'It keeps to its room: nothing of it anywhere else', 'pet.quiet', false, function () { paint(); });
       b.appendChild(ql);
@@ -1492,22 +1510,25 @@
           note.textContent = ui.said(v === 'kindle' ? 'What its rules can\u2019t answer, this Kindle\u2019s own model writes when you tap \u201CWhat do you think?\u201D where you ask it. A sentence takes about a minute, and nothing leaves the Kindle.' +
               (can ? '' : ' There is no model on this Kindle yet: Settings \u203a AI assistants \u203a This Kindle.')
             : v === 'computer' ? 'What its rules can\u2019t answer, your computer\u2019s own model writes when you tap \u201CWhat do you think?\u201D where you ask it. It is given the question and how your companion is: nothing of your notes, books or calendar, and nothing you told it.' +
-              (can ? '' : ' No computer with a local AI is connected yet: the app Local AI.')
+              (can ? '' : noPc ? ' No computer is connected: Settings \u203a Your computer.' : ' Your computer has no local AI yet: the app Local AI says how to get it.')
             : 'It answers by its own rules: at once, with the computer and Wi-Fi off, and nothing is written by a model.');
         }
         rest.appendChild(ui.seg([{ value: 'rules', label: 'Its own rules' }, { value: 'kindle', label: 'This Kindle\u2019s model' }, { value: 'computer', label: 'Local AI' }], voice, function (v) {
-          S.set('pet.voice', v);
-          voiceNote(v);
-          p.refreshPager();
+          function put() { S.set('pet.voice', v); voiceNote(v); p.refreshPager(); }
+          if (v !== 'computer') return put();
+          needPc('Its voice', 'kosbridge, a small program there, has a small AI on the computer write what its rules can’t answer.', function () { voiceCan = null; S.set('pet.voice', v, paint); }, paint);
         }, true));
         voiceNote(voice);
         rest.appendChild(note);
         if (!voiceCan) {
           KOS.get('/api/pet/voice?all=1', function (err, v) {
             if (err || !v || !v.can) return;
-            voiceCan = v.can;
-            voiceNote(S.get('pet.voice', 'rules'));
-            p.refreshPager();
+            KOS.computer.state(function (d) {
+              noPc = !!d && !d.paired;
+              voiceCan = v.can;
+              voiceNote(S.get('pet.voice', 'rules'));
+              p.refreshPager();
+            });
           });
         }
         heading(rest, 'In your books');
@@ -1830,11 +1851,14 @@
         b.appendChild(h('p', { cls: 'muted', style: 'margin-bottom:1rem', text: 'Keep your notes and tasks in step with a folder of Markdown files on your computer, such as an Obsidian vault. Each note is a file; the tasks are in “KindleOS Tasks.md”. A change on either side reaches the other; when both change a note, the computer’s version becomes a note of its own, so nothing is lost.' }));
         var l1 = h('div', { cls: 'list boxed' });
         l1.appendChild(ui.row({ icon: 'refresh', title: 'Sync', sub: 'Every 5 minutes, and soon after a change',
-          end: ui.switchEl(S.get('mdsync.on', false), function (v) { S.set('mdsync.on', v, function () { if (v) now(); }); }), endCls: 'narrow' }));
+          end: ui.switchEl(S.get('mdsync.on', false), function (v) {
+            if (!v) return S.set('mdsync.on', false);
+            needPc(function () { S.set('mdsync.on', true, function () { sync(); }); }, true, paint);
+          }), endCls: 'narrow' }));
         b.appendChild(l1);
         heading(b, 'Folder');
         var l2 = h('div', { cls: 'list boxed' });
-        if (st && !st.paired) l2.appendChild(ui.row({ icon: 'info', title: 'Not paired with kosbridge', sub: 'Open Claude to pair this Kindle with your computer', wrap: true }));
+        if (st && !st.paired) l2.appendChild(ui.row({ icon: 'laptop', title: 'No computer connected', sub: 'Connect the one with your folder', wrap: true, chevron: true, onclick: function () { needPc(load, true); } }));
         else if (st && st.folder) l2.appendChild(ui.row({ icon: 'folder', title: st.folder, sub: st.notes + (st.notes === 1 ? ' note' : ' notes') + '  ·  ' + st.tasks + (st.tasks === 1 ? ' task' : ' tasks') + (st.at ? '  ·  ' + ago(st.at) : '') }));
         else l2.appendChild(ui.row({ icon: 'folder', title: 'Not synced yet', sub: 'Run kosbridge sync on the computer', wrap: true }));
         if (st && st.error) l2.appendChild(ui.row({ icon: 'info', title: 'The last sync', sub: st.error, wrap: true }));
@@ -1846,7 +1870,11 @@
         p.refreshPager();
       }
       function load() { KOS.get('/api/mdsync', function (err, s) { if (!err) { st = s; paint(); } }); }
-      function now() {
+      function needPc(then, asleep, no) {
+        KOS.computer.need({ what: 'The Markdown folder', head: 'The folder is on your computer', asleep: asleep, no: no, icon: 'folder', line: 'kosbridge, a small program there, reads and writes the files in the folder you choose, and nothing outside it.' }, then);
+      }
+      function now() { needPc(sync); }
+      function sync() {
         ui.toast('Syncing…');
         KOS.post('/api/mdsync/now', {}, function (err, r) {
           if (err) ui.toast(err.message);

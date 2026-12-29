@@ -545,11 +545,10 @@ func (k *Kernel) mdsyncRoutes(mux *routeMux) {
 	s := k.MdSync
 	mux.HandleFunc("/api/mdsync", func(w http.ResponseWriter, r *http.Request) {
 		st := s.state()
-		tok, _ := k.Secrets.Get(bridgeSecret).(string)
 		var rep mdReport
 		_ = json.Unmarshal([]byte(st.Report), &rep)
 		writeJSON(w, map[string]any{"on": k.Settings.Bool("mdsync.on", false), "at": st.At, "error": st.Error, "folder": st.Folder,
-			"notes": len(st.Notes), "tasks": len(st.Tasks.IDs), "last": rep, "paired": tok != "" && k.bridgeURL() != ""})
+			"notes": len(st.Notes), "tasks": len(st.Tasks.IDs), "last": rep, "paired": k.bridgePaired()})
 	})
 	mux.HandleFunc("/api/mdsync/now", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {

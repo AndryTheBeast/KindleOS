@@ -26,6 +26,8 @@ type Kernel struct {
 	Root        string
 	Sim         bool
 	finder      bridgeFinder // looks for kosbridge when its address changes (bridgefind.go)
+	findInSim   bool         // tests: "Try again" looks for it in the simulator too
+	pc          pcLine       // the owner's computer: who it is, when it last answered (computer.go)
 	looker      bridgeLook   // looks for a computer to pair with (bridgelook.go)
 	online      lockOnline   // new data while locked (lockonline.go)
 	hang        hangWatch    // the shell's last poll, to notice it hanging (hangwatch.go)
@@ -367,6 +369,7 @@ func (k *Kernel) Routes() http.Handler {
 	k.Pet.routes(mux)
 	k.Reports.routes(mux)
 	k.claudeRoutes(mux)
+	k.computerRoutes(mux)
 	k.fsRoutes(mux)
 	k.netRoutes(mux)
 	k.Lock.Routes(mux)

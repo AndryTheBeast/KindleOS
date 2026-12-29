@@ -1390,7 +1390,7 @@
       });
     X.openSettings(t, 'AI assistants')
       .until(function () { return X.rowSub('Gemini') === 'API key set (self…-key)'; }, 'Gemini says its key is set, by a hint only')
-      .until(function () { return /^(Connected to kosbridge at |Not paired with kosbridge on your computer$)/.test(X.rowSub('Claude')); }, 'Claude says whether it is paired')
+      .until(function () { return /^(On your computer, with your own Claude Code|Not connected yet)$/.test(X.rowSub('Claude')) || X.rowSub('Claude'); }, 'Claude says whether its computer is connected')
       .ok(function () { return ST.textIn().indexOf('selftest-gemini-key') < 0; }, 'the key itself is nowhere on the page')
       .api('DELETE', '/api/secrets/gemini', null, function (d) { return d.set === false; })
       .back().tap('AI assistants')
@@ -1421,10 +1421,13 @@
     pcAI(t, 'none');
     X.openSettings(t, 'AI assistants')
       .until(function () { return pcSub() === 'Not connected yet' || pcSub(); }, 'no computer yet')
+      .until(function () { return X.rowSub('Your computer') === 'Not connected yet: Local AI and Claude run there' || X.rowSub('Your computer'); }, 'and its own row says so')
       .until(function () { return X.rowSub('Asked this week') !== 'Checking…'; }, 'this week’s count is there')
       .ok(function () { return seg() === ''; }, 'one to ask: no choice of who is first');
     pcPair(t, 'none');
-    again(t).until(function () { return pcSub() === 'The local AI isn’t set up yet: open kosbridge on the computer' || pcSub(); }, 'connected, but no model there yet');
+    again(t).until(function () { return pcSub() === 'The local AI isn’t set up yet: open kosbridge on the computer' || pcSub(); }, 'connected, but no model there yet')
+      .until(function () { return X.rowSub('Your computer') === 'selftest-pc' || X.rowSub('Your computer'); }, 'which computer it is')
+      .tap('Your computer').until(function () { return X.title() === 'Your computer' || X.title(); }, 'its row leads to its page').back();
     pcAI(t, 'off');
     again(t).until(function () { return pcSub() === 'The local AI is switched off in kosbridge on the computer' || pcSub(); }, 'switched off on the computer');
     pcAI(t, 'old');
@@ -1457,7 +1460,7 @@
     again(t).until(function () { return X.swOn('Only my computer') && X.rowSub('Gemini') === OFF; }, 'still so when the page opens again')
       .tap('switch Only my computer')
       .setting('ai.only', function (v) { return v === false; })
-      .until(function () { return X.rowSub('Gemini') === 'API key set (self…-key)' && /^Connected to kosbridge at /.test(X.rowSub('Claude')) || X.rowSub('Gemini'); }, 'on again, they say what they said')
+      .until(function () { return X.rowSub('Gemini') === 'API key set (self…-key)' && X.rowSub('Claude') === 'On your computer, with your own Claude Code' || X.rowSub('Gemini'); }, 'on again, they say what they said')
       .until(function () { return seg() === 'Local AI|Gemini|Claude*' || seg(); }, 'and can be chosen again')
       .tap('Local AI')
       .until(function () { return KOS.shell.current === 'computer'; }, 'its row opens the chat with it');

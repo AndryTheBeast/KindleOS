@@ -528,7 +528,7 @@ func TestOddComputerGoes(t *testing.T) {
 		t.Errorf("the computer sleeps in the middle of its answer: %d %s", code, m)
 	}
 	mode.Store("unknown")
-	if code, body := ask(); code != 401 || !strings.Contains(body, "pair again") {
+	if code, body := ask(); code != 401 || !strings.Contains(body, "connect it again") {
 		t.Errorf("the pairing was removed on the computer: %d %s", code, body)
 	}
 	mode.Store("ok")

@@ -254,18 +254,20 @@
 
       // to another Kindle (Beam: it lands as a note), or to the computer,
       // added to Highlights/<book>.md in the Markdown folder (kosbridge;
-      // kernel/highlights_send.go). Neither in the Kids profile; the
-      // computer only once kosbridge is paired.
+      // kernel/highlights_send.go). Neither in the Kids profile. No computer
+      // yet: it is connected first, and the highlight then sent (js/pc.js).
       function beamItem(c) {
         return KOS.beam.can() && { icon: 'send', label: 'Beam to another Kindle', onclick: function () { KOS.beam(ctx, 'highlight', c.id, c.book); } };
       }
       function computerItem(c) {
-        if (!KOS.beam.can() || !KOS.settings.get('claude.bridge', '')) return null;
+        if (!KOS.beam.can()) return null;
         return { icon: 'upload', label: 'Send to the computer', onclick: function () {
-          ui.toast('Sending…');
-          KOS.post('/api/highlights/send', { id: c.id }, function (err, r) {
-            if (err) return ui.alert('Not sent', err.message);
-            ui.toast((r.made ? 'Sent: a new file, ' : 'Sent: added to ') + r.path);
+          KOS.computer.need({ what: 'Sending a highlight', head: 'Send it to your computer', icon: 'upload', line: 'kosbridge, a small program there, adds the highlight to a file for its book, in the Markdown folder you choose.' }, function () {
+            ui.toast('Sending…');
+            KOS.post('/api/highlights/send', { id: c.id }, function (err, r) {
+              if (err) return ui.alert('Not sent', err.message);
+              ui.toast((r.made ? 'Sent: a new file, ' : 'Sent: added to ') + r.path);
+            });
           });
         } };
       }

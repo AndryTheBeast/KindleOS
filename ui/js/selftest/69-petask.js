@@ -745,7 +745,7 @@
     t.api('POST', '/api/claude/unpair', {}, function () { return true; });
     K.set(t, { pet: { voice: 'computer' } });
     t.launch('settings', { section: 'companion', only: true })
-      .until(function () { return / No computer with a local AI is connected yet: the app Local AI\.$/.test(note()) || note(); }, 'no computer: the line says so, and where to connect one', 8000)
+      .until(function () { return / No computer is connected: Settings \u203a Your computer\.$/.test(note()) || note(); }, 'no computer: the line says so, and where to connect one', 8000)
       .back();
     errs.check();
     pcAI(t, 'none');

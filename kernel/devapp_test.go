@@ -47,7 +47,7 @@ func TestDevAppFromTheBridge(t *testing.T) {
 	}))
 	defer br.Close()
 
-	if c, out := kidsCall(t, h, k.Token, "POST", "/api/dev/pull", "{}"); c != 502 || !strings.Contains(mustJSON(out), "Pair with kosbridge") {
+	if c, out := kidsCall(t, h, k.Token, "POST", "/api/dev/pull", "{}"); c != 502 || !strings.Contains(mustJSON(out), "Settings › Your computer") {
 		t.Fatalf("not paired: %d %v", c, out)
 	}
 	_ = k.Settings.Merge(map[string]any{"claude": map[string]any{"bridge": br.URL}})

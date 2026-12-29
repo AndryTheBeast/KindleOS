@@ -124,7 +124,7 @@
     MF.dropNotes(t, isNote);
   });
 
-  T('Send a highlight: Beam opens for it; to the computer only when paired, as Markdown in Highlights/<book>.md', function (t) {
+  T('Send a highlight: Beam opens for it; to the computer, as Markdown in Highlights/<book>.md (with none connected: 63-yourpc.js)', function (t) {
     var bridge = null;
     fresh(t)
       .api('GET', '/api/settings', null, function (d) { bridge = (d.claude && d.claude.bridge) || ''; return true; })
@@ -136,7 +136,7 @@
       .until(function () { return MF.title() === 'Meditations 2 highlights'; }, 'Meditations');
     tapItem(t, /^“Very little/);
     t.see('Beam to another Kindle')
-      .ok(function () { return ST.textIn(ST.layer()).indexOf('Send to the computer') < 0; }, 'not paired: no Send to the computer')
+      .see('Send to the computer')
       .tap('Beam to another Kindle')
       .until(function () { return MF.title() === 'Beam Meditations'; }, 'the Beam page, for the book')
       .see('Send this highlight to another Kindle')

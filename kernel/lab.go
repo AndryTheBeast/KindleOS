@@ -142,9 +142,8 @@ func (l *Lab) setOnFor(on bool, hours int) error {
 		if l.k.kidsOn() {
 			return errors.New("not in the Kids profile")
 		}
-		tok, _ := l.k.Secrets.Get(bridgeSecret).(string)
-		if tok == "" || l.k.bridgeURL() == "" {
-			return errors.New("Pair with kosbridge first: open Claude")
+		if !l.k.bridgePaired() {
+			return errNoPC
 		}
 	}
 	until := int64(0)
@@ -178,11 +177,11 @@ func (l *Lab) hold(on bool) {
 }
 
 func (l *Lab) status() map[string]any {
-	tok, _ := l.k.Secrets.Get(bridgeSecret).(string)
+	paired := l.k.bridgePaired()
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	u := l.until()
-	return map[string]any{"on": u > 0 && time.Now().UnixMilli() < u, "until": u, "hours": l.lasts().Hours(), "paired": tok != "" && l.k.bridgeURL() != "",
+	return map[string]any{"on": u > 0 && time.Now().UnixMilli() < u, "until": u, "hours": l.lasts().Hours(), "paired": paired,
 		"bridge": l.k.bridgeURL(), "kids": l.k.kidsOn(), "count": l.count, "last": l.last, "at": l.at, "error": l.err, "build": l.k.build()}
 }
 
@@ -213,12 +212,12 @@ func (l *Lab) request(method, p string, body any, out any) (int, error) {
 	resp, err := l.client.Do(req)
 	if err != nil {
 		l.k.bridgeFailed() // enough of these and kosd looks for it (bridgefind.go)
-		return 0, errors.New("can’t reach kosbridge: is the computer awake and the bridge running?")
+		return 0, errPCAway
 	}
 	defer resp.Body.Close()
 	l.k.bridgeOK()
 	if resp.StatusCode == 401 || resp.StatusCode == 403 {
-		return resp.StatusCode, errors.New("kosbridge no longer accepts this Kindle: pair again")
+		return resp.StatusCode, l.k.pcRefused(tok)
 	}
 	if resp.StatusCode == 404 && strings.HasPrefix(p, "/lab/next") {
 		return 404, errors.New("this kosbridge has no remote testing: update it on the computer")
@@ -241,7 +240,10 @@ func (l *Lab) request(method, p string, body any, out any) (int, error) {
 		*raw, err = io.ReadAll(io.LimitReader(resp.Body, labMaxFile))
 		return 200, err
 	}
-	return 200, json.NewDecoder(io.LimitReader(resp.Body, labMaxFile)).Decode(out)
+	if err = json.NewDecoder(io.LimitReader(resp.Body, labMaxFile)).Decode(out); err == nil {
+		l.k.pcHeard(out)
+	}
+	return 200, err
 }
 
 type labJob struct {

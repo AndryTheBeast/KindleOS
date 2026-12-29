@@ -14,10 +14,11 @@
 - **Receive: "Not on Wi-Fi"**: Connect the Kindle to the same network as your phone (**Turn on Wi-Fi**).
 - **Receive: "Receiving stopped"**: It stops after 15 minutes without use, after 5 wrong PINs, or when you leave the screen. Tap **Start again** for a new PIN.
 - **Beam: "Can’t reach the other Kindle"**: Open Receive on the other Kindle, on the same Wi-Fi, and type its address and PIN exactly.
-- **Claude: "Couldn’t connect" or "bridge offline"**: Is the computer awake, with kosbridge running (`kosbridge status`)? Same Wi-Fi (or Tailscale)? Allow kosbridge on private networks in the firewall (and on public ones, if Windows treats your Wi-Fi as public).
-- **Claude: the code doesn’t work**: Codes last 10 minutes and work once. Run `kosbridge pair` for a new one.
+- **"Couldn’t connect", or "Your computer doesn’t answer"**: Is the computer awake, with kosbridge running (`kosbridge status`)? Same Wi-Fi (or Tailscale)? Allow kosbridge on private networks in the firewall (and on public ones, if Windows treats your Wi-Fi as public).
+- **The pairing code doesn’t work**: Codes last 10 minutes and work once. Tap **New code** in kosbridge’s window, or run `kosbridge pair`.
+- **"It no longer knows this Kindle"**: The Kindles were disconnected on the computer. **Settings → Your computer → Connect it again**, with a new code.
 - **Claude: no sessions show**: Restart Claude Code sessions that were open before kosbridge was installed.
-- **Markdown folder: "Not paired with kosbridge" or "Not synced yet"**: Pair in the Claude app, then run `kosbridge sync <folder>` on the computer.
+- **Markdown folder: "No computer connected" or "Not synced yet"**: Connect yours there, then run `kosbridge sync <folder>` on the computer.
 - **Calendar: "The calendar is private" or "No calendar at that address"**: Use the calendar’s secret iCal address (see Calendar subscriptions).
 - **Cooking: "No recipe found on that page"**: Paste the recipe as text instead (**Type or paste it**).
 - **Library: "No reading progress found yet"**: Open a book in the Kindle reader or KOReader; progress shows within half an hour. Kindle reader progress needs `sqlite3` on the Kindle.

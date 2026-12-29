@@ -188,8 +188,7 @@ type aiComputerState struct {
 }
 
 func (d *aiDoor) paired() bool {
-	tok, _ := d.k.Secrets.Get(bridgeSecret).(string)
-	return tok != "" && d.k.bridgeURL() != ""
+	return d.k.bridgePaired()
 }
 
 // computer asks kosbridge about its local AI: at most every 8 s, and never
@@ -401,7 +400,7 @@ func (d *aiDoor) say(ctx context.Context, brain, system string, msgs []ChatMessa
 		go d.a.runGemini(ctx, key, req, inner)
 	case "claude":
 		if !d.paired() {
-			return "", errors.New("Connect your computer first: open Claude.")
+			return "", errNoPC
 		}
 		go d.a.runClaude(ctx, req, inner)
 	default:
@@ -891,7 +890,7 @@ func (d *aiDoor) choose(in aiAsk) (string, error) {
 			return "gemini", nil
 		}
 	}
-	return "", errors.New("No computer is connected yet. Open the app Local AI to connect yours, then set up the local AI in kosbridge there.")
+	return "", errNoPC
 }
 
 // ask starts a request; the answer is followed in the job.

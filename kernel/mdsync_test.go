@@ -109,7 +109,7 @@ func TestMarkdownSync(t *testing.T) {
 		return rep
 	}
 
-	if _, err := k.MdSync.Sync(); err == nil || !strings.Contains(err.Error(), "Pair with kosbridge") {
+	if _, err := k.MdSync.Sync(); err == nil || !strings.Contains(err.Error(), "Settings › Your computer") {
 		t.Fatalf("not paired: %v", err)
 	}
 	_ = k.Settings.Merge(map[string]any{"claude": map[string]any{"bridge": br.URL}})

@@ -142,7 +142,7 @@
     // (an answer that came while the list is looked at: its line says so)
     function came() { if (ctx.front(p)) { convos = db.peek('convos', convos) || convos; renderList(); } }
     listOpen = came;
-    p.onClose = function () { if (listOpen === came) listOpen = null; };
+    p.onClose = function () { if (listOpen === came) listOpen = null; if (joining) joining(); joining = null; };
     // {chat: id}: that chat at once (Ask's "Go on in Gemini"); Back is the list
     if (ctx.params && ctx.params.chat) setTimeout(function () {
       convos = db.peek('convos', []) || [];
@@ -174,6 +174,12 @@
       db.del('c-' + meta.id);
     }
 
+    // No computer yet (js/pc.js has the page that connects one): these are this app's words on it.
+    var PC = { what: 'Local AI', head: 'The AI runs on your computer', icon: cfg.icon,
+      line: 'kosbridge, a small program there, runs a small AI on the computer’s own processor: no account, no key, and what you ask goes no further than the computer.' };
+    var joining = null; // (the lines that connect it stand in the list itself while there are no chats: ends them)
+    function needPc(then) { KOS.computer.need(PC, function () { checkKey(function () { if (!keyState || !keyState.set) renderList(); then(); }, true); }); }
+
     // The computer's AI isn't there yet: what is missing, and the way to it.
     function setupCard() {
       var paired = pc && pc.paired, again = h('button', { cls: 'btn', html: KOS.icon('refresh') + 'Look again', onclick: function () {
@@ -184,10 +190,7 @@
         h('h3', { text: paired ? 'Set up the local AI' : 'Connect your computer' }),
         h('p', { text: paired ? ((pc.why ? pc.why + ' ' : 'Open kosbridge on your computer. ') + 'There, “Local AI” fetches a model once, and from then on it answers here.')
           : 'A small AI on your own computer answers here: no account, no key, and what you ask goes no further than the computer.' }),
-        paired ? again : h('button', { cls: 'btn primary', html: KOS.icon(cfg.icon) + 'Connect', onclick: function () {
-          ctx.show(KOS.connectComputer(ctx, function () { ctx.back(); checkKey(renderList, true); }, { title: 'Connect your computer', head: 'The AI runs on your computer', icon: cfg.icon,
-            text: 'kosbridge, a small program there, runs a small AI on the computer’s own processor: no account, no key, and what you ask goes no further than the computer.' }));
-        } })
+        paired ? again : h('button', { cls: 'btn primary', html: KOS.icon(cfg.icon) + 'Connect', onclick: function () { needPc(function () { if (onPc) onPc(true); else renderList(); }); } })
       ]);
     }
 
@@ -219,8 +222,20 @@
     }
 
     function renderList() {
+      // (no computer and no chats: this page is the one that connects it, as in Claude. While it
+      // stands there nothing draws it anew: a code may be half typed)
+      var join = local && pc && !pc.paired && !convos.length && !KOS.kids.on();
+      if (join && joining) return;
+      if (joining) joining();
+      joining = null;
       var b = ui.clear(p.body);
       p.setTitle(cfg.appName, modelLabel(currentModel()));
+      if (join) {
+        b.appendChild(h('h2', { text: ui.lastTwo(PC.head) }));
+        b.appendChild(h('p', { cls: 'muted pc-line', text: ui.said(PC.line) }));
+        joining = KOS.computer.form(p, b, PC, function () { checkKey(function () { if (joining) joining(); joining = null; if (ctx.front(p)) renderList(); }, true); });
+        return p.refreshPager();
+      }
       if (keyState && !keyState.set) b.appendChild(onboardingCard());
       if (!convos.length) {
         b.appendChild(ui.empty(cfg.icon, 'No chats yet', local ? 'Ask your computer anything. It answers by itself, and nothing you write leaves your home.' : 'Ask ' + cfg.appName + ' anything. Replies are formatted for this screen.',
@@ -294,8 +309,9 @@
       cp.onShow = function () { cp.setTitle(meta.title, modelLabel(meta.model || currentModel())); };
       // "New chat" tapped before the computer had said who it is: the title and the empty chat
       // name its model when the answer comes (only then, and only if it is another: no needless redraw)
-      function heard() {
+      function heard(all) {
         if (closed) return;
+        if (all === true && !running) return renderMessages(); // (just connected: the card goes)
         cp.setTitle(meta.title, modelLabel(meta.model || currentModel()));
         if (!msgs.length && !running && hintModel !== modelLabel(currentModel())) renderMessages();
       }
@@ -497,6 +513,8 @@
         if (!here && !local && keyState && !keyState.set) {
           return pasteKey(function () { if (keyState && keyState.set) send(); });
         }
+        // (no computer yet: it is connected first, with the question kept in its field, and then sent)
+        if (!here && local && pc && !pc.paired) return needPc(function () { if (pc && pc.paired) send(); });
         ta.value = '';
         composer.grow();
         try { ta.blur(); } catch (e) {}
@@ -815,9 +833,13 @@
         b.appendChild(section('Your computer'));
         l.appendChild(ui.row({
           icon: cfg.icon, title: !pc ? 'Checking…' : !pc.paired ? 'Not connected' : pc.ready ? (pc.model || 'Ready') : 'Not set up yet', wrap: true,
-          sub: !pc ? '' : !pc.paired ? 'Connect it in the chat list' : pc.ready ? (pc.away ? 'It doesn’t answer just now: is it awake?' : pc.state === 'ready' ? 'Its model is awake' : pc.state === 'starting' ? 'Its model is starting' : 'Its model sleeps until you ask') : (pc.why || 'Open kosbridge on the computer')
+          sub: !pc ? '' : !pc.paired ? 'What you ask here needs it' : pc.ready ? (pc.away ? 'It doesn’t answer just now: is it awake?' : pc.state === 'ready' ? 'Its model is awake' : pc.state === 'starting' ? 'Its model is starting' : 'Its model sleeps until you ask') : (pc.why || 'Open kosbridge on the computer')
         }));
-        l.appendChild(ui.row({ icon: 'refresh', title: 'Look again', onclick: function () { checkKey(function () { render(); ui.toast(pc && pc.ready && !pc.away ? 'Local AI is ready' : 'Not yet'); }, true); } }));
+        if (pc && !pc.paired) l.appendChild(ui.row({ icon: 'link', title: 'Connect it', chevron: true, onclick: function () { needPc(render); } }));
+        else {
+          l.appendChild(ui.row({ icon: 'refresh', title: 'Look again', onclick: function () { checkKey(function () { render(); ui.toast(pc && pc.ready && !pc.away ? 'Local AI is ready' : 'Not yet'); }, true); } }));
+          l.appendChild(ui.row({ icon: 'laptop', title: 'All about your computer', chevron: true, onclick: KOS.computer.open }));
+        }
         b.appendChild(l);
         b.appendChild(h('div', { cls: 'aic-help', text: 'It runs on your computer’s own processor, through kosbridge: no account, no key. What you ask goes to your computer and no further.' }));
 

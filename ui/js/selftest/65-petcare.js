@@ -114,6 +114,13 @@
           if (parseFloat(ms[i].firstChild.style.width) !== WANT[i][1]) return 'the bar of ' + WANT[i][2] + ' stands at ' + ms[i].firstChild.style.width;
           if (Math.abs(boxOf(ms[i]).width - w0) > 0.6 || w0 < 100) return 'the bar of ' + WANT[i][2] + ' is ' + boxOf(ms[i]).width + ' long, the first ' + w0;
         }
+        // the name's capitals and the bar's end stand as far from the hairline over them as from the one
+        // under them (4 px low until 29 Dec 2026; the capital's top reckoned from the sans's own figures)
+        for (i = 0; i < 6; i++) {
+          var row = ms[i].parentNode.parentNode, name = row.querySelector('.r-title'), f = parseFloat(getComputedStyle(name).fontSize), a = boxOf(row), n = boxOf(name);
+          var over = n.top + (n.height - 1.117 * f) / 2 + 0.189 * f - a.top, under = a.bottom - boxOf(ms[i]).bottom;
+          if (Math.abs(over - under) > 3) return WANT[i][2] + ' stands ' + over.toFixed(1) + ' under its line and ' + under.toFixed(1) + ' over the next';
+        }
         return true;
       }, 'each level in a word, and six bars of one length')
       .tap('$.scrim', 'tap outside the sheet').noOverlay();

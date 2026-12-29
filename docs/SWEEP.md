@@ -2,7 +2,7 @@
 
 Every screen of KindleOS that the machine could reach, looked at and measured on its drawn ink (item 64). Made by `node tools/sweep-table.js write` from the runs of `tools/page-sweep.js`; a screen without a line here was **not** checked.
 
-2622 screens, 29717 pictures, 497651 controls measured, 24 faults open.
+2846 screens, 30681 pictures, 523083 controls measured, 27 faults open.
 
 **Looks:** A = 100%; B = 140%; C = 100%, ink; D = 100%, mono; E = 100%, serif; F = 100%, no data; G = 100%, offline; H = 140%, no data; I = 100%, contrast; J = 100%, one hand; K = 100%, long names; L = 100%, page by page; M = 140% large targets; N = 100%, lots of data; O = 100%, ink, no data; P = 100% large targets; Q = 100%, no data, mono; R = 100%, serif, no data; S = 140% large targets, ink; T = 100%, contrast, no data; U = 140% large targets, mono; V = 140% large targets, serif; W = 100%, no data, page by page; X = 140% large targets, no data; Y = 140% large targets, contrast; Z = 140% large targets, long names; [ = 140% large targets, lots of data; \ = 140% large targets, page by page; ] = 140% large targets, serif, offline; ^ = 140% large targets, serif, no data; _ = 140% large targets, serif, long names; ` = 140% large targets, serif, page by page; a = 140% large targets, serif, lots of data; b = 140% large targets, contrast, lots of data.
 
@@ -825,7 +825,7 @@ Last swept 2026-12-25 04:20 (UTC).
 
 ## home
 
-Last swept 2026-12-28 18:09 (UTC). 440 more taps were left out (the limit of taps for one app). The greeting pushed the date; widgets' small lines cut at the largest text; the last row of apps under the page buttons.
+Last swept 2026-12-29 16:44 (UTC). 440 more taps were left out (the limit of taps for one app). The greeting pushed the date; widgets' small lines cut at the largest text; the last row of apps under the page buttons.
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
@@ -838,27 +838,25 @@ Last swept 2026-12-28 18:09 (UTC). 440 more taps were left out (the limit of tap
 | home › All › Next page | ` | 1 | 14 |  |  |  |
 | home › All › Previous page | ` | 2 | 27 |  |  |  |
 | home › All › Productivity | ABCDEILM]^_` | 29 | 237 |  |  |  |
-| home › All › Reading | ABDEILM]^_` | 22 | 155 |  |  |  |
+| home › All › Reading | ABCDEILM]^_` | 23 | 167 |  |  |  |
 | home › All › System | ABCDEILM]^_` | 19 | 178 |  |  |  |
 | home › All › Tools | ACDEILM]^_` | 11 | 91 |  |  |  |
-| home › Athens10° Partly cloudy13° / 6° | ABCEILM | 22 | 1024 |  |  |  |
-| home › Athens10° Partly cloudy13° / 6° › Feels like, 8°, by the hour | ACEL | 4 | 256 |  |  |  |
-| home › Athens10° Partly cloudy13° / 6° › Feels, 8°, by the hour | BM | 4 | 108 |  |  |  |
-| home › Athens10° Partly cloudy13° / 6° › Fri 1, by the hour | ABCELM | 16 | 940 |  |  |  |
-| home › Athens10° Partly cloudy13° / 6° › Humidity, 65%, by the hour | BCELM | 7 | 198 |  |  |  |
-| home › Athens10° Partly cloudy13° / 6° › Humidity, 68%, by the hour | A | 1 | 40 |  |  |  |
-| home › Athens10° Partly cloudy13° / 6° › More | ABCELM | 6 | 55 |  |  |  |
+| home › Athens10° Partly cloudy13° / 6° | BEIL | 12 | 583 |  |  |  |
+| home › Athens10° Partly cloudy13° / 6° › Feels like, 8°, by the hour | EL | 2 | 128 |  |  |  |
+| home › Athens10° Partly cloudy13° / 6° › Feels, 8°, by the hour | B | 2 | 54 |  |  |  |
+| home › Athens10° Partly cloudy13° / 6° › Fri 1, by the hour | BEL | 8 | 450 |  |  |  |
+| home › Athens10° Partly cloudy13° / 6° › Humidity, 65%, by the hour | BEL | 4 | 122 |  |  |  |
+| home › Athens10° Partly cloudy13° / 6° › More | BEL | 3 | 26 |  |  |  |
 | home › Athens10° Partly cloudy13° / 6° › Next page | L | 2 | 141 |  |  |  |
 | home › Athens10° Partly cloudy13° / 6° › No umbrella today, says Pip. | L | 1 | 18 |  |  |  |
-| home › Athens10° Partly cloudy13° / 6° › Places | ABCELM | 6 | 82 |  |  |  |
-| home › Athens10° Partly cloudy13° / 6° › Refresh | ELM | 10 | 469 | measured off, but right: Measured in the picture (Weather, the week at 140 % with larger targets, 28 Dec evening): between its row's dividing lines the ink of Sun 3 has 54 px above and 53 below, as the rows over it (54 and 54, 55 and 54, 55 and 53, 54 and 53); the measuring took the label's own cell |  |  |
-| home › Athens10° Partly cloudy13° / 6° › Sat 2, by the hour | ABELM | 14 | 758 |  |  |  |
-| home › Athens10° Partly cloudy13° / 6° › Sun 3, by the hour | ABCELM | 16 | 940 |  |  |  |
-| home › Athens10° Partly cloudy13° / 6° › Thu 31, by the hour | ABCELM | 16 | 940 |  |  |  |
-| home › Athens10° Partly cloudy13° / 6° › Tomorrow, by the hour | ABCEL | 12 | 814 |  |  |  |
-| home › Athens10° Partly cloudy13° / 6° › Wed 30, by the hour | ABCEL | 12 | 814 |  |  |  |
-| home › Athens10° Partly cloudy13° / 6° › Wind, 2 km/h, by the hour | ABELM | 7 | 294 |  |  |  |
-| home › Athens10° Partly cloudy13° / 6° › Wind, 3 km/h, by the hour | C | 1 | 64 |  |  |  |
+| home › Athens10° Partly cloudy13° / 6° › Places | BEL | 3 | 41 |  |  |  |
+| home › Athens10° Partly cloudy13° / 6° › Refresh | EL | 6 | 356 |  |  |  |
+| home › Athens10° Partly cloudy13° / 6° › Sat 2, by the hour | BEL | 8 | 450 |  |  |  |
+| home › Athens10° Partly cloudy13° / 6° › Sun 3, by the hour | BEL | 8 | 450 |  |  |  |
+| home › Athens10° Partly cloudy13° / 6° › Thu 31, by the hour | BEL | 8 | 450 |  |  |  |
+| home › Athens10° Partly cloudy13° / 6° › Tomorrow, by the hour | BEL | 8 | 450 |  |  |  |
+| home › Athens10° Partly cloudy13° / 6° › Wed 30, by the hour | BEL | 8 | 450 |  |  |  |
+| home › Athens10° Partly cloudy13° / 6° › Wind, 2 km/h, by the hour | BEL | 4 | 182 |  |  |  |
 | home › Athens10°Partly cloudy 13° / 6° | D | 3 | 146 |  |  |  |
 | home › Athens10°Partly cloudy 13° / 6° › Feels like, 8°, by the hour | D | 1 | 40 | measured off, but right: Measured in the picture (Weather, Feels like by the hour, Mono, 28 Dec evening): the ink of 7° stands on the same rows as 8° and 9° beside it in the row (1001 to 1022, 22 high, all six); the measuring reckons a 7 shorter than it is drawn |  |  |
 | home › Athens10°Partly cloudy 13° / 6° › Fri 1, by the hour | D | 3 | 162 | measured off, but right: Measured in the picture (Weather, Feels like by the hour, Mono, 28 Dec evening): the ink of 7° stands on the same rows as 8° and 9° beside it in the row (1001 to 1022, 22 high, all six); the measuring reckons a 7 shorter than it is drawn |  |  |
@@ -872,9 +870,35 @@ Last swept 2026-12-28 18:09 (UTC). 440 more taps were left out (the limit of tap
 | home › Athens10°Partly cloudy 13° / 6° › Tomorrow, by the hour | D | 3 | 162 |  |  |  |
 | home › Athens10°Partly cloudy 13° / 6° › Wed 30, by the hour | D | 3 | 162 |  |  |  |
 | home › Athens10°Partly cloudy 13° / 6° › Wind, 3 km/h, by the hour | D | 1 | 40 |  |  |  |
+| home › Athens11° Clear14° / 4° | CM | 7 | 276 |  |  |  |
+| home › Athens11° Clear14° / 4° › Feels like, 9°, by the hour | C | 1 | 64 |  |  |  |
+| home › Athens11° Clear14° / 4° › Feels, 10°, by the hour | M | 3 | 90 |  |  |  |
+| home › Athens11° Clear14° / 4° › Fri 1, by the hour | CM | 6 | 308 |  |  |  |
+| home › Athens11° Clear14° / 4° › Humidity, 60%, by the hour | M | 2 | 42 |  |  |  |
+| home › Athens11° Clear14° / 4° › Humidity, 62%, by the hour | C | 1 | 40 |  |  |  |
+| home › Athens11° Clear14° / 4° › Mon 4, by the hour | CM | 6 | 308 |  |  |  |
+| home › Athens11° Clear14° / 4° › More | CM | 2 | 19 |  |  |  |
+| home › Athens11° Clear14° / 4° › Places | CM | 2 | 26 |  |  |  |
+| home › Athens11° Clear14° / 4° › Sat 2, by the hour | CM | 6 | 308 |  |  |  |
+| home › Athens11° Clear14° / 4° › Sun 3, by the hour | CM | 6 | 308 |  |  |  |
+| home › Athens11° Clear14° / 4° › Thu 31, by the hour | CM | 6 | 308 |  |  |  |
+| home › Athens11° Clear14° / 4° › Tomorrow, by the hour | CM | 6 | 308 |  |  |  |
+| home › Athens11° Clear14° / 4° › Wind, 3 km/h, by the hour | CM | 4 | 154 |  |  |  |
 | home › Athens11° Rain13° / 11° · 100% rain | _ | 4 | 67 |  |  |  |
 | home › Athens11° Rain13° / 11° · 100% rain › More | _ | 1 | 9 |  |  |  |
 | home › Athens11° Rain13° / 11° · 100% rain › Places | _ | 1 | 10 |  |  |  |
+| home › Athens12° Clear14° / 4° | A | 3 | 166 |  |  |  |
+| home › Athens12° Clear14° / 4° › Feels like, 10°, by the hour | A | 1 | 64 |  |  |  |
+| home › Athens12° Clear14° / 4° › Fri 1, by the hour | A | 2 | 182 |  |  |  |
+| home › Athens12° Clear14° / 4° › Humidity, 57%, by the hour | A | 1 | 40 |  |  |  |
+| home › Athens12° Clear14° / 4° › Mon 4, by the hour | A | 2 | 182 |  |  |  |
+| home › Athens12° Clear14° / 4° › More | A | 1 | 10 |  |  |  |
+| home › Athens12° Clear14° / 4° › Places | A | 1 | 15 |  |  |  |
+| home › Athens12° Clear14° / 4° › Sat 2, by the hour | A | 2 | 182 |  |  |  |
+| home › Athens12° Clear14° / 4° › Sun 3, by the hour | A | 2 | 182 |  |  |  |
+| home › Athens12° Clear14° / 4° › Thu 31, by the hour | A | 2 | 182 |  |  |  |
+| home › Athens12° Clear14° / 4° › Tomorrow, by the hour | A | 2 | 182 |  |  |  |
+| home › Athens12° Clear14° / 4° › Wind, 3 km/h, by the hour | A | 1 | 64 |  |  |  |
 | home › Athens13° Rain13° / 11° · 100% rain | JN | 4 | 160 |  |  |  |
 | home › Athens13° Rain13° / 11° · 98% rain | FK^` | 12 | 302 |  |  |  |
 | home › Athens13° Rain13° / 11° · 98% rain › More | ^` | 2 | 14 |  |  |  |
@@ -887,6 +911,7 @@ Last swept 2026-12-28 18:09 (UTC). 440 more taps were left out (the limit of tap
 | home › AthensNo forecastIt comes with Wi‑Fi › Places | ] | 1 | 10 |  |  |  |
 | home › Browser | ABCDEFIKLMNUV_`ab | 27 | 343 |  |  |  |
 | home › Calculator | ABCDEFIJKLMNUV]^_`ab | 20 | 680 |  |  |  |
+| home › Calculator › Basic | C | 1 | 37 |  |  |  |
 | home › Calculator › Currency | ABCDEILM | 8 | 208 |  |  |  |
 | home › Calculator › Cursor right | L | 1 | 37 |  |  |  |
 | home › Calculator › Everyday sums | ABCDEIL | 15 | 323 |  |  |  |
@@ -896,7 +921,7 @@ Last swept 2026-12-28 18:09 (UTC). 440 more taps were left out (the limit of tap
 | home › Calculator › Scientific | ABCDEILM | 8 | 453 |  |  |  |
 | home › Calculator › Solve | ABCDEILM | 8 | 424 |  |  |  |
 | home › Calculator › Units | ACDEILM | 7 | 190 |  |  |  |
-| home › Calendar | AEJM | 9 | 157 |  |  |  |
+| home › Calendar | EJ | 4 | 74 |  |  |  |
 | home › Calendar › Agenda | E | 2 | 38 |  |  |  |
 | home › Calendar › Dinner with Maria20:00 – 22:00 · The old harbour | E | 1 | 12 |  |  |  |
 | home › Calendar › Go to a date | E | 1 | 55 |  |  |  |
@@ -911,13 +936,13 @@ Last swept 2026-12-28 18:09 (UTC). 440 more taps were left out (the limit of tap
 | home › CalendarFree dayNo upcoming events › More | ^ | 1 | 6 |  |  |  |
 | home › CalendarFree dayNo upcoming events › New event | ^ | 5 | 245 |  |  |  |
 | home › CalendarFree dayNo upcoming events › Subscribed calendars | ^ | 2 | 19 |  |  |  |
-| home › Claude | ABEFIJKLMNUV]^_ab | 47 | 458 |  |  |  |
-| home › Claude › 123456 | ABIL | 9 | 446 |  |  |  |
-| home › Claude › 1On your computer, download kosbridge from the Kin | I | 2 | 33 |  |  |  |
+| home › Claude | ABCEFIJKLMNUV]^_ab | 46 | 490 |  |  |  |
+| home › Claude › 123456 | ABCILM | 14 | 689 |  |  |  |
+| home › Claude › 1On your computer, download kosbridge from the Kin | CI | 4 | 66 |  |  |  |
 | home › Claude › A computer127.0.0.1:8018, no code yet | L | 3 | 60 |  |  |  |
-| home › Claude › Connect | ABIL | 6 | 101 |  |  |  |
+| home › Claude › Connect | ABCILM | 8 | 129 |  |  |  |
 | home › Claude › Next page | L | 1 | 21 |  |  |  |
-| home › Claude › Type the address | ABEIL | 10 | 141 |  |  |  |
+| home › Claude › Type the address | ABCEILM | 14 | 188 |  |  |  |
 | home › Clock | ABCDEFIJKLMNUV]^_`ab | 30 | 393 |  |  |  |
 | home › Clock › Alarm | ABCDEILM | 9 | 150 |  |  |  |
 | home › Clock › Clock | CI | 2 | 36 |  |  |  |
@@ -925,20 +950,23 @@ Last swept 2026-12-28 18:09 (UTC). 440 more taps were left out (the limit of tap
 | home › Clock › Stopwatch | ABCDEILM | 8 | 132 |  |  |  |
 | home › Clock › Timer | ABCDEILM | 10 | 241 |  |  |  |
 | home › Clock › World | ABCDEILM | 8 | 120 |  |  |  |
-| home › Companion | ABCDEILM | 8 | 96 |  |  |  |
-| home › Companion › Feed | BCDE | 4 | 50 |  |  |  |
-| home › Companion › Heal | CE | 2 | 7 |  |  |  |
-| home › Companion › How it is | BCDE | 5 | 56 |  |  |  |
-| home › Companion › Its book | C | 1 | 5 |  |  |  |
-| home › Companion › Its places | C | 1 | 6 |  |  |  |
-| home › Companion › Its things | C | 6 | 84 |  |  |  |
-| home › Companion › Play | BCDE | 5 | 30 |  |  |  |
+| home › Companion | ABCDEILM | 8 | 104 |  |  |  |
+| home › Companion › About | AC | 2 | 27 |  |  |  |
+| home › Companion › Feed | ABCDEM | 8 | 152 |  |  |  |
+| home › Companion › Heal | EM | 2 | 8 |  |  |  |
+| home › Companion › How it is | ABCDEM | 8 | 85 | OPEN: OFF box "Close to you " 267x237: content 246x33, gaps L10 R11 T100 B104 <- top 100 vs bottom 104 |  |  |
+| home › Companion › Its book | A | 1 | 6 |  |  |  |
+| home › Companion › Its places | AC | 2 | 13 |  |  |  |
+| home › Companion › Its things | ACM | 18 | 221 |  |  |  |
+| home › Companion › More | M | 1 | 10 |  |  |  |
+| home › Companion › Play | ABCDEM | 8 | 46 |  |  |  |
 | home › Companion › Sleep | DE | 2 | 36 |  |  |  |
-| home › Companion › Stroke Pip | C | 1 | 18 |  |  |  |
-| home › Companion › The lamp | C | 1 | 18 |  |  |  |
-| home › Companion › Tickle Pip | C | 1 | 18 |  |  |  |
-| home › Companion › Wash | CDE | 3 | 27 |  |  |  |
-| home › Companion › What lies on the floor | C | 1 | 18 |  |  |  |
+| home › Companion › Stroke Pip | ACM | 3 | 48 |  |  |  |
+| home › Companion › The lamp | ACM | 3 | 48 |  |  |  |
+| home › Companion › Tickle Pip | ACM | 3 | 48 |  |  |  |
+| home › Companion › Wash | ACDEM | 6 | 41 |  |  |  |
+| home › Companion › What lies on the floor | ACM | 3 | 48 |  |  |  |
+| home › Companion › hold Stroke Pip | ACM | 3 | 48 |  |  |  |
 | home › Cooking | ABCDEFIKLMNUV]^_`ab | 35 | 411 |  |  |  |
 | home › Cooking › Add a recipe | B | 1 | 7 |  |  |  |
 | home › Cooking › Lemon PancakesServes 2 · 20 min · 3 steps | B | 3 | 41 |  |  |  |
@@ -948,55 +976,57 @@ Last swept 2026-12-28 18:09 (UTC). 440 more taps were left out (the limit of tap
 | home › Files › More | ABCDEILM | 8 | 79 |  |  |  |
 | home › Files › New | ABCDEILM | 8 | 55 |  |  |  |
 | home › Files › Options | ABCDEILM | 8 | 55 |  |  |  |
-| home › Files › documentsFolder · Today 17:37 | CDI | 3 | 72 |  |  |  |
+| home › Files › documentsFolder · Today 15:11 | A | 1 | 24 |  |  |  |
+| home › Files › documentsFolder · Today 15:31 | M | 3 | 36 |  |  |  |
+| home › Files › documentsFolder · Today 16:02 | C | 1 | 24 |  |  |  |
+| home › Files › documentsFolder · Today 17:37 | DI | 2 | 48 |  |  |  |
 | home › Files › documentsFolder · Today 17:49 | L | 1 | 24 |  |  |  |
-| home › Files › documentsFolder · Today 17:52 | M | 3 | 36 |  |  |  |
 | home › Files › documentsFolder · Today 17:54 | E | 1 | 24 |  |  |  |
-| home › Files › documentsFolder · Today 18:05 | A | 1 | 24 |  |  |  |
 | home › Flashcards | ABCDEFIKLMNUV_`ab | 46 | 643 |  |  |  |
 | home › Focus | ABCDEFIKLMNUV_`ab | 34 | 829 |  |  |  |
 | home › Gemini | ABCDEFIJKLMNUV]^_`ab | 44 | 683 |  |  |  |
-| home › Gemini › A name for the boat15:37 | CDI | 3 | 33 |  |  |  |
+| home › Gemini › A name for the boat13:11 | A | 1 | 11 |  |  |  |
+| home › Gemini › A name for the boat13:31 | M | 1 | 7 |  |  |  |
+| home › Gemini › A name for the boat14:02 | C | 1 | 11 |  |  |  |
+| home › Gemini › A name for the boat15:37 | DI | 2 | 22 |  |  |  |
 | home › Gemini › A name for the boat15:49 | L | 1 | 11 |  |  |  |
 | home › Gemini › A name for the boat15:54 | E | 1 | 11 |  |  |  |
-| home › Gemini › A name for the boat16:05 | A | 1 | 11 |  |  |  |
-| home › Gemini › Make a backgroundA picture for your lock screen | ACDEIL | 7 | 140 |  |  |  |
-| home › Gemini › More | ACDEIL | 6 | 41 |  |  |  |
+| home › Gemini › Make a backgroundA picture for your lock screen | ACDEILM | 10 | 170 |  |  |  |
+| home › Gemini › More | ACDEILM | 7 | 48 |  |  |  |
 | home › Gemini › New chat | ACDEILLM | 8 | 121 |  |  |  |
 | home › Gemini › Paste API key | ACDEILM | 7 | 336 |  |  |  |
 | home › Gemini › Settings | ACDEILM | 15 | 232 |  |  |  |
 | home › Habits | ABCDEFIJKLMNUV]^_`ab | 43 | 494 |  |  |  |
-| home › Habits › New habit | CDE | 9 | 516 |  |  |  |
+| home › Habits › New habit | DE | 6 | 344 |  |  |  |
 | home › Highlights | ACDELUV_`ab | 29 | 338 |  |  |  |
 | home › Journal | ABCDEFIJKLMNUV]^_`ab | 48 | 449 |  |  |  |
-| home › Journal › 1 year ago · GreatThe first snow of the winter. | C | 2 | 23 |  |  |  |
 | home › Journal › Awful | D | 2 | 23 |  |  |  |
-| home › Journal › Bad | C | 2 | 23 |  |  |  |
 | home › Journal › Good | D | 2 | 23 |  |  |  |
-| home › Journal › History | CD | 2 | 16 |  |  |  |
-| home › Journal › Write as much or as little as you like… | CD | 4 | 192 |  |  |  |
-| home › Library | ABCDEFIJKLMNUV]^_`ab | 52 | 854 | measured off, but right: a fact of its own, whole on its line; the dot stays with the one before it (ui.line) |  |  |
-| home › Library › A Winter StoryAda Finch · TXT | ABDEIM | 36 | 276 |  |  |  |
-| home › Library › All 4 | ADEIM | 8 | 188 |  |  |  |
-| home › Library › Continue readingThe Left Hand of Darkness55% · abo | BCDIL | 5 | 0 |  |  |  |
-| home › Library › EPUB 1 | ABDELM | 7 | 134 |  |  |  |
-| home › Library › MOBI 1 | ADEILM | 6 | 125 |  |  |  |
+| home › Journal › History | D | 1 | 8 |  |  |  |
+| home › Journal › Write as much or as little as you like… | D | 2 | 96 |  |  |  |
+| home › Library | ABCDEFIJKLMNUV]^_`ab | 53 | 912 | measured off, but right: a fact of its own, whole on its line; the dot stays with the one before it (ui.line) |  |  |
+| home › Library › A Winter StoryAda Finch · TXT | ABCDEIM | 42 | 330 |  |  |  |
+| home › Library › All 4 | CDEI | 7 | 186 |  |  |  |
+| home › Library › Continue readingThe Left Hand of Darkness55% · abo | ABCDILM | 7 | 0 |  |  |  |
+| home › Library › EPUB 1 | ABCDELM | 8 | 159 |  |  |  |
+| home › Library › MOBI 1 | ACDEILM | 7 | 150 |  |  |  |
 | home › Library › Next page | L | 1 | 31 |  |  |  |
-| home › Library › Options | ABDEILM | 7 | 87 |  |  |  |
-| home › Library › PDF 1 | ABDEILM | 8 | 156 |  |  |  |
-| home › Library › Reading6-day streak · 3 in progress | ABCDEI | 13 | 394 |  |  |  |
+| home › Library › Options | ABCDEILM | 8 | 99 |  |  |  |
+| home › Library › PDF 1 | ABCDEILM | 9 | 181 |  |  |  |
+| home › Library › Reading6-day streak · 3 in progress | ABCDEIM | 16 | 456 |  |  |  |
 | home › Library › Receive from your phone | ABCDEILM | 10 | 101 |  |  |  |
-| home › Library › Refresh | ABCDEILM | 17 | 382 |  |  |  |
-| home › Library › Search titles, authors | ABCDEILM | 22 | 1273 |  |  |  |
-| home › Library › Sort | ABCDEILM | 8 | 51 |  |  |  |
-| home › Library › TXT 1 | ABDEILM | 7 | 142 |  |  |  |
-| home › Library › The Keeper of the LightAda Finch · EPUB · 55% | ABDE | 4 | 0 |  |  |  |
-| home › Library › Tides of the harbourPDF | ABDEILM | 7 | 28 |  |  |  |
-| home › Library › WaldenHenry David Thoreau · MOBI | ABDEIM | 6 | 24 |  |  |  |
-| home › Local AI | ABCDEILM | 16 | 274 |  |  |  |
-| home › Local AI › Connect | BCDEIL | 13 | 198 |  |  |  |
-| home › Local AI › New chat | BCDEIL | 6 | 89 |  |  |  |
-| home › Local AI › Settings | BCDEIL | 10 | 166 |  |  |  |
+| home › Library › Refresh | ABCDEILM | 17 | 387 |  |  |  |
+| home › Library › Search titles, authors | ABCDEILM | 22 | 1281 |  |  |  |
+| home › Library › Sort | ABCDEILM | 8 | 78 |  |  |  |
+| home › Library › TXT 1 | ABCDEILM | 8 | 167 |  |  |  |
+| home › Library › The Keeper of the LightAda Finch · EPUB · 55% | ABCDEM | 6 | 0 |  |  |  |
+| home › Library › Tides of the harbourPDF | ABCDEILM | 8 | 32 |  |  |  |
+| home › Library › WaldenHenry David Thoreau · MOBI | ABCDEIM | 7 | 28 |  |  |  |
+| home › Library › Where I look | ACM | 4 | 39 |  |  |  |
+| home › Local AI | ABCDEILM | 16 | 271 |  |  |  |
+| home › Local AI › Connect | BDEILM | 14 | 190 |  |  |  |
+| home › Local AI › New chat | BDEILM | 6 | 82 |  |  |  |
+| home › Local AI › Settings | BDEILM | 11 | 166 |  |  |  |
 | home › News | ABCDEFIKLMNUV_`ab | 48 | 469 |  |  |  |
 | home › Next page | L` | 8 | 110 |  |  |  |
 | home › Notes | ABCDEFIJKLMNUV]^_`ab | 44 | 569 |  |  |  |
@@ -1013,9 +1043,11 @@ Last swept 2026-12-28 18:09 (UTC). 440 more taps were left out (the limit of tap
 | home › Sketch | ABCDEFIJKLMNUV]^_`ab | 41 | 420 |  |  |  |
 | home › Sketch › New sketch | ABCDEILM | 8 | 160 |  |  |  |
 | home › Sketch › Options | ABCDEILM | 8 | 79 |  |  |  |
-| home › Sketch › Plan of the garden25 Dec · 1 stroke | ABDEILM | 7 | 139 |  |  |  |
-| home › Sketch › The harbour27 Dec · 3 strokes | ABCDEILM | 8 | 160 |  |  |  |
-| home › Store | ACDEIL` | 20 | 405 |  |  |  |
+| home › Sketch › Plan of the garden25 Dec · 1 stroke | BDEIL | 5 | 101 |  |  |  |
+| home › Sketch › Plan of the garden26 Dec · 1 stroke | ACM | 3 | 59 |  |  |  |
+| home › Sketch › The harbour27 Dec · 3 strokes | BDEIL | 5 | 101 |  |  |  |
+| home › Sketch › The harbour28 Dec · 3 strokes | ACM | 3 | 59 |  |  |  |
+| home › Store | ACDEIL` | 20 | 400 |  |  |  |
 | home › Tasks5 open2 due · Finish the lock screen | ABCDEIJLMUV]` | 19 | 355 | measured off, but right: a fact of its own, whole on its line; the dot stays with the one before it (ui.line) |  |  |
 | home › Tasks5 open2 due · Finish the lock screen that goe | K_ | 3 | 47 |  |  |  |
 | home › Tasks5 open2 due · Finish the lock screen that goe › !! Finish the lock screen that goes on for much lo | _ | 3 | 29 |  |  |  |
@@ -1026,7 +1058,8 @@ Last swept 2026-12-28 18:09 (UTC). 440 more taps were left out (the limit of tap
 | home › Tasks5 open2 due · Finish the lock screen that goe › New task | _ | 3 | 26 |  |  |  |
 | home › Tasks5 open2 due · Finish the lock screen that goe › Read 30 pages that goes on for much longer than an | _ | 3 | 26 |  |  |  |
 | home › Tasks5 open2 due · Finish the lock screen that goe › Recently deleted | _ | 1 | 7 |  |  |  |
-| home › Tasks5 open2 due · Finish the lock screen › !! Finish the lock screenOverdue since 25 Dec · Wo | ABCDEILM | 18 | 337 |  |  |  |
+| home › Tasks5 open2 due · Finish the lock screen › !! Finish the lock screenOverdue since 25 Dec · Wo | BDEIL | 11 | 218 |  |  |  |
+| home › Tasks5 open2 due · Finish the lock screen › !! Finish the lock screenOverdue since 26 Dec · Wo | ACM | 7 | 119 |  |  |  |
 | home › Tasks5 open2 due · Finish the lock screen › Add | D | 1 | 25 |  |  |  |
 | home › Tasks5 open2 due · Finish the lock screen › Add a task… | ABCDEILM | 18 | 1072 |  |  |  |
 | home › Tasks5 open2 due · Finish the lock screen › Buy coffee beansErrands | EI | 4 | 88 |  |  |  |
@@ -1041,8 +1074,8 @@ Last swept 2026-12-28 18:09 (UTC). 440 more taps were left out (the limit of tap
 | home › TasksAll doneNothing to do › Add a task… | ^ | 2 | 102 |  |  |  |
 | home › TasksAll doneNothing to do › Filter | ^ | 2 | 28 |  |  |  |
 | home › TasksAll doneNothing to do › New task | ^ | 3 | 25 |  |  |  |
-| home › To-Do | IM | 3 | 56 |  |  |  |
-| home › Today | ACDEIL` | 26 | 504 |  |  |  |
+| home › To-Do | I | 1 | 25 |  |  |  |
+| home › Today | ACDEIL` | 26 | 512 |  |  |  |
 | home › TodayDinner with Maria 1020:00 | N | 5 | 99 |  |  |  |
 | home › TodayDinner with Maria that goes on for much longe | K_ | 5 | 69 |  |  |  |
 | home › TodayDinner with Maria that goes on for much longe › Subscribed calendars | _ | 2 | 19 |  |  |  |
@@ -1050,10 +1083,10 @@ Last swept 2026-12-28 18:09 (UTC). 440 more taps were left out (the limit of tap
 | home › TodayDinner with Maria20:00 › Agenda | ABCDILM] | 21 | 306 |  |  |  |
 | home › TodayDinner with Maria20:00 › Dinner with Maria20:00 – 22:00 · The old harbour | ABCDILM] | 8 | 84 |  |  |  |
 | home › TodayDinner with Maria20:00 › Go to a date | ABCDILM] | 8 | 435 |  |  |  |
-| home › TodayDinner with Maria20:00 › Month | L | 2 | 47 |  |  |  |
+| home › TodayDinner with Maria20:00 › Month | CL | 4 | 86 |  |  |  |
 | home › TodayDinner with Maria20:00 › More | M] | 2 | 13 |  |  |  |
 | home › TodayDinner with Maria20:00 › New event | ABCDILM]` | 36 | 1841 |  |  |  |
-| home › TodayDinner with Maria20:00 › Next month | ABCIL | 10 | 224 |  |  |  |
+| home › TodayDinner with Maria20:00 › Next month | ABCIL | 10 | 230 |  |  |  |
 | home › TodayDinner with Maria20:00 › Next page | L | 1 | 21 |  |  |  |
 | home › TodayDinner with Maria20:00 › Previous month | ABCDIL | 12 | 260 |  |  |  |
 | home › TodayDinner with Maria20:00 › Subscribed calendars | ABCDILM]` | 13 | 156 |  |  |  |
@@ -1061,37 +1094,45 @@ Last swept 2026-12-28 18:09 (UTC). 440 more taps were left out (the limit of tap
 | home › TodayTeam standup 109:30 | ab | 12 | 176 | measured off, but right: a heading at the left margin that can be tapped, not a box: its room is the same above and below |  |  |
 | home › TodayTeam standup09:30 | UV | 6 | 80 | measured off, but right: a heading at the left margin that can be tapped, not a box: its room is the same above and below |  |  |
 | home › Wall | ABCDEFIKLMNUV_`ab | 41 | 105 |  |  |  |
-| home › Wallet | ABCDEFIKLMNUV]^_`ab | 43 | 531 |  |  |  |
+| home › Wallet | ABCDEFIKLMNUV]^_`ab | 43 | 521 |  |  |  |
 | home › Wallet › ConcertQR code · Ended Wed 23 Dec | B | 2 | 18 |  |  |  |
 | home › Wallet › Library cardBarcode · City library | B | 1 | 9 |  |  |  |
 | home › Wallet › New pass | B | 4 | 196 |  |  |  |
 | home › Wallet › Train to PortoQR code · Until Sat 2 Jan 2027 · Coa | B | 2 | 20 |  |  |  |
-| home › Weather | AIM^` | 20 | 568 |  |  |  |
+| home › Weather | I^` | 13 | 297 |  |  |  |
 | home › Weather › Feels like, 8°, by the hour | I | 1 | 64 |  |  |  |
 | home › Weather › Fri 1, by the hour | I | 2 | 182 |  |  |  |
 | home › Weather › Humidity, 65%, by the hour | I | 1 | 40 |  |  |  |
-| home › Weather › More | IM | 2 | 20 |  |  |  |
+| home › Weather › More | I | 1 | 10 |  |  |  |
 | home › Weather › Places | I | 1 | 15 |  |  |  |
-| home › Weather › Refresh | IM | 7 | 274 |  |  |  |
+| home › Weather › Refresh | I | 3 | 161 |  |  |  |
 | home › Weather › Sat 2, by the hour | I | 2 | 182 |  |  |  |
 | home › Weather › Sun 3, by the hour | I | 2 | 182 |  |  |  |
 | home › Weather › Thu 31, by the hour | I | 2 | 182 |  |  |  |
-| home › Weather › Tomorrow, by the hour | IM | 6 | 308 |  |  |  |
+| home › Weather › Tomorrow, by the hour | I | 2 | 182 |  |  |  |
 | home › Weather › Wed 30, by the hour | I | 2 | 182 |  |  |  |
 | home › Weather › Wind, 3 km/h, by the hour | I | 1 | 64 |  |  |  |
-| home › Wikipedia | ABCDEFIKLMNUV]^_`ab | 59 | 741 |  |  |  |
-| home › hold Athens10° Partly cloudy13° / 6° | ABCEILM | 7 | 65 |  |  |  |
-| home › hold Athens10° Partly cloudy13° / 6° › Change to another widget | ABCELM | 22 | 237 | measured off, but right: the icon and the block of words beside it have the same middle, as in Storage's row of the same sheet; the box measured is taller below (picture read 28 Dec); measured off, but right: the icon and the block of words beside it have the same middle (532.5 and 532.5; 1347.5 and |  |  |
-| home › hold Athens10° Partly cloudy13° / 6° › Move right | ABCELM | 22 | 235 |  |  |  |
-| home › hold Athens10° Partly cloudy13° / 6° › Remove from Home | ABCELM | 24 | 304 |  |  |  |
+| home › Wikipedia | ABCDEFIKLMNUV]^_`ab | 58 | 719 |  |  |  |
+| home › hold Athens10° Partly cloudy13° / 6° | BEIL | 4 | 36 |  |  |  |
+| home › hold Athens10° Partly cloudy13° / 6° › Change to another widget | BEL | 11 | 127 | measured off, but right: the icon and the block of words beside it have the same middle (532.5 and 532.5; 1347.5 and 1347.5); measured off, but right: the icon and the block of words beside it have the same middle, as in Storage's row of the same sheet; the box measured is taller below (picture read |  |  |
+| home › hold Athens10° Partly cloudy13° / 6° › Move right | BEL | 10 | 95 |  |  |  |
+| home › hold Athens10° Partly cloudy13° / 6° › Remove from Home | BEL | 12 | 158 |  |  |  |
 | home › hold Athens10°Partly cloudy 13° / 6° | D | 1 | 10 |  |  |  |
 | home › hold Athens10°Partly cloudy 13° / 6° › Change to another widget | D | 3 | 38 |  |  |  |
 | home › hold Athens10°Partly cloudy 13° / 6° › Move right | D | 3 | 58 |  |  |  |
 | home › hold Athens10°Partly cloudy 13° / 6° › Remove from Home | D | 3 | 61 |  |  |  |
+| home › hold Athens11° Clear14° / 4° | CM | 2 | 19 |  |  |  |
+| home › hold Athens11° Clear14° / 4° › Change to another widget | CM | 8 | 72 | measured off, but right: the icon and the block of words beside it have the same middle (532.5 and 532.5; 1347.5 and 1347.5); measured off, but right: the icon and the block of words beside it have the same middle, as in Storage's row of the same sheet; the box measured is taller below (picture read |  |  |
+| home › hold Athens11° Clear14° / 4° › Move right | CM | 9 | 85 |  |  |  |
+| home › hold Athens11° Clear14° / 4° › Remove from Home | CM | 9 | 88 |  |  |  |
 | home › hold Athens11° Rain13° / 11° · 100% rain | _ | 1 | 9 |  |  |  |
 | home › hold Athens11° Rain13° / 11° · 100% rain › Change to another widget | _ | 5 | 30 |  |  |  |
 | home › hold Athens11° Rain13° / 11° · 100% rain › Move right | _ | 6 | 30 |  |  |  |
 | home › hold Athens11° Rain13° / 11° · 100% rain › Remove from Home | _ | 6 | 30 |  |  |  |
+| home › hold Athens12° Clear14° / 4° | A | 1 | 10 |  |  |  |
+| home › hold Athens12° Clear14° / 4° › Change to another widget | A | 3 | 38 |  |  |  |
+| home › hold Athens12° Clear14° / 4° › Move right | A | 3 | 55 |  |  |  |
+| home › hold Athens12° Clear14° / 4° › Remove from Home | A | 3 | 58 |  |  |  |
 | home › hold Athens13° Rain13° / 11° · 100% rain | JN | 2 | 18 |  |  |  |
 | home › hold Athens13° Rain13° / 11° · 98% rain | FK^` | 4 | 32 |  |  |  |
 | home › hold Athens13° Rain13° / 11° · 98% rain › Change to another widget | ^` | 10 | 54 |  |  |  |
@@ -1107,13 +1148,13 @@ Last swept 2026-12-28 18:09 (UTC). 440 more taps were left out (the limit of tap
 | home › hold Clock › CategoryEssentials | ABCDEILM] | 20 | 441 |  |  |  |
 | home › hold Clock › Put on the bottom bar | ABCDEILM] | 36 | 399 |  |  |  |
 | home › hold Companion | ABCDEILM | 8 | 44 |  |  |  |
-| home › hold Companion › CategoryEssentials | BCDE | 8 | 196 |  |  |  |
-| home › hold Companion › Put on the bottom bar | CDE | 6 | 98 |  |  |  |
+| home › hold Companion › CategoryEssentials | BDE | 6 | 144 |  |  |  |
+| home › hold Companion › Put on the bottom bar | DE | 4 | 66 |  |  |  |
 | home › hold Cooking | BM | 2 | 12 |  |  |  |
 | home › hold Dictionary | UV]^_`ab | 8 | 40 |  |  |  |
 | home › hold Files | BMUV]^_`ab | 10 | 52 |  |  |  |
-| home › hold Files › CategoryTools | B | 2 | 36 |  |  |  |
-| home › hold Files › Put on the bottom bar | B | 6 | 22 |  |  |  |
+| home › hold Files › CategoryTools | BM | 5 | 80 |  |  |  |
+| home › hold Files › Put on the bottom bar | BM | 12 | 44 |  |  |  |
 | home › hold Journal | FKNUV]^_`ab | 11 | 55 |  |  |  |
 | home › hold News | ACDEIL | 6 | 32 |  |  |  |
 | home › hold Sketch | BMUV]^_`ab | 10 | 52 |  |  |  |
@@ -1552,248 +1593,255 @@ Last swept 2026-12-28 18:09 (UTC). 77 more taps were left out (the limit of taps
 
 ## pet
 
-Last swept 2026-12-28 10:07 (UTC). 2 more taps were left out (the limit of taps for one app).
+Last swept 2026-12-29 16:44 (UTC). 11 more taps were left out (the limit of taps for one app).
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| pet | ABCDEFHIJKLMNOPQRSTUVWXYZ[\^ | 40 | 462 |  |  |  |
-| pet › About | EIJKLNP | 8 | 104 |  |  |  |
+| pet | ABCDEFHIJKLMNOPQRSTUVWXYZ[\^ | 40 | 482 |  |  |  |
+| pet › About | ACEIJKLNP | 10 | 131 |  |  |  |
 | pet › About › Around KindleOS6 places | EIKLN | 15 | 199 |  |  |  |
-| pet › About › Rename | EIJKN | 5 | 240 |  |  |  |
-| pet › About › Say goodbye | EIJNP | 5 | 15 |  |  |  |
-| pet › About › What I know about you | EIJKLN | 6 | 53 |  |  |  |
-| pet › About › Your birthday14 March | EIKLP | 5 | 190 |  |  |  |
+| pet › About › Around KindleOS7 places | AC | 6 | 78 |  |  |  |
+| pet › About › Rename | ACEIJKN | 7 | 336 |  |  |  |
+| pet › About › Say goodbye | ACEIJNP | 7 | 21 |  |  |  |
+| pet › About › What I know about you | ACEIJKLN | 8 | 71 |  |  |  |
+| pet › About › Your birthday14 March | ACEIKLP | 7 | 265 |  |  |  |
 | pet › About › Your birthday29 February | N | 1 | 36 | measured off, but right: Measured in the picture (the Companion, Your birthday, lots of data): the ink of 10 stands on the rows of 8, 9 and 11 to 14 beside it (880 to 906, 27 high, as every other day), and those pass; the day under a finger, 29, has 39 above and 40 below. One cell measured 2 px off  |  |  |
 | pet › Bookworm | FHOQRTWX^ | 9 | 33 |  |  |  |
 | pet › Bookworm › Choose the bookworm | FHOQRTWX^ | 9 | 432 |  |  |  |
 | pet › Cat | HOQRTWX^ | 8 | 29 |  |  |  |
 | pet › Cat › Choose the cat | HOQRTWX^ | 8 | 384 |  |  |  |
-| pet › Feed | BCDEIJKMNPSUY[ | 20 | 244 |  |  |  |
-| pet › Feed › Apple, likes it | BEKMPSUY[ | 9 | 124 |  |  |  |
-| pet › Feed › Berries, loves it | BEJMNY[ | 7 | 101 |  |  |  |
-| pet › Feed › Biscuit, not tried | BEIKMPSUY | 9 | 130 |  |  |  |
-| pet › Feed › Cake, not tried | EKMPSUY[ | 8 | 112 |  |  |  |
-| pet › Feed › Carrot, not tried | BEJKMNPSUY[ | 11 | 159 |  |  |  |
-| pet › Feed › Cheese, likes it | BEJKMNY[ | 8 | 119 |  |  |  |
-| pet › Feed › Fish, not tried | BEJMNY[ | 7 | 101 |  |  |  |
-| pet › Feed › Honey, not tried | BEJKMNUY[ | 9 | 127 |  |  |  |
-| pet › Feed › Its book | C | 1 | 5 |  |  |  |
-| pet › Feed › Nuts, not tried | EJKSUY[ | 7 | 100 |  |  |  |
-| pet › Feed › Porridge, likes it | BEJMPSY[ | 8 | 112 |  |  |  |
-| pet › Feed › Seeds, not tried | BEJKMNPSUY | 10 | 144 |  |  |  |
-| pet › Feed › Sleep | C | 1 | 18 |  |  |  |
-| pet › Feed › Soup, not tried | BEKMNPUY | 8 | 118 |  |  |  |
-| pet › Feed › hold Stroke Pip | C | 1 | 18 |  |  |  |
+| pet › Feed | ABDEIJKMNPSUY[ | 21 | 285 |  |  |  |
+| pet › Feed › Apple, likes it | ABEKMPSUY[ | 10 | 142 |  |  |  |
+| pet › Feed › Banana, not tried | AM | 2 | 30 |  |  |  |
+| pet › Feed › Berries, loves it | ABEJMNY[ | 8 | 119 |  |  |  |
+| pet › Feed › Biscuit, not tried | ABEIKMPSUY | 10 | 148 |  |  |  |
+| pet › Feed › Cake, not tried | AEKMPSUY[ | 9 | 130 |  |  |  |
+| pet › Feed › Carrot, not tried | ABEJKMNPSUY[ | 12 | 177 |  |  |  |
+| pet › Feed › Cheese, likes it | ABEJKMNY[ | 9 | 137 |  |  |  |
+| pet › Feed › Fish, not tried | ABEJMNY[ | 8 | 119 |  |  |  |
+| pet › Feed › Honey, not tried | ABEJKMNUY[ | 10 | 145 |  |  |  |
+| pet › Feed › Melon, not tried | AM | 2 | 30 |  |  |  |
+| pet › Feed › Mushroom, not tried | AM | 2 | 30 |  |  |  |
+| pet › Feed › Nuts, not tried | AEJKMSUY[ | 9 | 130 |  |  |  |
+| pet › Feed › Pancakes, not tried | AM | 2 | 30 |  |  |  |
+| pet › Feed › Pizza, not tried | AM | 2 | 30 |  |  |  |
+| pet › Feed › Porridge, likes it | ABEJMPSY[ | 9 | 130 |  |  |  |
+| pet › Feed › Sandwich, not tried | AM | 2 | 29 |  |  |  |
+| pet › Feed › Seeds, not tried | ABEJKMNPSUY | 11 | 162 |  |  |  |
+| pet › Feed › Soup, not tried | ABEKMNPUY | 9 | 136 |  |  |  |
 | pet › Fox | FHOQRTWX^ | 9 | 33 |  |  |  |
 | pet › Fox › Choose the fox | FHOQRTWX^ | 9 | 432 |  |  |  |
 | pet › Hamster | FHOQRTWX^ | 9 | 33 |  |  |  |
 | pet › Hamster › Choose the hamster | FHOQRTWX^ | 9 | 432 |  |  |  |
-| pet › Heal | ADEIJKLMNPSUYZ[ | 15 | 58 |  |  |  |
-| pet › Heal › MedicineOne spoon, against a cold | DEIKMPSZ[ | 9 | 136 |  |  |  |
-| pet › Heal › TeaWarm, and good for the tummy | EIJKLMPSYZ[ | 11 | 166 |  |  |  |
-| pet › Heal › ThermometerSee how it is | EKLMSZ[ | 7 | 101 |  |  |  |
+| pet › Heal | ACDEIJKLMNPSUYZ[ | 16 | 61 |  |  |  |
+| pet › Heal › MedicineOne spoon, against a cold | CDEIKMPSZ[ | 10 | 154 |  |  |  |
+| pet › Heal › TeaWarm, and good for the tummy | CEIJKLMPSYZ[ | 12 | 184 |  |  |  |
+| pet › Heal › ThermometerSee how it is | CEKLMSZ[ | 8 | 119 |  |  |  |
 | pet › Hedgehog | HOQRTWX^ | 8 | 29 |  |  |  |
 | pet › Hedgehog › Choose the hedgehog | HOQRTWX^ | 8 | 384 |  |  |  |
-| pet › How it is | ABDEIJKLMNSUVYZ[\ | 25 | 249 | OPEN: OFF box "Close to you " 287x237: content 267x33, gaps L10 R10 T100 B104 <- top 100 vs bottom 104; OPEN: OFF box "Close to you " 267x237: content 246x33, gaps L10 R11 T100 B104 <- top 100 vs bottom 104 |  |  |
+| pet › How it is | ABCDEIJKLMNSUVYZ[\ | 26 | 256 | OPEN: OFF box "Close to you " 287x237: content 267x33, gaps L10 R10 T100 B104 <- top 100 vs bottom 104; OPEN: OFF box "Close to you " 267x237: content 246x33, gaps L10 R11 T100 B104 <- top 100 vs bottom 104 |  |  |
 | pet › How it is › FunFine | N | 1 | 13 |  |  |  |
-| pet › How it is › What lies on the floor | A | 1 | 18 |  |  |  |
 | pet › Ink drop | FHOQRTWX^ | 9 | 33 |  |  |  |
 | pet › Ink drop › Choose the ink drop | FHOQRTWX^ | 9 | 432 |  |  |  |
-| pet › Its book | ILNP | 4 | 24 |  |  |  |
+| pet › Its book | ACILNP | 6 | 35 |  |  |  |
 | pet › Its book › Album29 pictures | N | 5 | 73 |  |  |  |
-| pet › Its book › Album5 pictures | ILP | 3 | 41 |  |  |  |
+| pet › Its book › Album5 pictures | ACILP | 5 | 69 |  |  |  |
 | pet › Its book › Collection23 of 77 | ILP | 9 | 132 |  |  |  |
+| pet › Its book › Collection23 of 83 | AC | 6 | 88 |  |  |  |
 | pet › Its book › Collection69 of 77 | N | 3 | 43 |  |  |  |
-| pet › Its book › DiaryNothing written yet | ILNP | 4 | 43 |  |  |  |
-| pet › Its book › Growth29.7 cm · 2.6 kg | ILP | 4 | 51 |  |  |  |
+| pet › Its book › DiaryNothing written yet | ACILNP | 6 | 65 |  |  |  |
+| pet › Its book › Growth29.7 cm · 2.6 kg | ACILP | 6 | 79 |  |  |  |
 | pet › Its book › Growth40.0 cm · 5.0 kg | N | 1 | 14 |  |  |  |
-| pet › Its book › Reading together214 pages | IP | 5 | 81 |  |  |  |
+| pet › Its book › Reading together214 pages | ACIP | 9 | 153 |  |  |  |
 | pet › Its book › Reading together3460 pages | N | 4 | 49 |  |  |  |
-| pet › Its places | IJLNP | 6 | 62 |  |  |  |
-| pet › Its places › A friend’sOver to a Kindle you know, for an hour | J | 1 | 7 |  |  |  |
-| pet › Its places › Its roomPip is here | P | 1 | 17 |  |  |  |
-| pet › Its places › The bathroomTub, towel and toothbrush | JP | 2 | 34 |  |  |  |
-| pet › Its places › The kitchenWhere it eats | J | 1 | 17 |  |  |  |
-| pet › Its places › The library4 books of yours | P | 1 | 17 |  |  |  |
+| pet › Its places | ACIJLNP | 8 | 75 |  |  |  |
+| pet › Its places › A friend’sOver to a Kindle you know, for an hour | ACJ | 3 | 23 |  |  |  |
+| pet › Its places › Its roomPip is here | ACP | 3 | 53 |  |  |  |
+| pet › Its places › The bathroomTub, towel and toothbrush | ACJP | 4 | 70 |  |  |  |
+| pet › Its places › The gardenWinter | C | 1 | 18 |  |  |  |
+| pet › Its places › The kitchenWhere it eats | ACJ | 3 | 53 |  |  |  |
+| pet › Its places › The library4 books of yours | ACP | 3 | 53 |  |  |  |
 | pet › Its places › Tickle Pip | N | 1 | 7 |  |  |  |
-| pet › Its things | BEIJKMNPSY[\ | 72 | 828 |  |  |  |
+| pet › Its things | ABCEIJKMNPSY[\ | 84 | 996 |  |  |  |
 | pet › Its things › Bell, its own | N[ | 2 | 8 |  |  |  |
-| pet › Its things › Bell, on | BEIJKMPSY\ | 10 | 37 |  |  |  |
-| pet › Its things › Blocks, 25 leaves | EIJKP | 5 | 20 |  |  |  |
+| pet › Its things › Bell, on | ABCEIJKMPSY\ | 12 | 44 |  |  |  |
+| pet › Its things › Blocks, 25 leaves | ACEIJKP | 7 | 27 |  |  |  |
 | pet › Its things › Blocks, its own | N | 1 | 4 |  |  |  |
-| pet › Its things › Cactus, in its room | BEIKMPSY | 8 | 31 |  |  |  |
+| pet › Its things › Cactus, in its room | ABCEIKMPSY | 10 | 38 |  |  |  |
 | pet › Its things › Cactus, its own | [ | 1 | 4 |  |  |  |
 | pet › Its things › Cap, its own | N[ | 2 | 8 |  |  |  |
-| pet › Its things › Cap, on | BEIJKSY | 7 | 27 |  |  |  |
+| pet › Its things › Cap, on | ABCEIJKMSY | 10 | 38 |  |  |  |
 | pet › Its things › Checked wallpaper, 35 leaves | MPY\ | 4 | 14 |  |  |  |
 | pet › Its things › Checked wallpaper, its own | [ | 1 | 4 |  |  |  |
-| pet › Its things › Clock, 45 leaves | BEIJKMPSY | 9 | 35 |  |  |  |
+| pet › Its things › Clock, 45 leaves | ABCEIJKMPSY | 11 | 42 |  |  |  |
 | pet › Its things › Clock, its own | N[ | 2 | 8 |  |  |  |
-| pet › Its things › Crown, 120 leaves | BSY\ | 4 | 13 |  |  |  |
+| pet › Its things › Crown, 120 leaves | BMSY\ | 5 | 17 |  |  |  |
 | pet › Its things › Crown, its own | [ | 1 | 4 |  |  |  |
-| pet › Its things › Cup, 60 leaves | BEIJKP | 6 | 24 |  |  |  |
+| pet › Its things › Cup, 60 leaves | ABCEIJKP | 8 | 31 |  |  |  |
 | pet › Its things › Cup, in its room | N | 1 | 4 |  |  |  |
-| pet › Its things › Curtains, in its room | EIJKP | 5 | 20 |  |  |  |
+| pet › Its things › Curtains, in its room | ACEIJKP | 7 | 27 |  |  |  |
 | pet › Its things › Curtains, its own | N | 1 | 4 |  |  |  |
-| pet › Its things › Dotted rug, in its room | EIJKMPSY | 8 | 31 |  |  |  |
+| pet › Its things › Dotted rug, in its room | ACEIJKMPSY | 10 | 38 |  |  |  |
 | pet › Its things › Dotted rug, its own | N[ | 2 | 8 |  |  |  |
 | pet › Its things › Dotted wallpaper, 30 leaves | BMPSY\ | 6 | 21 |  |  |  |
 | pet › Its things › Dotted wallpaper, its own | [ | 1 | 4 |  |  |  |
-| pet › Its things › Flower, in spring | BEIJKMPSY\ | 10 | 9 |  |  |  |
+| pet › Its things › Flower, in spring | ABCEIJKMPSY\ | 12 | 10 |  |  |  |
 | pet › Its things › Flower, its own | N[ | 2 | 8 |  |  |  |
-| pet › Its things › Garland of leaves, in autumn | BEIJKMPSY\ | 10 | 9 |  |  |  |
+| pet › Its things › Garland of leaves, in autumn | ABCEIJKMPSY\ | 12 | 10 |  |  |  |
 | pet › Its things › Garland of leaves, its own | N[ | 2 | 8 |  |  |  |
-| pet › Its things › Globe, 35 leaves | BEIKPSY | 7 | 27 |  |  |  |
+| pet › Its things › Globe, 35 leaves | ABCEIKMPSY | 10 | 38 |  |  |  |
 | pet › Its things › Globe, its own | N[ | 2 | 8 |  |  |  |
-| pet › Its things › Half-moon glasses, 40 leaves | BEIJKMPSY\ | 10 | 37 |  |  |  |
+| pet › Its things › Half-moon glasses, 40 leaves | ABCEIJKMPSY\ | 12 | 44 |  |  |  |
 | pet › Its things › Half-moon glasses, on | N[ | 2 | 8 |  |  |  |
-| pet › Its things › Kerchief, 25 leaves | BEIJKMSY\ | 9 | 33 |  |  |  |
+| pet › Its things › Kerchief, 25 leaves | ABCEIJKMSY\ | 11 | 40 |  |  |  |
 | pet › Its things › Kerchief, its own | N[ | 2 | 8 |  |  |  |
-| pet › Its things › Key, 35 leaves | BEIJKMSY\ | 9 | 33 |  |  |  |
+| pet › Its things › Key, 35 leaves | ABCEIJKMSY\ | 11 | 40 |  |  |  |
 | pet › Its things › Key, its own | N[ | 2 | 8 |  |  |  |
-| pet › Its things › Kite, its own | EIJNP | 5 | 20 |  |  |  |
-| pet › Its things › Leaves | BEIJKNPSY[ | 52 | 465 |  |  |  |
-| pet › Its things › Monocle, 50 leaves | EJKMPSY\ | 8 | 29 |  |  |  |
+| pet › Its things › Kite, its own | ACEIJNP | 7 | 27 |  |  |  |
+| pet › Its things › Leaves | ABCEIJKMNPSY[ | 66 | 593 |  |  |  |
+| pet › Its things › Monocle, 50 leaves | ACEJKMPSY\ | 10 | 36 |  |  |  |
 | pet › Its things › Monocle, its own | N[ | 2 | 8 |  |  |  |
 | pet › Its things › Next page | \ | 6 | 66 |  |  |  |
-| pet › Its things › Nightcap, 25 leaves | BEIJKMPY | 8 | 32 |  |  |  |
+| pet › Its things › Nightcap, 25 leaves | ABCEIJKMPY | 10 | 39 |  |  |  |
 | pet › Its things › Nightcap, its own | N[ | 2 | 8 |  |  |  |
-| pet › Its things › Party hat, 15 leaves | EIJKMPSY\ | 9 | 33 |  |  |  |
+| pet › Its things › Party hat, 15 leaves | ACEIJKMPSY\ | 11 | 40 |  |  |  |
 | pet › Its things › Party hat, its own | N[ | 2 | 8 |  |  |  |
-| pet › Its things › Scarf, 25 leaves | EIJKMPSY\ | 9 | 33 |  |  |  |
+| pet › Its things › Scarf, 25 leaves | ACEIJKMPSY\ | 11 | 40 |  |  |  |
 | pet › Its things › Scarf, on | N[ | 2 | 8 |  |  |  |
-| pet › Its things › Square glasses, its own | EIMNPY[\ | 8 | 30 |  |  |  |
-| pet › Its things › Star rug, 35 leaves | BEIJKMPSY | 9 | 35 |  |  |  |
+| pet › Its things › Square glasses, its own | ACEIMNPY[\ | 10 | 37 |  |  |  |
+| pet › Its things › Star rug, 35 leaves | ABCEIJKMPSY | 11 | 42 |  |  |  |
 | pet › Its things › Star rug, in its room | N[ | 2 | 8 |  |  |  |
-| pet › Its things › Starry wallpaper, 45 leaves | BEIJKMPSY\ | 10 | 37 |  |  |  |
+| pet › Its things › Starry wallpaper, 45 leaves | ABCEIJKMPSY\ | 12 | 44 |  |  |  |
 | pet › Its things › Starry wallpaper, in its room | N[ | 2 | 8 |  |  |  |
-| pet › Its things › Straw hat, in summer | BEIJKPSY\ | 9 | 8 |  |  |  |
+| pet › Its things › Straw hat, in summer | ABCEIJKMPSY\ | 12 | 10 |  |  |  |
 | pet › Its things › Straw hat, its own | N | 1 | 4 |  |  |  |
-| pet › Its things › String of lights, 35 leaves | EIJKP | 5 | 20 |  |  |  |
+| pet › Its things › String of lights, 35 leaves | ACEIJKP | 7 | 27 |  |  |  |
 | pet › Its things › String of lights, in its room | N | 1 | 4 |  |  |  |
-| pet › Its things › Striped rug, 25 leaves | EIJKMPSY | 8 | 31 |  |  |  |
+| pet › Its things › Striped rug, 25 leaves | ACEIJKMPSY | 10 | 38 |  |  |  |
 | pet › Its things › Striped rug, its own | N[ | 2 | 8 |  |  |  |
 | pet › Its things › Striped wallpaper, 30 leaves | MPSY\ | 5 | 17 |  |  |  |
 | pet › Its things › Striped wallpaper, its own | [ | 1 | 4 |  |  |  |
-| pet › Its things › Teddy, 40 leaves | EP | 2 | 8 |  |  |  |
+| pet › Its things › Teddy, 40 leaves | ACEP | 4 | 15 |  |  |  |
 | pet › Its things › Teddy, its own | N | 1 | 4 |  |  |  |
 | pet › Its things › Top hat, 60 leaves | BMSY\ | 5 | 17 |  |  |  |
 | pet › Its things › Top hat, its own | [ | 1 | 4 |  |  |  |
-| pet › Its things › Wavy wallpaper, 40 leaves | BEIJKMPSY\ | 10 | 37 |  |  |  |
+| pet › Its things › Wavy wallpaper, 40 leaves | ABCEIJKMPSY\ | 12 | 44 |  |  |  |
 | pet › Its things › Wavy wallpaper, its own | N[ | 2 | 8 |  |  |  |
-| pet › Its things › Window box, in spring | EIKP | 4 | 4 |  |  |  |
+| pet › Its things › Window box, in spring | ACEIKP | 6 | 5 |  |  |  |
 | pet › Its things › Window box, its own | N | 1 | 4 |  |  |  |
-| pet › Its things › Winged glasses, 35 leaves | BEIJKMPSY\ | 10 | 37 |  |  |  |
+| pet › Its things › Winged glasses, 35 leaves | ABCEIJKMPSY\ | 12 | 44 |  |  |  |
 | pet › Its things › Winged glasses, its own | [ | 1 | 4 |  |  |  |
 | pet › Its things › Wizard’s hat, 80 leaves | BMSY\ | 5 | 17 |  |  |  |
 | pet › Its things › Wizard’s hat, on | [ | 1 | 4 |  |  |  |
-| pet › Its things › Woolly hat, 20 leaves | BEIMPSY\ | 8 | 29 |  |  |  |
+| pet › Its things › Woolly hat, 20 leaves | ABCEIMPSY\ | 10 | 36 |  |  |  |
 | pet › Its things › Woolly hat, its own | N[ | 2 | 8 |  |  |  |
-| pet › More | SUY[\ | 5 | 52 |  |  |  |
-| pet › More › About | UY[ | 6 | 48 |  |  |  |
-| pet › More › Its book | SUY | 6 | 25 |  |  |  |
-| pet › More › Its places | Y\ | 4 | 23 |  |  |  |
+| pet › More | MSUY[\ | 6 | 62 |  |  |  |
+| pet › More › About | MUY[ | 8 | 64 |  |  |  |
+| pet › More › Its book | MSUY | 8 | 34 |  |  |  |
+| pet › More › Its places | MY\ | 6 | 32 |  |  |  |
 | pet › Next page | W | 1 | 16 |  |  |  |
 | pet › Owl | FHOQRTWX^ | 9 | 33 |  |  |  |
 | pet › Owl › Choose the owl | FHOQRTWX^ | 9 | 432 |  |  |  |
-| pet › Play | BCEIJKLNPSUVYZ[ | 23 | 142 |  |  |  |
-| pet › Play › BallA run after it: fun, and tiring | ELNPSUYZ | 8 | 117 |  |  |  |
+| pet › Play | ABCEIJKLMNPSUVYZ[ | 26 | 146 |  |  |  |
+| pet › Play › BallA run after it: fun, and tiring | CELMNPSUYZ | 10 | 147 |  |  |  |
 | pet › Play › BlocksA tower to build, and to topple | [ | 1 | 12 |  |  |  |
 | pet › Play › Feed | V | 2 | 22 |  |  |  |
-| pet › Play › GamesPairs, catch, hide and seek, a riddle a day… | EIJKPUYZ | 19 | 329 |  |  |  |
-| pet › Play › Its things | C | 6 | 84 |  |  |  |
-| pet › Play › KiteIts favourite game | EPYZ | 4 | 58 |  |  |  |
-| pet › Play › PeekabooA quiet game | EJKNPSYZ[ | 9 | 135 |  |  |  |
+| pet › Play › GamesPairs, catch, hide and seek, a riddle a day… | CEIJKMPUYZ | 24 | 410 |  |  |  |
+| pet › Play › KiteIts favourite game | CEMPYZ | 6 | 88 |  |  |  |
+| pet › Play › PeekabooA quiet game | CEJKMNPSYZ[ | 11 | 165 |  |  |  |
 | pet › Play › Pick upUp in the air, and close | KZ | 2 | 30 |  |  |  |
 | pet › Play › The lamp | V | 1 | 12 |  |  |  |
 | pet › Play › TickleA giggle | Z | 1 | 12 |  |  |  |
 | pet › Rabbit | FHOQRTWX^ | 9 | 33 |  |  |  |
 | pet › Rabbit › Choose the rabbit | FHOQRTWX^ | 9 | 432 |  |  |  |
-| pet › Sleep | ADEJMNSZ | 8 | 105 |  |  |  |
+| pet › Sleep | DEJNSZ | 6 | 85 |  |  |  |
 | pet › Sleep › About | EJ | 2 | 28 |  |  |  |
-| pet › Sleep › Feed | ADEMNSZ | 10 | 116 |  |  |  |
-| pet › Sleep › Heal | ADEJMNSZ | 8 | 30 |  |  |  |
-| pet › Sleep › How it is | ADEJMSZ | 10 | 98 | OPEN: OFF box "Close to you " 267x237: content 246x33, gaps L10 R11 T100 B104 <- top 100 vs bottom 104 |  |  |
+| pet › Sleep › Feed | DENSZ | 7 | 81 |  |  |  |
+| pet › Sleep › Heal | DEJNSZ | 6 | 22 |  |  |  |
+| pet › Sleep › How it is | DEJSZ | 7 | 69 | OPEN: OFF box "Close to you " 267x237: content 246x33, gaps L10 R11 T100 B104 <- top 100 vs bottom 104 |  |  |
 | pet › Sleep › Its book | EJN | 3 | 18 |  |  |  |
 | pet › Sleep › Its places | EN | 2 | 14 |  |  |  |
 | pet › Sleep › Its things | Z | 6 | 53 |  |  |  |
-| pet › Sleep › More | MSZ | 3 | 29 |  |  |  |
+| pet › Sleep › More | SZ | 2 | 19 |  |  |  |
 | pet › Sleep › Pip that goes on for muc, asleep | Z | 1 | 11 |  |  |  |
-| pet › Sleep › Pip, asleep | EMN | 3 | 48 |  |  |  |
-| pet › Sleep › Play | ADEJMZ | 8 | 46 |  |  |  |
-| pet › Sleep › The lamp | EMNSZ | 5 | 71 |  |  |  |
+| pet › Sleep › Pip, asleep | EN | 2 | 36 |  |  |  |
+| pet › Sleep › Play | DEJZ | 5 | 30 |  |  |  |
+| pet › Sleep › The lamp | ENSZ | 4 | 59 |  |  |  |
 | pet › Sleep › Wake | J | 1 | 17 |  |  |  |
-| pet › Sleep › Wash | ADEMNSZ | 10 | 45 |  |  |  |
-| pet › Sleep › What lies on the floor | EMSZ | 4 | 54 |  |  |  |
+| pet › Sleep › Wash | DENSZ | 7 | 31 |  |  |  |
+| pet › Sleep › What lies on the floor | ESZ | 3 | 42 |  |  |  |
 | pet › Songbird | FHOQRTWX^ | 9 | 33 |  |  |  |
 | pet › Songbird › Choose the songbird | FHOQRTWX^ | 9 | 432 |  |  |  |
-| pet › Stroke Pip | BEIJLMNPY[ | 10 | 154 |  |  |  |
-| pet › Stroke Pip › About | EIJLNP | 7 | 90 |  |  |  |
-| pet › Stroke Pip › Feed | BEIJLNPY[ | 12 | 144 |  |  |  |
-| pet › Stroke Pip › Heal | BEIJLMNPY[ | 10 | 40 |  |  |  |
-| pet › Stroke Pip › How it is | BIJMPY[ | 11 | 105 | OPEN: OFF box "Close to you " 287x237: content 267x33, gaps L10 R10 T100 B104 <- top 100 vs bottom 104; OPEN: OFF box "Close to you " 267x237: content 246x33, gaps L10 R11 T100 B104 <- top 100 vs bottom 104 |  |  |
-| pet › Stroke Pip › Its book | EIJ | 3 | 18 |  |  |  |
-| pet › Stroke Pip › Its places | ILNP | 5 | 33 |  |  |  |
-| pet › Stroke Pip › More | BY[ | 3 | 30 |  |  |  |
-| pet › Stroke Pip › Play | BEIJLNPY[ | 15 | 86 |  |  |  |
+| pet › Stroke Pip | ABCEIJLMNPY[ | 12 | 190 |  |  |  |
+| pet › Stroke Pip › About | ACEIJLNP | 9 | 117 |  |  |  |
+| pet › Stroke Pip › Feed | ABCEIJLMNPY[ | 17 | 258 |  |  |  |
+| pet › Stroke Pip › Heal | ABCEIJLMNPY[ | 12 | 47 |  |  |  |
+| pet › Stroke Pip › How it is | ABCIJMPY[ | 13 | 130 | OPEN: OFF box "Close to you " 287x237: content 267x33, gaps L10 R10 T100 B104 <- top 100 vs bottom 104; OPEN: OFF box "Close to you " 267x237: content 246x33, gaps L10 R11 T100 B104 <- top 100 vs bottom 104 |  |  |
+| pet › Stroke Pip › Its book | ACEIJ | 5 | 29 |  |  |  |
+| pet › Stroke Pip › Its places | ACILNP | 7 | 46 |  |  |  |
+| pet › Stroke Pip › More | BMY[ | 4 | 40 |  |  |  |
+| pet › Stroke Pip › Play | ABCEIJLMNPY[ | 19 | 108 |  |  |  |
 | pet › Stroke Pip › Sleep | P | 1 | 17 |  |  |  |
 | pet › Stroke Pip › The lamp | I | 1 | 18 |  |  |  |
 | pet › Stroke Pip › Tickle Pip | BEIPY | 5 | 77 |  |  |  |
-| pet › Stroke Pip › Wash | BEIJMNPY[ | 12 | 57 |  |  |  |
+| pet › Stroke Pip › Wash | ABCEIJMNPY[ | 14 | 66 |  |  |  |
 | pet › Stroke Pip › What lies on the floor | I | 1 | 18 |  |  |  |
 | pet › Stroke Pip › hold Stroke Pip | I | 1 | 18 |  |  |  |
-| pet › The lamp | LUY[ | 4 | 53 |  |  |  |
-| pet › The lamp › About | L | 1 | 14 |  |  |  |
-| pet › The lamp › Feed | LUY[ | 7 | 79 |  |  |  |
-| pet › The lamp › Heal | LUY | 3 | 12 |  |  |  |
-| pet › The lamp › How it is | LY[ | 5 | 45 | OPEN: OFF box "Close to you " 287x237: content 267x33, gaps L10 R10 T100 B104 <- top 100 vs bottom 104; OPEN: OFF box "Close to you " 267x237: content 246x33, gaps L10 R11 T100 B104 <- top 100 vs bottom 104 |  |  |
-| pet › The lamp › Its book | L | 1 | 6 |  |  |  |
-| pet › The lamp › Its places | L | 1 | 7 |  |  |  |
+| pet › The lamp | ACLMUY[ | 7 | 101 |  |  |  |
+| pet › The lamp › About | ACL | 3 | 41 |  |  |  |
+| pet › The lamp › Feed | ACLMUY[ | 12 | 193 |  |  |  |
+| pet › The lamp › Heal | ACLMUY | 6 | 23 |  |  |  |
+| pet › The lamp › How it is | ACLMY[ | 9 | 86 | OPEN: OFF box "Close to you " 287x237: content 267x33, gaps L10 R10 T100 B104 <- top 100 vs bottom 104; OPEN: OFF box "Close to you " 267x237: content 246x33, gaps L10 R11 T100 B104 <- top 100 vs bottom 104 |  |  |
+| pet › The lamp › Its book | ACL | 3 | 17 |  |  |  |
+| pet › The lamp › Its places | ACL | 3 | 20 |  |  |  |
 | pet › The lamp › Its things | L | 6 | 96 |  |  |  |
-| pet › The lamp › More | UY | 2 | 23 |  |  |  |
-| pet › The lamp › Pip, asleep | UY | 2 | 23 |  |  |  |
-| pet › The lamp › Play | LUY | 5 | 25 |  |  |  |
-| pet › The lamp › Wake | Y | 1 | 12 |  |  |  |
-| pet › The lamp › Wash | LUY | 5 | 23 |  |  |  |
-| pet › The lamp › What lies on the floor | LUY | 3 | 41 |  |  |  |
-| pet › Tickle Pip | MSU[ | 4 | 47 |  |  |  |
-| pet › Tickle Pip › Feed | MSU[ | 8 | 86 |  |  |  |
-| pet › Tickle Pip › Heal | MSU | 3 | 11 |  |  |  |
-| pet › Tickle Pip › How it is | MU[ | 6 | 48 | OPEN: OFF box "Close to you " 267x237: content 246x33, gaps L10 R11 T100 B104 <- top 100 vs bottom 104 |  |  |
+| pet › The lamp › More | MUY | 3 | 33 |  |  |  |
+| pet › The lamp › Pip, asleep | ACMUY | 5 | 71 |  |  |  |
+| pet › The lamp › Play | ACLMUY | 9 | 47 |  |  |  |
+| pet › The lamp › Wake | ACMY | 4 | 60 |  |  |  |
+| pet › The lamp › Wash | ACLMUY | 9 | 41 |  |  |  |
+| pet › The lamp › What lies on the floor | ACLMUY | 6 | 89 |  |  |  |
+| pet › Tickle Pip | ACMSU[ | 6 | 83 |  |  |  |
+| pet › Tickle Pip › About | AC | 2 | 27 |  |  |  |
+| pet › Tickle Pip › Feed | ACMSU[ | 11 | 178 |  |  |  |
+| pet › Tickle Pip › Heal | ACMSU | 5 | 18 |  |  |  |
+| pet › Tickle Pip › How it is | ACMU[ | 8 | 73 | OPEN: OFF box "Close to you " 267x237: content 246x33, gaps L10 R11 T100 B104 <- top 100 vs bottom 104 |  |  |
+| pet › Tickle Pip › Its book | AC | 2 | 11 |  |  |  |
+| pet › Tickle Pip › Its places | AC | 2 | 13 |  |  |  |
 | pet › Tickle Pip › More | MSU[ | 4 | 42 |  |  |  |
-| pet › Tickle Pip › Play | S[ | 5 | 20 |  |  |  |
-| pet › Tickle Pip › Wash | MU[ | 6 | 27 |  |  |  |
+| pet › Tickle Pip › Play | ACMS[ | 9 | 42 |  |  |  |
+| pet › Tickle Pip › Wash | ACMU[ | 8 | 36 |  |  |  |
 | pet › Tortoise | FHOQRTWX^ | 9 | 33 |  |  |  |
 | pet › Tortoise › Choose the tortoise | FHOQRTWX^ | 9 | 432 |  |  |  |
-| pet › Wash | CDEIJKLMNPSUVYZ[ | 23 | 105 |  |  |  |
-| pet › Wash › BathSoap, rinse and a towel | EIJLMNPSUVY | 11 | 143 |  |  |  |
-| pet › Wash › Brush teethBest after a meal | EIMNUYZ | 7 | 100 |  |  |  |
-| pet › Wash › PottySome time after a meal | CDEPSVYZ | 8 | 118 |  |  |  |
-| pet › Wash › Tidy upSomething lies on the floor | DMUZ | 4 | 53 |  |  |  |
-| pet › What lies on the floor | EJLNPY[ | 7 | 112 |  |  |  |
-| pet › What lies on the floor › About | EJLN | 4 | 56 |  |  |  |
-| pet › What lies on the floor › Feed | EJNPY[ | 8 | 96 |  |  |  |
-| pet › What lies on the floor › Heal | EJLNPY[ | 7 | 28 |  |  |  |
-| pet › What lies on the floor › How it is | EJPY[ | 7 | 71 | OPEN: OFF box "Close to you " 287x237: content 267x33, gaps L10 R10 T100 B104 <- top 100 vs bottom 104; OPEN: OFF box "Close to you " 267x237: content 246x33, gaps L10 R11 T100 B104 <- top 100 vs bottom 104 |  |  |
-| pet › What lies on the floor › Its book | EJNP | 4 | 24 |  |  |  |
-| pet › What lies on the floor › Its places | EJLP | 5 | 33 |  |  |  |
-| pet › What lies on the floor › More | Y[ | 2 | 20 |  |  |  |
-| pet › What lies on the floor › Play | EJNPY[ | 11 | 62 |  |  |  |
+| pet › Wash | ACDEIJKLMNPSUVYZ[ | 24 | 110 |  |  |  |
+| pet › Wash › BathSoap, rinse and a towel | ACEIJLMNPSUVY | 13 | 175 |  |  |  |
+| pet › Wash › Brush teethBest after a meal | ACEIMNUYZ | 9 | 136 |  |  |  |
+| pet › Wash › PottySome time after a meal | CDEMPSVYZ | 9 | 130 |  |  |  |
+| pet › Wash › Tidy upSomething lies on the floor | DUZ | 3 | 41 |  |  |  |
+| pet › What lies on the floor | ACEJLMNPY[ | 10 | 160 |  |  |  |
+| pet › What lies on the floor › About | ACEJLN | 6 | 83 |  |  |  |
+| pet › What lies on the floor › Feed | ACEJMNPY[ | 13 | 210 |  |  |  |
+| pet › What lies on the floor › Heal | ACEJLMNPY[ | 10 | 39 |  |  |  |
+| pet › What lies on the floor › How it is | ACEJMPY[ | 11 | 112 | OPEN: OFF box "Close to you " 287x237: content 267x33, gaps L10 R10 T100 B104 <- top 100 vs bottom 104; OPEN: OFF box "Close to you " 267x237: content 246x33, gaps L10 R11 T100 B104 <- top 100 vs bottom 104 |  |  |
+| pet › What lies on the floor › Its book | ACEJNP | 6 | 35 |  |  |  |
+| pet › What lies on the floor › Its places | ACEJLP | 7 | 46 |  |  |  |
+| pet › What lies on the floor › More | MY[ | 3 | 30 |  |  |  |
+| pet › What lies on the floor › Play | ACEJMNPY[ | 15 | 84 |  |  |  |
 | pet › What lies on the floor › Tickle Pip | N | 1 | 18 |  |  |  |
-| pet › What lies on the floor › Wash | EJLPY[ | 8 | 38 |  |  |  |
+| pet › What lies on the floor › Wash | CEJLMPY[ | 11 | 51 |  |  |  |
 | pet › What lies on the floor › hold Stroke Pip | EL | 2 | 36 |  |  |  |
-| pet › hold Stroke Pip | BJMNPSUY[ | 9 | 123 |  |  |  |
-| pet › hold Stroke Pip › About | JNP | 4 | 48 |  |  |  |
-| pet › hold Stroke Pip › Feed | BJMNSUY[ | 14 | 156 |  |  |  |
-| pet › hold Stroke Pip › Heal | BJMNPSUY | 8 | 31 |  |  |  |
-| pet › hold Stroke Pip › How it is | BJMPUY[ | 12 | 108 | OPEN: OFF box "Close to you " 287x237: content 267x33, gaps L10 R10 T100 B104 <- top 100 vs bottom 104; OPEN: OFF box "Close to you " 267x237: content 246x33, gaps L10 R11 T100 B104 <- top 100 vs bottom 104 |  |  |
-| pet › hold Stroke Pip › Its book | J | 1 | 6 |  |  |  |
-| pet › hold Stroke Pip › Its places | JN | 2 | 14 |  |  |  |
+| pet › hold Stroke Pip | ABCJMNPSUY[ | 11 | 159 |  |  |  |
+| pet › hold Stroke Pip › About | ACJNP | 6 | 75 |  |  |  |
+| pet › hold Stroke Pip › Feed | ABCJMNSUY[ | 17 | 248 |  |  |  |
+| pet › hold Stroke Pip › Heal | ABCJMNPSUY | 10 | 38 |  |  |  |
+| pet › hold Stroke Pip › How it is | ABCJMPUY[ | 14 | 133 | OPEN: OFF box "Close to you " 287x237: content 267x33, gaps L10 R10 T100 B104 <- top 100 vs bottom 104; OPEN: OFF box "Close to you " 267x237: content 246x33, gaps L10 R11 T100 B104 <- top 100 vs bottom 104 |  |  |
+| pet › hold Stroke Pip › Its book | ACJ | 3 | 17 |  |  |  |
+| pet › hold Stroke Pip › Its places | ACJN | 4 | 27 |  |  |  |
 | pet › hold Stroke Pip › More | BMSUY[ | 6 | 62 |  |  |  |
-| pet › hold Stroke Pip › Play | BJMNSUY | 13 | 65 |  |  |  |
+| pet › hold Stroke Pip › Play | ABCJMNSUY | 15 | 78 |  |  |  |
 | pet › hold Stroke Pip › Sleep | B | 1 | 12 |  |  |  |
 | pet › hold Stroke Pip › Tickle Pip | J | 1 | 17 |  |  |  |
-| pet › hold Stroke Pip › Wash | BJMNPSUY | 12 | 54 |  |  |  |
+| pet › hold Stroke Pip › Wash | ABCJMNPSUY | 14 | 63 |  |  |  |
 | pet › hold Stroke Pip › What lies on the floor | BS | 2 | 24 |  |  |  |
 
 ## quick
@@ -2358,55 +2406,119 @@ Last swept 2026-12-25 04:01 (UTC). 103 more taps were left out (the limit of tap
 
 ## today
 
-Last swept 2026-12-26 07:19 (UTC). 142 more taps were left out (the limit of taps for one app).
+Last swept 2026-12-29 16:44 (UTC). 142 more taps were left out (the limit of taps for one app).
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| today | ACDEFGIJKLMNUV]^_`a | 78 | 1064 | measured off, but right: a fact of its own, whole on its line; the dot stays with the one before it (ui.line) |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| today | ACDEFGIJKLMNUV]^_`a | 81 | 1132 | measured off, but right: a fact of its own, whole on its line; the dot stays with the one before it (ui.line) |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | today › !! Finish the lock screen 7Overdue since 21 Dec · | N | 2 | 40 |  |  |  |
 | today › !! Finish the lock screen that goes on for much lo | K_ | 5 | 69 |  |  |  |
-| today › !! Finish the lock screenOverdue since 21 Dec · Wo | CEGIJLM] | 18 | 306 |  |  |  |
-| today › !! Finish the lock screenOverdue since 21 Dec · Wo › Delete | CEGI] | 5 | 15 |  |  |  |
+| today › !! Finish the lock screenOverdue since 21 Dec · Wo | EGIJL] | 13 | 237 |  |  |  |
+| today › !! Finish the lock screenOverdue since 21 Dec · Wo › Delete | EGI] | 4 | 12 |  |  |  |
 | today › !! Finish the lock screenOverdue since 21 Dec · Wo › Due: Mon 21 Dec | ] | 1 | 55 |  |  |  |
 | today › !! Finish the lock screenOverdue since 21 Dec · Wo › Next week | ] | 3 | 29 |  |  |  |
 | today › !! Finish the lock screenOverdue since 21 Dec · Wo › Today | ] | 3 | 29 |  |  |  |
 | today › !! Finish the lock screenOverdue since 21 Dec · Wo › Tomorrow | ] | 3 | 29 |  |  |  |
-| today › !! Finish the lock screenOverdue since 21 Dec · Wo › What needs doing? | CEGI] | 18 | 963 |  |  |  |
-| today › !! Finish the lock screenOverdue since 22 Dec · Wo | ADV | 7 | 119 |  |  |  |
-| today › !! Finish the lock screenOverdue since 22 Dec · Wo › Delete | ADV | 3 | 9 |  |  |  |
+| today › !! Finish the lock screenOverdue since 21 Dec · Wo › What needs doing? | EGI] | 15 | 800 |  |  |  |
+| today › !! Finish the lock screenOverdue since 22 Dec · Wo | DV | 5 | 75 |  |  |  |
+| today › !! Finish the lock screenOverdue since 22 Dec · Wo › Delete | DV | 2 | 6 |  |  |  |
 | today › !! Finish the lock screenOverdue since 22 Dec · Wo › Doesn’t repeat | V | 2 | 30 |  |  |  |
 | today › !! Finish the lock screenOverdue since 22 Dec · Wo › Due: Tue 22 Dec | V | 1 | 56 |  |  |  |
 | today › !! Finish the lock screenOverdue since 22 Dec · Wo › Next week | V | 3 | 31 |  |  |  |
 | today › !! Finish the lock screenOverdue since 22 Dec · Wo › Today | V | 3 | 31 |  |  |  |
 | today › !! Finish the lock screenOverdue since 22 Dec · Wo › Tomorrow | V | 3 | 31 |  |  |  |
-| today › !! Finish the lock screenOverdue since 22 Dec · Wo › What needs doing? | ADV | 12 | 641 |  |  |  |
+| today › !! Finish the lock screenOverdue since 22 Dec · Wo › What needs doing? | DV | 9 | 474 |  |  |  |
 | today › !! Finish the lock screenOverdue since 23 Dec · Wo | U` | 7 | 82 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
+| today › !! Finish the lock screenOverdue since 26 Dec · Wo | AM | 5 | 75 |  |  |  |
+| today › !! Finish the lock screenOverdue since 26 Dec · Wo › + New list | AM | 2 | 96 |  |  |  |
+| today › !! Finish the lock screenOverdue since 26 Dec · Wo › Delete | AM | 2 | 6 |  |  |  |
+| today › !! Finish the lock screenOverdue since 26 Dec · Wo › Doesn’t repeat | AM | 3 | 55 |  |  |  |
+| today › !! Finish the lock screenOverdue since 26 Dec · Wo › Due: Sat 26 Dec | AM | 2 | 112 |  |  |  |
+| today › !! Finish the lock screenOverdue since 26 Dec · Wo › Next week | AM | 5 | 75 |  |  |  |
+| today › !! Finish the lock screenOverdue since 26 Dec · Wo › None | M | 3 | 31 |  |  |  |
+| today › !! Finish the lock screenOverdue since 26 Dec · Wo › Normal | AM | 3 | 52 |  |  |  |
+| today › !! Finish the lock screenOverdue since 26 Dec · Wo › Save | AM | 7 | 111 |  |  |  |
+| today › !! Finish the lock screenOverdue since 26 Dec · Wo › Today | AM | 5 | 75 |  |  |  |
+| today › !! Finish the lock screenOverdue since 26 Dec · Wo › Tomorrow | AM | 5 | 75 |  |  |  |
+| today › !! Finish the lock screenOverdue since 26 Dec · Wo › What needs doing? | AM | 9 | 470 |  |  |  |
 | today › 10° OvercastAthens · 13° / 8° · 28% rain | DE | 4 | 206 |  |  |  |
 | today › 10° OvercastAthens · 13° / 8° · 28% rain › More | DE | 2 | 20 | measured off, but right: Mono's ° is lower on the page than in the measuring: °C, km/h beside it, on the same line, is even |  |  |
 | today › 10° OvercastAthens · 13° / 8° · 28% rain › Places | DE | 2 | 30 |  |  |  |
-| today › 11° RainAthens · 13° / 11° · 100% rain | CIM | 8 | 229 |  |  |  |
-| today › 11° RainAthens · 13° / 11° · 100% rain › More | CIM | 3 | 27 |  |  |  |
-| today › 11° RainAthens · 13° / 11° · 100% rain › Places | CIM | 3 | 38 |  |  |  |
+| today › 11° ClearAthens · 14° / 4° | CM | 7 | 276 |  |  |  |
+| today › 11° ClearAthens · 14° / 4° › Feels like, 9°, by the hour | C | 1 | 64 |  |  |  |
+| today › 11° ClearAthens · 14° / 4° › Feels, 10°, by the hour | M | 3 | 90 |  |  |  |
+| today › 11° ClearAthens · 14° / 4° › Fri 1, by the hour | CM | 6 | 308 |  |  |  |
+| today › 11° ClearAthens · 14° / 4° › Humidity, 60%, by the hour | M | 2 | 42 |  |  |  |
+| today › 11° ClearAthens · 14° / 4° › Humidity, 62%, by the hour | C | 1 | 40 |  |  |  |
+| today › 11° ClearAthens · 14° / 4° › Mon 4, by the hour | CM | 6 | 308 |  |  |  |
+| today › 11° ClearAthens · 14° / 4° › More | CM | 2 | 19 |  |  |  |
+| today › 11° ClearAthens · 14° / 4° › Places | CM | 2 | 26 |  |  |  |
+| today › 11° ClearAthens · 14° / 4° › Refresh | C | 3 | 162 |  |  |  |
+| today › 11° ClearAthens · 14° / 4° › Sat 2, by the hour | CM | 6 | 308 |  |  |  |
+| today › 11° ClearAthens · 14° / 4° › Sun 3, by the hour | CM | 6 | 308 |  |  |  |
+| today › 11° ClearAthens · 14° / 4° › Thu 31, by the hour | CM | 6 | 308 |  |  |  |
+| today › 11° ClearAthens · 14° / 4° › Tomorrow, by the hour | CM | 6 | 308 |  |  |  |
+| today › 11° ClearAthens · 14° / 4° › Wind, 3 km/h, by the hour | CM | 4 | 154 |  |  |  |
+| today › 11° RainAthens · 13° / 11° · 100% rain | I | 2 | 81 |  |  |  |
+| today › 11° RainAthens · 13° / 11° · 100% rain › More | I | 1 | 9 |  |  |  |
+| today › 11° RainAthens · 13° / 11° · 100% rain › Places | I | 1 | 14 |  |  |  |
+| today › 12° ClearAthens · 14° / 4° | A | 3 | 166 |  |  |  |
+| today › 12° ClearAthens · 14° / 4° › Feels like, 10°, by the hour | A | 1 | 64 |  |  |  |
+| today › 12° ClearAthens · 14° / 4° › Fri 1, by the hour | A | 2 | 182 |  |  |  |
+| today › 12° ClearAthens · 14° / 4° › Humidity, 57%, by the hour | A | 1 | 40 |  |  |  |
+| today › 12° ClearAthens · 14° / 4° › Mon 4, by the hour | A | 2 | 182 |  |  |  |
+| today › 12° ClearAthens · 14° / 4° › More | A | 1 | 10 |  |  |  |
+| today › 12° ClearAthens · 14° / 4° › Places | A | 1 | 15 |  |  |  |
+| today › 12° ClearAthens · 14° / 4° › Sat 2, by the hour | A | 2 | 182 |  |  |  |
+| today › 12° ClearAthens · 14° / 4° › Sun 3, by the hour | A | 2 | 182 |  |  |  |
+| today › 12° ClearAthens · 14° / 4° › Thu 31, by the hour | A | 2 | 182 |  |  |  |
+| today › 12° ClearAthens · 14° / 4° › Tomorrow, by the hour | A | 2 | 182 |  |  |  |
+| today › 12° ClearAthens · 14° / 4° › Wind, 3 km/h, by the hour | A | 1 | 64 |  |  |  |
 | today › 13° RainAthens · 13° / 11° · 100% rain | JLN | 7 | 264 |  |  |  |
 | today › 13° RainAthens · 13° / 11° · 98% rain | FK^_a | 16 | 363 |  |  |  |
 | today › 13° RainAthens · 13° / 11° · 98% rain › More | F^_a | 4 | 36 |  |  |  |
 | today › 13° RainAthens · 13° / 11° · 98% rain › Places | F^_a | 10 | 115 |  |  |  |
 | today › 13° RainAthens · 13° / 11° · 98% rain › Refresh | a | 4 | 67 |  |  |  |
 | today › 24 moreOpen To-Do to see them all | N | 6 | 151 |  |  |  |
-| today › 50 min2 sessions todayStart | ACDEGIJKLMUV]_` | 31 | 808 |  |  |  |
+| today › 50 min2 sessions todayStart | ACDEGIJKLMUV]_` | 31 | 805 |  |  |  |
+| today › 50 min2 sessions todayStart › Do not disturb | ACM | 3 | 12 |  |  |  |
+| today › 50 min2 sessions todayStart › Focus | ACM | 6 | 159 |  |  |  |
+| today › 50 min2 sessions todayStart › Skip | ACM | 6 | 159 |  |  |  |
+| today › 50 min2 sessions todayStart › Start | ACM | 6 | 159 |  |  |  |
+| today › 50 min2 sessions todayStart › Timer lengths | ACM | 4 | 51 |  |  |  |
 | today › 9° OvercastAthens · 13° / 8° · 85% rain | U` | 8 | 235 |  |  |  |
-| today › 9° Partly cloudyAthens · 13° / 8° · 20% rain | AV | 6 | 221 |  |  |  |
-| today › 9° Partly cloudyAthens · 13° / 8° · 20% rain › More | AV | 2 | 20 |  |  |  |
-| today › 9° Partly cloudyAthens · 13° / 8° · 20% rain › Places | AV | 2 | 26 |  |  |  |
-| today › Add | JLM_ | 17 | 213 |  |  |  |
-| today › Add: buy milk, or dentist friday 10:00 | ACEFGIJKLN | 51 | 2700 |  |  |  |
-| today › Add: buy milk, or dentist friday 10:00 › Add | C | 3 | 51 |  |  |  |
-| today › Add: buy milk, or dentist friday 10:00 › The Left Hand of Darkness55% · about 22 days left | A | 1 | 0 |  |  |  |
-| today › Add: buy milk, or dentist friday 10:00 › The Left Hand of Darkness55% · about 24 days left | CEGI | 4 | 0 |  |  |  |
+| today › 9° Partly cloudyAthens · 13° / 8° · 20% rain | V | 4 | 107 |  |  |  |
+| today › 9° Partly cloudyAthens · 13° / 8° · 20% rain › More | V | 1 | 10 |  |  |  |
+| today › 9° Partly cloudyAthens · 13° / 8° · 20% rain › Places | V | 1 | 11 |  |  |  |
+| today › Add | JL_ | 12 | 168 |  |  |  |
+| today › Add: buy milk, or dentist friday 10:00 | ACEFGIJKLN | 53 | 2821 |  |  |  |
+| today › Add: buy milk, or dentist friday 10:00 › !! Finish the lock screenOverdue since 26 Dec · Wo | C | 2 | 44 |  |  |  |
+| today › Add: buy milk, or dentist friday 10:00 › 11° ClearAthens · 14° / 4° | C | 3 | 164 |  |  |  |
+| today › Add: buy milk, or dentist friday 10:00 › 50 min2 sessions todayStart | C | 2 | 61 |  |  |  |
+| today › Add: buy milk, or dentist friday 10:00 › Add | C | 4 | 82 |  |  |  |
+| today › Add: buy milk, or dentist friday 10:00 › Clean the bicyclePersonal | C | 2 | 44 |  |  |  |
+| today › Add: buy milk, or dentist friday 10:00 › Dinner with Maria20:00 – 22:00 · The old harbour | C | 1 | 12 |  |  |  |
+| today › Add: buy milk, or dentist friday 10:00 › Pip waits to see what you do next.Day 13 together | C | 1 | 18 |  |  |  |
+| today › Add: buy milk, or dentist friday 10:00 › Read 20 minutes6-day streak | C | 1 | 15 |  |  |  |
+| today › Add: buy milk, or dentist friday 10:00 › Read 30 pagesToday · Every day · Personal | C | 2 | 42 |  |  |  |
+| today › Add: buy milk, or dentist friday 10:00 › Review 5 highlights5 new · about 2 minutes | C | 1 | 12 |  |  |  |
+| today › Add: buy milk, or dentist friday 10:00 › Team standup09:30 – 10:00 | C | 1 | 12 |  |  |  |
+| today › Add: buy milk, or dentist friday 10:00 › The Left Hand of Darkness55% · about 24 days left | AEGI | 4 | 0 |  |  |  |
+| today › Add: buy milk, or dentist friday 10:00 › Written · GoodUp early. Wrote for an hour before t | C | 2 | 23 |  |  |  |
 | today › Clean the bicycle that goes on for much longer tha | K_ | 5 | 69 |  |  |  |
-| today › Clean the bicyclePersonal | ACDEGIJLMUV]` | 32 | 507 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
-| today › Dentist friday 10:00 | DMUV]^_`a | 53 | 2677 | measured off, but right: a fact of its own, whole on its line; the dot stays with the one before it (ui.line) |  |  |
-| today › Dentist friday 10:00 › Add | Ma | 11 | 96 |  |  |  |
+| today › Clean the bicyclePersonal | ACDEGIJLMUV]` | 32 | 513 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
+| today › Clean the bicyclePersonal › + New list | ACM | 3 | 144 |  |  |  |
+| today › Clean the bicyclePersonal › Delete | ACM | 3 | 9 |  |  |  |
+| today › Clean the bicyclePersonal › Doesn’t repeat | ACM | 4 | 79 |  |  |  |
+| today › Clean the bicyclePersonal › Due: No date | ACM | 3 | 167 |  |  |  |
+| today › Clean the bicyclePersonal › Next week | C | 2 | 44 |  |  |  |
+| today › Clean the bicyclePersonal › None | AC | 4 | 88 |  |  |  |
+| today › Clean the bicyclePersonal › Save | C | 3 | 64 |  |  |  |
+| today › Clean the bicyclePersonal › Today | AC | 4 | 88 |  |  |  |
+| today › Clean the bicyclePersonal › Tomorrow | AC | 4 | 88 |  |  |  |
+| today › Clean the bicyclePersonal › What needs doing? | ACM | 12 | 633 |  |  |  |
+| today › Dentist friday 10:00 | DMUV]^_`a | 53 | 2682 | measured off, but right: a fact of its own, whole on its line; the dot stays with the one before it (ui.line) |  |  |
+| today › Dentist friday 10:00 › Add | a | 6 | 51 |  |  |  |
 | today › Dentist friday 10:00 › Team standup 1709:30 – 10:00 | a | 1 | 8 |  |  |  |
 | today › Dentist friday 10:00 › The Left Hand of Darkness55% · about 22 days left | D | 1 | 0 |  |  |  |
 | today › Dinner with Maria 1020:00 – 22:00 · The old harbou | Na | 2 | 20 |  |  |  |
@@ -2423,7 +2535,8 @@ Last swept 2026-12-26 07:19 (UTC). 142 more taps were left out (the limit of tap
 | today › Dinner with Maria 620:00 – 22:00 · The old harbour | N | 1 | 12 |  |  |  |
 | today › Dinner with Maria that goes on for much longer tha | K_ | 3 | 26 |  |  |  |
 | today › Dinner with Maria20:00 – 22:00 · The old harbour | ACDEGIJLMUV]` | 13 | 135 |  |  |  |
-| today › Dinner with Maria20:00 – 22:00 · The old harbour › Delete | ACDEGIV] | 8 | 24 |  |  |  |
+| today › Dinner with Maria20:00 – 22:00 · The old harbour › Delete | ACDEGIMV] | 9 | 27 |  |  |  |
+| today › Dinner with Maria20:00 – 22:00 · The old harbour › The old harbourPlace | M | 1 | 8 |  |  |  |
 | today › Next page | L` | 9 | 141 |  |  |  |
 | today › No focus yetA session is 25 minutesStart | F^ | 3 | 73 |  |  |  |
 | today › No focus yetA session is 25 minutesStart › Do not disturb | ^ | 1 | 3 |  |  |  |
@@ -2447,12 +2560,40 @@ Last swept 2026-12-26 07:19 (UTC). 142 more taps were left out (the limit of tap
 | today › Nothing scheduled today › Next month | F | 2 | 46 |  |  |  |
 | today › Nothing scheduled today › Previous month | F | 2 | 44 |  |  |  |
 | today › Nothing scheduled today › Subscribed calendars | F^ | 3 | 34 |  |  |  |
+| today › Pip waits to see what you do next.Day 13 together | ACM | 3 | 48 |  |  |  |
+| today › Pip waits to see what you do next.Day 13 together › About | AC | 2 | 27 |  |  |  |
+| today › Pip waits to see what you do next.Day 13 together › Feed | ACM | 5 | 114 |  |  |  |
+| today › Pip waits to see what you do next.Day 13 together › Heal | AM | 2 | 8 |  |  |  |
+| today › Pip waits to see what you do next.Day 13 together › How it is | ACM | 4 | 41 | OPEN: OFF box "Close to you " 267x237: content 246x33, gaps L10 R11 T100 B104 <- top 100 vs bottom 104 |  |  |
+| today › Pip waits to see what you do next.Day 13 together › Its book | AC | 2 | 11 |  |  |  |
+| today › Pip waits to see what you do next.Day 13 together › Its places | AC | 2 | 13 |  |  |  |
+| today › Pip waits to see what you do next.Day 13 together › Its things | AC | 12 | 168 |  |  |  |
+| today › Pip waits to see what you do next.Day 13 together › More | M | 1 | 10 |  |  |  |
+| today › Pip waits to see what you do next.Day 13 together › Play | ACM | 4 | 22 |  |  |  |
+| today › Pip waits to see what you do next.Day 13 together › Stroke Pip | ACM | 3 | 48 |  |  |  |
+| today › Pip waits to see what you do next.Day 13 together › The lamp | ACM | 3 | 48 |  |  |  |
+| today › Pip waits to see what you do next.Day 13 together › Tickle Pip | ACM | 3 | 48 |  |  |  |
+| today › Pip waits to see what you do next.Day 13 together › Wash | ACM | 4 | 18 |  |  |  |
+| today › Pip waits to see what you do next.Day 13 together › What lies on the floor | ACM | 3 | 48 |  |  |  |
+| today › Pip waits to see what you do next.Day 13 together › hold Stroke Pip | ACM | 3 | 48 |  |  |  |
 | today › Read 20 minutes 16-day streak | N | 6 | 84 |  |  |  |
 | today › Read 20 minutes that goes on for much longer than | K_ | 3 | 28 |  |  |  |
-| today › Read 20 minutes6-day streak | ACDEGIJLMUV]` | 18 | 200 |  |  |  |
+| today › Read 20 minutes6-day streak | ACDEGIJLMUV]` | 18 | 207 |  |  |  |
+| today › Read 20 minutes6-day streak › New habit | ACM | 11 | 596 |  |  |  |
 | today › Read 30 pages that goes on for much longer than an | K_ | 5 | 66 |  |  |  |
-| today › Read 30 pagesToday · Every day · Personal | ACDEGIJLMUV]` | 32 | 484 |  |  |  |
+| today › Read 30 pagesToday · Every day · Personal | ACDEGIJLMUV]` | 32 | 487 |  |  |  |
+| today › Read 30 pagesToday · Every day · Personal › + New list | ACM | 3 | 144 |  |  |  |
+| today › Read 30 pagesToday · Every day · Personal › Delete | ACM | 3 | 9 |  |  |  |
+| today › Read 30 pagesToday · Every day · Personal › Due: Tue 29 Dec | ACM | 3 | 167 |  |  |  |
+| today › Read 30 pagesToday · Every day · Personal › Every dayThe next one is added when this is done | ACM | 4 | 79 |  |  |  |
+| today › Read 30 pagesToday · Every day · Personal › Next week | ACM | 7 | 111 |  |  |  |
+| today › Read 30 pagesToday · Every day · Personal › None | ACM | 7 | 111 |  |  |  |
+| today › Read 30 pagesToday · Every day · Personal › Today | AM | 5 | 69 |  |  |  |
+| today › Read 30 pagesToday · Every day · Personal › Tomorrow | ACM | 7 | 111 |  |  |  |
+| today › Read 30 pagesToday · Every day · Personal › What needs doing? | ACM | 12 | 624 |  |  |  |
 | today › Review 5 highlights5 new · about 2 minutes | ACDEGIJKLMUV]_` | 15 | 155 |  |  |  |
+| today › Review 5 highlights5 new · about 2 minutes › AgainTomorrow | ACM | 4 | 40 |  |  |  |
+| today › Review 5 highlights5 new · about 2 minutes › More | ACM | 3 | 29 |  |  |  |
 | today › Team standup 109:30 – 10:00 | Na | 2 | 20 |  |  |  |
 | today › Team standup 109:30 – 10:00 › Delete | Na | 2 | 6 |  |  |  |
 | today › Team standup 109:30 – 10:00 › Edit | Na | 5 | 61 |  |  |  |
@@ -2464,10 +2605,10 @@ Last swept 2026-12-26 07:19 (UTC). 142 more taps were left out (the limit of tap
 | today › Team standup 1709:30 – 10:00 › Delete | a | 1 | 3 |  |  |  |
 | today › Team standup that goes on for much longer than any | K_ | 3 | 28 |  |  |  |
 | today › Team standup09:30 – 10:00 | ACDEGIJLMUV]` | 13 | 135 |  |  |  |
-| today › Team standup09:30 – 10:00 › Delete | ACDEGIV] | 8 | 24 |  |  |  |
-| today › Team standup09:30 – 10:00 › Edit | ACDEGIV] | 18 | 282 |  |  |  |
-| today › The Left Hand of Darkness55% · about 22 days left | ADUV` | 5 | 0 |  |  |  |
-| today › The Left Hand of Darkness55% · about 24 days left | CEFGIJKLM]^_ | 12 | 16 |  |  |  |
+| today › Team standup09:30 – 10:00 › Delete | ACDEGIMV] | 9 | 27 |  |  |  |
+| today › Team standup09:30 – 10:00 › Edit | ACDEGIMV] | 21 | 306 |  |  |  |
+| today › The Left Hand of Darkness55% · about 22 days left | DUV` | 4 | 0 |  |  |  |
+| today › The Left Hand of Darkness55% · about 24 days left | ACEFGIJKLM]^_ | 13 | 16 |  |  |  |
 | today › The Left Hand of Darkness55% · about 24 days left › Go back | ^ | 4 | 32 |  |  |  |
 | today › The forecast comes with Wi‑Fi | ] | 2 | 26 |  |  |  |
 | today › The forecast comes with Wi‑Fi › More | ] | 1 | 9 |  |  |  |
@@ -2476,13 +2617,19 @@ Last swept 2026-12-26 07:19 (UTC). 142 more taps were left out (the limit of tap
 | today › The forecast needs Wi‑Fi › More | G | 1 | 9 |  |  |  |
 | today › The forecast needs Wi‑Fi › Places | G | 1 | 14 |  |  |  |
 | today › Walk that goes on for much longer than anybody wou | K | 1 | 12 |  |  |  |
-| today › Week in review | ACDEFGIJKLMNUV]^_`a | 69 | 1088 |  |  |  |
-| today › Week in review › Last week | ACDEFGIJKLMNV]^_a | 60 | 971 |  |  |  |
+| today › Week in review | ACDEFGIJKLMNUV]^_`a | 67 | 1082 |  |  |  |
+| today › Week in review › Last week | ACDEFGIJKLMNV]^_a | 61 | 988 |  |  |  |
 | today › Week in review › Next page | L | 2 | 49 |  |  |  |
-| today › Week in review › Nothing ticked off | ACDEGIKLMV]_a | 22 | 372 |  |  |  |
-| today › Week in review › Save as a note | ACDEFGIKMV]^_ | 20 | 258 |  |  |  |
-| today › Week in review › This week | Ka | 9 | 106 |  |  |  |
-| today › Written · GoodUp early. Wrote for an hour before t | ACDEGIJKLMUV]_` | 34 | 329 |  |  |  |
+| today › Week in review › Nothing ticked off | DEGIKLV]_a | 18 | 300 |  |  |  |
+| today › Week in review › Save as a note | ADEFGIKMV]^_ | 17 | 228 |  |  |  |
+| today › Week in review › This week | CKa | 11 | 164 |  |  |  |
+| today › Written · GoodUp early. Wrote for an hour before t | ACDEGIJKLMUV]_` | 35 | 334 |  |  |  |
+| today › Written · GoodUp early. Wrote for an hour before t › 1 year ago · GreatThe first snow of the winter. | ACM | 6 | 61 |  |  |  |
+| today › Written · GoodUp early. Wrote for an hour before t › Awful | AM | 5 | 43 |  |  |  |
+| today › Written · GoodUp early. Wrote for an hour before t › Bad | C | 2 | 23 |  |  |  |
+| today › Written · GoodUp early. Wrote for an hour before t › History | ACM | 4 | 24 |  |  |  |
+| today › Written · GoodUp early. Wrote for an hour before t › Write as much or as little as you like… | AC | 4 | 192 |  |  |  |
+| today › Written · GoodUp early. Wrote for an hour before t › Write what you like… | M | 3 | 144 |  |  |  |
 
 ## todo
 
@@ -2678,49 +2825,126 @@ Last swept 2026-12-25 04:13 (UTC). 17 more taps were left out (the limit of taps
 
 ## weather
 
-Last swept 2026-12-25 21:57 (UTC). 47 more taps were left out (the limit of taps for one app). Hours crowded in Mono and at 140%; yesterday's forecast shown as today's without Wi‑Fi.
+Last swept 2026-12-29 16:44 (UTC). 47 more taps were left out (the limit of taps for one app). Hours crowded in Mono and at 140%; yesterday's forecast shown as today's without Wi‑Fi.
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| weather | ACDEGIJLMUV]` | 34 | 1170 | Hours crowded in Mono and at 140%; yesterday's forecast shown as today's without Wi‑Fi. | Every second hour; the saved week goes on by the clock. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| weather › Feels like, 9°, by the hour | AC | 2 | 128 |  |  |  |
-| weather › Feels like, 9°, by the hour › Rain | AC | 2 | 128 |  |  |  |
+| weather | ACDEGIJLMUV]` | 36 | 1305 | Hours crowded in Mono and at 140%; yesterday's forecast shown as today's without Wi‑Fi. | Every second hour; the saved week goes on by the clock. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| weather › A clear day: Pip is out in its garden. | A | 1 | 18 |  |  |  |
+| weather › A clear day: Pip is out in its garden. › About | A | 1 | 14 |  |  |  |
+| weather › A clear day: Pip is out in its garden. › Feed | A | 1 | 34 |  |  |  |
+| weather › A clear day: Pip is out in its garden. › Heal | A | 1 | 4 |  |  |  |
+| weather › A clear day: Pip is out in its garden. › How it is | A | 1 | 13 |  |  |  |
+| weather › A clear day: Pip is out in its garden. › Its book | A | 1 | 6 |  |  |  |
+| weather › A clear day: Pip is out in its garden. › Its places | A | 1 | 7 |  |  |  |
+| weather › A clear day: Pip is out in its garden. › Its things | A | 6 | 84 |  |  |  |
+| weather › A clear day: Pip is out in its garden. › Play | A | 1 | 7 |  |  |  |
+| weather › A clear day: Pip is out in its garden. › Stroke Pip | A | 1 | 18 |  |  |  |
+| weather › A clear day: Pip is out in its garden. › The lamp | A | 1 | 18 |  |  |  |
+| weather › A clear day: Pip is out in its garden. › Tickle Pip | A | 1 | 18 |  |  |  |
+| weather › A clear day: Pip is out in its garden. › Wash | A | 1 | 5 |  |  |  |
+| weather › A clear day: Pip is out in its garden. › What lies on the floor | A | 1 | 18 |  |  |  |
+| weather › A clear day: Pip is out in its garden. › hold Stroke Pip | A | 1 | 18 |  |  |  |
+| weather › A clear night: Pip looks at the stars. | CM | 2 | 30 |  |  |  |
+| weather › A clear night: Pip looks at the stars. › Feed | CM | 4 | 80 |  |  |  |
+| weather › A clear night: Pip looks at the stars. › Heal | CM | 2 | 7 |  |  |  |
+| weather › A clear night: Pip looks at the stars. › How it is | CM | 3 | 28 | OPEN: OFF box "Close to you " 267x237: content 246x33, gaps L10 R11 T100 B104 <- top 100 vs bottom 104 |  |  |
+| weather › A clear night: Pip looks at the stars. › More | M | 1 | 10 |  |  |  |
+| weather › A clear night: Pip looks at the stars. › Play | CM | 3 | 15 |  |  |  |
+| weather › A clear night: Pip looks at the stars. › Stroke Pip | M | 1 | 12 |  |  |  |
+| weather › A clear night: Pip looks at the stars. › The lamp | CM | 2 | 30 |  |  |  |
+| weather › A clear night: Pip looks at the stars. › Tickle Pip | CM | 2 | 30 |  |  |  |
+| weather › A clear night: Pip looks at the stars. › Wash | CM | 3 | 13 |  |  |  |
+| weather › A clear night: Pip looks at the stars. › What lies on the floor | CM | 2 | 30 |  |  |  |
+| weather › A clear night: Pip looks at the stars. › hold Stroke Pip | M | 1 | 12 |  |  |  |
+| weather › Feels like, 10°, by the hour | A | 1 | 64 |  |  |  |
+| weather › Feels like, 10°, by the hour › Humidity | A | 1 | 40 |  |  |  |
+| weather › Feels like, 10°, by the hour › Rain | A | 1 | 64 |  |  |  |
+| weather › Feels like, 10°, by the hour › The day after | A | 2 | 182 |  |  |  |
+| weather › Feels like, 10°, by the hour › The day before | A | 1 | 64 |  |  |  |
+| weather › Feels like, 10°, by the hour › Wind | A | 1 | 64 |  |  |  |
+| weather › Feels like, 9°, by the hour | C | 1 | 64 |  |  |  |
+| weather › Feels like, 9°, by the hour › Humidity | C | 1 | 40 |  |  |  |
+| weather › Feels like, 9°, by the hour › Rain | C | 1 | 64 |  |  |  |
+| weather › Feels like, 9°, by the hour › The day after | C | 2 | 182 |  |  |  |
+| weather › Feels like, 9°, by the hour › The day before | C | 1 | 64 |  |  |  |
+| weather › Feels like, 9°, by the hour › Wind | C | 1 | 64 |  |  |  |
+| weather › Feels, 10°, by the hour | M | 3 | 90 |  |  |  |
+| weather › Feels, 10°, by the hour › Humidity | M | 2 | 42 |  |  |  |
+| weather › Feels, 10°, by the hour › Rain | M | 3 | 90 |  |  |  |
+| weather › Feels, 10°, by the hour › The day after | M | 4 | 126 |  |  |  |
+| weather › Feels, 10°, by the hour › The day before | M | 3 | 90 |  |  |  |
+| weather › Feels, 10°, by the hour › Wind | M | 3 | 90 |  |  |  |
 | weather › Feels, 9°, by the hour | UV` | 6 | 165 |  |  |  |
 | weather › Feels, 9°, by the hour › Next page | ` | 1 | 35 |  |  |  |
 | weather › Feels, 9°, by the hour › Rain | UV` | 6 | 165 |  |  |  |
-| weather › Humidity, 91%, by the hour | ACUV` | 8 | 194 |  |  |  |
+| weather › Fri 1, by the hour | ACM | 8 | 490 |  |  |  |
+| weather › Fri 1, by the hour › Humidity | ACM | 8 | 310 |  |  |  |
+| weather › Fri 1, by the hour › Rain | ACM | 8 | 490 |  |  |  |
+| weather › Fri 1, by the hour › The day after | AC | 4 | 364 |  |  |  |
+| weather › Fri 1, by the hour › Wind | ACM | 8 | 490 |  |  |  |
+| weather › Humidity, 57%, by the hour | A | 1 | 40 |  |  |  |
+| weather › Humidity, 57%, by the hour › The day after | A | 2 | 110 |  |  |  |
+| weather › Humidity, 60%, by the hour | M | 2 | 42 |  |  |  |
+| weather › Humidity, 60%, by the hour › The day after | M | 4 | 90 |  |  |  |
+| weather › Humidity, 62%, by the hour | C | 1 | 40 |  |  |  |
+| weather › Humidity, 91%, by the hour | UV` | 6 | 114 |  |  |  |
 | weather › Humidity, 91%, by the hour › Next page | ` | 1 | 23 |  |  |  |
-| weather › Humidity, 91%, by the hour › The day after | ACUV` | 17 | 520 |  |  |  |
-| weather › Mon 28, by the hour | ACUV` | 17 | 778 |  |  |  |
-| weather › Mon 28, by the hour › Humidity | CUV | 10 | 290 |  |  |  |
-| weather › Mon 28, by the hour › Rain | CUV | 10 | 428 |  |  |  |
-| weather › Mon 28, by the hour › Wind | CUV | 10 | 428 |  |  |  |
-| weather › More | ACDEGIJLMUV]` | 13 | 116 | measured off, but right: Mono's ° is lower on the page than in the measuring: °C, km/h beside it, on the same line, is even |  |  |
+| weather › Humidity, 91%, by the hour › The day after | UV` | 13 | 300 |  |  |  |
+| weather › Mon 28, by the hour | UV` | 13 | 414 |  |  |  |
+| weather › Mon 28, by the hour › Humidity | UV | 8 | 180 |  |  |  |
+| weather › Mon 28, by the hour › Rain | UV | 8 | 246 |  |  |  |
+| weather › Mon 28, by the hour › Wind | UV | 8 | 246 |  |  |  |
+| weather › Mon 4, by the hour | ACM | 8 | 490 |  |  |  |
+| weather › Mon 4, by the hour › Humidity | ACM | 8 | 310 |  |  |  |
+| weather › Mon 4, by the hour › Rain | ACM | 8 | 490 |  |  |  |
+| weather › Mon 4, by the hour › The day after | C | 2 | 182 |  |  |  |
+| weather › Mon 4, by the hour › Wind | ACM | 8 | 490 |  |  |  |
+| weather › More | ACDEGIJLMUV]` | 13 | 117 | measured off, but right: Mono's ° is lower on the page than in the measuring: °C, km/h beside it, on the same line, is even |  |  |
 | weather › More › Change home city | ACDEGIJLMUV]` | 13 | 624 |  |  |  |
-| weather › More › Use °F and mph | ACDEGIJLMUV]` | 34 | 1142 |  |  |  |
+| weather › More › Saved places | ACM | 3 | 41 |  |  |  |
+| weather › More › Use °F and mph | ACDEGIJLMUV]` | 36 | 1220 |  |  |  |
 | weather › Next page | L` | 5 | 140 |  |  |  |
 | weather › Next page › More | L` | 2 | 11 |  |  |  |
-| weather › Places | ACDEGIJLMUV]` | 13 | 169 |  |  |  |
+| weather › Places | ACDEGIJLMUV]` | 13 | 170 |  |  |  |
 | weather › Places › Add place | ACDEGIJLMUV]` | 13 | 624 |  |  |  |
-| weather › Places › AthensHome city | M | 4 | 67 |  |  |  |
-| weather › Places › LisbonLisbon, Portugal | ACDEGIJLMUV]` | 34 | 1040 |  |  |  |
-| weather › Places › OsloOslo, Norway | ACDEGIJLMUV]` | 34 | 1159 |  |  |  |
+| weather › Places › AthensHome city | ACM | 10 | 442 |  |  |  |
+| weather › Places › LisbonLisbon, Portugal | ACDEGIJLMUV]` | 34 | 1094 | measured off, but right: Measured in the picture (Weather, the week at 140 % with larger targets, 28 Dec evening): between its row's dividing lines the ink of Sun 3 has 54 px above and 53 below, as the rows over it (54 and 54, 55 and 54, 55 and 53, 54 and 53); the measuring took the label's own cell |  |  |
+| weather › Places › OsloOslo, Norway | ACDEGIJLMUV]` | 34 | 1182 | measured off, but right: Measured in the picture (Weather, the week at 140 % with larger targets, 28 Dec evening): between its row's dividing lines the ink of Sun 3 has 54 px above and 53 below, as the rows over it (54 and 54, 55 and 54, 55 and 53, 54 and 53); the measuring took the label's own cell |  |  |
 | weather › Places › Remove | ACDEGIJLMUV]` | 13 | 39 |  |  |  |
-| weather › Sun 27, by the hour | ACUV` | 17 | 778 |  |  |  |
-| weather › Sun 27, by the hour › Humidity | ACUV | 12 | 400 |  |  |  |
-| weather › Sun 27, by the hour › Rain | ACUV | 12 | 610 |  |  |  |
-| weather › Sun 27, by the hour › Wind | ACUV | 12 | 610 |  |  |  |
-| weather › Thu 31, by the hour | ACUV` | 17 | 778 |  |  |  |
-| weather › Tomorrow, by the hour | ACUV` | 17 | 778 |  |  |  |
-| weather › Tomorrow, by the hour › Rain | ACUV | 13 | 647 |  |  |  |
-| weather › Tue 29, by the hour | ACUV` | 17 | 778 |  |  |  |
-| weather › Tue 29, by the hour › Humidity | A | 2 | 110 |  |  |  |
-| weather › Tue 29, by the hour › Rain | A | 2 | 182 |  |  |  |
-| weather › Tue 29, by the hour › Wind | A | 2 | 182 |  |  |  |
-| weather › Wed 30, by the hour | ACUV` | 17 | 778 |  |  |  |
-| weather › Wind, 4 km/h, by the hour | ACUV` | 8 | 275 |  |  |  |
+| weather › Sat 2, by the hour | ACM | 8 | 490 |  |  |  |
+| weather › Sat 2, by the hour › Humidity | ACM | 8 | 310 |  |  |  |
+| weather › Sat 2, by the hour › Rain | ACM | 8 | 490 |  |  |  |
+| weather › Sat 2, by the hour › Temperature | M | 4 | 126 |  |  |  |
+| weather › Sat 2, by the hour › The day after | ACM | 8 | 490 |  |  |  |
+| weather › Sat 2, by the hour › The day before | M | 4 | 126 |  |  |  |
+| weather › Sat 2, by the hour › Wind | ACM | 8 | 490 |  |  |  |
+| weather › Sun 27, by the hour | UV` | 13 | 414 |  |  |  |
+| weather › Sun 27, by the hour › Humidity | UV | 8 | 180 |  |  |  |
+| weather › Sun 27, by the hour › Rain | UV | 8 | 246 |  |  |  |
+| weather › Sun 27, by the hour › Wind | UV | 8 | 246 |  |  |  |
+| weather › Sun 3, by the hour | ACM | 8 | 490 |  |  |  |
+| weather › Sun 3, by the hour › Humidity | ACM | 8 | 310 |  |  |  |
+| weather › Sun 3, by the hour › Rain | ACM | 8 | 490 |  |  |  |
+| weather › Sun 3, by the hour › The day after | AM | 6 | 308 |  |  |  |
+| weather › Sun 3, by the hour › Wind | ACM | 8 | 490 |  |  |  |
+| weather › Thu 31, by the hour | ACMUV` | 21 | 904 |  |  |  |
+| weather › Thu 31, by the hour › Humidity | ACM | 8 | 310 |  |  |  |
+| weather › Thu 31, by the hour › Rain | ACM | 8 | 490 |  |  |  |
+| weather › Thu 31, by the hour › Temperature | CM | 6 | 308 |  |  |  |
+| weather › Thu 31, by the hour › The day after | AC | 4 | 364 |  |  |  |
+| weather › Thu 31, by the hour › Wind | ACM | 8 | 490 |  |  |  |
+| weather › Tomorrow, by the hour | ACMUV` | 21 | 904 |  |  |  |
+| weather › Tomorrow, by the hour › Humidity | C | 2 | 110 |  |  |  |
+| weather › Tomorrow, by the hour › Rain | ACMUV | 17 | 773 |  |  |  |
+| weather › Tomorrow, by the hour › The day after | AM | 6 | 308 |  |  |  |
+| weather › Tue 29, by the hour | UV` | 13 | 414 |  |  |  |
+| weather › Wed 30, by the hour | UV` | 13 | 414 |  |  |  |
+| weather › Wind, 3 km/h, by the hour | ACM | 5 | 218 |  |  |  |
+| weather › Wind, 3 km/h, by the hour › The day after | ACM | 8 | 490 |  |  |  |
+| weather › Wind, 4 km/h, by the hour | UV` | 6 | 147 |  |  |  |
 | weather › Wind, 4 km/h, by the hour › Next page | ` | 1 | 35 |  |  |  |
-| weather › Wind, 4 km/h, by the hour › The day after | ACUV` | 17 | 766 |  |  |  |
+| weather › Wind, 4 km/h, by the hour › The day after | UV` | 13 | 402 |  |  |  |
 
 ## web
 

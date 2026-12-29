@@ -972,7 +972,7 @@ body.t-contrast .hb-row .hb-sub, body.t-contrast .hb-map th, body.t-contrast .li
 body.t-contrast .td-greet, body.t-contrast .td-quote .td-a, body.t-contrast .td-mood .td-md, body.t-contrast .td-mood .td-mw, body.t-contrast .wall-wx span, body.t-contrast .wall-line.done, body.t-contrast .wall-none, body.t-contrast .wall-tile .wt-sub, body.t-contrast .wall-foot span, body.t-contrast .wx-hours .wx-time td, body.t-contrast .wx-days .wx-r, body.t-contrast .wx-days .wx-n, body.t-contrast .wk-art .wk-meta, body.t-contrast .wk-art .wk-meta .wk-off, body.t-contrast .wk-art p.wk-source { color: #000; }
 body.c5 .cl-kv .was, body.c5 .row.quiet .r-title, body.c5 .menu-item.two small, body.c5 .kb-keys .kb-k.space, body.c5 .rc-quiet .r-title, body.c5 .td-mood .td-mw,
 body.c5 .wd-w.wd-long, body.c5 .rd-found .r-title, body.c5 .pq-list .r-title, body.c5 .clg-say small, body.c5 .fc-grades .btn span, body.c5 .hl-grades .btn span,
-body.c5 .ck-ing .row .r-title, body.c5 .ck-steps .row .r-title, body.c5 .wk-toc .row .r-title, body.c5 .cl-step .r-title, body.c5 .wall-tile .wt-val small { font-weight: bold; }
+body.c5 .ck-ing .row .r-title, body.c5 .ck-steps .row .r-title, body.c5 .wk-toc .row .r-title, body.c5 .pc-step .r-title, body.c5 .wall-tile .wt-val small { font-weight: bold; }
 body.t-contrast .lib-weeks i.on, body.t-contrast .wall-tile.on .wt-sub, body.t-contrast .menu-item.two:active small,
 body.t-contrast .row.tap:active .r-title, body.t-contrast .row.tap:active .r-sub, body.t-contrast .row.tap:active .r-end { color: #fff; }
 /* the same on ink: the greys that ui/js/tone.js leaves alone (#767676 and the space bar's word) are white
@@ -1036,6 +1036,8 @@ body.a-big .check .ic, body.a-big .row .r-ic .check .ic { width: 1.45rem; height
    (a page with ticks widens all its rows, or its words would start in two places) */
 body.a-big .ticks .row > .r-ic { width: 3rem; padding-left: 0.45rem; } /* a picture on the middle of the ticks above and below */
 body.a-big .ticks .row > .r-ic .check { margin-left: -0.25rem; }
+/* in a box, its own room comes on top here too (the round mark stood 10 px from the box's line, 32 at normal targets: 29 Dec 2026) */
+body.a-big .ticks.boxed .row > .r-ic:first-child { width: 3.7rem; padding-left: 1.15rem; }
 body.a-big .switch { width: 3.2rem; }
 body.a-big .switch:after { width: 1.5rem; height: 1.5rem; }
 body.a-big .row .r-end.narrow { width: 4.2rem; }
@@ -1317,3 +1319,12 @@ body.t-ink .covered-page { background: #000; color: #fff; }
    the screen: what changes in it paints nothing. */
 .lock-cover { position: absolute; left: 0; top: 0; z-index: 1000; display: block; }
 body.under-lock #os, body.under-lock .kb-caret { -webkit-transform: translate(-5000px, 0); transform: translate(-5000px, 0); }
+
+/* connecting the computer (js/pc.js) */
+.pc-step .r-title { font-weight: normal; white-space: normal; }
+.pc-line { margin: 0.4rem 0 1rem; }
+.pc-steps, .pc-where { margin-bottom: 1.1rem; }
+.pc-note { margin: 0.9rem 0; }
+.dialog .pc-all { margin-bottom: 0.8rem; }
+/* words longer than the dialog's width take a second line, as in a stack of buttons (.btn-row.stacked) */
+.dialog > .btn.block { white-space: normal; padding-left: 0.6rem; padding-right: 0.6rem; }

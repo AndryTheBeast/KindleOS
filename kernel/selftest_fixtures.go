@@ -45,6 +45,9 @@ type fixtures struct {
 	// computers with kosbridge open (tool "computers")
 	pcs            atomic.Int32
 	pcSlow, pcShut atomic.Bool
+	// the connected one (the same tool): it sleeps, has forgotten this Kindle, or runs an older kosbridge
+	pcAsleep, pcForgot, pcOld atomic.Bool
+	folder                    map[string]string // its Markdown folder: path → text
 
 	// kosbridge
 	v              int64
@@ -143,6 +146,13 @@ func (f *fixtures) routes() http.Handler {
 	mux.HandleFunc("/pair", f.bridgePair)
 	mux.HandleFunc("/{$}", f.computer)
 	mux.HandleFunc("/pc/", f.computer)
+	mux.HandleFunc("/about", f.bridgeAuth(func(w http.ResponseWriter, r *http.Request) { // (Settings › Your computer)
+		if f.pcOld.Load() {
+			http.NotFound(w, r)
+			return
+		}
+		fixJSON(w, 200, map[string]any{"host": "selftest-pc", "version": "0.3.0", "claude": map[string]bool{"on": true, "there": true}, "folder": "Notes"})
+	}))
 	mux.HandleFunc("/state", f.bridgeAuth(f.bridgeState))
 	mux.HandleFunc("/chat", f.bridgeAuth(f.bridgeChat))
 	mux.HandleFunc("/chat/new", f.bridgeAuth(f.bridgeChatNew))
@@ -164,6 +174,34 @@ func (f *fixtures) routes() http.Handler {
 		f.note("sync-append", map[string]any{"path": in.Path, "text": in.Text, "head": in.Head})
 		fixJSON(w, 200, map[string]any{"ok": true, "made": true})
 	}))
+	// (and the folder itself: what the Kindle puts there it finds there again, or the next
+	// sync would take its notes for deleted on the computer)
+	mux.HandleFunc("/sync/files", f.bridgeAuth(func(w http.ResponseWriter, r *http.Request) {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		out := []map[string]any{}
+		for p, text := range f.folder {
+			out = append(out, map[string]any{"path": p, "text": text, "mtime": time.Now().UnixMilli()})
+		}
+		fixJSON(w, 200, map[string]any{"folder": "Notes", "files": out})
+	}))
+	folder := func(put bool) http.HandlerFunc {
+		return f.bridgeAuth(func(w http.ResponseWriter, r *http.Request) {
+			var in struct{ Path, Text string }
+			_ = json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&in)
+			f.mu.Lock()
+			if f.folder == nil {
+				f.folder = map[string]string{}
+			}
+			if delete(f.folder, in.Path); put {
+				f.folder[in.Path] = in.Text
+			}
+			f.mu.Unlock()
+			fixJSON(w, 200, map[string]bool{"ok": true})
+		})
+	}
+	mux.HandleFunc("/sync/put", folder(true))
+	mux.HandleFunc("/sync/delete", folder(false))
 	// the remote test lab: the Kindle asks for work and answers
 	mux.HandleFunc("/lab/next", f.bridgeAuth(f.labNext))
 	mux.HandleFunc("/lab/result", f.bridgeAuth(func(w http.ResponseWriter, r *http.Request) {
@@ -282,12 +320,28 @@ func (f *fixtures) bump() {
 
 func (f *fixtures) bridgeAuth(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("X-Bridge-Token") != fixBridgeToken {
+		if f.asleep(w) {
+			return
+		}
+		if r.Header.Get("X-Bridge-Token") != fixBridgeToken || f.pcForgot.Load() {
 			fixJSON(w, 401, map[string]string{"error": "unknown device"})
 			return
 		}
 		h(w, r)
 	}
+}
+
+// asleep: the line is cut without a word, as far as a page can tell from a computer that sleeps.
+func (f *fixtures) asleep(w http.ResponseWriter) bool {
+	if !f.pcAsleep.Load() {
+		return false
+	}
+	if hj, ok := w.(http.Hijacker); ok {
+		if c, _, err := hj.Hijack(); err == nil {
+			_ = c.Close()
+		}
+	}
+	return true
 }
 
 // Computers on the Wi-Fi with kosbridge open, as many as a test wants (tool
@@ -328,11 +382,15 @@ func (f *fixtures) computer(w http.ResponseWriter, r *http.Request) {
 func (f *fixtures) bridgePair(w http.ResponseWriter, r *http.Request) {
 	var in struct{ Code, Device string }
 	_ = json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&in)
+	if f.asleep(w) {
+		return
+	}
 	f.note("pair", map[string]any{"code": in.Code, "device": in.Device})
 	if in.Code != fixBridgeCode {
 		fixJSON(w, 403, map[string]string{"error": "wrong or expired pairing code"})
 		return
 	}
+	f.pcForgot.Store(false) // (a new code, and it knows this Kindle again)
 	fixJSON(w, 200, map[string]string{"token": fixBridgeToken})
 }
 

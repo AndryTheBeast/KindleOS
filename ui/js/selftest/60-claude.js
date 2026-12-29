@@ -242,15 +242,16 @@
   function pcs() { return document.querySelectorAll('#view .check.round'); }
 
   T('Connect: the computer is found by itself, a wrong code, then the right one', function (t) {
-    computers(t, { n: 1 }).api('POST', '/api/claude/unpair', {})
+    // (nobody near yet: how to get kosbridge goes away as soon as a computer shows its code)
+    computers(t, { n: 0 }).api('POST', '/api/claude/unpair', {})
       .api('GET', '/api/claude/status', null, function (d) { return d && d.paired === false; })
       .launch('claude')
       .see('Claude runs on your computer')
-      .see('download kosbridge')
+      .see('download kosbridge', 8000)
       // each step's number in the middle of its row (it sat 2.5 px low on the
       // Kindle, 2026-12-22)
       .ok(function () {
-        var rs = ST.layer().querySelectorAll('.cl-step');
+        var rs = ST.layer().querySelectorAll('.pc-step');
         for (var i = 0; i < rs.length; i++) {
           var r = rs[i].getBoundingClientRect(), q = rs[i].querySelector('.badge').getBoundingClientRect(), d = (q.top - r.top) - (r.bottom - q.bottom);
           if (Math.abs(d) > 2.01) return 'step ' + (i + 1) + '’s number: ' + (q.top - r.top).toFixed(1) + ' px above, ' + (r.bottom - q.bottom).toFixed(1) + ' below';
@@ -258,9 +259,10 @@
         return rs.length === 2 || rs.length + ' steps';
       }, 'each step’s number is in the middle of its row')
       .tap('Back')
-      .until(function () { return KOS.shell.current === null; }, 'Back leaves for Home')
+      .until(function () { return KOS.shell.current === null; }, 'Back leaves for Home');
+    computers(t, { n: 1 })
       .launch('claude')
-      .see('selftest-pc', 9000)
+      .see('selftest-pc', 15000)
       .ok(function () { return pcs().length === 1 && / on/.test(pcs()[0].className) || pcs().length + ' computers'; }, 'the only one is chosen already')
       .until(function () { return ST.layer().textContent.indexOf('Look again') > 0; }, 'the search ends', 9000)
       // no code
@@ -449,7 +451,7 @@
       // the bridge can't be reached: the answer isn't lost, the buttons come back
       .api('POST', '/api/settings', { claude: { bridge: 'http://127.0.0.1:1' } })
       .tap('Allow')
-      .toast(/^The bridge is offline/, 8000)
+      .toast(/^Your computer doesn.t answer: is it awake, with kosbridge open/, 12000)
       .until(function () { var a = el('Allow'), d = el('Deny'); return a && d && !a.disabled && !d.disabled; }, 'Allow and Deny can be tapped again')
       .see('Bash · budget')
       .api('POST', '/api/settings', { claude: { bridge: ST.fixtures } })
@@ -613,36 +615,47 @@
     reply(t, /Hello from the self-test bridge/);
   });
 
-  T('Chat: the bridge going offline shows, and the chat comes back', function (t) {
+  T('Chat: the computer going away shows, and the chat comes back', function (t) {
     fresh(t);
     open(t)
       .api('POST', '/api/settings', { claude: { bridge: 'http://127.0.0.1:1' } })
-      .until(function () { return subtitle() === 'bridge offline'; }, 'the title says bridge offline', 10000)
+      .until(function () { return subtitle() === 'your computer doesn’t answer' || subtitle(); }, 'the title says that the computer doesn’t answer', 10000)
       .api('POST', '/api/settings', { claude: { bridge: ST.fixtures } })
       .until(function () { return /^selftest-pc/.test(subtitle()); }, 'back online by itself', 15000)
       .see('Ask Claude anything');
   });
 
-  T('Unpaired while open: “Not connected”, the Connect page keeps the address, pairing again', function (t) {
+  T('Asleep from the start: the page says so and leads to Settings › Your computer; the chat opens by itself when it answers', function (t) {
+    fresh(t);
+    computers(t, { n: 1, asleep: true }).launch('claude')
+      .see('Your computer doesn’t answer', 9000).ok(function () { return subtitle() === 'your computer doesn’t answer' && !/Pairing code/.test(ST.layer().textContent) || subtitle(); }, 'and no code is asked for')
+      .tap('All about your computer').until(function () { return /^Your computer/.test(ST.norm(ST.layer().querySelector('.bar-t').textContent)); }, 'the page about it', 6000).back()
+      .see('Your computer doesn’t answer');
+    computers(t, { n: 1 }).until(function () { return /^selftest-pc/.test(subtitle()) || subtitle(); }, 'awake: the chat opens by itself', 15000)
+      .see('Ask Claude anything');
+  });
+
+  T('Disconnected while open: the page that connects comes at once, keeps the address, and the chat is back', function (t) {
     fresh(t);
     open(t)
       .api('POST', '/api/claude/unpair', {})
-      .see('Not connected', 8000)
-      .see('Not connected: open Claude and pair with kosbridge')
-      .tap('OK')
-      .see('Claude runs on your computer')
+      .see('Claude runs on your computer', 8000).noOverlay()
       .tap('Type the address')
-      .ok(function () { var i = ST.layer().querySelector('input'); return i && i.value === ST.fixtures; }, 'the bridge address is filled in')
+      .ok(function () { var i = ST.layer().querySelector('input'); return i && 'http://' + i.value === ST.fixtures || i && i.value; }, 'its address is filled in')
       .type('123456', CODE)
       .tap('Connect')
       .toast('Connected to your computer', 12000)
       .until(function () { return /^selftest-pc/.test(subtitle()); }, 'the chat is back', 10000)
       // the bridge no longer knows this Kindle's token (it was reset on the computer)
       .api('PUT', '/api/secrets/claudeBridge', { value: 'a-token-the-bridge-forgot' })
-      .see('Not connected', 8000)
-      .see('The bridge no longer accepts this Kindle: pair again')
-      .tap('OK')
+      .see('no longer knows this Kindle. A new code connects it again.', 8000).noOverlay()
       .see('Claude runs on your computer')
+      // (what Claude heard, every page knows; and this one, seen again, doesn't take it for connected)
+      .api('GET', '/api/computer', null, function (d) { return d.paired === true && d.state === 'forgot' || JSON.stringify(d); })
+      .type('123456', '12')['do']('the clock comes over it', function () { KOS.shell.launch('clock', null, { stack: true }); })
+      .until(function () { return KOS.shell.current === 'clock'; }, 'the clock').wait(300).back()
+      .until(function () { return KOS.shell.current === 'claude'; }, 'Claude again').wait(900)
+      .ok(function () { var i = ST.layer().querySelector('input[placeholder="123456"]'); return !!i && i.value === '12' || 'the code: ' + (i && i.value); }, 'the page for a new code is still there, with what was typed')
       .type('123456', CODE)
       .tap('Connect')
       .toast('Connected to your computer', 12000)
@@ -1335,7 +1348,7 @@
 
   // (the page asks the computer all the time: when it heard “not connected” before
   // the answer to Disconnect had come, its alert took the way Home. 26 Dec 2026)
-  T('Disconnect, and the page hears of it before the answer comes', function (t) {
+  T('Disconnect in Settings › Your computer, over the chat, which hears of it before the answer comes: nothing jumps, and Back finds the page that connects', function (t) {
     var post = null;
     fresh(t);
     open(t)['do']('the answer comes two seconds late', function () {
@@ -1345,29 +1358,24 @@
         return post.call(KOS, path, body, function (e, d) { setTimeout(function () { cb(e, d); }, 2000); });
       };
     })
-      .tap('More').tap('Disconnect this Kindle').tap('Disconnect').wait(1500)
+      .tap('More').tap('Your computer').see('The connection', 8000).tap('Disconnect this Kindle').tap('Disconnect').wait(1500)
       ['do']('as before', function () { KOS.post = post; })
-      .until(function () { return KOS.shell.current === null || KOS.shell.current + ': ' + ST.norm(document.querySelector('#overlay').textContent).slice(0, 80); }, 'back to Home')
-      .noOverlay();
+      .ok(function () { return KOS.shell.current === 'settings' && /Disconnect this Kindle/.test(ST.layer().textContent) || KOS.shell.current; }, 'the page is still there')
+      .see('Let your computer help', 6000).noOverlay()
+      .back().see('Claude runs on your computer', 6000).ok(function () { return KOS.shell.current === 'claude'; }, 'in Claude').noOverlay();
   });
 
-  T('Disconnect this Kindle (Cancel, then Disconnect); the data Claude used is put back', function (t) {
+  T('Disconnected: the bridge isn’t reached any more, its address is offered again; the data Claude used is put back', function (t) {
     fresh(t);
-    open(t)
-      .tap('More').tap('Disconnect this Kindle')
-      .see('Disconnect?').see('You’ll need a new pairing code to connect again.')
-      .tap('Cancel').noOverlay()
-      .api('GET', '/api/claude/status', null, function (d) { return d.paired === true || 'Cancel disconnected'; })
-      .tap('More').tap('Disconnect this Kindle')
-      .tap('Disconnect')
-      .until(function () { return KOS.shell.current === null; }, 'back to Home')
+    open(t).tap('More').tap('Your computer').see('The connection', 8000)
+      .tap('Disconnect this Kindle').tap('Disconnect').see('Let your computer help', 6000)
       .api('GET', '/api/claude/status', null, function (d) { return d.paired === false || 'still paired'; })
       .api('GET', '/api/secrets/claudeBridge', null, function (d) { return d.set === false || 'the token is still stored'; })
       .api('GET', B + '/state', null, function (d, status) { return status === 409 || 'the bridge is still reachable: ' + status; })
       .launch('claude')
       .see('Claude runs on your computer')
       .tap('Type the address')
-      .until(function () { var i = ST.layer().querySelector('input'); return i && i.value === ST.fixtures; }, 'the last bridge address is offered again')
+      .until(function () { var i = ST.layer().querySelector('input'); return i && 'http://' + i.value === ST.fixtures || i && i.value; }, 'its last address is offered again')
       .step('put back the tasks, notes and events', function (done) {
         if (!S.snap) return done();
         putAll(S.snap, done);

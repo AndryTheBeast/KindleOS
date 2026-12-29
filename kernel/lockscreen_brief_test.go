@@ -118,10 +118,14 @@ func TestLockscreenMorningBrief(t *testing.T) {
 		return n
 	}
 	for _, style := range []string{"tab", "classic", "minimal", "big", "ink", "word"} {
-		k.Settings.Merge(map[string]any{"lockscreen": map[string]any{"style": style, "brief": true}})
-		with := l.render(1072, 1448, true).(*image.Gray)
-		k.Settings.Merge(map[string]any{"lockscreen": map[string]any{"brief": false}})
-		without := l.render(1072, 1448, false).(*image.Gray)
+		var with, without *image.Gray
+		for at := ""; at != k.now().Format("15:04"); { // both in one minute: the clock is above the card
+			at = k.now().Format("15:04")
+			k.Settings.Merge(map[string]any{"lockscreen": map[string]any{"style": style, "brief": true}})
+			with = l.render(1072, 1448, true).(*image.Gray)
+			k.Settings.Merge(map[string]any{"lockscreen": map[string]any{"brief": false}})
+			without = l.render(1072, 1448, false).(*image.Gray)
+		}
 		if n := diff(with, without, 1448-330, 1448-80); n < 500 {
 			t.Errorf("%s: the brief changed %d pixels at the bottom", style, n)
 		}

@@ -166,7 +166,12 @@
       // not kept from the last time.
       // Whichever way it closes without a yes, Cancel, Back or a tap beside it, done() puts the
       // switch back (Back left it standing on while nothing was on).
-      function labAsk(done) {
+      function needPc(then, no) {
+        KOS.computer.need({ what: 'Remote testing', asleep: true, no: no, icon: 'remote', line: 'kosbridge, a small program there, passes Claude’s tests on to this Kindle, and its pictures back.' }, then);
+      }
+      // (no computer yet: it is connected first, and then the question comes)
+      function labAsk(done) { needPc(function () { labHours(done); }, done); }
+      function labHours(done) {
         var hours = 4, yes = false;
         var box = h('div', { cls: 'dialog' }, [
           h('h2', { text: ui.lastTwo('Turn on remote testing?') }),
@@ -309,10 +314,10 @@
           b.appendChild(h('div', { cls: 'caps section-title', text: 'From kosbridge' }));
           var l2 = h('div', { cls: 'list boxed' });
           if (!st) l2.appendChild(ui.row({ icon: 'clock', title: 'Loading…' }));
-          else if (!st.paired) l2.appendChild(ui.row({ icon: 'info', title: 'Not paired with kosbridge', sub: 'Open Claude to pair this Kindle with your computer', wrap: true }));
+          else if (!st.paired) l2.appendChild(ui.row({ icon: 'laptop', title: 'No computer connected', sub: 'Connect yours to test from there', wrap: true, chevron: true, onclick: function () { needPc(refresh); } }));
           else {
             l2.appendChild(ui.row({ icon: 'link', title: st.bridge.replace(/^https?:\/\//, ''),
-              sub: st.error ? st.error : !on ? 'Paired' : st.count ? plural(st.count, 'command', 'commands') + ' · the last, ' + st.last + ', at ' + KOS.time.clock(KOS.time.of(st.at)) : 'Waiting for the computer', wrap: true }));
+              sub: st.error ? st.error : !on ? 'Connected' : st.count ? plural(st.count, 'command', 'commands') + ' · the last, ' + st.last + ', at ' + KOS.time.clock(KOS.time.of(st.at)) : 'Waiting for the computer', wrap: true }));
           }
           b.appendChild(l2);
           b.appendChild(h('div', { cls: 'caps section-title', text: 'While it is on' }));

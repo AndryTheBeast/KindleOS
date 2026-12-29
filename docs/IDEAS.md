@@ -1881,3 +1881,15 @@ leaving the Kindle, or a model that speaks for the pet without being asked.
     above the first line, so nobody wonders whether it is the old one.
 67. **Old beside new, as a tool:** the sheet the pets' icons were chosen from (`_lab/work-1229/icons`)
     could take any icon by its name, in three sizes on Paper and Ink, for the next choice.
+
+## From the computer's own place (29 December 2026, item 85)
+
+68. **"Try again" wakes the computer:** kosbridge could say its network card's address in
+    `/about`, and the Kindle send the wake-up signal of the local network (Wake-on-LAN) when
+    it doesn't answer. Only for a computer whose owner has it switched on there; the page says when it was tried.
+69. **What waits for the computer, on its page:** the questions kept while it sleeps (item 76
+    keeps them already) as one row, "2 questions wait", with what they are and a way to drop them.
+70. **Two computers, one at home and one at work:** the Kindle knows both and uses the one that
+    answers. Today another one takes the place of the first, and coming home asks for a new code.
+71. **The line's day:** the page could keep how fast the computer answered through the day in one small graph, so that
+    "it is slow in the evening" is seen and not guessed.

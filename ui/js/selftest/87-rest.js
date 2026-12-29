@@ -455,6 +455,21 @@
       }
       if (at(ticks[2]).width < 3.15 * rem) bad.push('Habits’ big tick ' + at(ticks[2]).width);
       box.parentNode.removeChild(box);
+      // the same rows in a box (the computers near you, Welcome's looks): with larger targets the round
+      // mark stood 10 px from the box's line, and 60 from its words (29 Dec 2026)
+      box = KOS.ui.h('div', { cls: 'list boxed ticks', style: 'position:absolute;left:0;top:0;width:20rem' });
+      box.appendChild(KOS.ui.row({ icon: 'clock', title: 'Words' }));
+      box.appendChild(KOS.ui.row({ left: KOS.ui.h('span', { cls: 'check round', html: KOS.icon('check') }), title: 'Words' }));
+      document.getElementById('view').appendChild(box);
+      ic = at(box.querySelector('.r-ic svg'));
+      a = at(box.querySelector('.check'));
+      titles = box.querySelectorAll('.r-title');
+      var inner = at(box).left + 2, gl = (a.left - inner) / rem, gr = (words(titles[1]) - a.right) / rem;
+      if (Math.abs(gl - 0.87) > 0.07) bad.push('in a box: ' + Math.round(a.left - inner) + ' px from its line to the mark');
+      if (Math.abs(gr - 0.8) > 0.08) bad.push('in a box: ' + Math.round(words(titles[1]) - a.right) + ' px from the mark to the words');
+      if (Math.abs(a.left + a.width / 2 - ic.left - ic.width / 2) > Math.max(1.05, 0.03 * rem)) bad.push('in a box: the picture’s middle ' + (ic.left + ic.width / 2) + ', the mark’s ' + (a.left + a.width / 2));
+      if (Math.abs(words(titles[0]) - words(titles[1])) > 0.6) bad.push('in a box: words at ' + words(titles[0]) + ' and ' + words(titles[1]));
+      box.parentNode.removeChild(box);
       return bad.length ? rem + ' px: ' + bad.join('; ') : true;
     }
     // (each app brings its own shapes' style when it is first opened: without Focus its dots are
@@ -945,6 +960,29 @@
       ['do']('and writes in it', function () { f().value = 'thirty letters of a long answer'; f().selectionStart = f().selectionEnd = 31; })
       .until(function () { return Math.abs(off() - far) < 3 || 'the caret: ' + off() + ', it was at ' + far; }, 'and at the end again')
       .tap('Cancel').noOverlay();
+  });
+
+  T('Keyboard', 'A page without a field, opened while the keys are up, has the whole screen from its first moment', function (t) {
+    var full = 0;
+    t.home().launch('clock').wait(300)['do']('the room a page has', function () { full = document.getElementById('view').clientHeight; }).home();
+    U.each(['clock', 'sketch', 'wallet', 'weather', 'pet', 'calculator'], function (id) {
+      var tall = -1, up = false;
+      t.launch('today').until(function () { return !!K.one('#view input'); }, 'Today’s field')
+        ['do']('the keys are up', function () { K.one('#view input').focus(); })
+        .until(function () { return KOS.keyboard.shown() && document.getElementById('view').clientHeight < full - 200 || 'no keyboard'; }, 'the keys take their part')
+        ['do']('and ' + id + ' opens', function () { KOS.shell.launch(id, null, { stack: true }); tall = document.getElementById('view').clientHeight; up = KOS.keyboard.shown(); })
+        .ok(function () { return KOS.shell.current === id && !up && tall === full || KOS.shell.current + ': ' + tall + ' of ' + full + (up ? ', the keys are there' : ''); }, id + ' has all of it at once')
+        .wait(300).home();
+    });
+    // a page with a field of its own may take the keys over: they don't go and come back
+    var gone = 0, hide = null;
+    t.launch('notes').until(function () { return !!K.one('#view input'); }, 'the field to search notes')
+      ['do']('the keys are up', function () { K.one('#view input').focus(); })
+      .until(function () { return KOS.keyboard.shown(); }, 'the keys')
+      ['do']('counted from here', function () { hide = KOS.keyboard.hide; KOS.keyboard.hide = function () { gone++; return hide.apply(this, arguments); }; })
+      .tap('New note').wait(500)['do']('as it was', function () { KOS.keyboard.hide = hide; })
+      .ok(function () { var a = document.activeElement; return gone === 0 && KOS.keyboard.shown() && !!a && a.getAttribute('placeholder') === 'Title' || 'they went ' + gone + ' times; the field is ' + (a && (a.getAttribute('placeholder') || a.tagName)); }, 'the keys stayed for its title');
+    t.home();
   });
 
   T('Shell', 'A dialog that says what is wrong stays whole: on the keyboard, without one, and at 140%', function (t) {

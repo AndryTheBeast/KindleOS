@@ -159,11 +159,11 @@
     note(t, BODY + '\n\nΤο σπίτι.');
     W.hold(t, view, 'burned');
     W.shows(t, 'burned').tap('Translate')
-      .until(function () { return /your own computer.*free key/.test(inPop('.wd-who')) && W.actions() === 'Local AI|Gemini|Claude' || inPop('.wd-who') + ' ' + W.actions(); }, 'what it needs, and the ways there').tap('Gemini')
+      .until(function () { return /^Your own computer translates.*free key/.test(inPop('.wd-who')) && W.actions() === 'Your computer|Gemini' || inPop('.wd-who') + ' ' + W.actions(); }, 'what it needs, and the ways there').tap('Gemini')
       .until(function () { return /^Gemini/.test(MF.title()) || MF.title(); }, 'the Gemini app').back().until(function () { return !!view(); }, 'the note again');
     W.hold(t, view, 'burned');
-    W.shows(t, 'burned').tap('Translate').until(function () { return W.actions() === 'Local AI|Gemini|Claude' || W.actions(); }, 'again').tap('Local AI')
-      .until(function () { return MF.title() === 'Local AI' || MF.title(); }, 'the computer’s own app').see('Connect your computer').back().until(function () { return !!view(); }, 'and the note again');
+    W.shows(t, 'burned').tap('Translate').until(function () { return W.actions() === 'Your computer|Gemini' || W.actions(); }, 'again').tap('Your computer')
+      .see('Pairing code', 9000).ok(function () { return /kosbridge, a small program there, translates/.test(ST.textIn(ST.layer())) || ST.textIn(ST.layer()).slice(0, 200); }, 'what it is for').tap('Back').until(function () { return !!view(); }, 'and the note again');
     // a dictionary that explains the word in the language asked for needs nobody
     t.kernel('dict-pack', { id: 'el', on: true }, function (r) { return r.state === 'pass' || r.detail; });
     W.hold(t, view, 'σπίτι');
@@ -238,10 +238,31 @@
       .tap('$.aq-w').ok(function () { var e = pageEl().querySelector('.aq-t'); return e.scrollHeight <= e.clientHeight + 4 || 'still cut'; }, 'all of it with a tap')
       .api('POST', '/api/ask', { way: 'claude', kind: 'ask', text: new Array(9000).join('a'), question: 'x' }, function (d, st) { return st === 400 && /8000/.test(d.error) || JSON.stringify(d); });
     ways(t, false, false, 'pt');
-    t.launch('ask', { text: 'light' }).see('Nobody to ask yet').tap('Set one up').until(function () { return MF.title() === 'AI assistants' || MF.title(); }, 'Settings').see('Translate and Ask').see('Português (Portugal)')
+    t.launch('ask', { text: 'light' }).see('Nobody to ask yet').tap('Use Gemini').until(function () { return /^Gemini/.test(MF.title()) || MF.title(); }, 'the Gemini app').launch('settings', { section: 'ai', only: true }).see('Translate and Ask').see('Português (Portugal)')
       .tap('Translate into').see('Italiano').tap('Italiano').see('Italiano').setting('ask.lang', function (v) { return v === 'it' || v; });
     t.launch('ask', {}).see('Nothing to ask about');
   });
+
+  // (the owner's point 8: what was asked for goes on by itself once the computer is there)
+  T('Nobody set up: connected right there, the marked words are translated and the question can be put; a computer without its AI and without Claude leads on', function (t) {
+    function connect() {
+      return t.until(function () { return /selftest-pc/.test(ST.textIn(ST.layer())) || 'no computer in the list'; }, 'the computer is found on the Wi‑Fi', 15000)
+        .type('123456', '111111').tap('Connect').see('Wrong or expired pairing code', 12000).tap('OK').noOverlay()
+        .type('123456', '246810').tap('Connect').toast('Connected to your computer');
+    }
+    ways(t, false, false, 'pt', 'on');
+    t.kernel('computers', { n: 1 }, function (r) { return r.state === 'pass' || r.detail; });
+    note(t);
+    W.hold(t, view, 'burned');
+    W.shows(t, 'burned').tap('Translate').until(function () { return W.actions() === 'Your computer|Gemini' || W.actions(); }, 'nobody yet', 9000).tap('Your computer');
+    connect();
+    t.until(function () { return inPop('.wd-who') === 'Português (Portugal) · Local AI' && inPop('.wd-tr') !== '' || inPop('.wd-who') + ' / ' + ST.textIn(ST.layer()).slice(0, 120); }, 'the same words, translated, over the note', 25000).back();
+    ways(t, false, false, 'pt', 'on');
+    t.launch('ask', { text: 'light', from: 'A book' }).see('Nobody to ask yet').tap('Use my computer');
+    connect();
+    t.see('Who is this?', 9000).ok(function () { return /light/.test(txt('.aq-t')) || txt('.aq-t'); }, 'the page Ask, with the words to ask about');
+    ways(t, false, false, 'pt');
+  }, { timeout: 180000 });
 
   T('Local AI translates and answers: who gets the words, round all three, Stop, kept, gone on with in its chat', function (t) {
     var n = { g: 0, c: 0, pc: 0 };

@@ -52,7 +52,7 @@ func TestSendHighlight(t *testing.T) {
 	}
 
 	// no kosbridge, then the stand-in's folder
-	if c, out := kidsCall(t, h, k.Token, "POST", "/api/highlights/send", `{"id":"`+hl.ID+`"}`); c != 502 || !strings.Contains(mustJSON(out), "Pair with kosbridge") {
+	if c, out := kidsCall(t, h, k.Token, "POST", "/api/highlights/send", `{"id":"`+hl.ID+`"}`); c != 502 || !strings.Contains(mustJSON(out), "Settings › Your computer") {
 		t.Fatalf("not paired: %d %v", c, out)
 	}
 	v := &fakeVault{files: map[string]string{}}

@@ -160,9 +160,9 @@ func (a *AI) start(req ChatRequest) (*Job, error) {
 		j.Model = req.Model
 		go func() { defer cancel(); a.runGemini(ctx, key, req, j) }()
 	case "claude": // one question (ask.go, scenes.go), never the chat page: that goes through the bridge (claudebridge.go)
-		if tok, _ := a.k.Secrets.Get(bridgeSecret).(string); tok == "" || a.k.bridgeURL() == "" {
+		if !a.k.bridgePaired() {
 			cancel()
-			return nil, errors.New("connect your computer first: open Claude")
+			return nil, errNoPC
 		}
 		go func() { defer cancel(); a.runClaude(ctx, req, j) }()
 	default:

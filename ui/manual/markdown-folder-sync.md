@@ -5,9 +5,8 @@ Keep your notes and tasks in step with a folder of Markdown files on your comput
 
 **To set it up:**
 
-1. Pair the Kindle with kosbridge (see Pair the Kindle).
-2. On the computer, run `kosbridge sync path/to/your/vault`. The folder is remembered.
-3. On the Kindle, open **Settings → Markdown folder** and turn on **Sync**.
+1. On the computer, run `kosbridge sync path/to/your/vault`. The folder is remembered.
+2. On the Kindle, open **Settings → Markdown folder** and turn on **Sync**. With no computer connected yet, it is connected there first (see Connect your computer).
 
 A change on either side reaches the other every 5 minutes, and soon after you edit. **Sync now** syncs at once; the page shows the folder, how many notes and tasks, and the last sync.
 

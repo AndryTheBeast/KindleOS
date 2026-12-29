@@ -338,6 +338,13 @@ Rules that came out of the sweep:
   wider column, pictures stand on the middle of the ticks, and all words begin in one line.
   The class may stand on the list alone (the welcome's looks, the computers found on the Wi-Fi).
   The self-test names a tick that stands in no such page or list (*ticked*).
+- **What needs the computer asks for it with `KOS.computer.need`**, never with a dialog or a
+  page of its own: a line on what it is needed for (at the head of a sentence, "The morning
+  brief needs it"), how to get kosbridge, *Computers near you*, the code, *Connect*, and *All about your
+  computer*. A switch goes back until the computer is there, then turns on by itself; a button's
+  work is done as soon as it is connected. A row says "No computer connected", never "not paired", and never
+  sends anybody to another app. The two steps stand in ordinary letters (`.pc-step`): they
+  are sentences, not names.
 - **A time's colon stands on the middle of its figures**, wherever the system writes a
   time: a font puts it on the line, at the height of small letters. `text:` does it by
   itself (`ui.put`, `ui.times`); on the lock screens `canvas.text` does. A line that

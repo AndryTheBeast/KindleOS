@@ -250,6 +250,14 @@ const res = items.map(it => audit(P, it, k)).filter(Boolean);
 // begin: the signs of a row stand alike by their squares, not by their ink.
 res.forEach((r, i) => {
   const n = res[i + 1];
+  // an icon beside its words, in the middle of a button: the two together. Each alone passed while
+  // the words were wider than the button's room and ran out at the right (57 left, 39 right of
+  // "All about your computer" in a dialog at 140 %, out of the dialog altogether in Mono: found by
+  // eye, 29 Dec 2026). An icon fills its square a little less than words fill theirs: 6 at most.
+  if (r.it.kind === 'button' && !r.it.over && !r.it.icon && r.g && n && n.g && n.it.icon && n.it.label === r.it.label && n.g.left < r.g.left) {
+    const d = n.g.left - r.g.right;
+    if (Math.abs(d) >= 11) r.bad.push(`icon and words: left ${n.g.left} vs right ${r.g.right}`);
+  }
   if (!(r.it.over && !r.it.icon && r.g && n && n.g && n.it.icon && n.it.label === r.it.label)) return;
   const whole = n.it.ic.h * k * 20 / 24, top = n.g.top - Math.max(0, Math.round((whole - n.content[1]) / 2));
   if (Math.abs(top - r.g.bottom) >= 8) r.bad.push(`icon ${n.g.top} from the top${top !== n.g.top ? ' (' + top + ' by its square)' : ''} vs words ${r.g.bottom} from the bottom`);

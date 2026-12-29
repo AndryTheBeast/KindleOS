@@ -214,20 +214,34 @@ func TestBriefSentenceIsDrawnInItsPlace(t *testing.T) {
 	long := strings.Repeat("A day like any other, with a dentist in it. ", 5)
 	for _, style := range []string{"tab", "classic", "minimal", "big", "ink", "word"} {
 		k.Settings.Merge(map[string]any{"lockscreen": map[string]any{"style": style}})
-		_ = k.KV.Delete("ai", "brief")
-		plain := l.render(1072, 1448, true).(*image.Gray)
+		// all of a style's pictures from one minute: the clock's figures are ink too
+		pic := map[string]*image.Gray{}
+		for try := 0; ; try++ {
+			at := k.now().Format("15:04")
+			for _, text := range []string{"", long, "·", short, shrunk, two} {
+				if text == "" {
+					_ = k.KV.Delete("ai", "brief")
+				} else {
+					keep(text)
+				}
+				pic[text] = l.render(1072, 1448, true).(*image.Gray)
+			}
+			if k.now().Format("15:04") == at {
+				break
+			}
+			if try == 5 {
+				t.Fatalf("%s: six pictures take longer than a minute", style)
+			}
+		}
+		plain, dot := pic[""], pic["·"]
 		same := func(a, b *image.Gray) bool { return string(a.Pix) == string(b.Pix) }
-		keep(long)
-		if !same(plain, l.render(1072, 1448, true).(*image.Gray)) {
+		if !same(plain, pic[long]) {
 			t.Errorf("%s: a line too long for two lines was drawn", style)
 		}
-		keep("·")
-		dot := l.render(1072, 1448, true).(*image.Gray)
 		// the plain line's own ink: the sentence stands around the same middle
 		pt, pb, _, _ := ink(plain, dot)
 		for _, text := range []string{short, shrunk, two} {
-			keep(text)
-			g := l.render(1072, 1448, true).(*image.Gray)
+			g := pic[text]
 			if same(plain, g) {
 				t.Errorf("%s: %q isn't drawn", style, text)
 				continue

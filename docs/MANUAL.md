@@ -23,7 +23,7 @@ KindleOS turns a jailbroken Kindle into a calm little computer for your day: a H
 - [Battery and battery saver](#battery-and-battery-saver)
 - [Accessibility](#accessibility)
 - [Backup, restore and Copy off the Kindle](#backup-restore-and-copy-off-the-kindle)
-- [Claude and kosbridge](#claude-and-kosbridge)
+- [Your computer and kosbridge](#your-computer-and-kosbridge)
 - [Markdown folder sync](#markdown-folder-sync)
 - [Store apps and games](#store-apps-and-games)
 - [Privacy and security](#privacy-and-security)
@@ -45,7 +45,7 @@ You need:
 Optional:
 
 - Wi-Fi, for the weather, the Store, calendar subscriptions, Receive, Beam, Claude and Gemini.
-- A computer with **Claude Code** installed and signed in, if you want Claude on the Kindle (see [Claude and kosbridge](#claude-and-kosbridge)).
+- A computer with **Claude Code** installed and signed in, if you want Claude on the Kindle (see [Your computer and kosbridge](#your-computer-and-kosbridge)).
 
 KindleOS does not flash or change the Kindle's firmware. It runs as an app on top of it.
 
@@ -1285,7 +1285,7 @@ Everything you highlighted: in the books you read in KindleOS (see [Library](#li
 - **Highlight of the day**: one passage, a new one each day. It is also on Home (a widget), on Today and, if you like, on the lock screen.
 - **Books**: browse your highlights by book. Tap a highlight for **Open in the book** (for one made in KindleOS's reader: it opens right there), **Copy to Notes**, **Beam to another Kindle**, **Send to the computer** and **Hide from review** (or **Bring back to review**). The review's **⋯** has the same.
 - **Beam to another Kindle** sends the passage as a note: the book, the passage, "— Book, Author, location 610", and your note on it (see [Beam](#beam)).
-- **Send to the computer** adds it to the end of `Highlights/<book>.md` in your Markdown folder on the computer (a new file starts with the book's title and author), as a quote with its location and date, then your note. It shows once kosbridge is paired, and needs `kosbridge sync <folder>` on the computer (see [Markdown folder sync](#markdown-folder-sync)). With notes sync on, that file also comes back to the Kindle as a note.
+- **Send to the computer** adds it to the end of `Highlights/<book>.md` in your Markdown folder on the computer (a new file starts with the book's title and author), as a quote with its location and date, then your note. With no computer connected yet it connects one first, then sends it. It needs `kosbridge sync <folder>` on the computer (see [Markdown folder sync](#markdown-folder-sync)). With notes sync on, that file also comes back to the Kindle as a note.
 - **Refresh** reads them all again.
 
 Find searches your highlights too.
@@ -1434,7 +1434,7 @@ See [Store apps and games](#store-apps-and-games) for what's in it.
 
 Chat with a small AI that runs on your own computer's processor. There is no account, no key and no subscription, it works with the internet unplugged, and what you ask goes to your computer and no further. kosbridge on the computer runs it: see [The local AI](#the-local-ai) for setting it up.
 
-1. Open **Local AI**. If the Kindle doesn't know your computer yet, **Connect your computer** asks for kosbridge's address and its code.
+1. Open **Local AI**. If the Kindle doesn't know your computer yet, it is connected right there (see [Connect your computer](#connect-your-computer)).
 2. If it says **Set up the local AI**, open kosbridge on the computer and choose a model there; then **Look again**.
 3. **New chat**, type, and tap **Send**. The answer comes whole sentences at a time; **Stop** ends it. While more is on its way, **Still writing…** stands under what is there, or in the empty writing box when the answer is longer than the screen; when it goes and the line with the model's name comes, the answer is whole. You needn't wait: leave the chat, and the answer goes on. The bar at the top says **Writing**, then **Answered**, and a tap opens the chat. If it wants to change something meanwhile, it says **Asks you**, and the question waits in the chat.
 
@@ -1458,7 +1458,7 @@ A small model is quick and private, and it knows less than Claude or Gemini: it 
 
 ### Claude
 
-Chat with Claude, watch your Claude Code sessions and approve their requests, through **kosbridge** on your computer. See [Claude and kosbridge](#claude-and-kosbridge).
+Chat with Claude, watch your Claude Code sessions and approve their requests, through **kosbridge** on your computer. See [Your computer and kosbridge](#your-computer-and-kosbridge).
 
 ### Gemini
 
@@ -1520,10 +1520,10 @@ One tap checks every part of KindleOS.
 
 #### Remote testing
 
-**Remote testing** lets Claude, on the computer you paired through kosbridge, test this Kindle for you: run the self-test and the Kindle checks, take pictures of the E-Ink screen, open apps and tap through them, read `kosd.log`, and install a new build of KindleOS. You don't copy files or tap anything; you only look at the pictures.
+**Remote testing** lets Claude, on the computer you connected through kosbridge, test this Kindle for you: run the self-test and the Kindle checks, take pictures of the E-Ink screen, open apps and tap through them, read `kosd.log`, and install a new build of KindleOS. You don't copy files or tap anything; you only look at the pictures.
 
-1. Pair the Kindle with kosbridge first (see [Pair the Kindle](#pair-the-kindle)), and have kosbridge running on the computer.
-2. Turn on **Remote testing**. The question offers **4 hours** (chosen), **8 hours** or **12 hours**, for a long evening or a night of tests; then **Turn on**. **Cancel** or **Back** leaves it off.
+1. Have kosbridge running on the computer.
+2. Turn on **Remote testing**. With no computer connected yet, it is connected there first (see [Connect your computer](#connect-your-computer)). The question offers **4 hours** (chosen), **8 hours** or **12 hours**, for a long evening or a night of tests; then **Turn on**. **Cancel** or **Back** leaves it off.
 3. While it is on, a small antenna shows by the clock in the bottom bar, the Kindle stays awake (closing the cover still locks it), and the battery saver leaves the Wi-Fi on. It turns itself off after the hours you chose, and its row says when (“On until”, and the time); turn it off sooner with the same switch. The next time it is 4 hours again unless you choose otherwise: for 8 or 12 hours awake, leave the Kindle on its charger.
 
 The page shows the computer it listens to and what it did last. Every command is written to `kindleos/logs/kosd.log`. A new build is checked file by file before anything changes; if the new KindleOS doesn't start within a minute, the old one is put back by itself. Only the paired computer can send commands, and only while the switch is on. Over a USB cable (USBNetwork in KUAL) it works the same way: pair with the computer's USB address.
@@ -1549,7 +1549,8 @@ Open **Settings** from Home, quick settings or Find. The card at the top shows y
 | | **Date & time** | **24-hour clock**, **Week starts on** (Monday or Sunday), **Time zone** (tap it and choose from the list, or **The Kindle's own**; choosing your city in Weather sets it too). |
 | | **Weather & location** | **Current location**, **City name** with **Search** (tap your city in the list; your time zone follows it), **Units** (°C, km/h or °F, mph). |
 | | **Wi-Fi** | Turn Wi-Fi on or off. To join a new network, use the Kindle's own Wi-Fi settings (Leave KindleOS › Settings › Wi-Fi); KindleOS uses it automatically. **Stay online while locked** (off at first) brings new weather, news and calendars to the locked Kindle, see [Fresh data while locked](#fresh-data-while-locked). **Share this Wi-Fi** shows a QR code a phone scans to join the network (see below). |
-| Apps | **AI assistants** | **Local AI** (your computer's own AI: the model and whether it is awake), Claude (connected to kosbridge or not) and Gemini (key set or not). Tap one to open it. **This Kindle**: [its own small AI](#this-kindles-own-ai), with what it understands, its models and **Get a model**. **Only my computer**: Gemini and Claude are never asked, anywhere in KindleOS. **Translate and Ask**: the language for [words you hold](#hold-a-word), and who is asked first. **Ask it a test question** shows the answer and the time it took (**Stop** ends it); **Asked this week** counts the questions and the words, never what was asked. **The morning brief → In sentences**: see [Morning brief](#morning-brief). |
+| | **Your computer** | The computer connected through kosbridge: whether it answers, what it does here, **Test the line**, another one, **Disconnect this Kindle**. See [Your computer in Settings](#your-computer-in-settings). |
+| Apps | **AI assistants** | **Local AI** (your computer's own AI: the model and whether it is awake), Claude (its computer connected or not) and Gemini (key set or not). Tap one to open it. **Your computer** leads to its own page. **This Kindle**: [its own small AI](#this-kindles-own-ai), with what it understands, its models and **Get a model**. **Only my computer**: Gemini and Claude are never asked, anywhere in KindleOS. **Translate and Ask**: the language for [words you hold](#hold-a-word), and who is asked first. **Ask it a test question** shows the answer and the time it took (**Stop** ends it); **Asked this week** counts the questions and the words, never what was asked. **The morning brief → In sentences**: see [Morning brief](#morning-brief). |
 | | **Companion** | Where your pet shows itself outside its room: **Today**, **Focus**, **Habits**, **Journal**, **Weather**, and whether it is on **Home** and the **Lock screen**. **Quiet** keeps it to its room. See [Companion](#companion). |
 | | **Kids profile** | See [Kids profile](#kids-profile). |
 | | **App lock** | See [App lock](#app-lock). |
@@ -1761,13 +1762,20 @@ The page shows when the last copy went out, or why the last try failed. A failed
 
 ---
 
-## Claude and kosbridge
+## Your computer and kosbridge
 
-Claude on KindleOS works through a small program on your computer, **kosbridge**, not through an API key. kosbridge uses **Claude Code** on the computer, signed in with your own Claude account. The Kindle pairs with it over Wi-Fi and keeps only a pairing token, never your Claude login. kosbridge never contacts Anthropic itself: it only starts `claude` and receives Claude Code's hooks.
+A small program on your computer, **kosbridge**, lends the Kindle what a computer can do. You connect the two once, and everything in KindleOS that needs the computer uses it:
+
+- **Claude**: chat, Claude Code sessions and approvals (see [The Claude app](#the-claude-app)).
+- **Local AI**: a small AI on the computer's own processor (see [Local AI](#local-ai)). **Translate**, **Ask**, the morning brief in sentences and your pet's voice can use it too.
+- **Markdown folder**: your notes and tasks as files there (see [Markdown folder sync](#markdown-folder-sync)), and **Send to the computer** for a highlight.
+- **Live from your computer** in the Store, and **Remote testing** in Self-test.
+
+Claude works without an API key: kosbridge uses **Claude Code** on the computer, signed in with your own Claude account. The Kindle keeps only a pairing token, never your Claude login. kosbridge never contacts Anthropic itself: it only starts `claude` and receives Claude Code's hooks.
 
 ### What you need
 
-- For Claude: Claude Code installed and signed in on the computer (running `claude` in a terminal works).
+- For Claude: Claude Code installed and signed in on the computer (running `claude` in a terminal works). Nothing else here needs it.
 - The Kindle and the computer on the same network, or both on Tailscale.
 
 ### Install kosbridge on your computer
@@ -1783,7 +1791,7 @@ kosbridge is one file, and its window does the rest. Take the one for your compu
 A window opens, **KindleOS on this computer**, with three choices:
 
 - **Connect Claude**: chat, sessions and approvals on the Kindle, with your own Claude Code. Without Claude Code on the computer, the window says so and leads you to it.
-- **Set up the local AI**: a private AI that runs on your computer alone. It comes with a later version.
+- **Set up the local AI**: a private AI that runs on your computer alone. You choose its model after the set-up (see The local AI below).
 - **Start with the computer**: in the background, without a window.
 
 Tap **Set up**. The window then shows a 6-digit code for the Kindle. If Windows Firewall asks, allow kosbridge on **private networks**. If Windows treats your Wi-Fi as a **public** network, the Kindle can't reach kosbridge until you allow it there too (or set the network to Private in Windows settings).
@@ -1792,11 +1800,11 @@ What it changes on the computer: the program copies itself to `%LOCALAPPDATA%\Ki
 
 You can close the window: kosbridge goes on in the background. Open it again from the Start menu (KindleOS bridge), or by opening the app again, to connect another Kindle, switch something off, disconnect the Kindles, or remove kosbridge with everything it put there. In a terminal, `kosbridge install` does the same as the window.
 
-### Pair the Kindle
+### Connect your computer
 
-1. On the Kindle, open **Claude**. It looks for your computer on the Wi-Fi and shows it under **Your computer**.
-2. Type the **Pairing code** from the computer's window.
-3. Tap **Connect**.
+1. On the Kindle, open **Settings → Your computer**, or just use what needs the computer: Claude, Local AI, Translate, Ask, **Send to the computer**, the Markdown folder. With none connected yet, they show the same few lines right there.
+2. Your computer is found on the Wi-Fi and shown under **Computers near you**. Type the **Pairing code** from its window.
+3. Tap **Connect**. The Kindle then goes on with what you had asked for: the question is sent, the word translated, the switch turned on.
 
 The code is valid for 10 minutes and works once; after five wrong tries it is over. For a new one, tap **New code** in the window, or run `kosbridge pair`.
 
@@ -1804,7 +1812,18 @@ If the computer isn't found, tap **Look again**, or **Type the address** and ent
 
 If the computer gets a new address (a router restart can do that), the Kindle finds it again by itself: after about half a minute without an answer, it asks the other computers on its Wi-Fi which one is its bridge. Only the bridge it paired with can answer, and the pairing token never goes over the network while it looks.
 
-To unpair: **Claude → ⋯ → Disconnect this Kindle** (you'll need a new code to connect again).
+When the computer is only asleep or away, no code is asked for: **Your computer doesn't answer** says when it last did. Wake it, then tap **Try again**.
+
+### Your computer in Settings
+
+**Settings → Your computer** shows which computer is connected and whether it answers.
+
+- **Test the line** asks it now and says in how many milliseconds it answers. If nothing answers at its address, the Kindle looks for it at another one.
+- **What it does here**: Claude, Local AI and the Markdown folder, each with how it stands. Tap one to open it.
+- **The connection**: its address, its kosbridge's version, and since when the two know each other.
+- **Connect another computer**: it takes this one's place. A Kindle uses one computer at a time.
+- **Disconnect this Kindle**: you'll need a new code to connect again.
+- **It no longer knows this Kindle**: the Kindles were disconnected on the computer. **Connect it again** takes a new code.
 
 ### The Claude app
 
@@ -1885,9 +1904,8 @@ Keep your notes and tasks in step with a folder of Markdown files on your comput
 
 **To set it up:**
 
-1. Pair the Kindle with kosbridge (see [Pair the Kindle](#pair-the-kindle)).
-2. On the computer, run `kosbridge sync path/to/your/vault`. The folder is remembered.
-3. On the Kindle, open **Settings → Markdown folder** and turn on **Sync**.
+1. On the computer, run `kosbridge sync path/to/your/vault`. The folder is remembered.
+2. On the Kindle, open **Settings → Markdown folder** and turn on **Sync**. With no computer connected yet, it is connected there first (see [Connect your computer](#connect-your-computer)).
 
 A change on either side reaches the other every 5 minutes, and soon after you edit. **Sync now** syncs at once; the page shows the folder, how many notes and tasks, and the last sync.
 
@@ -1985,10 +2003,11 @@ For writing and publishing your own apps, see `store/README.md`.
 | Receive: "Not on Wi-Fi" | Connect the Kindle to the same network as your phone (**Turn on Wi-Fi**). |
 | Receive: "Receiving stopped" | It stops after 15 minutes without use, after 5 wrong PINs, or when you leave the screen. Tap **Start again** for a new PIN. |
 | Beam: "Can't reach the other Kindle" | Open Receive on the other Kindle, on the same Wi-Fi, and type its address and PIN exactly. |
-| Claude: "Couldn't connect" or "bridge offline" | Is the computer awake, with kosbridge running (`kosbridge status`)? Same Wi-Fi (or Tailscale)? Allow kosbridge on private networks in the firewall (and on public ones, if Windows treats your Wi-Fi as public). |
-| Claude: the code doesn't work | Codes last 10 minutes and work once. Run `kosbridge pair` for a new one. |
+| "Couldn't connect", or "Your computer doesn't answer" | Is the computer awake, with kosbridge running (`kosbridge status`)? Same Wi-Fi (or Tailscale)? Allow kosbridge on private networks in the firewall (and on public ones, if Windows treats your Wi-Fi as public). |
+| The pairing code doesn't work | Codes last 10 minutes and work once. Tap **New code** in kosbridge's window, or run `kosbridge pair`. |
+| "It no longer knows this Kindle" | The Kindles were disconnected on the computer. **Settings → Your computer → Connect it again**, with a new code. |
 | Claude: no sessions show | Restart Claude Code sessions that were open before kosbridge was installed. |
-| Markdown folder: "Not paired with kosbridge" or "Not synced yet" | Pair in the Claude app, then run `kosbridge sync <folder>` on the computer. |
+| Markdown folder: "No computer connected" or "Not synced yet" | Connect yours there, then run `kosbridge sync <folder>` on the computer. |
 | Calendar: "The calendar is private" or "No calendar at that address" | Use the calendar's secret iCal address (see [Calendar subscriptions](#calendar-subscriptions)). |
 | Cooking: "No recipe found on that page" | Paste the recipe as text instead (**Type or paste it**). |
 | Library: "No reading progress found yet" | Open a book in the Kindle reader or KOReader; progress shows within half an hour. Kindle reader progress needs `sqlite3` on the Kindle. |
@@ -2055,7 +2074,7 @@ It is built and tested on the Kindle 11th generation (the plain 6-inch one of 20
 | **Ghosting** | Faint traces of earlier screens on E-Ink. |
 | **Jailbreak** | Unlocking a Kindle so it can run software like KindleOS. |
 | **Kernel (kosd)** | The part of KindleOS that runs in the background on the Kindle: it keeps your data, draws the lock screen and talks to the device. |
-| **kosbridge** | The small program on your computer that connects the Kindle to Claude Code, and to a Markdown folder. |
+| **kosbridge** | The small program on your computer that lends the Kindle Claude Code, a local AI and a Markdown folder. |
 | **KUAL** | The Kindle Unified Application Launcher, a menu for jailbreak tools. |
 | **Live clock** | The lock screen clock that keeps ticking while the Kindle sleeps. |
 | **Page by page** | A scrolling mode that turns one screen at a time. |

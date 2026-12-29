@@ -61,7 +61,7 @@ func kernelChecks() []kernelCheck {
 		{"wiki-pack", "(tool) the stand-in's offline Wikipedia pack is put on (on) or taken off (off) the Kindle", nil},
 		{"dict-pack", "(tool) one of the stand-in's dictionaries {id: en, it, el, big} is put on (on) or taken off (off) the Kindle", nil},
 		{"update", "(tool) the stand-in's releases and the updater {net: none, down, unsigned, slow; prev: a version; last: failed, back}", nil},
-		{"computers", "(tool) computers on the Wi-Fi with kosbridge open: n of them, slow to answer, shut (the first shows no code)", nil},
+		{"computers", "(tool) computers on the Wi-Fi with kosbridge open: n of them, slow to answer, shut (the first shows no code); the connected one: asleep, forgot (it knows this Kindle no more), old (an older kosbridge)", nil},
 		{"dict-net", "(tool) the stand-in's dictionaries and Wiktionary: down (no answer), slow (a download to stop), newer (updates in the list)", nil},
 		{"lock-pixels", "(tool) the lock screen as drawn now, measured: its grays, bands and the clock card", nil},
 		{"peer", "(tool) a second Kindle for shared lists and the Companion's visits: start, todo, add, tick, share, stop, close; pet, petstate, petclock, petvisit, pethome", nil},
@@ -190,6 +190,12 @@ func (sb *sandbox) runKernelCheck(main *Kernel, id string, args map[string]any) 
 		sb.fix.pcs.Store(int32(n))
 		sb.fix.pcSlow.Store(slow)
 		sb.fix.pcShut.Store(shut)
+		asleep, _ := args["asleep"].(bool)
+		forgot, _ := args["forgot"].(bool)
+		old, _ := args["old"].(bool)
+		sb.fix.pcAsleep.Store(asleep)
+		sb.fix.pcForgot.Store(forgot)
+		sb.fix.pcOld.Store(old)
 		return checkResult{ID: id, State: "pass"}
 	case "update":
 		if err := sb.updateTool(args); err != nil {

@@ -101,7 +101,7 @@ func TestAskClaude(t *testing.T) {
 	}
 	in := askIn{Way: "claude", Kind: "translate", Text: "The light is good.", Lang: "pt"}
 	req, _ := askRequest(in)
-	if _, err := k.AI.start(req); err == nil || !strings.Contains(err.Error(), "open Claude") {
+	if _, err := k.AI.start(req); err == nil || !strings.Contains(err.Error(), "Settings › Your computer") {
 		t.Error(err)
 	}
 	_ = k.Secrets.Set(bridgeSecret, "tok")
@@ -114,7 +114,7 @@ func TestAskClaude(t *testing.T) {
 		t.Error(ways())
 	}
 	for _, c := range []struct{ how, text, err string }{
-		{"", "A luz é boa.", ""}, {"wobbles", "A luz é boa.", ""}, {"fails", "A lu", "Not signed in"}, {"old", "", "older one"}, {"unpaired", "", "pair again"}, {"full", "", "Two questions are being answered."}, {"gone", "", "older one"},
+		{"", "A luz é boa.", ""}, {"wobbles", "A luz é boa.", ""}, {"fails", "A lu", "Not signed in"}, {"old", "", "older one"}, {"unpaired", "", "connect it again"}, {"full", "", "Two questions are being answered."}, {"gone", "", "older one"},
 	} {
 		mu.Lock()
 		how = c.how

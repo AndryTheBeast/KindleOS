@@ -662,7 +662,7 @@
 
   // ------------------------------------------------------------ the caret and the view
 
-  var caretRel = null, drawnAt = '';
+  var caretRel = null, drawnAt = '', scrolledTo = 0;
   // An app writes in the field too (Find empties its own after “wifi off”, a
   // checklist's Enter begins the next line): the caret stood where it had been
   function place() { try { return target.el.value.length + ' ' + target.el.selectionStart; } catch (e) { return ''; } }
@@ -689,10 +689,21 @@
     caretEl.style.display = 'block';
     clipCaret();
   }
+  // The page has changed (ui.page's refreshPager): something above the field came or went, and the
+  // field moved with nothing scrolled. The caret stood 88 px over "Pairing code" when "Look again"
+  // came into the list above it (29 Dec 2026). A field pushed out of sight so comes back into view;
+  // one that was scrolled away by hand stays there.
+  kb.moved = function () {
+    if (!shown || !caretRel || !target || !target.el || !document.body.contains(target.el)) return;
+    var was = caretEl.style.display !== 'none', sc = scrollerOf(target.el), still = !sc || sc.scrollTop === scrolledTo;
+    followCaret();
+    if (was && still && caretEl.style.display === 'none') keepInView();
+  };
   // hidden where the field is scrolled out of its page or under the keyboard
   function clipCaret() {
     var sc = scrollerOf(target.el), top = parseFloat(caretEl.style.top), bottom = top + caretRel.h;
     var vis = sc ? sc.getBoundingClientRect() : null;
+    scrolledTo = sc ? sc.scrollTop : 0;
     var limit = root && shown ? root.getBoundingClientRect().top : 1e9;
     if ((vis && (bottom <= vis.top || top >= vis.bottom)) || top >= limit) caretEl.style.display = 'none';
   }

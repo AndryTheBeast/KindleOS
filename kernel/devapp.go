@@ -61,7 +61,7 @@ func (d *devApps) bridge(method, path string, body io.Reader, out any) error {
 	base := d.k.bridgeURL()
 	tok, _ := d.k.Secrets.Get(bridgeSecret).(string)
 	if base == "" || tok == "" {
-		return errors.New("Pair with kosbridge first: open Claude")
+		return errNoPC
 	}
 	req, err := http.NewRequest(method, base+path, body)
 	if err != nil {
@@ -71,11 +71,15 @@ func (d *devApps) bridge(method, path string, body io.Reader, out any) error {
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := bridgeClient.Do(req)
 	if err != nil {
-		return errors.New("Can’t reach kosbridge: is the computer awake?")
+		// (counted: with only the Markdown folder in use nobody ever looked for a computer
+		// whose address had changed, and the folder stood still until Claude was opened)
+		d.k.bridgeFailed()
+		return errPCAway
 	}
 	defer resp.Body.Close()
+	d.k.bridgeOK()
 	if resp.StatusCode == 401 || resp.StatusCode == 403 {
-		return errors.New("kosbridge no longer accepts this Kindle: pair again")
+		return d.k.pcRefused(tok)
 	}
 	if resp.StatusCode != 200 {
 		var e struct{ Error string }
@@ -88,7 +92,11 @@ func (d *devApps) bridge(method, path string, body io.Reader, out any) error {
 	if out == nil {
 		return nil
 	}
-	return json.NewDecoder(io.LimitReader(resp.Body, devMaxBody)).Decode(out)
+	err = json.NewDecoder(io.LimitReader(resp.Body, devMaxBody)).Decode(out)
+	if err == nil {
+		d.k.pcHeard(out)
+	}
+	return err
 }
 
 // Pull asks the bridge for the app and installs it when it changed.

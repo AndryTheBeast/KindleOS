@@ -49,8 +49,7 @@ var bridgeClient = &http.Client{Timeout: 70 * time.Second}
 
 func (k *Kernel) claudeRoutes(mux *routeMux) {
 	mux.HandleFunc("/api/claude/status", func(w http.ResponseWriter, r *http.Request) {
-		tok, _ := k.Secrets.Get(bridgeSecret).(string)
-		writeJSON(w, map[string]any{"paired": tok != "" && k.bridgeURL() != "", "bridge": k.bridgeURL()})
+		writeJSON(w, map[string]any{"paired": k.bridgePaired(), "bridge": k.bridgeURL()})
 	})
 
 	mux.HandleFunc("/api/claude/find", func(w http.ResponseWriter, r *http.Request) { // bridgelook.go
@@ -104,12 +103,14 @@ func (k *Kernel) claudeRoutes(mux *routeMux) {
 		k.Settings.Merge(map[string]any{"claude": map[string]any{"bridge": base}})
 		k.Events.Publish("settings", map[string]any{"claude": map[string]any{"bridge": base}})
 		k.Door.forget() // (another computer, another local AI)
+		k.pcMet(r.Context())
 		writeJSON(w, map[string]any{"ok": true, "bridge": base})
 	})
 
 	mux.HandleFunc("/api/claude/unpair", func(w http.ResponseWriter, r *http.Request) {
 		k.Secrets.Set(bridgeSecret, nil)
 		k.Door.forget()
+		k.pcForget(false)
 		writeJSON(w, map[string]any{"ok": true})
 	})
 
@@ -118,7 +119,7 @@ func (k *Kernel) claudeRoutes(mux *routeMux) {
 		base := k.bridgeURL()
 		tok, _ := k.Secrets.Get(bridgeSecret).(string)
 		if base == "" || tok == "" {
-			writeErr(w, 409, errors.New("not connected: open Claude and pair with kosbridge"))
+			writeErr(w, 409, errNoPC)
 			return
 		}
 		path := strings.TrimPrefix(r.URL.Path, "/api/claude/b")
@@ -143,12 +144,13 @@ func (k *Kernel) claudeRoutes(mux *routeMux) {
 				return
 			}
 			k.bridgeFailed()
-			writeErr(w, 502, errors.New("the bridge is offline: is your computer awake and kosbridge running?"))
+			writeErr(w, 502, errPCAway)
 			return
 		}
 		defer resp.Body.Close()
+		k.bridgeOK()
 		if resp.StatusCode == 401 || resp.StatusCode == 403 {
-			writeErr(w, 401, errors.New("the bridge no longer accepts this Kindle: pair again"))
+			writeErr(w, 401, k.pcRefused(tok))
 			return
 		}
 		// whole, or not at all: a computer that goes to sleep in the middle
@@ -181,6 +183,9 @@ func (k *Kernel) claudeRoutes(mux *routeMux) {
 		case resp.StatusCode == 200 && path == "/state":
 			// the Notifications list notices Claude's tasks finishing
 			k.Notify.sawProxy(r.Method, path, body)
+			var who struct{ Host string }
+			_ = json.Unmarshal(body, &who)
+			k.pcHeard(&who)
 		case resp.StatusCode < 300:
 			k.Notify.sawProxy(r.Method, path, nil)
 		}

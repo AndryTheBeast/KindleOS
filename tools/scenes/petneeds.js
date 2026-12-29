@@ -12,5 +12,6 @@ module.exports = [
   { name: 'its room, well', always: true, do: USE + "pstate('12:00',function(v,now){" + WELL + "});1", ms: 2600 },
   { name: 'how it is: the first rows', always: true, do: "document.querySelector('#view .pt-needs').click();1", after: ROWS, ms: 1100 },
   { name: 'how it is: the last rows', always: true, do: "var b=document.querySelector('#overlay .sheet-body')||document.querySelector('#overlay .sheet');b.scrollTop=b.scrollHeight;1", after: ROWS, ms: 900 },
+  { name: 'its room, from Today with the keys up', do: "KOS.ui.closeSheet&&KOS.ui.closeSheet();KOS.shell.home();KOS.shell.launch('today');setTimeout(function(){document.querySelector('#view input').focus();setTimeout(function(){KOS.shell.launch('pet',null,{stack:true});},700);},900);1", ms: 2600 },
   { name: 'in need of everything', do: "KOS.ui.closeSheet&&KOS.ui.closeSheet();pstate('12:00',function(v,now){" + WELL + "v.food=v.rest=v.clean=v.fun=v.close=12;},function(){document.querySelector('#view .pt-needs').click();});1", after: ROWS, ms: 4200 }
 ];

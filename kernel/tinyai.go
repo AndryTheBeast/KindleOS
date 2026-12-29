@@ -989,7 +989,7 @@ func (l *Lab) packPiece(from, to int64) ([]byte, error) {
 		req.Header.Set("Range", fmt.Sprintf("bytes=%d-%d", from, to))
 		resp, err := l.client.Do(req)
 		if err != nil {
-			last = errors.New("can’t reach kosbridge: is the computer awake and the bridge running?")
+			last = errPCAway
 			continue
 		}
 		b, err := io.ReadAll(io.LimitReader(resp.Body, packPiece+1))

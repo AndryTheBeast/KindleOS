@@ -50,7 +50,8 @@ func bridgeProof(token, nonce string) string {
 	return hex.EncodeToString(m.Sum(nil))
 }
 
-// bridgeOK: a request reached the bridge.
+// bridgeOK: a request reached something at the bridge's address. Whether that was the bridge, its
+// answer tells (pcHeard): a hotel's Wi-Fi answers for everybody.
 func (k *Kernel) bridgeOK() {
 	k.finder.mu.Lock()
 	k.finder.fails = 0
@@ -60,6 +61,7 @@ func (k *Kernel) bridgeOK() {
 // bridgeFailed: a request couldn't reach the bridge. Enough of them, and
 // kosd looks for it (on the Kindle only: the simulator's bridge is local).
 func (k *Kernel) bridgeFailed() {
+	k.pcGone()
 	f := &k.finder
 	now := time.Now()
 	f.mu.Lock()
@@ -84,6 +86,24 @@ func (k *Kernel) bridgeFailed() {
 		defer func() { f.mu.Lock(); f.running = false; f.mu.Unlock() }()
 		k.findBridge()
 	}()
+}
+
+// lookForMoved looks at once: somebody waits in front of the Kindle ("Try again",
+// "Test the line"). One search at a time; false when it is found nowhere.
+func (k *Kernel) lookForMoved() bool {
+	if k.Sim && !k.findInSim {
+		return false
+	}
+	f := &k.finder
+	f.mu.Lock()
+	if f.running {
+		f.mu.Unlock()
+		return false
+	}
+	f.running, f.last = true, time.Now()
+	f.mu.Unlock()
+	defer func() { f.mu.Lock(); f.running = false; f.mu.Unlock() }()
+	return k.findBridge()
 }
 
 // findBridge looks on the Kindle's networks; found, it becomes the bridge.
@@ -112,6 +132,7 @@ func (k *Kernel) findBridge() bool {
 	k.Settings.Merge(map[string]any{"claude": map[string]any{"bridge": found}})
 	k.Events.Publish("settings", map[string]any{"claude": map[string]any{"bridge": found}})
 	k.bridgeOK()
+	k.pcSeen() // (it proved who it is)
 	log.Printf("claude: the bridge moved from %s to %s (found in %d ms)", old, found, time.Since(t0).Milliseconds())
 	return true
 }

@@ -1,8 +1,15 @@
-Claude on KindleOS works through a small program on your computer, **kosbridge**, not through an API key. kosbridge uses **Claude Code** on the computer, signed in with your own Claude account. The Kindle pairs with it over Wi-Fi and keeps only a pairing token, never your Claude login. kosbridge never contacts Anthropic itself: it only starts `claude` and receives Claude Code’s hooks.
+A small program on your computer, **kosbridge**, lends the Kindle what a computer can do. You connect the two once, and everything in KindleOS that needs the computer uses it:
+
+- **Claude**: chat, Claude Code sessions and approvals (see The Claude app).
+- **Local AI**: a small AI on the computer’s own processor (see Local AI). **Translate**, **Ask**, the morning brief in sentences and your pet’s voice can use it too.
+- **Markdown folder**: your notes and tasks as files there (see Markdown folder sync), and **Send to the computer** for a highlight.
+- **Live from your computer** in the Store, and **Remote testing** in Self-test.
+
+Claude works without an API key: kosbridge uses **Claude Code** on the computer, signed in with your own Claude account. The Kindle keeps only a pairing token, never your Claude login. kosbridge never contacts Anthropic itself: it only starts `claude` and receives Claude Code’s hooks.
 
 ### What you need
 
-- For Claude: Claude Code installed and signed in on the computer (running `claude` in a terminal works).
+- For Claude: Claude Code installed and signed in on the computer (running `claude` in a terminal works). Nothing else here needs it.
 - The Kindle and the computer on the same network, or both on Tailscale.
 
 ### Install kosbridge on your computer
@@ -16,7 +23,7 @@ kosbridge is one file, and its window does the rest. Take the one for your compu
 A window opens, **KindleOS on this computer**, with three choices:
 
 - **Connect Claude**: chat, sessions and approvals on the Kindle, with your own Claude Code. Without Claude Code on the computer, the window says so and leads you to it.
-- **Set up the local AI**: a private AI that runs on your computer alone. It comes with a later version.
+- **Set up the local AI**: a private AI that runs on your computer alone. You choose its model after the set-up (see The local AI below).
 - **Start with the computer**: in the background, without a window.
 
 Tap **Set up**. The window then shows a 6-digit code for the Kindle. If Windows Firewall asks, allow kosbridge on **private networks**. If Windows treats your Wi-Fi as a **public** network, the Kindle can’t reach kosbridge until you allow it there too (or set the network to Private in Windows settings).
@@ -25,11 +32,11 @@ What it changes on the computer: the program copies itself to `%LOCALAPPDATA%\Ki
 
 You can close the window: kosbridge goes on in the background. Open it again from the Start menu (KindleOS bridge), or by opening the app again, to connect another Kindle, switch something off, disconnect the Kindles, or remove kosbridge with everything it put there. In a terminal, `kosbridge install` does the same as the window.
 
-### Pair the Kindle
+### Connect your computer
 
-1. On the Kindle, open **Claude**. It looks for your computer on the Wi-Fi and shows it under **Your computer**.
-2. Type the **Pairing code** from the computer’s window.
-3. Tap **Connect**.
+1. On the Kindle, open **Settings → Your computer**, or just use what needs the computer: Claude, Local AI, Translate, Ask, **Send to the computer**, the Markdown folder. With none connected yet, they show the same few lines right there.
+2. Your computer is found on the Wi-Fi and shown under **Computers near you**. Type the **Pairing code** from its window.
+3. Tap **Connect**. The Kindle then goes on with what you had asked for: the question is sent, the word translated, the switch turned on.
 
 The code is valid for 10 minutes and works once; after five wrong tries it is over. For a new one, tap **New code** in the window, or run `kosbridge pair`.
 
@@ -37,7 +44,18 @@ If the computer isn’t found, tap **Look again**, or **Type the address** and e
 
 If the computer gets a new address (a router restart can do that), the Kindle finds it again by itself: after about half a minute without an answer, it asks the other computers on its Wi-Fi which one is its bridge. Only the bridge it paired with can answer, and the pairing token never goes over the network while it looks.
 
-To unpair: **Claude → ⋯ → Disconnect this Kindle** (you’ll need a new code to connect again).
+When the computer is only asleep or away, no code is asked for: **Your computer doesn’t answer** says when it last did. Wake it, then tap **Try again**.
+
+### Your computer in Settings
+
+**Settings → Your computer** shows which computer is connected and whether it answers.
+
+- **Test the line** asks it now and says in how many milliseconds it answers. If nothing answers at its address, the Kindle looks for it at another one.
+- **What it does here**: Claude, Local AI and the Markdown folder, each with how it stands. Tap one to open it.
+- **The connection**: its address, its kosbridge’s version, and since when the two know each other.
+- **Connect another computer**: it takes this one’s place. A Kindle uses one computer at a time.
+- **Disconnect this Kindle**: you’ll need a new code to connect again.
+- **It no longer knows this Kindle**: the Kindles were disconnected on the computer. **Connect it again** takes a new code.
 
 ### The Claude app
 

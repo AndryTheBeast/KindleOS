@@ -1232,7 +1232,7 @@
     api.scroller = body;
     var pg = ui.pager(body, { paged: opts.paged, lines: opts.lines });
     // (api.firstSize: a long list drawn before its page was on the screen gets its height now)
-    api.refreshPager = function () { fitTab(); ui.fitBoxes(page); if (api.firstSize) api.firstSize(); pg.update(); };
+    api.refreshPager = function () { fitTab(); ui.fitBoxes(page); if (api.firstSize) api.firstSize(); pg.update(); if (KOS.keyboard) KOS.keyboard.moved(); };
     api.pager = body.kosPager = pg;
     // A page to fill in (called once it is built): leaving it by hand with
     // something changed asks first (KOS.shell). What counts is what can be
@@ -3296,7 +3296,8 @@
   // The mark, its handles and the panel. from: where the finger is that holds
   // the word (null in a Store app, whose own page has the finger). fld: a text
   // field's own (KOSWords.field).
-  function picked(s, o, from, fld) {
+  // way: what the panel does at once ("translate": it had to go while the computer was connected).
+  function picked(s, o, from, fld, way) {
     var rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
     var lang = say(o.lang) || '', text = '', meaning = null, asked = 0, down = true, drag = false, closed = false, moved = false, off = null, asking = null;
     var box = h('div', { cls: 'wd' }), marks = h('div'), ha = handle('a'), hb = handle('b'), pop = h('div', { cls: 'sheet wd-pop' });
@@ -3437,6 +3438,11 @@
     function translate() {
       asked++;
       asking = KOS.ask.translate({ text: text, lang: lang, head: heading, show: function (el) { if (!closed) seen(el); }, back: fill, shut: shut, copy: copy,
+        again: function () { // (a page that drew itself anew has lost the mark: the words alone, then)
+          var on = false, w = text;
+          try { on = s.text() === w && s.lines().length > 0; } catch (e) { /* the mark's own text is gone from the page */ }
+          picked(on ? s : { text: function () { return w; }, lines: function () { return []; }, move: function () { return false; } }, o, null, on ? fld : null, 'translate');
+        },
         note: function (m) { makeNote(text, m, say(o.from)); }, card: function (m) { makeCard(text, m); } });
     }
     function seen(what) {
@@ -3471,6 +3477,7 @@
     }
 
     draw();
+    if (way === 'translate') { down = false; text = s.text(); return translate(); }
     if (from) off = W.follow(s, from, function () { moved = true; draw(); }, function () { down = false; fill(); });
     // Chinese, Japanese and Thai have no spaces: the dictionaries know where a word ends
     if (s.near) KOS.get('/api/dict/word?q=' + encodeURIComponent(s.near.text) + '&at=' + s.near.at + '&lang=' + encodeURIComponent(lang), function (err, d) {

@@ -138,7 +138,7 @@ func answerShell(t *testing.T, k *Kernel, fn func(ev map[string]any) labReply) f
 
 func TestLabTurnsOnOnlyWhenPaired(t *testing.T) {
 	k := newTestKernel(t)
-	if err := k.Lab.setOn(true); err == nil || !strings.Contains(err.Error(), "Pair") {
+	if err := k.Lab.setOn(true); err == nil || err != errNoPC {
 		t.Fatalf("on without a bridge: %v", err)
 	}
 	_ = k.Secrets.Set(bridgeSecret, "tok")

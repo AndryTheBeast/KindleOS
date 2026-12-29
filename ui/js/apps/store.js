@@ -1011,27 +1011,29 @@
           var l1 = h('div', { cls: 'list boxed' });
           l1.appendChild(ui.row({ icon: 'refresh', title: 'Live reload', sub: 'Turns itself off after 2 hours',
             end: ui.switchEl(!!(st && st.live), function (on) {
-              KOS.settings.set('dev.live', on, function () { refresh(); });
-              if (on) pull();
+              if (!on) return KOS.settings.set('dev.live', false, function () { refresh(); });
+              needPc(function () { KOS.settings.set('dev.live', true, function () { refresh(); }); pull(true); }, draw);
             }), endCls: 'narrow' }));
           b.appendChild(l1);
           b.appendChild(h('div', { cls: 'caps section-title', text: 'From kosbridge' }));
           var l2 = h('div', { cls: 'list boxed' });
-          if (st && !st.paired) l2.appendChild(ui.row({ icon: 'info', title: 'Not paired with kosbridge', sub: 'Open Claude to pair this Kindle with your computer', wrap: true }));
+          if (st && !st.paired) l2.appendChild(ui.row({ icon: 'laptop', title: 'No computer connected', sub: 'Connect the one you write the app on', wrap: true, chevron: true, onclick: function () { needPc(refresh); } }));
           else if (st && st.id) {
             l2.appendChild(ui.row({ icon: 'puzzle', title: st.name || st.id, sub: st.id + '  ·  updated ' + KOS.time.clock(KOS.time.of(st.at)), chevron: true,
               onclick: function () { KOS.shell.launch(st.id); } }));
           } else l2.appendChild(ui.row({ icon: 'info', title: 'Nothing served yet', sub: st && st.error ? st.error : 'Run kosbridge dev on the computer', wrap: true }));
           if (st && st.id && st.error) l2.appendChild(ui.row({ icon: 'info', title: 'The last try', sub: st.error, wrap: true }));
           b.appendChild(l2);
-          b.appendChild(h('button', { cls: 'btn block', style: 'margin-top:1.2rem', html: KOS.icon('download') + 'Get it now', onclick: pull }));
+          b.appendChild(h('button', { cls: 'btn block', style: 'margin-top:1.2rem', html: KOS.icon('download') + 'Get it now', onclick: function () { pull(); } }));
           b.appendChild(h('div', { cls: 'caps section-title', text: 'On the computer' }));
           b.appendChild(h('pre', { cls: 'small', style: 'white-space:pre-wrap', text: 'kosbridge dev path/to/your-app' }));
           b.appendChild(h('p', { cls: 'small muted', text: 'The folder needs a manifest.json with an id such as com.you.app, and an index.html that loads /sdk/kos-sdk.js. Ctrl+C on the computer stops serving it.' }));
           lp.refreshPager();
         }
         function refresh() { KOS.get('/api/dev', function (err, s) { if (!err) { st = s; draw(); } }); }
-        function pull() {
+        function needPc(then, no) { KOS.computer.need({ what: 'Live reload', no: no, icon: 'code', line: 'kosbridge, a small program there, serves the app you write, and hears what it logs.' }, then); }
+        function pull(there) {
+          if (!there) return needPc(function () { pull(true); });
           KOS.post('/api/dev/pull', {}, function (err, r) {
             if (err) ui.toast(err.message);
             else ui.toast(r.changed ? 'Installed ' + r.name : r.name + ' is up to date');

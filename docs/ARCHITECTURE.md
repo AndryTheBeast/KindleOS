@@ -590,7 +590,8 @@ on every call and the kernel keeps no state:
 | `POST /api/ai/ask`, `GET /api/ai`, `/api/ai/brief`, `/api/ai/later` | The one door to an AI, the computer's own first: see "The computer's own AI" |
 | `GET /api/ask`, `POST /api/ask` | Translate and Ask: `{ways: [{id, name, to}], langs}`; one question `{way, kind: translate \| ask, text, lang, question, from}` → `{id}`, read at `/api/ai/jobs/<id>` (see *Held words*) |
 | `GET /api/report`, `POST /api/report/preview\|send\|take` | Support: `{can, why, next, waiting, sent, crashes}`; the very text that would go; send it `{id}`; take a waiting one back (see *Reports*) |
-| `/api/claude/status\|pair\|unpair`, `/api/claude/b/*` | pairing with kosbridge; authenticated proxy to it |
+| `/api/claude/status\|pair\|unpair\|find`, `/api/claude/b/*` | connecting the computer; authenticated proxy to kosbridge there |
+| `GET /api/computer[?ask=1]`, `POST /api/computer/check` | the computer, as every page asks for it: `{paired, address, state, ms, host, version, claude: {on, there}, folder, seen, since[, moved]}` (see *Your computer*) |
 | `POST /api/cook/fetch` | `{url}`: reads the page's recipe and keeps it (422: no recipe on the page) |
 | `POST /api/cook/awake` | `{on}`: keeps the screen on while cooking (3 hours at most) |
 | `GET /api/web?url=[&part=][&reader=1][&fresh=1][&kept=1]` | a web page, cleaned: `{url, title, site, status, part, parts, html, links, pics, forms, fields, article, reader, file}` (400: not a web address, or a local one; 502: not reached; 404: no such part). From memory: another part, `kept=1` (Back, the reader view), or an article that came whole less than half an hour ago |
@@ -687,6 +688,44 @@ ways to fail, stop, waiting, going back), `swap_test.go` (the real script under 
 stand-ins, cut off at every step and started again), `TestStartGoesOnWithAnUpdate`,
 `cmd/release` and the Self-test suite "Update". For a trial with another key and another
 place: `-ldflags "-X main.updateKey=… -X main.updateFrom=http://…"`.
+
+## Your computer, one part for all
+
+Whatever needs kosbridge (Claude, Local AI, Translate, Ask, the pet's voice, the morning
+brief in sentences, a highlight sent, the Markdown folder, Live reload, Remote testing, a
+drawn background) gets it through one part, so that it is connected once and in one way.
+
+- **The shell** (`ui/js/pc.js`, `KOS.computer`): `need(o, then)` asks the kernel how the
+  computer is. It answers: `then(state)` at once. None is connected, or it forgot this
+  Kindle: the hidden app `connect` opens over the page with the reason in a line, the
+  computers found and the code, goes away when it is connected, and `then` runs: the
+  question is sent, the switch turned on. It sleeps: a dialog says so and when it last
+  answered; "Try again" also looks for it at another address. `o.asleep`: for a setting, one
+  that sleeps will do. `o.no()` puts a switch back while it isn't there. Nothing opens over
+  a page opened meanwhile (`KOS.shell.top()`). Claude and Local AI, whose whole page needs
+  it, show the same lines in place of theirs (`page`, `form`). Its home is Settings › Your
+  computer (`about`); nothing connects or disconnects in another place.
+- **The kernel** (`kernel/computer.go`): `state` is `""` (not asked), `here`, `away`,
+  `forgot` (401) or `strange` (something else answers there). `?ask=1` asks it, 3 s at most
+  and one question at a time, unless it answered within the last 20 s; `check` always asks, and looks for
+  another address when nothing answers. Whatever else reaches that address or doesn't
+  says so here (`bridgeOK`, `bridgeFailed`); but whether it was kosbridge that answered, only
+  its answer tells: a hotel's sign-in page and a printer answer too, and the last time it was
+  seen moves on only when something of what was asked for came back (`pcHeard`). Whoever is told
+  that it doesn't know this Kindle any more says that here too (`pcRefused`), or one page would
+  ask for a new code while another still shows "Connected". What it last said and when it last answered lie
+  in the key-value store (`ai`, `pc`), "last seen" written every ten minutes at most.
+  An answer to an earlier pairing counts for nothing (`gen`).
+- **kosbridge** says who it is at `GET /about` (with the token): `{host, version, claude:
+  {on, there}, folder}`, of the Markdown folder only its name. An older one has none: then
+  its `/state?peek=1` gives the name alone.
+- The old names stay (`claude.bridge`, the secret `claudeBridge`, `/api/claude/…`): a Kindle
+  that was connected stays connected.
+- **Tests**: `63-yourpc.js` (each of them with no computer, a wrong code, the right one, one
+  that sleeps, one that forgot; the self-test's stand-in does all of these: tool
+  `computers`, `{n, asleep, forgot, old}`), `computer_test.go`, `about_test.go`, and
+  `tools/scenes/connect.js` for the pictures; `tools/scenes/connect-memory.js` weighs the
+  pages after 60, 120 and 180 openings, and one open page whose list is drawn anew.
 
 ## Claude bridge
 
@@ -1192,6 +1231,10 @@ Store apps. Settings: `keyboard.on`, `.layout` (`qwerty` | `qwertz` | `azerty`),
   moves up (`data-kb-top`/`-bottom` keep where it was), and the focused field
   (in a tall text area, the caret's line) is scrolled 0.6rem clear of the edge.
   The page's pager is updated (`KOS.shell.refreshTop()`).
+  A page that changes above its field takes the caret along (`KOS.keyboard.moved()`, called by
+  every page's `refreshPager`): a field pushed out of sight comes back into view, one that was
+  scrolled away by hand stays there. A page without a field has the keys gone **before** it is
+  measured (`mount` in `shell.js`); one with a field may take them over, so they don't go and come back.
 - **Layout.** Pixel-snapped: one key unit `u`, gap `g` and margin `M` are whole
   pixels with both margins equal; rows of 10, 9 (set in by half a key) and the
   Shift / ⌫ row; row 4 is `[123] [, or @ or /] [space] [.] [⏎]` (number pages:
@@ -1829,8 +1872,8 @@ same Wi‑Fi.
 makes a block (`> ` quote lines, "— location 610 · 23 November 2026", then your
 note; a note of yours is plain text) and the head of a new file (`# Book`, "by
 Author"); the bridge's `POST /sync/append` adds it to `Highlights/<book>.md`
-(the name with `\/:*?"<>|` as "-", at most 80 letters). The menu entry shows
-only when `claude.bridge` is set; without a sync folder the kernel says to run
+(the name with `\/:*?"<>|` as "-", at most 80 letters). With no computer it is connected
+first (`KOS.computer.need`); without a sync folder the kernel says to run
 `kosbridge sync <folder>`. Refused in the Kids profile, like Beam.
 
 `kernel/mdsync.go` merges; the bridge (`bridge/sync.go`) only lists, writes and

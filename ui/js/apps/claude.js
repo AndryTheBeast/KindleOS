@@ -31,7 +31,6 @@
     '.cl-bars>div{display:table-cell;vertical-align:bottom;text-align:center;font-size:0.72rem}' +
     '.cl-bars i{display:block;margin:0 auto 0.2rem;width:60%;background:#000}' +
     '.cl-typing{color:#444;font-style:italic}' +
-    '.cl-step .r-title{font-weight:normal;white-space:normal}' +
     '.cl-code{font-family:"Courier New",monospace;font-weight:bold;border:2px solid #000;border-radius:0.4rem;padding:0.1rem 0.4rem}' +
     'body.t-ink .cl-note,body.t-ink .cl-appr,body.t-ink .cl-st,body.t-ink .cl-code{border-color:#fff}' +
     'body.t-ink .cl-appr .cl-ah,body.t-ink .cl-st.working{background:#fff;color:#000}' +
@@ -70,111 +69,13 @@
 
   // ------------------------------------------------------------ connect
 
-  // The computer is found on the Wi-Fi (kernel/bridgelook.go), so only the
-  // code is typed. Its address can be typed too: Tailscale, or a network that
-  // lets nobody look around.
-  // o: the page's own words, for another guest of the same computer (the
-  // local AI: computer.js) {title, head, text, icon}.
-  function connectPage(ctx, onDone, o) {
-    o = o || {};
-    var p = ui.page({ title: o.title || 'Connect Claude' });
-    var b = p.body;
-    b.appendChild(h('h2', { text: o.head || 'Claude runs on your computer' }));
-    b.appendChild(h('p', { cls: 'muted', style: 'margin:0.4rem 0 1rem', text: o.text ||
-      'kosbridge, a small program there, uses Claude Code with your own sign-in: no API key, and nothing about your account on the Kindle.' }));
-    var steps = h('div', { cls: 'list boxed', style: 'margin-bottom:1.1rem' });
-    U.each([
-      ['1', 'On your computer, download kosbridge from the KindleOS releases page and open it.'],
-      ['2', 'It shows a 6\u2011digit code: type it here. Both on the same Wi\u2011Fi.']
-    ], function (s) {
-      steps.appendChild(ui.row({ left: h('span', { cls: 'badge', text: s[0] }), title: s[1], wrap: true, cls: 'cl-step' }));
-    });
-    b.appendChild(steps);
-    b.appendChild(h('div', { cls: 'caps section-title', text: 'Your computer' }));
-    var where = h('div', { style: 'margin-bottom:1.1rem' });
-    b.appendChild(where);
-    var addr = ui.input(KOS.settings.get('claude.bridge', '') || '', '192.168.1.20:8018');
-    var code = ui.input('', '123456', 'tel'); // digits only: the keyboard opens on 123
-    code.setAttribute('maxlength', '6');
-    var typed = false, pick = '', mine = false, st = { looking: true, found: [] }, drawn = '';
-
-    function draw() {
-      // (only what changed: the list comes in while somebody types the code)
-      var sig = JSON.stringify([typed, pick, st]);
-      if (sig === drawn) return;
-      drawn = sig;
-      ui.clear(where);
-      if (typed) {
-        where.appendChild(ui.field('Address', addr));
-        where.appendChild(h('button', { cls: 'btn block cl-find', html: KOS.icon('search') + 'Look on the Wi\u2011Fi', onclick: function () { typed = false; look(); } }));
-        return p.refreshPager();
-      }
-      var l = h('div', { cls: 'list boxed ticks' });
-      U.each(st.found, function (c) {
-        l.appendChild(ui.row({ left: h('span', { cls: 'check round' + (c.address === pick ? ' on' : ''), html: KOS.icon('check'), role: 'radio' }),
-          title: c.host || 'A computer', titleWrap: true, sub: c.address + (c.open ? '' : ', no code yet'), onclick: function () { pick = c.address; mine = true; draw(); } }));
-      });
-      if (!st.found.length) {
-        l.appendChild(ui.row(st.looking ? { icon: 'wifi', title: 'Looking on your Wi\u2011Fi\u2026', sub: 'It takes a few seconds' }
-          : { icon: 'wifiOff', title: 'No computer found', sub: 'Is kosbridge open on it, on the same Wi\u2011Fi?', wrap: true }));
-      }
-      if (!st.looking) l.appendChild(ui.row({ icon: 'refresh', title: 'Look again', onclick: look }));
-      l.appendChild(ui.row({ icon: 'keyboard', title: 'Type the address', chevron: true, onclick: function () { typed = true; draw(); } }));
-      where.appendChild(l);
-      p.refreshPager();
-    }
-    function take(s) {
-      if (!s || !s.found) return;
-      st = s;
-      var there = false;
-      U.each(s.found, function (c) { if (c.address === pick) there = true; });
-      // The one that shows a code; the only one in any case, once all have had
-      // their time to answer. A choice made by hand stays.
-      if (!there || !mine) {
-        mine = false;
-        pick = s.found.length && (s.found[0].open || s.found.length === 1 && !s.looking) ? s.found[0].address : '';
-      }
-      draw();
-    }
-    function look() {
-      st = { looking: true, found: [] };
-      draw();
-      KOS.post('/api/claude/find', {}, function (err, s) { take(err ? { looking: false, found: [] } : s); });
-    }
-    KOS.events.on('bridges', take);
-    p.onClose = function () { KOS.events.off('bridges', take); };
-    // the kernel keeps the last bridge address (pairing saves it there, not in
-    // this page's copy of the settings): offer it again after a disconnect
-    KOS.get('/api/claude/status', function (err, s) {
-      if (!err && s && s.bridge && !addr.value) addr.value = s.bridge;
-    });
-    look();
-
-    b.appendChild(ui.field('Pairing code', code));
-    var go = h('button', { cls: 'btn primary block', html: KOS.icon(o.icon || 'sparkle') + 'Connect' });
-    b.appendChild(go);
-    b.appendChild(h('p', { cls: 'small muted', style: 'margin-top:0.9rem', text:
-      'A code lasts 10 minutes and works once. \u201cNew code\u201d on the computer makes another.' }));
-    ui.tap(go, function () {
-      var to = typed ? addr.value.replace(/\s/g, '') : pick;
-      if (!to && typed) return ui.need(addr, 'Enter the address kosbridge shows');
-      if (!to) return ui.toast(st.found.length ? 'Choose your computer first' : st.looking ? 'Still looking for your computer' : 'No computer found yet: look again, or type its address');
-      if (!code.value.replace(/\s/g, '')) return ui.need(code, 'Enter the 6\u2011digit code kosbridge shows');
-      go.disabled = true;
-      go.innerHTML = 'Connecting\u2026';
-      KOS.post('/api/claude/pair', { address: to, code: code.value }, function (err) {
-        go.disabled = false;
-        go.innerHTML = KOS.icon(o.icon || 'sparkle') + 'Connect';
-        if (err) return ui.alert('Couldn\u2019t connect', err.message);
-        ui.toast('Connected to your computer');
-        onDone();
-      }, { timeout: 15000 });
-    });
-    return p;
+  // The page that connects the computer is everybody's (js/pc.js); these are Claude's words on it.
+  // why: said in their place, when kosbridge no longer knows this Kindle.
+  function connectPage(ctx, why) {
+    return KOS.computer.page(ctx, { what: 'Claude', title: 'Connect Claude', head: 'Claude runs on your computer', icon: 'sparkle', why: why,
+      line: 'kosbridge, a small program there, uses Claude Code with your own sign-in: no API key, and nothing about your account on the Kindle.' },
+      function () { ctx.replace(mainPage(ctx)); });
   }
-
-  /** The page that pairs this Kindle with a computer: onDone() once it is. */
-  KOS.connectComputer = function (ctx, onDone, o) { injectStyle(); return connectPage(ctx, onDone, o); };
 
   // ------------------------------------------------------------ main
 
@@ -185,7 +86,7 @@
       injectStyle();
       KOS.get('/api/claude/status', function (err, st) {
         if (!err && st && st.paired) return ctx.show(mainPage(ctx));
-        ctx.show(connectPage(ctx, function () { ctx.replace(mainPage(ctx)); }));
+        ctx.show(connectPage(ctx));
       });
     }
   });
@@ -220,7 +121,7 @@
       ]);
     }
     function subtitle() {
-      if (offline) return 'bridge offline';
+      if (offline) return 'your computer doesn’t answer';
       if (!S) return 'connecting…';
       // (what it does first: with little room the computer's name goes, not that it is thinking)
       return (S.busy ? 'thinking · ' : '') + (S.away ? 'away · ' : '') + (S.host || 'computer');
@@ -261,22 +162,7 @@
             'Tasks hands work to a project folder you configured in kosbridge. ' +
             'Claude can read your tasks, events and notes while this app is open, and every change waits for you to confirm it here.');
         } },
-        { icon: 'exit', label: 'Disconnect this Kindle', onclick: function () {
-          ui.confirm('Disconnect?', 'You’ll need a new pairing code to connect again.', 'Disconnect', function () {
-            // (no more asking: “not connected” would be news to the page, and its alert in the way)
-            var was = polling;
-            alive = false;
-            polling = null;
-            if (was) try { was.abort(); } catch (e) {}
-            KOS.post('/api/claude/unpair', {}, function (err) {
-              if (!err) return KOS.shell.back();
-              if (!p.el.parentNode) return;
-              alive = true;
-              poll();
-              ui.alert('Couldn’t disconnect', err.message);
-            });
-          }, true);
-        } }
+        { icon: 'laptop', label: 'Your computer', onclick: KOS.computer.open }
       ]);
     }
 
@@ -534,6 +420,12 @@
 
     // ---------------------------------------------------------- polling
 
+    // Asleep from the start: there is nothing to show yet, and the page said so in its title alone.
+    function notThere() {
+      ui.clear(pane).appendChild(ui.empty('laptop', 'Your computer doesn’t answer', 'Is it awake, with kosbridge open, on this Wi-Fi? The chat opens by itself as soon as it answers.',
+        { icon: 'laptop', label: 'All about your computer', onclick: KOS.computer.open }));
+      p.refreshPager();
+    }
     function poll() {
       if (!alive) return;
       var v = S ? S.v : 0;
@@ -543,11 +435,13 @@
         if (err) {
           if (status === 409 || status === 401) {
             alive = false;
-            ui.alert('Not connected', err.message);
-            return ctx.replace(connectPage(ctx, function () { ctx.replace(mainPage(ctx)); }));
+            // (disconnected in Settings › Your computer, over this page: it changes when it is seen again)
+            var to = function () { ctx.replace(connectPage(ctx, status === 401 ? 'kosbridge there no longer knows this Kindle. A new code connects it again.' : '')); };
+            if (ctx.front(p)) to(); else lost = to;
+            return;
           }
           var again = offline ? 8000 : 1500; // one missed answer isn't a computer that is off
-          if (!offline) { offline = true; p.setTitle('Claude', subtitle()); }
+          if (!offline) { offline = true; p.setTitle('Claude', subtitle()); if (!S) notThere(); }
           return setTimeout(poll, again);
         }
         var wasOffline = offline;
@@ -658,6 +552,8 @@
       })();
     }
 
+    var lost = null;
+    p.onShow = function () { if (lost) lost(); };
     p.onClose = function () {
       alive = false;
       var goesOn = S && S.busy && !offline && !asking && !askQueue.length;

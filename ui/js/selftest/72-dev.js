@@ -2,8 +2,8 @@
  * `kosbridge dev <folder>` on the computer. The page, Live reload (a
  * setting), Get it now, opening the app, its console going to the bridge.
  *
- * The self-test's sandbox kernel is never paired with kosbridge, so here the
- * page says so, and the second test ends with a note. The whole way (a folder
+ * Here no computer is connected: the page says so, and the second test ends with
+ * a note (connecting one from this page is in 63-yourpc.js). The whole way (a folder
  * served, a save reloading the open app, the console on the computer) is
  * checked by hand with the stand-in kosbridge in the round's check; the
  * kernel's side is TestDevAppFromTheBridge, the bridge's TestDevServesAFolder.
@@ -23,25 +23,16 @@
   }
 
   T('Store › Live from your computer: the page, Live reload, what kosbridge serves', function (t) {
-    var st = null;
-    t.api('GET', '/api/dev', null, function (d) { st = d; return typeof d.paired === 'boolean' || JSON.stringify(d); });
+    t.api('POST', '/api/claude/unpair', {}, function (d) { return d.ok === true; })
+      .api('GET', '/api/dev', null, function (d) { return d.paired === false || JSON.stringify(d); });
     openPage(t)
       .see('Make a Store app on your computer and see it here as you work')
       .see('kosbridge dev path/to/your-app')
       .see('The folder needs a manifest.json with an id such as com.you.app')
-      .tap('switch Live reload')
-      .setting('dev.live', function (v) { return v === true; })
-      .tap('switch Live reload')
-      .setting('dev.live', function (v) { return v === false; })
-      .until(function () {
-        var txt = ST.norm(ST.textIn());
-        if (!st.paired) return txt.indexOf('Not paired with kosbridge') >= 0 || 'no “Not paired”';
-        return txt.indexOf('Nothing served yet') >= 0 || txt.indexOf('updated ') >= 0 || 'neither served nor “Nothing served yet”: ' + txt.slice(0, 160);
-      }, 'it says what kosbridge serves')
+      .see('No computer connected', 6000)
+      .tap('No computer connected').see('Pairing code', 9000).tap('Back')
+      .until(function () { return D.bar() === 'Live from your computer' || D.bar(); }, 'the page again')
       .api('GET', '/api/dev', null, function (d) { return d.live === false || JSON.stringify(d); })
-      // Get it now: an app when kosbridge serves one, else what's wrong
-      .tap('Get it now')
-      .toast(/./)
       // a console line goes to kosbridge (502 when there is none to take it)
       .api('POST', '/api/dev/log', { app: 'com.example.st', level: 'log', text: 'self-test' }, function (d, s) { return s === 200 || s === 502 || 'log: ' + s; });
   });

@@ -208,7 +208,7 @@
   const mins = () => Math.max(1, Math.ceil((st.expires - Date.now() - skew) / 60000));
   function codePart() {
     const addr = st.addresses[0];
-    const kids = [h('p', { class: 'small', text: 'Open Claude on the Kindle and type' }),
+    const kids = [h('p', { class: 'small', text: 'On the Kindle, open Settings › Your computer and type' }),
       h('p', { class: 'code', 'aria-label': st.code.split('').join(' ') }, [st.code.slice(0, 3), h('i'), st.code.slice(3)]),
       h('p', { class: 'small', id: 'left', text: 'Works once, for ' + mins() + ' min' })];
     page.append(box([h('div', { class: 'codebox' }, kids)]));

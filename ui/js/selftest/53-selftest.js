@@ -260,20 +260,21 @@
       .ok(function () { return X.rowSub('Remote testing') === 'Claude tests this Kindle from your computer'; }, 'the row says what it is')
       .tap('Remote testing')
       .until(function () { return X.title() === 'Remote testing'; }, 'its page opens')
-      .see('Not paired with kosbridge')
+      .see('No computer connected')
       .see('Turns itself off after 4, 8 or 12 hours')
-      // not paired: asked, then refused with the reason
+      // none connected: that first (the way on from there: 63-yourpc.js)
       .tap('switch Remote testing')
-      .see('Turn on remote testing?')
-      .tap('Turn on')
-      .toast('Pair with kosbridge first: open Claude')
+      .see('Pairing code', 9000)
+      .tap('Back')
+      .until(function () { return X.title() === 'Remote testing' && !X.swOn('Remote testing'); }, 'left again: still off')
+      .api('POST', '/api/lab', { on: true }, function (d, st) { return st >= 400 && /Settings › Your computer/.test(JSON.stringify(d)) || st + ' ' + JSON.stringify(d); })
       .ok(function () { return !mark(); }, 'no antenna by the clock')
       // paired with the stand-in kosbridge
       .api('POST', '/api/claude/pair', { address: ST.fixtures, code: '246810' }, function (d, st) { return st === 200 || st; })
       ['do']('the shell knows the bridge', function () { KOS.settings.apply({ claude: { bridge: ST.fixtures } }); })
       .back()
       .tap('Remote testing')
-      .until(function () { return X.rowSub(ST.fixtures.replace(/^https?:\/\//, '')) === 'Paired'; }, 'the bridge, paired')
+      .until(function () { return X.rowSub(ST.fixtures.replace(/^https?:\/\//, '')) === 'Connected'; }, 'the bridge, paired')
       // Cancel leaves it off
       .tap('switch Remote testing')
       .see('Turn on remote testing?')
@@ -371,7 +372,7 @@
       .api('POST', '/api/claude/pair', { address: ST.fixtures, code: '246810' }, function (d, st) { return st === 200 || st; })
       ['do']('the shell knows the bridge', function () { KOS.settings.apply({ claude: { bridge: ST.fixtures } }); })
       .launch('selftest').tap('Remote testing')
-      .until(function () { return X.title() === 'Remote testing' && X.rowSub(ST.fixtures.replace(/^https?:\/\//, '')) === 'Paired' ? true : X.title(); }, 'its page, paired')
+      .until(function () { return X.title() === 'Remote testing' && X.rowSub(ST.fixtures.replace(/^https?:\/\//, '')) === 'Connected' ? true : X.title(); }, 'its page, paired')
       // twelve hours
       .tap('switch Remote testing')
       .see('Turn on remote testing?')
@@ -501,7 +502,7 @@
     ends()
       .until(function () { return sub() === OFF2; }, 'the row says it is off, untouched', 9000)
       .ok(function () { return !X.swOn('Remote testing'); }, 'its switch went off by itself')
-      .until(function () { return X.rowSub(ST.fixtures.replace(/^https?:\/\//, '')) === 'Paired'; }, 'the bridge: paired, no longer waiting')
+      .until(function () { return X.rowSub(ST.fixtures.replace(/^https?:\/\//, '')) === 'Connected'; }, 'the bridge: paired, no longer waiting')
       .until(function () { return !mark(); }, 'the antenna went');
     turnOn('one tap asked, on its own page');
     // back on the Self-test page while it ends: that page was under the other

@@ -85,14 +85,12 @@
 
   // ------------------------------------------------------------ getting there
 
-  T('No computer yet: the card, the page that connects one, and then a computer without a model', function (t) {
+  T('No computer yet: the page itself connects one, and then a computer without a model', function (t) {
+    clean(t, 'none');
     t.api('POST', '/api/claude/unpair', {}, function () { return true; });
-    pc(t, 'none');
     t.launch('computer')
-      .see('Connect your computer').see('No chats yet')
-      .ok(function () { return /no account, no key, and what you ask goes no further than the computer/.test(ST.textIn(ST.layer())) || ST.textIn(ST.layer()); }, 'the card says what it is')
-      .tap('Connect')
-      .until(function () { return /The AI runs on your computer/.test(ST.textIn(ST.layer())); }, 'the page that connects, in its own words')
+      .until(function () { return /The AI runs on your computer/.test(ST.textIn(ST.layer())); }, 'the lines that connect one, in its own words, where the chats will be', 8000)
+      .ok(function () { return /no account, no key, and what you ask goes no further than the computer/.test(ST.textIn(ST.layer())) || ST.textIn(ST.layer()); }, 'what it is')
       .ok(function () { return !/Claude Code|Connect Claude/.test(ST.textIn(ST.layer())) || 'it speaks of Claude'; }, 'nothing of Claude on it')
       .until(function () { return /selftest-pc/.test(ST.textIn(ST.layer())) || 'no computer in the list'; }, 'the computer is found on the Wi‑Fi', 15000)
       .type('123456', '246810')
@@ -113,13 +111,52 @@
       .ok(function () { var s = document.querySelector('#view .page .bar-t small, #view .page .bar-s'); return !s || /Stand-in Small/.test(ST.textIn(document.querySelector('#view .page .bar'))) || ST.textIn(document.querySelector('#view .page .bar')); }, 'its model’s name under the title');
   });
 
+  // (the owner's point 8: what was asked for goes on by itself once the computer is there)
+  T('Asked with no computer: it is connected there, and the question goes on its way; with chats kept, the card and the settings lead there too', function (t) {
+    function computers(o) { return t.kernel('computers', o, function (r) { return r.state === 'pass' || r.detail; }); }
+    function connect() {
+      return t.until(function () { return /selftest-pc/.test(ST.textIn(ST.layer())) || 'no computer in the list'; }, 'the computer is found on the Wi‑Fi', 15000)
+        .type('123456', '246810').tap('Connect').toast('Connected to your computer');
+    }
+    clean(t);
+    pc(t, 'on');
+    computers({ n: 1 });
+    t.api('POST', '/api/claude/unpair', {}, function () { return true; });
+    t.launch('computer').see('The AI runs on your computer', 8000).tap('New chat').until(function () { return !!document.querySelector('#view .page:last-child .composer textarea'); }, 'a new chat');
+    say(t, 'Tell me of lamps');
+    t.see('Pairing code', 9000).ok(function () { return bubbles().length === 0 || bubbles().length + ' bubbles already'; }, 'nothing is sent yet')
+      .tap('Back').ok(function () { return document.querySelector('#view .page:last-child .composer textarea').value === 'Tell me of lamps' || document.querySelector('#view .page:last-child .composer textarea').value; }, 'left again: the question still stands in its field');
+    t['do']('remember the time', function () { S.t0 = Date.now() - 20; }).tap('Send');
+    connect();
+    answered(t, /You asked: “Tell me of lamps”/);
+    asked(t, function (l) { return l.length === 1 && l[0].text === 'Tell me of lamps' || JSON.stringify(l); });
+    t.ok(function () { return bubbles().length === 2 || bubbles().length + ' bubbles'; }, 'asked once, answered once').back();
+    // disconnected in Settings, with a chat kept: the list stays, and a card says what is missing
+    t.api('POST', '/api/claude/unpair', {}, function () { return true; }).home().launch('computer')
+      .see('Tell me of lamps', 6000).see('Connect your computer', 6000).tap('Connect');
+    connect();
+    t.until(function () { return !/Connect your computer/.test(ST.textIn(ST.layer())) || 'the card is still there'; }, 'and the card is gone', 8000);
+    // and from its settings
+    t.api('POST', '/api/claude/unpair', {}, function () { return true; }).home().launch('computer').tap('Settings').tap('Connect it');
+    connect();
+    t.see('All about your computer', 8000).tap('All about your computer').see('The connection', 8000).back().back();
+    // asleep: the chat says so under the question, as ever, and no code is asked for
+    computers({ n: 1, asleep: true });
+    open(t);
+    say(t, 'And of boats?');
+    t.until(function () { var e = lastAi() && lastAi().querySelector('.aic-err'); return !!e && /doesn’t answer/.test(e.textContent) || lastText(); }, 'it doesn’t answer: said', 30000)
+      .ok(function () { return KOS.shell.current === 'computer' || KOS.shell.current; }, 'and still in the chat');
+    computers({ n: 1 });
+    clean(t);
+  }, { timeout: 180000 });
+
   // ------------------------------------------------------------ a question
 
   T('A question: the model starts, the answer comes in whole sentences, what the computer was asked, the line under it, a second turn', function (t) {
     var seen = {}, pieces = [];
     clean(t);
     open(t)
-      .ok(function () { return /Ask your computer anything/.test(ST.textIn(ST.layer())) && /Stand-in Small · Nothing leaves your home/.test(ST.norm(ST.textIn(ST.layer())).replace(/\s+/g, ' ')) || ST.textIn(ST.layer()); }, 'an empty chat says who answers, and that it stays at home');
+      .until(function () { return /Ask your computer anything/.test(ST.textIn(ST.layer())) && /Stand-in Small · Nothing leaves your home/.test(ST.norm(ST.textIn(ST.layer())).replace(/\s+/g, ' ')) || ST.textIn(ST.layer()); }, 'an empty chat says who answers, and that it stays at home');
     say(t, 'Tell me of lamps');
     t.step('watch it answer', function (done) {
       var end = Date.now() + 20000, last = '';

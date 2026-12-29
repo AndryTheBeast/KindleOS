@@ -148,7 +148,7 @@ async function open(dir, errors) {
   ok((await ask(wp, 'GET', '/api/state')).status === 403 && (await ask(wp, 'POST', '/api/remove', {})).status === 403, 'so does what it can do');
   ok((await ask(wp, 'GET', '/?k=' + k, null, { Host: 'kosbridge.example:' + wp })).status === 403, 'and another name for this computer is refused');
   await tap('Set up');
-  await see(/Open Claude on the Kindle and type/, 'set up: it shows a code', 25000);
+  await see(/On the Kindle, open Settings › Your computer and type/, 'set up: it shows a code', 25000);
   await shot('code');
   let cfg = json('home/config.json'), pair = json('home/pair.json');
   const shown = await p.evaluate(() => document.querySelector('.code').textContent);
@@ -181,7 +181,7 @@ async function open(dir, errors) {
   await see(/Connected since/, 'the window shows it');
   await shot('connected');
   await tap('Connect another Kindle');
-  await see(/Open Claude on the Kindle and type/, 'one more Kindle');
+  await see(/On the Kindle, open Settings › Your computer and type/, 'one more Kindle');
   await shot('another');
   await ask(cfg.port, 'POST', '/pair', { code: json('home/pair.json').code, device: 'Kids' });
   await see(/YOUR KINDLES|Your Kindles/, 'two of them');
@@ -335,7 +335,7 @@ async function open(dir, errors) {
   ok(json('home/config.json').devices.length === 2, 'Cancel does nothing');
   await tap('Disconnect all Kindles');
   await tap('Disconnect');
-  await see(/Open Claude on the Kindle and type/, 'forgotten: a new code waits');
+  await see(/On the Kindle, open Settings › Your computer and type/, 'forgotten: a new code waits');
   ok(json('home/config.json').token !== cfg.token && (await ask(cfg.port, 'GET', '/state', null, { 'X-Bridge-Token': cfg.token })).status === 401, 'the old key opens nothing');
   // remove
   await tap('Remove kosbridge');

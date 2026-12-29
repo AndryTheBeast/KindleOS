@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -111,6 +112,7 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("GET /{$}", s.info)
 	mux.HandleFunc("POST /pair", s.pair)
 	mux.HandleFunc("GET /hello", s.hello)
+	mux.HandleFunc("GET /about", s.auth(s.about))
 	mux.HandleFunc("GET /state", s.auth(s.state))
 	mux.HandleFunc("POST /chat", s.auth(s.chat))
 	mux.HandleFunc("POST /chat/new", s.auth(s.chatNew))
@@ -226,6 +228,22 @@ func (s *server) pair(w http.ResponseWriter, r *http.Request) {
 	}
 	log.Printf("pair: %q paired from %s", name, r.RemoteAddr)
 	writeJSON(w, 200, map[string]string{"token": tok})
+}
+
+// about: who this computer is and what it does for the Kindle, in one small
+// answer (Settings › Your computer; the local AI has its own, GET /ai). Of the
+// Markdown folder only the name: where it lies is nobody's business there.
+func (s *server) about(w http.ResponseWriter, r *http.Request) {
+	s.hub.mu.Lock()
+	host, on, bin := s.hub.host, !s.cfg.ClaudeOff, s.cfg.Claude
+	s.hub.mu.Unlock()
+	_, err := findClaude(bin)
+	folder := ""
+	if f := syncFolder(); f != "" {
+		folder = filepath.Base(f)
+	}
+	writeJSON(w, 200, map[string]any{"host": host, "version": Version,
+		"claude": map[string]bool{"on": on, "there": err == nil}, "folder": folder})
 }
 
 func (s *server) state(w http.ResponseWriter, r *http.Request) {

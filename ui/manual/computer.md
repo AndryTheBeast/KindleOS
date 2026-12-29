@@ -1,6 +1,6 @@
 Chat with a small AI that runs on your own computer’s processor. There is no account, no key and no subscription, it works with the internet unplugged, and what you ask goes to your computer and no further. kosbridge on the computer runs it: see The local AI for setting it up.
 
-1. Open **Local AI**. If the Kindle doesn’t know your computer yet, **Connect your computer** asks for kosbridge’s address and its code.
+1. Open **Local AI**. If the Kindle doesn’t know your computer yet, it is connected right there (see Connect your computer).
 2. If it says **Set up the local AI**, open kosbridge on the computer and choose a model there; then **Look again**.
 3. **New chat**, type, and tap **Send**. The answer comes whole sentences at a time; **Stop** ends it. While more is on its way, **Still writing…** stands under what is there, or in the empty writing box when the answer is longer than the screen; when it goes and the line with the model’s name comes, the answer is whole. You needn’t wait: leave the chat, and the answer goes on. The bar at the top says **Writing**, then **Answered**, and a tap opens the chat. If it wants to change something meanwhile, it says **Asks you**, and the question waits in the chat.
 

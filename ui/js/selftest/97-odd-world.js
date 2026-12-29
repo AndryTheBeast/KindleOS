@@ -744,7 +744,7 @@
     look(t, 'the answer', function () { var l = document.querySelectorAll('#view .cl-pane .msg.ai'); return l.length > 0 && ST.norm(l[l.length - 1].textContent).length > 12 && ST.textIn().indexOf('OW hello') >= 0; }, 15000);
     t['do']('the words', function () { asked = ST.textIn(field('.cl-pane')).length; });
     t.api('POST', '/api/settings', { claude: { bridge: 'http://127.0.0.1:1' } }, function (d, s) { return s === 200; });
-    look(t, 'the computer is asleep', function () { return /offline/.test(txt('.bar-t small')) || txt('.bar-t small'); }, 12000);
+    look(t, 'the computer is asleep', function () { return /doesn’t answer/.test(txt('.bar-t small')) || txt('.bar-t small'); }, 12000);
     look(t, 'the words so far', function () { return ST.textIn().indexOf('OW hello') >= 0 && ST.textIn(field('.cl-pane')).length >= asked - 20 || 'gone: ' + ST.textIn().slice(0, 100); });
     t['do']('another question meanwhile', function () { ST.toasts.length = 0; type(field('.composer textarea, .composer input'), 'OW are you there?'); ST['find']('Send').click(); });
     look(t, 'a question to a sleeping computer', function () {
