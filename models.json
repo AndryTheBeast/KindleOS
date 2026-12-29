@@ -1,0 +1,30 @@
+{
+ "updated": "2026-12-29",
+ "models": [
+  {
+   "id": "smollm2-135m",
+   "kind": "talk",
+   "name": "SmolLM2 135M",
+   "does": "Writes short answers on the Kindle itself",
+   "langs": "English",
+   "size": 136456765,
+   "sha256": "a2f2575442255945efa30fbdd3feb417c951dd10fb3cec2f1dbc854f1c641bdf",
+   "source": "SmolLM2-135M-Instruct by Hugging Face",
+   "license": "Apache-2.0",
+   "parts": [
+    {
+     "size": 45485588,
+     "download": "smollm2-135m.ktm.1"
+    },
+    {
+     "size": 45485588,
+     "download": "smollm2-135m.ktm.2"
+    },
+    {
+     "size": 45485589,
+     "download": "smollm2-135m.ktm.3"
+    }
+   ]
+  }
+ ]
+}
