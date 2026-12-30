@@ -331,7 +331,7 @@ async function worker(n) {
     // of a long list, three rows that differ only by their number
     const alike = {}, enough = (steps, t) => { const m = steps.map((x) => x.n).join('>') + '>' + t.c + '>' + String(t.n).replace(/\d+/g, '#'); return /\d/.test(t.n) && (alike[m] = (alike[m] || 0) + 1) > 3; };
     // (aikindle: the page of the Kindle's own AI lies three taps deep in Settings: it gets a start of its own)
-    const OPEN = { home: '1', quick: 'KOS.shell.quickSettings(); 1', find: 'KOS.shell.openFind(); 1', aikindle: "KOS.shell.launch('settings', { section: 'aikindle', only: true }); 1", aiset: "KOS.shell.launch('settings', { section: 'ai', only: true }); 1" };
+    const OPEN = { backgrounds: "KOS.apps.register({ id: 'bgpage', name: 'Backgrounds', icon: 'image', hidden: true, open: function (ctx) { KOS.backgrounds.page(ctx); } }); KOS.shell.launch('bgpage'); 1", home: '1', quick: 'KOS.shell.quickSettings(); 1', find: 'KOS.shell.openFind(); 1', aikindle: "KOS.shell.launch('settings', { section: 'aikindle', only: true }); 1", aiset: "KOS.shell.launch('settings', { section: 'ai', only: true }); 1" };
     while (true) {
       const job = queue.shift();
       if (!job) { if (!busy) break; await sleep(100); continue; } // the others may still find more

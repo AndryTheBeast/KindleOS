@@ -58,9 +58,15 @@ var aiTools = []aiTool{
 // offered it. It changes the event that the chat added last (aidoor_fix.go).
 var aiToolChange = aiTool{Name: "change_event", Change: true, From: "Calendar", Doing: "Asking you to change the event"}
 
+// aiToolDraw too: "Draw me a fox" is told by its words (drawask.go), and no model is asked.
+var aiToolDraw = aiTool{Name: "draw_picture", Change: true, From: "Backgrounds", Doing: "Drawing"}
+
 func aiToolNamed(name string) *aiTool {
-	if name == aiToolChange.Name {
+	switch name {
+	case aiToolChange.Name:
 		return &aiToolChange
+	case aiToolDraw.Name:
+		return &aiToolDraw
 	}
 	for i := range aiTools {
 		if aiTools[i].Name == name {
@@ -168,7 +174,7 @@ const (
 	toolNeedsDay  = "I can put that into your Calendar. Which day is it, and at what time?"
 	toolNeedsWhat = "I can put that into your Calendar. What shall I call it?"
 	toolCannot    = "I can add an event, a task or a note for you, read them to you, and tick a task off. Of what is there I can change only the event I added last; the rest is changed, and anything deleted, in the Calendar, To-Do or Notes app itself."
-	toolCan       = "Yes. I can add an event, a task or a note for you, read them to you, tick a task off, and change the event I added last. Say it in one go, such as “Add an event for tomorrow at 10: dentist”."
+	toolCan       = "Yes. I can add an event, a task or a note for you, read them to you, tick a task off, and change the event I added last. Say it in one go, such as “Add an event for tomorrow at 10: dentist”. I can draw, too: “Draw a fox in a forest”."
 )
 
 // toolUndo: the message begins by asking to take something away or to change
@@ -234,6 +240,15 @@ func (d *aiDoor) route(ctx context.Context, msgs []ChatMessage, last *aiLast, j 
 	// guess is a thing one adds: nothing is written before the person has seen it and said yes.
 	// Not where the message asks how something works or what it is: that is talk.
 	own := err == nil && !toolAbout.MatchString(text) && (!u.Ask && (hint || u.Sure >= 0.9) || hint && makes && toolAdds[u.Intent])
+	// "What time does the Louvre open today?" is no question about the owner's day (it was looked
+	// up in the calendar, 30 Dec 2026), "What time does yoga start?" is, where yoga stands there.
+	if err == nil && !hint && toolWorld.MatchString(text) {
+		if d.inCalendar(text) {
+			own, u.Intent = true, "agenda"
+		} else if u.Intent == "agenda" && !d.webYours(text) {
+			own = false
+		}
+	}
 	defer func() {
 		name := "none"
 		if call != nil {
@@ -372,6 +387,7 @@ var (
 	toolAdds = map[string]bool{"event": true, "task": true, "note": true}
 	toolWeek = regexp.MustCompile(`(?i)\b(week|semana)\b`)
 	// toolAbout: how something is done, or what it is: a question to answer, not a thing to do
+	toolWorld = regexp.MustCompile(`(?i)^\W*(?:(?:at |around )?what time|when|(?:a|às) que horas|quando)\s.*\b(?:open|close|shut|start|begin|end|finish|leave|depart|arrive|land|sail|run|rise|set|play|air|kick off|abre|fecha|começa|acaba|termina|parte|chega|sai|joga)\b`)
 	toolAbout = regexp.MustCompile(`(?i)^\W*(how (do|does|can|could|should|would|to)\b|why\b|what (is|are) an?\b|what's an?\b|what does\b.*\bmean\b|como (é que|se|funciona|posso)\b|porque\b|o que é uma?\b)`)
 	// toolFill: the words of a request for an event that name nothing: what a model calls an
 	// event that was given no name is made of these, and of figures

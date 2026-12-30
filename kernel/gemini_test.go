@@ -75,7 +75,7 @@ func TestGeminiModels(t *testing.T) {
 	for _, m := range l {
 		got += m.ID + ":" + m.Free + " "
 	}
-	if want := "gemini-3.8-flash:yes gemini-3.5-flash-lite:yes gemma-4-31b-it:yes gemini-4-argon: gemini-4-carbon:no "; got != want {
+	if want := "gemini-3.8-flash:yes gemini-3.5-flash-lite:yes gemma-4-31b-it:yes gemini-4-argon: gemini-4-carbon:no gemini-live-1:yes gemini-4-live:yes gemini-3.1-flash-live-preview:yes "; got != want {
 		t.Fatalf("\n got %s\nwant %s", got, want)
 	}
 	if l[0].In != 1048576 || l[0].Out != 65536 || !strings.HasPrefix(l[0].About, "Stable version") || !l[0].Thinks {

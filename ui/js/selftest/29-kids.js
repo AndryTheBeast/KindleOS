@@ -392,7 +392,8 @@
         var l = (r.data || []).filter(function (e) { return e.kind === 'aiAsk' && e.at >= t0; });
         return l.length === 1 && !l[0].shape && !/add_task|list_events/.test(l[0].system || '') || 'the computer was asked ' + JSON.stringify(l).slice(0, 400);
       })
-      .ok(function () { var e = lastAi().querySelector('.aic-usage:last-child'); return !!e && !/from your/i.test(e.textContent) || (e ? e.textContent : 'no line under the answer'); }, 'it looked nowhere')
+      .ok(function () { var e = lastAi().querySelectorAll('.aic-usage'); e = e[e.length - 1]; return !!e && !/from your/i.test(e.textContent) || (e ? e.textContent : 'no line under the answer'); }, 'it looked nowhere')
+      .ok(function () { var x = ST.norm(lastAi().textContent); return !/Look it up|Always like this|Shall I/.test(x) || x; }, 'nothing about the web or about remembering is offered')
       .tap('Chat options').tap('Settings')
       .until(function () { return /Stand-in Small/.test(ST.textIn(ST.layer())); }, 'its settings')
       .ok(function () { var x = ST.norm(ST.textIn(ST.layer())); return !/Your To-Do, Calendar and Notes/.test(x) && /Persona/.test(x) || x; }, 'no switch for the owner’s things, the persona is there')

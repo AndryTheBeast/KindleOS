@@ -384,6 +384,8 @@
         if (document.body.contains(p.el)) build(); else mine.build = build;
       });
     }
+    // part n is laid out, and its picture is there
+    function shown(n) { return !!(flows[n] && flows[n].pages && !flows[n].wait.length); }
     // only this part and the two beside it stay laid out, and the one a jump
     // is waiting for (goal): on a slow Kindle it can take longer than this
     var goal = null;
@@ -1227,7 +1229,9 @@
       });
     }
     function turn(d) {
-      if (!book || !flows[part] || !flows[part].pages) return;
+      // (a page that is laid out but not shown yet, its picture still on the way, can't be turned: the turn
+      // was made on it unseen, and undone when the picture came. 30 Dec 2026)
+      if (!book || !shown(part)) return;
       unhit();
       if (scrolls) return screenful(d);
       var n = at + d;
@@ -1754,7 +1758,9 @@
     };
     p.reader = { // for the self-test and the lab's measurements
       at: function () { return { part: part, page: at, pages: flows[part] && flows[part].pages ? flows[part].pages.length : 0, pct: book ? percent() : 0, parts: book ? book.parts.length : 0, place: anchor }; },
-      go: go, highlight: highlight, pace: function (v) { if (v !== undefined) pace = v; return pace; }, turn: turn, flow: function () { return flows[part]; }, ready: function (n) { return !!(flows[n] && flows[n].pages); }, height: function () { return H; }, scrolls: function () { return scrolls; }, into: into, clip: clipEl, zoom: function (z, x, y) { if (z) zoomTo(z, x, y); return zoom; }, as: function (v) { if (v !== undefined) showAs(v); return as; }, printed: printed, toPage: toPage, menu: menu, book: function () { return book; },
+      // (why a turn has not come: the part that is waited for, the finger on it, how far it is scrolled and could be)
+      why: function () { return { goal: goal ? goal.n : -1, finger: !!finger, away: away(), top: clipEl.scrollTop, room: clipEl.scrollHeight - clipEl.clientHeight, high: H, on: step1 }; },
+      go: go, highlight: highlight, pace: function (v) { if (v !== undefined) pace = v; return pace; }, turn: turn, flow: function () { return flows[part]; }, ready: shown, height: function () { return H; }, scrolls: function () { return scrolls; }, into: into, clip: clipEl, zoom: function (z, x, y) { if (z) zoomTo(z, x, y); return zoom; }, as: function (v) { if (v !== undefined) showAs(v); return as; }, printed: printed, toPage: toPage, menu: menu, book: function () { return book; },
       // the Companion's part: as if this page had been open for ms; what is counted and not yet told; the place "Who is who" reads to
       ago: function (ms) { if (step0) step0.t -= ms; if (step1) step1.t -= ms; }, along: function () { return { pages: along.pages, ms: along.ms, end: along.end }; }, readWith: readWith, tell: tellPet, readTo: readTo
     };

@@ -305,6 +305,20 @@ kept picture (the user's OK in the shell's preview: Don't / Keep / Use it).
   (`GET scene.png`) and the kept picture are one. No gradients: a sky is sixty bands, mist
   and the Moon's halo are many nearly clear shapes. On the Kindle a tile takes 0.2–0.7 s,
   a large look 0.7–2 s. The Moon of "A night sky" has tonight's phase (`moonPhase`).
+- *Words, on the Kindle* (`kernel/drawing.go`, `drawparts.go`, `drawask.go`; `POST draw {way:
+  "here", prompt, seed}`): `readWish` reads a wish in English or Portuguese into a plan: the
+  time of day, the weather, the ground (sea, forest, city, room…) and at most a few things
+  with their number, size and side. `settle` fills in what wasn't said, from the seed;
+  `drawWish` writes the SVG out of about 70 shapes (`drawParts`), each drawn once by hand in
+  code, in ink that stands out by day and by night. The same words and number are the same
+  picture. `says` is the plan as a sentence, which stands over the draft. A word that no list
+  has lands in `Missing`: `drawLike` has some two hundred that are drawn as their like
+  ("spaniel" → dog); for others, where the computer's AI is ready, `drawMeans` asks it what the
+  word is ("a breed of dog") and `drawKind` finds the shape in that (asked for the shape itself
+  it said "nothing"). What was taken for what is said; a word that nothing explains is left out,
+  and that is said too. Things in the sky are placed last, where nothing on land hides them. A
+  wish with nothing in it that can be drawn is refused, with what it does know. No model
+  draws: one that is small enough for a home computer places a cat's ear beside the cat.
 - *Words* (`Draw`): Gemini's text models (free) or Claude through kosbridge's `/ask` answer
   with an SVG. `svgIn` finds it among words and fences and closes one cut short; a drawing
   that comes out as one flat gray is refused.
@@ -806,6 +820,27 @@ drawn background) gets it through one part, so that it is connected once and in 
   is our own JSON protocol, and the bridge is a single Go binary for Windows, macOS
   and Linux.
 
+## Gemini's two kinds of models
+
+`kernel/ai.go` (`runGemini`) asks a model that writes: one POST, the answer as a stream of
+events into a `Job`, which the page polls. `kernel/gemini.go` knows which models chat, what
+is free (Google's price page, with the day it was read) and a key's limits (what a refusal
+named).
+
+`kernel/geminilive.go` (`runLive`) asks a **live** model, one made for talking
+(`geminiLive(id)`, `bidiGenerateContent` in Google's list). It speaks its answer over a line
+that stays open, and beside the sound it sends the words (`outputAudioTranscription`). A
+line for each question: setup, the question as `realtimeInput.text`, then what comes, until
+the turn is complete; the sound is dropped as it is read (`wsLine` keeps one buffer) and only
+counted (`Job.Came`). What was said before goes along in the instructions, since one of
+these models takes no earlier turns. Not all of them say the end in the same way, so three
+signs count (`liveTurn`): the status IDLE, the turn's end, or "all is said" and then 2.5 s
+of nothing. Why a line was closed (a wrong key, a limit, two minutes without a word from
+here) comes in the closing frame, which is why `kernel/wsline.go` is a small WebSocket client
+of KindleOS's own. The key goes in the request's head, never in the address. Everything but
+the chat (Ask, Translate, summaries, drawings) asks `geminiWriter()`: the chosen model, or
+the default where that one speaks. The stand-in: `kernel/selftest_live.go`.
+
 ## The computer's own AI (item 76)
 
 ```
@@ -923,6 +958,49 @@ and kosbridge asks a program that listens on 127.0.0.1 only.
   facts are still the same; otherwise the plain line. `GET/POST /api/ai/brief`.
   `drawBriefSentence` (lockscreen_brief.go) draws it on one line, a smaller one, or two
   even ones around the plain line's middle.
+- **Before the model** (`ainear.go`, `first` and `second`), the nearest first: what is said to
+  the chat itself ("remember that…", "what do you know about me?"), a drawing (`drawAsked`:
+  the page runs `draw_picture`, no model is asked), "search the web for…", then the tools
+  above, then what lies on the Kindle (the forecast, a dictionary, a Wikipedia pack: it goes
+  to the model as text), and the web last.
+- **The web** (`aiweb.go`; `ai.web` = `never`, `ask`, `auto`; `ai.search` = the address of a
+  SearXNG, else DuckDuckGo's page without scripts, and Wikipedia when that has nothing). The
+  Kindle decides in code when to look (`webNew`, or a model's "I don't know"), makes the words
+  (`webWords`: the model may only put them together from the talk, `webTrim` cuts them to 120
+  letters), reads three pages at most, keeps the lines that touch the question, and gives the
+  model those and nothing else, with no tools. Each sentence of the answer is then held
+  against the pages (`webCheck.sentence`): a figure or a name that none has takes its sentence out,
+  and `web.left` counts them. The number behind a sentence is the Kindle's, not the model's.
+  With `ask`, the job carries an `offer {q, why, by}` instead of an answer; the page asks again
+  with `web: "yes"` and the words. With `auto`, words that name something of the owner's
+  (`webYours`) are offered too. No private address is opened (`netsafe.go`), one search runs
+  at a time, and there is none of it in the Kids profile. `POST /api/ai/web` makes the words
+  for "Look it up".
+  What a page answers with as it stands (`webAsIs`: a recipe or the steps that it carries for
+  machines, `bookread.PageFacts`; the first rows of a table) is shown so, and no model is asked:
+  of a league table the 2B model named the second as its leader (30 Dec 2026).
+- **Without the computer** (`aismall.go`; `brain: "kindle"` with `for: "chat"`, `ai.chat` =
+  `kindle`, `computer` or nothing: the Kindle when no computer is paired and a model that writes
+  is there; `KOS.localAI.here`). The same order as before the computer's model, and nothing of it
+  asks the computer (`alone(ctx)`): tools through `route()`, what a tool read is shown to the
+  person as it is (`told` in claudetools.js), then the Kindle's own sources, then the web's offer.
+  The 135M model garbles what it reads (given the page that names Nintendo's president it named
+  the one before him), so it never sees a page: `webPassages` picks at most two sentences, each of
+  another page, by rare words, the page's title, a question that stands before them, and by what
+  kind of thing was asked for (`webKinds`: a height, a price, an age, a date, a person, a
+  meaning, the newest), and `webQuoted` puts them in quotation marks with their page. Sentences
+  written for a program that reads (`webOrder`), scripts and adverts are passed over. Small talk has
+  sentences of KindleOS's own (`smalltalk.go`: "I had a long day" got "I'm glad you're having a great
+  day!" from the model, with each of five instructions). The model's own words come only for what is
+  left, or without the web, and are marked as such. `Job.ours` is what the Kindle's code says: it takes
+  the model's name off the job.
+- **Before anything else, whoever answers:** `darkTalk` (`smalltalk.go`, called in `first`): somebody who
+  speaks of ending their life gets the way to people, and no model's sentence.
+- **What it knows about you** (`aiknows.go`, `told.go`; `GET/POST /api/ai/knows`): the owner's own
+  sentences, 60 at most, in the KV store. `told.go` notices one in the chat, the page asks once,
+  a no is kept as a mark (a hash). `along` hands on ten lines at most: how to answer, the name,
+  and what touches the question. Never into a search, never to a cloud. The Companion's list
+  (`petknows.go`) uses the same code and another key; neither reads the other.
 - **What can wait** (`ailater.go`): `POST /api/ai/later {key, kind, system, text, shape,
   max, for}` keeps a question (24 at most, the computer only, never a cloud); `GET` reads
   its answer, `DELETE` drops it. `waitLoop` (one loop, started in `Kernel.Start`) asks

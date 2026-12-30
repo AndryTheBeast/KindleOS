@@ -1,7 +1,7 @@
 // One screen or a series of them, by script, in a throwaway simulator: for
 // what the page sweep can't tap its way to (a held word, an error, a full
 // disk, a long name). Each scene is a picture, measured like the sweep's.
-//   node tools/scene.js SCENES.js [--only=word] [--scale=1.4 --big] [--serif]
+//   node tools/scene.js SCENES.js [--only=word|word] [--scale=1.4 --big] [--serif]
 //                       [--theme=ink|contrast] [--set='{"k":v}'] [--out=DIR] [--plain] [--books=FILE,FILE]
 // SCENES.js: module.exports = [{ name, do: 'JavaScript run in the page', wait: 'a condition', ms: 300 }, …]
 // ("do" may give a promise; hold(selector or element, 'word') and tap('label')
@@ -29,7 +29,7 @@ require('./fresh-kernel.js')(); // (not with a kernel older than its sources)
 const ROOT = path.join(__dirname, '..'), EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const opt = {}, files = []; process.argv.slice(2).forEach((a) => { const m = /^--([a-z]+)(?:=([\s\S]*))?$/.exec(a); if (m) opt[m[1]] = m[2] === undefined ? true : m[2]; else files.push(a); });
 if (files.length !== 1) { console.error(fs.readFileSync(__filename, 'utf8').split("'use strict'")[0]); process.exit(2); }
-const scenes = require(path.resolve(files[0])).filter((s) => !opt.only || s.name.indexOf(opt.only) >= 0 || s.always);
+const scenes = require(path.resolve(files[0])).filter((s) => !opt.only || opt.only.split('|').some((w) => s.name.indexOf(w) >= 0) || s.always);
 const OUT = path.resolve(opt.out || path.join(os.tmpdir(), 'kindleos-scenes')); fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const freePort = require('./free-port.js');

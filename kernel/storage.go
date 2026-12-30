@@ -140,6 +140,10 @@ func DefaultSettings() map[string]any {
 			"geminiModel": geminiDefault,
 			// the model that makes backgrounds: "" picks one from the key's list
 			"geminiImageModel": "",
+			// Local AI (aiweb.go, aiknows.go): whether it may look on the web, never, ask
+			// (each time, with the words shown) or auto; whose search ("": DuckDuckGo, or
+			// the address of an own SearXNG); and whether it remembers what it is told
+			"web": "ask", "search": "", "remember": true,
 		},
 		// Translate and Ask, for marked words (ask.go): the language, chosen the
 		// first time, and who is asked first ("": the first that is set up)

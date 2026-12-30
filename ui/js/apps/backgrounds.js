@@ -1,10 +1,11 @@
 /*
  * Backgrounds: pictures for the lock screen's "Picture" style
  * (kernel/backgrounds.go). Three ways to a new one: KindleOS draws a scene
- * itself (kernel/scenes.go, without Wi-Fi), Gemini or Claude draws one from a
- * few words (or Claude in its chat, claudetools.js: make_background; or
- * Gemini's picture models, with billing), and photos from Wikimedia Commons
- * (kernel/commons.go). The picture is always shown first and is kept only
+ * itself (kernel/scenes.go, without Wi-Fi), one from a few words, which KindleOS
+ * draws too (kernel/drawing.go; "Draw me a fox" in Local AI's chat is the same,
+ * claudetools.js: draw_picture), or Gemini or Claude (or Claude in its chat:
+ * make_background; or Gemini's picture models, with billing), and photos from
+ * Wikimedia Commons (kernel/commons.go). The picture is always shown first and is kept only
  * with the user's OK.
  *
  *   KOS.backgrounds.page(ctx)       the Backgrounds page (Settings › Lock screen)
@@ -76,7 +77,8 @@
   }
 
   /*
-   * The preview of a draft and the user's answer. o: {maker, intro}.
+   * The preview of a draft and the user's answer. o: {maker, intro, again}: again(cb) draws
+   * another one of the same words, cb(err, draft, intro).
    * cb(answer, err): 'use' (kept, and the lock screen), 'keep' or 'no'.
    * Returns close() for a request that was withdrawn (the draft stays its hour).
    */
@@ -86,13 +88,13 @@
     // the picture has the screen's shape and a height that leaves the words
     // and the buttons on screen, at any text size: two fifths of the screen,
     // less whatever the dialog would still go past it
-    var pic = h('img', { src: src(d, 'w=400'), alt: d.name });
+    var pic = h('img', { src: src(d, 'w=400'), alt: d.name }), says = h('p', { text: o.intro || (makerOf(d) + ' made this for your lock screen.') });
     function size(ht) { pic.style.height = ht + 'px'; pic.style.width = Math.round(ht * d.w / d.h) + 'px'; }
     var ht = Math.floor(window.innerHeight * 0.4);
     size(ht);
     var box = h('div', { cls: 'dialog bg-review' }, [
       h('h2', { text: ui.lastTwo('Keep this background?') }),
-      h('p', { text: o.intro || (makerOf(d) + ' made this for your lock screen.') }),
+      says,
       pic,
       h('div', { cls: 'bg-rname', text: d.name })
     ]);
@@ -122,11 +124,29 @@
         use(d, function (e) { cb(e ? 'keep' : 'use', null, kept); });
       });
     }
-    var no = h('button', { cls: 'btn', text: 'Don’t' }), keep = h('button', { cls: 'btn', text: 'Keep' }), yes = h('button', { cls: 'btn primary', text: 'Use it' });
+    var more = null, no = h('button', { cls: 'btn', text: 'Don’t' }), keep = h('button', { cls: 'btn', text: 'Keep' }), yes = h('button', { cls: 'btn primary', text: 'Use it' });
     ui.tap(no, function () { done('no'); });
     ui.tap(keep, function () { done('keep'); });
     ui.tap(yes, function () { done('use'); });
-    box.appendChild(h('div', { cls: 'btn-row' }, [no, keep, yes]));
+    if (o.again) {
+      more = h('button', { cls: 'btn block', style: 'margin-bottom:0.7rem', html: KOS.icon('refresh') + 'Another one' });
+      ui.tap(more, function () {
+        if (answered || more.disabled) return;
+        more.disabled = yes.disabled = keep.disabled = true;
+        o.again(function (err, d2, intro) {
+          if (answered) { if (d2) KOS.api('DELETE', '/api/backgrounds/' + d2.id, null, null); return; }
+          more.disabled = yes.disabled = keep.disabled = false;
+          if (err) return ui.toast(err.message);
+          KOS.api('DELETE', '/api/backgrounds/' + d.id, null, null);
+          d = d2;
+          pic.src = src(d, 'w=400');
+          if (intro) says.textContent = intro;
+          fit();
+        });
+      });
+    }
+    // (all four stay in view where the words above them scroll: "Another one" lay under the edge at 140 %)
+    box.appendChild(h('div', {}, [more, h('div', { cls: 'btn-row' }, [no, keep, yes])]));
     fit();
     ui.fitDialog(box);
     return function () { if (!answered) { answered = true; close(); } };
@@ -165,6 +185,9 @@
           }, true);
         } })
       ]));
+      b.appendChild(h('button', { cls: 'btn block', style: 'margin-top:0.7rem', html: KOS.icon('folder') + 'Save it to your folder', onclick: function () {
+        KOS.api('POST', '/api/backgrounds/export', { id: x.id }, function (err) { ui.toast(err ? err.message : 'It is in Pictures, in your folder'); });
+      } }));
       if (x.prompt) {
         b.appendChild(h('div', { cls: 'caps section-title', text: 'Asked for' }));
         b.appendChild(h('div', { cls: 'small', text: x.prompt }));
@@ -192,7 +215,7 @@
     function newOnes(b) {
       var l = h('div', { cls: 'list boxed' });
       l.appendChild(ui.row({ icon: 'moon', title: 'Draw a scene', sub: 'Made here, without Wi-Fi', chevron: true, onclick: function () { scenes(ctx); } }));
-      l.appendChild(ui.row({ icon: 'star4', title: 'Make one from words', sub: 'Gemini or Claude draws it', chevron: true, onclick: function () { make(ctx); } }));
+      l.appendChild(ui.row({ icon: 'star4', title: 'Make one from words', sub: 'Say what it should show', chevron: true, onclick: function () { make(ctx); } }));
       l.appendChild(ui.row({ icon: 'image', title: 'Find a photo', sub: 'Wikimedia Commons, free', chevron: true, onclick: function () { photos(ctx); } }));
       b.appendChild(l);
     }
@@ -381,6 +404,16 @@
 
   var IDEAS = ['A quiet lake at dawn', 'Mountains in mist', 'A lighthouse in a storm', 'Ferns, close up', 'A city street in the rain', 'The Moon over the sea'];
 
+  // KindleOS draws it itself. cb(err, draft, one sentence on what is in it)
+  function fromWords(words, cb) {
+    KOS.api('POST', '/api/backgrounds/draw', { way: 'here', prompt: words, seed: anySeed() }, function (err, d) {
+      cb(err, d, d && d.says);
+    }, { timeout: 120000 });
+  }
+  function drawn(d, words, cb) {
+    return review(d, { intro: d.says, again: function (done) { fromWords(words, done); } }, cb || function () {});
+  }
+
   function make(ctx) {
     css();
     var p = ui.page({ title: 'Make a background' });
@@ -400,7 +433,7 @@
       busy = !!who;
       U.each(btns, function (g) { g.disabled = busy; });
       input.disabled = busy;
-      ui.line(wait, who ? who + ' is making it: this can take a minute or two.' : '');
+      ui.line(wait, who === 'KindleOS' ? 'Drawing…' : who ? who + ' is making it: this can take a minute or two.' : '');
       p.refreshPager();
     }
     // o: {label, who, url, way, intro}
@@ -413,6 +446,13 @@
         if (!words) return ui.need(input, 'Say what the picture should show');
         try { input.blur(); } catch (e) {}
         setBusy(o.who);
+        if (o.here) {
+          return fromWords(words, function (err, d) {
+            setBusy('');
+            if (err) return ui.alert('No picture', err.message);
+            drawn(d, words);
+          });
+        }
         KOS.api('POST', '/api/backgrounds/' + o.url, { prompt: words, way: o.way }, function (err, d) {
           setBusy('');
           if (err) return ui.alert('No picture', err.message);
@@ -421,24 +461,27 @@
       });
       out.appendChild(go);
     }
-    function paint(ways) {
+    function paint(ways, local) {
       var to = [];
       ui.clear(out);
       btns = [];
+      button({ label: 'Draw it here', icon: 'edit', who: 'KindleOS', here: true }, ' primary');
+      out.appendChild(h('p', { cls: 'small muted', style: 'margin:0.5rem 0 0', text: 'KindleOS draws it at once, without Wi-Fi: animals, boats, houses, trees, the sky and the weather.' +
+        (local ? ' A word that it doesn’t know goes to Local AI, on your own computer.' : '') }));
+      out.appendChild(h('div', { cls: 'caps section-title', text: 'Somebody else draws it' }));
       if (!ways.length) {
-        out.appendChild(h('p', { cls: 'small muted', style: 'margin:0.4rem 0 0', text: 'Claude draws it on your computer, or Gemini with a free key from Google. Neither is set up yet.' }));
+        out.appendChild(h('p', { cls: 'small muted', style: 'margin:0.4rem 0 0', text: 'Claude on your computer, or Gemini with a free key from Google, draws anything. Neither is set up yet.' }));
         out.appendChild(h('button', { cls: 'btn block', style: 'margin-top:0.7rem', html: KOS.icon('laptop') + 'Connect your computer', onclick: function () {
           KOS.computer.need({ what: 'Make a background', icon: 'sparkle', line: 'kosbridge, a small program there, has Claude Code draw the picture, with your own sign-in.' }, load);
         } }));
         out.appendChild(h('button', { cls: 'btn block', style: 'margin-top:0.7rem', html: KOS.icon('star4') + 'Set up Gemini', onclick: function () { KOS.shell.launch('gemini', {}, { stack: true }); } }));
-        out.appendChild(h('button', { cls: 'btn block', style: 'margin-top:0.7rem', html: KOS.icon('moon') + 'Draw a scene instead', onclick: function () { scenes(ctx); } }));
         return p.refreshPager();
       }
       var gem = false;
-      U.each(ways, function (w, i) {
+      U.each(ways, function (w) {
         if (w.id === 'gemini') gem = true;
         to.push(w.id === 'gemini' ? 'Google with Gemini' : w.to + ' with Claude');
-        button({ label: 'Draw it with ' + w.name, icon: 'edit', who: w.name, url: 'draw', way: w.id, intro: w.name + ' drew this for your lock screen.' }, i ? '' : ' primary');
+        button({ label: 'Draw it with ' + w.name, icon: 'edit', who: w.name, url: 'draw', way: w.id, intro: w.name + ' drew this for your lock screen.' }, '');
       });
       if (gem) {
         button({ label: 'Make a picture with Gemini', icon: 'star4', who: 'Gemini', url: 'generate', intro: 'Gemini made this for your lock screen.' }, '');
@@ -451,12 +494,12 @@
       p.refreshPager();
     }
     function load() {
-      KOS.get('/api/backgrounds/scenes', function (err, d) { if (!busy) paint(!err && d.ways || []); });
+      KOS.get('/api/backgrounds/scenes', function (err, d) { if (!busy) paint(!err && d.ways || [], !err && d.local); });
     }
     p.onShow = load; // back from setting one up
     load();
     ctx.show(p);
   }
 
-  KOS.backgrounds = { page: page, make: make, scenes: scenes, photos: photos, review: review, makerOf: makerOf };
+  KOS.backgrounds = { page: page, make: make, scenes: scenes, photos: photos, review: review, fromWords: fromWords, drawn: drawn, makerOf: makerOf };
 })(window.KOS);

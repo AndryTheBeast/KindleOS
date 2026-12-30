@@ -505,3 +505,25 @@ func TestLockClockColonCentred(t *testing.T) {
 		}
 	}
 }
+
+// A picture's name ends with a whole part of what was asked for ("Three swans,
+// a lake and the full" stood under one, 30 Dec 2026).
+func TestBackgroundName(t *testing.T) {
+	for in, want := range map[string]string{
+		"three swans, a lake and the full Moon, at night":     "Three swans, a lake",
+		"a fox in a forest in winter":                         "A fox in a forest in winter",
+		"A quiet lake at dawn with mist over the water":       "A quiet lake at dawn with mist",
+		"a lighthouse in a storm, very dark":                  "A lighthouse in a storm",
+		"a small red house on a very long street by the sea":  "A small red house",
+		"extraordinarily magnificent mountainous landscapes":  "Extraordinarily magnificent",
+		"boats, houses, unbelievably tall trees everywhere":   "Boats, houses",
+		"Um barco no mar com uma lua muito grande e estrelas": "Um barco no mar",
+		"a cat.": "A cat",
+		"":       "",
+		"on a":   "On a",
+	} {
+		if got := bgNameFrom(in); got != want {
+			t.Errorf("%q: %q, not %q", in, got, want)
+		}
+	}
+}

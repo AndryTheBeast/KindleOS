@@ -14,6 +14,9 @@
  * Storage (ctx.kv):
  *   convos   [{id, title, updated, model}]
  *   c-<id>   {messages: [{role: 'user'|'assistant', text, at, error?, usage?}]}
+ *            of the computer's (js/ailocal.js draws them): web (the pages an answer is from),
+ *            offer ("Shall I look on the web?"), keep ("Shall I remember that?"), and at a
+ *            message of yours how ("shorter"): the answer before it once more, that way
  *   prefs    {webSearch, persona, customSystem}
  *
  * Replies stream into a kernel job that we poll every 1.2 s. Each poll
@@ -44,6 +47,30 @@
     '.aic-help { font-size: 0.8rem; color: #444; margin: 0.4rem 0 0.2rem; }',
     '.aic-prev { font-size: 0.8rem; color: #444; white-space: pre-wrap; word-wrap: break-word; margin-top: 0.4rem; }',
     '.aic-onb .btn + .btn { margin-left: 0.6rem; }',
+    // what stands beside an answer of the computer's (js/ailocal.js)
+    '.aic-n { font-size: 0.68em; font-weight: bold; line-height: 0; vertical-align: 0.42em; margin-left: 0.12em; }',
+    '.aic-web { margin-top: 0.7rem; border-top: 1px dotted #777; padding-top: 0.5rem; }',
+    '.aic-web .aic-usage, .aic-offer .aic-usage, .aic-keep .aic-usage { margin: 0; }',
+    '.aic-pic { display: block; width: 46%; margin: 0.6rem 0 0.3rem; border: 2px solid #000; border-radius: 0.55rem; -webkit-box-sizing: border-box; box-sizing: border-box; }',
+    'body.t-ink .aic-pic { border-color: #fff; }',
+    '.aic-src { margin: 0.35rem 0 0.1rem; }',
+    '.aic-p { display: block; position: relative; width: 100%; padding: 0.4rem 0 0.4rem 1.4rem; text-align: left; font-size: 0.85rem; line-height: 1.3; -webkit-box-sizing: border-box; box-sizing: border-box; }',
+    '.aic-p > span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }',
+    '.aic-p > .aic-pn { position: absolute; left: 0; top: 0.4rem; width: 1.2rem; font-weight: bold; }',
+    '.aic-pt { font-weight: bold; }',
+    '.aic-ps { font-size: 0.8rem; color: #444; }',
+    '.aic-p:active { background: #000; color: #fff; } .aic-p:active .aic-ps { color: #fff; }',
+    '.aic-q { font-weight: bold; margin: 0.35rem 0; word-wrap: break-word; }',
+    '.m-body.md .aic-offer > p:first-child { margin-top: 0; }',
+    '.aic-text + .aic-offer { margin-top: 0.7rem; border-top: 1px dotted #777; padding-top: 0.6rem; }',
+    '.aic-do { margin-top: 0.7rem; font-size: 0; }',
+    '.aic-do .btn { margin: 0 0.5rem 0.5rem 0; }',
+    '.aic-do .btn:last-child { margin-right: 0; }',
+    '.aic-offer .aic-do, .aic-keep .aic-do { margin-bottom: -0.5rem; }',
+    '.aic-keep { border: 2px solid #000; border-radius: 0.55rem; padding: 0.7rem 0.9rem; margin: 0.7rem 4% 0 0; }',
+    '.aic-keep p { margin: 0; }',
+    'body.t-ink .aic-keep { border-color: #fff; } body.t-ink .aic-ps { color: #bbb; } body.t-ink .aic-web, body.t-ink .aic-offer { border-color: #999; }',
+    'body.t-ink .aic-p:active { background: #fff; color: #000; } body.t-ink .aic-p:active .aic-ps { color: #000; }',
     'body.t-ink .aic-think, body.t-ink .aic-still, body.t-ink .aic-help, body.t-ink .aic-prev { color: #bbb; }',
     'body.t-ink .aic-more:active { background: #fff; color: #000; }'
   ].join('\n');
@@ -90,10 +117,17 @@
 
     function savePrefs() { db.put('prefs', prefs); }
     function currentModel() {
-      if (local) return (pc && pc.model) || '';
+      if (local) return KOS.localAI.here(pc) ? KOS.localAI.talker : (pc && pc.model) || '';
       return KOS.settings.get(cfg.settingModelPath, cfg.defaultModel || '') || cfg.defaultModel || '';
     }
-    function modelLabel(id) { return (id && modelNames[id]) || id || ''; }
+    // a live model of Gemini's (kernel/geminilive.go): it speaks, and its words are shown
+    function speaks(id) { return cfg.provider === 'gemini' && /live/.test(id) && !/translate|transcribe|duplex|tts|audio/.test(id); }
+    function modelLabel(id) { return local && id && id === KOS.localAI.talker ? 'This Kindle' : (id && modelNames[id]) || id || ''; }
+    // the word beside a chat's title. Local AI's is who will answer the next question: an old chat with the
+    // computer said its model's name while this Kindle answered (30 Dec 2026)
+    function chatLabel(meta) { return modelLabel(local ? currentModel() || meta.model : meta.model || currentModel()); }
+    // whom a question goes to, as a sentence names them ("Ask your computer anything")
+    function whom() { return local && KOS.localAI.here(pc) ? 'this Kindle' : who; }
     function persona() {
       if (prefs.persona === 'custom') return { id: 'custom', name: 'Custom', text: prefs.customSystem || '' };
       for (var i = 0; i < PERSONAS.length; i++) if (PERSONAS[i].id === prefs.persona) return PERSONAS[i];
@@ -103,7 +137,11 @@
     function checkKey(cb, fresh) {
       if (local) {
         return KOS.get('/api/ai' + (fresh ? '?fresh=1' : ''), function (err, d) {
-          if (!err && d && d.computer) { pc = d.computer; keyState = { set: !!pc.ready, hint: '' }; }
+          if (!err && d && d.computer) {
+            pc = d.computer;
+            KOS.localAI.talker = d.kindle || '';
+            keyState = { set: !!pc.ready || KOS.localAI.here(pc), hint: '' };
+          }
           if (cb) cb();
         });
       }
@@ -138,7 +176,11 @@
         { icon: 'plus', label: 'New chat', onclick: function () { openChat(null); } }
       ]
     });
-    p.onShow = function () { renderList(); };
+    p.onShow = function () {
+      renderList();
+      // (it may have got a model, or a computer, on the page that lay over this one)
+      if (local && keyState && !keyState.set) checkKey(function () { if (keyState.set && ctx.front(p)) renderList(); });
+    };
     // (an answer that came while the list is looked at: its line says so)
     function came() { if (ctx.front(p)) { convos = db.peek('convos', convos) || convos; renderList(); } }
     listOpen = came;
@@ -176,8 +218,9 @@
 
     // No computer yet (js/pc.js has the page that connects one): these are this app's words on it.
     var PC = { what: 'Local AI', head: 'The AI runs on your computer', icon: cfg.icon,
-      line: 'kosbridge, a small program there, runs a small AI on the computer’s own processor: no account, no key, and what you ask goes no further than the computer.' };
+      line: 'kosbridge, a small program there, runs a small AI on the computer’s own processor: no account, no key.' + (local ? ' ' + KOS.localAI.says('far') : '') };
     var joining = null; // (the lines that connect it stand in the list itself while there are no chats: ends them)
+    function S_who(v, cb) { KOS.settings.set('ai.chat', v, cb); }
     function needPc(then) { KOS.computer.need(PC, function () { checkKey(function () { if (!keyState || !keyState.set) renderList(); then(); }, true); }); }
 
     // The computer's AI isn't there yet: what is missing, and the way to it.
@@ -189,7 +232,7 @@
         h('div', { html: KOS.icon(cfg.icon) }),
         h('h3', { text: paired ? 'Set up the local AI' : 'Connect your computer' }),
         h('p', { text: paired ? ((pc.why ? pc.why + ' ' : 'Open kosbridge on your computer. ') + 'There, “Local AI” fetches a model once, and from then on it answers here.')
-          : 'A small AI on your own computer answers here: no account, no key, and what you ask goes no further than the computer.' }),
+          : 'A small AI on your own computer answers here: no account, no key. ' + KOS.localAI.says('far') }),
         paired ? again : h('button', { cls: 'btn primary', html: KOS.icon(cfg.icon) + 'Connect', onclick: function () { needPc(function () { if (onPc) onPc(true); else renderList(); }); } })
       ]);
     }
@@ -224,7 +267,7 @@
     function renderList() {
       // (no computer and no chats: this page is the one that connects it, as in Claude. While it
       // stands there nothing draws it anew: a code may be half typed)
-      var join = local && pc && !pc.paired && !convos.length && !KOS.kids.on();
+      var here = local && KOS.localAI.here(pc), join = local && pc && !pc.paired && !here && !convos.length && !KOS.kids.on();
       if (join && joining) return;
       if (joining) joining();
       joining = null;
@@ -234,11 +277,13 @@
         b.appendChild(h('h2', { text: ui.lastTwo(PC.head) }));
         b.appendChild(h('p', { cls: 'muted pc-line', text: ui.said(PC.line) }));
         joining = KOS.computer.form(p, b, PC, function () { checkKey(function () { if (joining) joining(); joining = null; if (ctx.front(p)) renderList(); }, true); });
+        b.appendChild(h('div', { cls: 'caps section-title', text: 'Without a computer' }));
+        b.appendChild(h('div', { cls: 'list boxed' }, [ui.row({ icon: 'kindleai', title: 'This Kindle, by itself', sub: 'Short answers, and the web when you say yes. It needs a small model first', wrap: true, chevron: true, onclick: toModel })]));
         return p.refreshPager();
       }
       if (keyState && !keyState.set) b.appendChild(onboardingCard());
       if (!convos.length) {
-        b.appendChild(ui.empty(cfg.icon, 'No chats yet', local ? 'Ask your computer anything. It answers by itself, and nothing you write leaves your home.' : 'Ask ' + cfg.appName + ' anything. Replies are formatted for this screen.',
+        b.appendChild(ui.empty(here ? 'kindleai' : cfg.icon, 'No chats yet', local ? KOS.localAI.says('none', here) : 'Ask ' + cfg.appName + ' anything. Replies are formatted for this screen.',
           { icon: 'plus', label: 'New chat', onclick: function () { openChat(null); } }));
         extras(b);
         p.refreshPager();
@@ -261,9 +306,14 @@
       extras(b);
       p.refreshPager();
     }
+    // the page where this Kindle gets a model of its own
+    function toModel() { KOS.shell.launch('settings', { section: 'aikindle', only: true }, { stack: true }); }
     // what else the app does, under the chats (cfg.extras: rows for ui.row,
     // onclick(ctx)): Gemini's "Make a background"
     function extras(b) {
+      if (local && KOS.localAI.here(pc) && pc && !pc.paired) {
+        b.appendChild(h('div', { cls: 'list boxed aic-extras', style: 'margin-top:1rem' }, [ui.row({ icon: 'laptop', title: 'Connect your computer', sub: 'A far larger AI answers from there', wrap: true, chevron: true, onclick: function () { needPc(function () { S_who('computer'); renderList(); }); } })]));
+      }
       if (!cfg.extras || !cfg.extras.length) return;
       var l = h('div', { cls: 'list boxed aic-extras', style: 'margin-top:1rem' });
       U.each(cfg.extras, function (x) {
@@ -284,7 +334,8 @@
 
       var turn = 0; // (start() counts the turns: an answer says which one it belongs to)
       var buffer = '', offset = 0, failures = 0, aiMsg = null, aiEl = null, aiBody = null, lastH = 0;
-      var usageEl = null, hintEl = null, stillEl = null, hintModel = '';
+      var small = false; // this Kindle answers the question that is running, not the computer
+      var usageEl = null, hintEl = null, stillEl = null, moreEl = null, hintModel = '';
       var began = 0, stage = '', seen = '/0', looked = '', askBox = null; // the computer's AI: since when, what it does, where it looked, a dialog of its
 
       // its answer is still being written, or has just come: that is this page's now
@@ -293,26 +344,27 @@
       if (!isNew) KOS.live.ai.clear(key(meta));
 
       var cp = ui.page({
-        title: meta.title, subtitle: modelLabel(meta.model || currentModel()), padded: false,
+        title: meta.title, subtitle: chatLabel(meta), padded: false,
         actions: [{ icon: 'more', label: 'Chat options', onclick: chatMenu }]
       });
       var chatEl = ui.words(h('div', { cls: 'chat' }), { from: cfg.appName, when: function () { return msgs.length > 0; } });
       cp.body.appendChild(chatEl);
 
       // ("Message your computer…" lost its end at the largest Mono: the hint is short enough for every look)
-      var ta = h('textarea', { cls: 'input', placeholder: local ? 'Ask your computer…' : 'Message ' + who + '…' });
+      var ta = h('textarea', { cls: 'input', placeholder: local ? 'Ask ' + whom() + '…' : 'Message ' + who + '…' });
       if (draft) ta.value = draft;
       var sendBtn = h('button', { cls: 'btn-ic', html: KOS.icon('send'), 'aria-label': 'Send' });
       ui.tap(sendBtn, function () { if (running) stop(); else send(); });
       var composer = ui.composer(cp, ta, sendBtn); // keeps the messages clear of it
 
-      cp.onShow = function () { cp.setTitle(meta.title, modelLabel(meta.model || currentModel())); };
+      cp.onShow = function () { cp.setTitle(meta.title, chatLabel(meta)); };
       // "New chat" tapped before the computer had said who it is: the title and the empty chat
       // name its model when the answer comes (only then, and only if it is another: no needless redraw)
       function heard(all) {
         if (closed) return;
         if (all === true && !running) return renderMessages(); // (just connected: the card goes)
-        cp.setTitle(meta.title, modelLabel(meta.model || currentModel()));
+        cp.setTitle(meta.title, chatLabel(meta));
+        if (local) composer.words('Ask ' + whom() + '…');
         if (!msgs.length && !running && hintModel !== modelLabel(currentModel())) renderMessages();
       }
       onPc = heard;
@@ -391,23 +443,96 @@
       function usageText(u) {
         if (!u) return '';
         var parts = [];
-        if (u.kindle) parts.push('This Kindle'); // (a sentence of the Kindle's own: no model wrote it)
+        if (u.wrote) parts.push('This Kindle’s small model, often wrong about facts');
+        else if (u.quotes) parts.push('This Kindle  ·  the pages’ own words');
+        else if (u.kindle) parts.push('This Kindle'); // (a sentence of the Kindle's own: no model wrote it)
         else if (u.model) parts.push(modelLabel(u.model));
-        if (u.here) parts.push('on your computer');
+        if (u.here && !u.kindle) parts.push('on your computer');
         if (u.from) parts.push('from your ' + u.from);
+        if (u.kept) parts.push('from ' + (u.kept === 'Weather' ? 'this Kindle’s forecast' : u.kept === 'Dictionary' ? 'its dictionary here' : 'the Wikipedia pack here'));
         if (u.secs) parts.push(u.secs < 90 ? u.secs + ' s' : Math.round(u.secs / 60) + ' min');
         if (u.inputTokens || u.outputTokens) parts.push(num(u.inputTokens) + ' in · ' + num(u.outputTokens) + ' out tokens');
+        if (u.came > 50000) parts.push((u.came / 1048576).toFixed(1) + ' MB with its sound');
         return parts.join('  ·  ');
       }
 
       function bodyHtml(m) {
         // (what the Kindle says itself is plain text: a task called "2*3*4" is no Markdown)
-        var html = !m.text ? '' : m.usage && m.usage.kindle ? '<p>' + U.esc(m.text) + '</p>' : ui.markdown(m.text);
+        var html = !m.text ? '' : m.usage && m.usage.kindle && !m.web ? '<p>' + U.esc(m.text).replace(/\n/g, '<br>') + '</p>' : ui.markdown(m.text);
+        if (m.web && m.web.pages) html = KOS.localAI.marked(html, m.web.pages.length);
         if (m.local) html += '<p class="aic-usage">Worked out on this Kindle. To ask ' + U.esc(who) + ' instead: ⋯, then Retry.</p>';
         if (m.stopped) html += '<p class="aic-usage">Stopped</p>';
         // (ui.dots: "Wi-Fi" is one word; "on this Wi-" ended a line of the error at the largest text)
         if (m.error) html += '<p class="aic-err">' + U.esc(ui.dots(m.error)) + '</p>';
-        return html || '<p class="aic-think">(empty reply)</p>';
+        return html || (m.offer ? '' : '<p class="aic-think">(empty reply)</p>');
+      }
+      // The bubble's text, and what belongs to it: the pages it is from, the offer to look on the web.
+      function fill(body, m, last) {
+        body.innerHTML = '<div class="aic-text">' + bodyHtml(m) + '</div>';
+        if (!local) return;
+        var LA = KOS.localAI, pages = LA.pages(ctx, m), offer = m.offer && LA.offer(m, last ? { here: LA.here(pc), look: function (q) { again(m, { web: 'yes', query: q }); }, without: function () { again(m, { web: 'no' }); } } : null);
+        if (!body.firstChild.innerHTML) body.removeChild(body.firstChild);
+        if (/^[a-z0-9]+$/i.test(m.pic || '')) {
+          var pic = h('img', { cls: 'aic-pic', alt: 'The drawing', src: KOS.url('/api/backgrounds/' + m.pic + '.png?w=400') });
+          pic.onerror = function () { if (pic.parentNode) pic.parentNode.removeChild(pic); }; // deleted since
+          body.appendChild(pic);
+        }
+        if (pages) body.appendChild(pages);
+        if (offer) body.appendChild(offer);
+      }
+      // Under the last answer: "Shall I remember that?", and the keys that ask for it another way.
+      function more(el, m) {
+        if (moreEl && moreEl.parentNode) moreEl.parentNode.removeChild(moreEl);
+        moreEl = null;
+        if (!local || !el || running) return;
+        var LA = KOS.localAI, i = indexOf(msgs, m), said = msgs[i - 1] || {}, box = h('div');
+        // (the computer didn't answer: this Kindle may)
+        if (m.error && !small && LA.talker && !KOS.kids.on()) {
+          el.appendChild(moreEl = h('div', { cls: 'aic-do' }, [h('button', { cls: 'btn small', html: KOS.icon('kindleai') + 'Ask this Kindle', onclick: function () { again(m, { here: true }); } })]));
+          return;
+        }
+        var keep = m.keep && LA.keep(m, { save: function () { save(); more(el, m); cp.refreshPager(); } });
+        var keys = LA.keys(m, said.how, {
+          up: function () {
+            KOS.post('/api/ai/web', { messages: apiMessages() }, function (err, d) {
+              if (closed || running || indexOf(msgs, m) !== msgs.length - 1) return;
+              if (err) return ui.toast(err.message);
+              if (!d.ask) return again(m, { web: 'yes', query: d.q });
+              m.offer = { q: d.q, why: 'asked', by: d.by };
+              save();
+              renderMessages();
+              scrollToEnd();
+            });
+          },
+          how: function (way) {
+            var u = { role: 'user', text: way === 'shorter' ? 'Shorter, please.' : 'Simpler, please.', how: way, at: Date.now() };
+            msgs.push(u);
+            chatEl.appendChild(msgEl(u));
+            save();
+            start();
+          },
+          always: function (words) {
+            KOS.post('/api/ai/knows', { tell: words, from: 'A tap in a chat' }, function (err) {
+              if (err && !/already/.test(err.message)) return ui.toast(err.message);
+              m.always = true;
+              save();
+              if (closed) return;
+              more(el, m);
+              cp.refreshPager();
+              ui.toast('From now on. It is in Local AI’s settings, under “What it knows”');
+            });
+          }
+        });
+        if (keep) box.appendChild(keep);
+        if (keys) box.appendChild(keys);
+        if (keep || keys) el.appendChild(moreEl = box);
+      }
+      // the last answer once more: from the web with these words, or without the web
+      function again(m, how) {
+        if (running || indexOf(msgs, m) !== msgs.length - 1) return;
+        msgs.pop();
+        renderMessages();
+        start(how);
       }
 
       function msgEl(m) {
@@ -420,7 +545,8 @@
           return el;
         }
         var more = h('button', { cls: 'aic-more', html: KOS.icon('more'), 'aria-label': 'Message options' });
-        var body = h('div', { cls: 'm-body md', html: bodyHtml(m) });
+        var body = h('div', { cls: 'm-body md' });
+        fill(body, m, m !== aiMsg && msgs[msgs.length - 1] === m);
         el = h('div', { cls: 'msg ai' }, [h('div', { cls: 'm-who' }, [more, cfg.appName]), body]);
         ui.tap(more, function (e) { e.stopPropagation(); messageMenu(m); });
         el.bodyEl = body;
@@ -454,12 +580,13 @@
 
       function renderMessages() {
         ui.clear(chatEl);
-        usageEl = null; hintEl = null; stillEl = null;
+        usageEl = null; hintEl = null; stillEl = null; moreEl = null;
         if (!msgs.length) {
           var pers = persona();
           hintModel = modelLabel(currentModel());
-          hintEl = ui.empty(cfg.icon, 'Ask ' + who + ' anything',
-            (pers.id !== 'default' ? 'Persona: ' + pers.name + '  ·  ' : '') + (local ? (modelLabel(currentModel()) ? modelLabel(currentModel()) + '  ·  ' : '') + 'Nothing leaves your home' : modelLabel(currentModel()) + (prefs.webSearch ? '  ·  Web search on' : '')));
+          var here = local && KOS.localAI.here(pc);
+          hintEl = ui.empty(here ? 'kindleai' : cfg.icon, 'Ask ' + whom() + ' anything',
+            (pers.id !== 'default' && !here ? 'Persona: ' + pers.name + '  ·  ' : '') + (local ? (modelLabel(currentModel()) ? modelLabel(currentModel()) + '  ·  ' : '') + KOS.localAI.says('chat', here) : modelLabel(currentModel()) + (speaks(currentModel()) ? '  ·  It speaks its answer; you see it written' : '') + (prefs.webSearch ? '  ·  Web search on' : '')));
           chatEl.appendChild(hintEl);
           if (keyState && !keyState.set) chatEl.appendChild(onboardingCard());
           return;
@@ -470,7 +597,7 @@
           chatEl.appendChild(el);
           if (m.role === 'assistant') { lastAi = el; lastAiMsg = m; }
         });
-        if (lastAi && lastAiMsg === msgs[msgs.length - 1]) showUsage(lastAi, lastAiMsg);
+        if (lastAi && lastAiMsg === msgs[msgs.length - 1]) { showUsage(lastAi, lastAiMsg); more(lastAi, lastAiMsg); }
       }
 
       function save() {
@@ -484,7 +611,7 @@
               break;
             }
           }
-          cp.setTitle(meta.title, modelLabel(meta.model || currentModel()));
+          cp.setTitle(meta.title, chatLabel(meta));
         }
         upsertConvo(meta);
         db.put('c-' + meta.id, { messages: msgs });
@@ -495,10 +622,13 @@
       function apiMessages() {
         var out = [];
         U.each(msgs, function (m) {
-          if (m === aiMsg || !m.text) return;
+          // (an offer that nobody took up: the question before it has had no answer, and is not asked again with the next)
+          var text = m.text || (m.offer && m !== aiMsg ? 'I would have to look that up on the web.' : '');
+          if (m === aiMsg || !text) return;
+          if (m.web) text = KOS.localAI.plain(text); // (the numbers of its pages mean nothing in another answer)
           var role = m.role === 'assistant' ? 'assistant' : 'user';
-          if (out.length && out[out.length - 1].role === role) out[out.length - 1].text += '\n\n' + m.text;
-          else out.push({ role: role, text: m.text });
+          if (out.length && out[out.length - 1].role === role) out[out.length - 1].text += '\n\n' + text;
+          else out.push({ role: role, text: text });
         });
         while (out.length && out[0].role !== 'user') out.shift();
         return out;
@@ -514,11 +644,12 @@
           return pasteKey(function () { if (keyState && keyState.set) send(); });
         }
         // (no computer yet: it is connected first, with the question kept in its field, and then sent)
-        if (!here && local && pc && !pc.paired) return needPc(function () { if (pc && pc.paired) send(); });
+        if (!here && local && pc && !pc.paired && !KOS.localAI.here(pc)) return needPc(function () { if (pc && pc.paired) send(); });
         ta.value = '';
         composer.grow();
         try { ta.blur(); } catch (e) {}
         if (hintEl && hintEl.parentNode) { ui.clear(chatEl); hintEl = null; }
+        else quiet();
         var m = { role: 'user', text: text, at: Date.now() };
         msgs.push(m);
         chatEl.appendChild(msgEl(m));
@@ -533,11 +664,22 @@
         start();
       }
 
-      function start() {
-        var req = apiMessages();
-        if (!req.length || req[req.length - 1].role !== 'user') return ui.toast('Nothing to send');
+      // A new message comes under the last answer: what could be tapped there goes, also the offer in its bubble.
+      function quiet() {
+        var m = msgs[msgs.length - 1], els = chatEl.querySelectorAll('.msg.ai');
+        more(null);
+        if (m && m.offer && els.length) fill(els[els.length - 1].bodyEl, m, false);
+      }
+      // how: {web: 'yes', query} or {web: 'no'} (the person has decided about the web), {how: 'shorter'}
+      function start(how) {
+        var last = msgs[msgs.length - 1] || {}, req;
+        if (last.how) how = { how: last.how };
+        req = apiMessages();
+        if (how && how.how) req.pop(); // (the kernel says it in its own words, of the answer before)
+        if (!req.length || !(how && how.how) && req[req.length - 1].role !== 'user') return ui.toast('Nothing to send');
         if (usageEl && usageEl.parentNode) usageEl.parentNode.removeChild(usageEl);
         usageEl = null;
+        more(null);
         aiMsg = { role: 'assistant', text: '', at: Date.now() };
         msgs.push(aiMsg);
         aiEl = msgEl(aiMsg);
@@ -557,7 +699,7 @@
 
         var model = currentModel();
         meta.model = model;
-        if (local) { began = Date.now(); looked = ''; return ask(req, null); }
+        if (local) { began = Date.now(); looked = ''; small = !!(how && how.here) || KOS.localAI.here(pc); return ask(req, null, how); }
         KOS.post('/api/ai/chat', {
           provider: cfg.provider, model: model, system: system(req[req.length - 1].text),
           messages: req, webSearch: !!prefs.webSearch
@@ -577,7 +719,7 @@
 
       // The computer's AI, through the one door. tool: what a tool of the
       // Kindle's just gave, for the answer (then it isn't offered the tools again).
-      function ask(req, tool) {
+      function ask(req, tool, how) {
         var mine = turn, ev = tool || prefs.tools === false || KOS.kids.on() ? null : lastAdded(); // (the turn it is asked in: start() counts them)
         stage = '';
         seen = '/0';
@@ -591,9 +733,10 @@
         });
         function post(last) {
           KOS.post('/api/ai/ask', {
-            kind: 'chat', 'for': 'chat', brain: 'computer', system: system(req[req.length - 1].text), messages: req,
+            kind: 'chat', 'for': 'chat', brain: small ? 'kindle' : 'computer', system: system(req[req.length - 1].text), messages: req,
             // (in the Kids profile the owner's To-Do, Calendar and Notes are not looked at: the kernel refuses it too)
-            tools: prefs.tools !== false && !tool && !KOS.kids.on(), tool: tool || undefined, last: last || undefined
+            tools: prefs.tools !== false && !tool && !KOS.kids.on(), tool: tool || undefined, last: last || undefined,
+            web: how && how.web || undefined, query: how && how.query || undefined, how: how && how.how || undefined
           }, function (err, d) {
             if (mine !== turn) { if (d && d.id) KOS.api('DELETE', '/api/ai/jobs/' + d.id, null, null); return; }
             if (closed && !running) return;
@@ -618,7 +761,8 @@
       // what it does before its first sentence, in the bubble
       function waiting(d) {
         var s = d.stage === 'waiting' ? (d.ahead > 1 ? d.ahead + ' questions are before this one…' : 'One question is before this one…') :
-          d.stage === 'loading' ? 'The model is starting on your computer…' : /^part \d/.test(d.stage || '') ? 'Reading ' + d.stage + '…' : 'Thinking…';
+          d.stage === 'loading' ? 'The model is starting on your computer…' : /^part \d/.test(d.stage || '') ? 'Reading ' + d.stage + '…' :
+          d.stage === 'searching' ? 'Looking on the web…' : d.stage === 'reading' ? 'Reading the pages…' : 'Thinking…';
         if (s === stage || buffer) return;
         stage = s;
         aiBody.innerHTML = '<p class="aic-think">' + U.esc(ui.dots(s)) + '</p>';
@@ -639,9 +783,14 @@
           if (T.isChange(t.name)) {
             buffer = r.said;
             if (r.ok && r.id) aiMsg.added = r.id;
+            if (r.pic) aiMsg.pic = r.pic; // (a drawing that was kept stands in the answer)
             return finish({ brain: 'kindle' });
           }
           looked = t.from || '';
+          if (small) { // (it says what stands there; its model isn't asked)
+            buffer = T.told(r && r.text);
+            return finish(r && r.ok ? { brain: 'kindle' } : { brain: 'kindle', error: buffer });
+          }
           aiBody.innerHTML = '<p class="aic-think">Thinking…</p>';
           ask(req, { name: t.name, ok: !!(r && r.ok), text: T.plain(r && r.text) });
         }
@@ -653,7 +802,7 @@
       // the persona, and how to draw a graph when the message is about one
       function system(asked) {
         var t = persona().text || '';
-        if (!/\b(graph|plot|curve|function|equation|parabola|derivative|integral)s?\b/i.test(asked)) return t;
+        if (speaks(currentModel()) || !/\b(graph|plot|curve|function|equation|parabola|derivative|integral)s?\b/i.test(asked)) return t;
         return (t ? t + '\n\n' : '') + 'To show a graph, write a fenced code block marked graph with one function of x on each line (four at most), such as sin(x)/x, and optionally a last line like "x: -5 to 5". The screen draws it.';
       }
 
@@ -716,25 +865,39 @@
         else if (d.error) m.error = d.error;
         if (d.inputTokens || d.outputTokens || d.model) {
           m.usage = { model: d.model || meta.model, inputTokens: d.inputTokens || 0, outputTokens: d.outputTokens || 0 };
+          if (d.came) m.usage.came = d.came;
           if (d.model) meta.model = d.model;
         }
         // the computer's: that it stayed there, where it looked, how long it took
         if (local && !d.stopped && !d.error) m.usage = { model: d.model || meta.model, here: true, from: looked, secs: Math.max(1, Math.round((Date.now() - began) / 1000)) };
         // (what the Kindle answered itself, without the computer: "Which day is it?")
-        if (local && d.brain === 'kindle' && !d.stopped && !d.error) m.usage = { kindle: true };
+        if (local && d.brain === 'kindle' && !d.stopped && !d.error) {
+          m.usage = { kindle: true };
+          if (small && looked) m.usage.from = looked;
+          if (d.web && d.web.pages && d.web.pages.length) m.usage.quotes = true;
+          else if (d.model) { m.usage.wrote = d.model; m.usage.secs = Math.max(1, Math.round((Date.now() - began) / 1000)); }
+        }
+        if (local && !d.stopped) {
+          if (d.web) m.web = d.web;
+          if (d.offer) m.offer = d.offer;
+          if (d.keep) m.keep = d.keep;
+          if (d.from && m.usage) m.usage.kept = d.from;
+          if (m.offer && !m.text) delete m.usage;
+        }
         save();
         if (away) {
           away = false;
           delete AWAY[key(meta)];
-          tell(m.error ? 'failed' : 'done');
+          tell(m.error ? 'failed' : m.offer && !m.text ? 'asks' : 'done');
           if (listOpen) listOpen();
         }
         if (closed) return;
         if (el && el.bodyEl) {
-          el.bodyEl.innerHTML = bodyHtml(m);
+          fill(el.bodyEl, m, true);
           showUsage(el, m);
+          more(el, m);
         }
-        cp.setTitle(meta.title, modelLabel(meta.model));
+        cp.setTitle(meta.title, chatLabel(meta));
         scrollToEnd();
       }
 
@@ -742,10 +905,12 @@
         var notesDb = KOS.kv('notes');
         notesDb.get('items', function (err, arr) {
           if (!(arr instanceof Array)) arr = [];
-          var first = trim(m.text.split('\n')[0].replace(/^[#>*\-\s]+/, '').replace(/[*_`]/g, ''));
-          var now = Date.now();
+          var first = trim(KOS.localAI.plain(m.text.split('\n')[0]).replace(/^[#>*\-\s]+/, '').replace(/[*_`]/g, ''));
+          var now = Date.now(), body = m.text;
+          // (with the pages it is from: their numbers stand in the text)
+          if (m.web && m.web.pages) U.each(m.web.pages, function (p, i) { body += (i ? '\n' : '\n\n') + '[' + p.n + '] ' + (p.title ? p.title + ', ' : '') + p.url; });
           arr.push({
-            id: U.uid(), title: (first || (local ? 'An answer from your computer' : cfg.appName + ' reply')).slice(0, 60), body: m.text,
+            id: U.uid(), title: (first || (local ? 'An answer from ' + whom() : cfg.appName + ' reply')).slice(0, 60), body: body,
             pinned: false, tags: ['ai'], created: now, updated: now
           });
           notesDb.put('items', arr, function (e) { ui.toast(e ? 'Couldn’t save to Notes' : 'Copied to Notes'); });
@@ -760,7 +925,7 @@
         while (msgs.length && msgs[msgs.length - 1].role !== 'user') msgs.pop();
         if (!msgs.length) return ui.toast('Nothing to retry');
         renderMessages();
-        start();
+        start(m.web && m.web.q && local ? { web: 'yes', query: m.web.q } : null); // (the words were seen, or sent, already)
       }
 
       function messageMenu(m) {
@@ -787,7 +952,7 @@
               v = trim(v);
               if (!v) return;
               meta.title = v.slice(0, 80);
-              cp.setTitle(meta.title, modelLabel(meta.model || currentModel()));
+              cp.setTitle(meta.title, chatLabel(meta));
               if (msgs.length) upsertConvo(meta);
             });
           } },
@@ -830,10 +995,14 @@
       // look at on this Kindle, how it should answer.
       function renderLocal() {
         var b = ui.clear(sp.body), l = h('div', { cls: 'list boxed' });
+        KOS.localAI.who(ctx, b, pc, { model: toModel, pick: function (v) {
+          if (v === 'computer' && pc && !pc.paired) return needPc(function () { S_who(v, render); });
+          S_who(v, function () { keyState = { set: !!(pc && pc.ready) || KOS.localAI.here(pc), hint: '' }; render(); });
+        } });
         b.appendChild(section('Your computer'));
         l.appendChild(ui.row({
           icon: cfg.icon, title: !pc ? 'Checking…' : !pc.paired ? 'Not connected' : pc.ready ? (pc.model || 'Ready') : 'Not set up yet', wrap: true,
-          sub: !pc ? '' : !pc.paired ? 'What you ask here needs it' : pc.ready ? (pc.away ? 'It doesn’t answer just now: is it awake?' : pc.state === 'ready' ? 'Its model is awake' : pc.state === 'starting' ? 'Its model is starting' : 'Its model sleeps until you ask') : (pc.why || 'Open kosbridge on the computer')
+          sub: !pc ? '' : !pc.paired ? (KOS.localAI.here(pc) ? 'A far larger AI answers from there' : 'What you ask here needs it') : pc.ready ? (pc.away ? 'It doesn’t answer just now: is it awake?' : pc.state === 'ready' ? 'Its model is awake' : pc.state === 'starting' ? 'Its model is starting' : 'Its model sleeps until you ask') : (pc.why || 'Open kosbridge on the computer')
         }));
         if (pc && !pc.paired) l.appendChild(ui.row({ icon: 'link', title: 'Connect it', chevron: true, onclick: function () { needPc(render); } }));
         else {
@@ -841,7 +1010,7 @@
           l.appendChild(ui.row({ icon: 'laptop', title: 'All about your computer', chevron: true, onclick: KOS.computer.open }));
         }
         b.appendChild(l);
-        b.appendChild(h('div', { cls: 'aic-help', text: 'It runs on your computer’s own processor, through kosbridge: no account, no key. What you ask goes to your computer and no further.' }));
+        b.appendChild(h('div', { cls: 'aic-help', text: ui.said('It runs on your computer’s own processor, through kosbridge: no account, no key. ' + KOS.localAI.says('far')) }));
 
         b.appendChild(section('Replies'));
         var rl = h('div', { cls: 'list boxed' }), pers = persona();
@@ -853,6 +1022,7 @@
         rl.appendChild(ui.row({ icon: 'user', title: 'Persona', sub: pers.name, chevron: true, onclick: choosePersona }));
         b.appendChild(rl);
         if (pers.id === 'custom' && pers.text) b.appendChild(h('div', { cls: 'aic-prev', text: pers.text.slice(0, 400) }));
+        KOS.localAI.settings(ctx, b, render);
         chats(b);
         sp.refreshPager();
       }
@@ -967,14 +1137,16 @@
               U.each(list, function (m) {
                 if (!m || typeof m.id !== 'string') return;
                 names[m.id] = String(m.name || m.id);
-                if (!lst || of !== m.free) { // the kernel sends them in this order
-                  of = m.free;
-                  b2.appendChild(section(of === 'yes' ? 'Free of charge' : of === 'no' ? 'Need billing' : 'Not on Google’s price page'));
+                var kind = m.live ? 'live' : m.free;
+                if (!lst || of !== kind) { // the kernel sends them in this order
+                  of = kind;
+                  b2.appendChild(section(of === 'live' ? 'Live' : of === 'yes' ? 'Free of charge' : of === 'no' ? 'Need billing' : 'Not on Google’s price page'));
+                  if (of === 'live') b2.appendChild(h('p', { cls: 'small muted', style: 'margin:0 0 0.4rem', text: 'Made for talking: it speaks its answer, and you see it written.' }));
                   b2.appendChild(lst = h('div', { cls: 'list' }));
                 }
                 lst.appendChild(ui.row({
                   icon: m.id === cur ? 'check' : 'cpu', title: names[m.id],
-                  sub: (limitLine(m.limits) ? limitLine(m.limits) + '  ·  ' : '') + m.id,
+                  sub: (m.live && m.free ? (m.free === 'yes' ? 'Free' : 'Needs billing') + '  ·  ' : '') + (limitLine(m.limits) ? limitLine(m.limits) + '  ·  ' : '') + m.id,
                   end: h('button', { cls: 'btn-ic', html: KOS.icon('info'), 'aria-label': 'About ' + names[m.id], onclick: function (ev) {
                     ev.stopPropagation();
                     modelPage(m);
@@ -1021,6 +1193,11 @@
           function paint(use) {
             var b = ui.clear(ip.body), known = {}, l;
             if (m.about) b.appendChild(h('p', { style: 'margin:0', text: m.about }));
+            if (m.live) {
+              b.appendChild(section('How it answers'));
+              b.appendChild(h('div', { cls: 'aic-help', style: 'margin-top:0', text: 'It speaks its answer, and you see it written, in plain sentences: no tables, no formulas in signs. Google sends the sound too, about 4 MB for each minute of it. KindleOS throws that away as it comes; how much it was stands under each answer.' }));
+              b.appendChild(h('div', { cls: 'aic-help', text: 'It is for this chat. Ask, Translate, summaries and drawings go to ' + modelLabel(cfg.defaultModel) + ' while it is chosen.' }));
+            }
 
             b.appendChild(section('Price'));
             l = h('div', { cls: 'list boxed' });

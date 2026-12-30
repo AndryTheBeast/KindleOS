@@ -9,7 +9,7 @@ A small AI that runs on the Kindle itself, with the computer and Wi-Fi off. Noth
 What to expect of the speaking model:
 
 - It is small. It writes about six words a second, a sentence in three to eight seconds; the first answer after a while takes some seconds more, while the model is read from the storage.
-- It writes plain English, and it can wander off the question or be wrong about facts. It is asked only where a page names it; everything else asks your computer, Gemini or Claude as before.
+- It writes plain English, and it can wander off the question or be wrong about facts. It answers in Local AI’s chat when you choose it or have no computer there, and else only where a page names it; everything else asks your computer, Gemini or Claude as before.
 - It needs free memory: its own size and 60 MB more. With less free, it says so and does nothing; close an app or two and try again. It leaves the memory again a minute after its last answer.
 - Should it ever get too slow to be of use, it stops itself and says so. Nothing else is harmed.
 

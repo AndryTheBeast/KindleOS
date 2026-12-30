@@ -241,7 +241,17 @@ async function main() {
     }
     if (done) await done();
     if (count) { await count.take([undefined, ...frames]); await count.save(process.env.SIM_FUNCS); }
-    if (!v) { console.log('timed out after', Math.round((Date.now() - t0) / 60000), 'min'); process.exitCode = 2; return; }
+    if (!v) {
+      console.log('timed out after', Math.round((Date.now() - t0) / 60000), 'min' + (last ? ', in: ' + last : ''));
+      // (what was done by then: a run that hangs said nothing at all, 30 Dec 2026)
+      let p = null; try { p = await get('/api/kv/selftest/progress'); p = p.value || p; } catch (e) {}
+      const l = p && (p.results || p.tests || p.done) || [];
+      // SIM_PEEK=FILE.png: how the screen stood then
+      const pic = process.env.SIM_PEEK && await send('Page.captureScreenshot', { format: 'png' });
+      if (pic && pic.result && pic.result.data) fs.writeFileSync(process.env.SIM_PEEK.replace(/\.png$/, (process.env.SIM_PORT || '') + '.png'), Buffer.from(pic.result.data, 'base64'));
+      for (const x of Array.isArray(l) ? l : []) console.log(`  ${x.state} | ${x.name} | ${String(x.detail || '').slice(0, 300)}`);
+      process.exitCode = 2; return;
+    }
     const bad = v.tests.filter((x) => x.state !== 'pass');
     console.log(`${v.tests.length} tests, ${v.tests.length - bad.length} passed, ${Math.round(v.ms / 1000)} s`);
     for (const x of bad) console.log(`${x.suite} | ${x.name} | ${x.state} | ${String(x.detail).slice(0, x.suite === 'Coverage' ? 9000 : 300)}`);

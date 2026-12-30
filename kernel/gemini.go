@@ -34,6 +34,7 @@ type geminiModel struct {
 	Out    int64         `json:"out,omitempty"` // the longest answer
 	Thinks bool          `json:"thinks,omitempty"`
 	Free   string        `json:"free,omitempty"` // "yes", "no", "" where Google's price page doesn't have it
+	Live   bool          `json:"live,omitempty"` // it speaks its answer (geminilive.go)
 	Goes   string        `json:"goes,omitempty"` // retired: the model that answers in its place
 	Limits []geminiLimit `json:"limits,omitempty"`
 }
@@ -70,6 +71,8 @@ var geminiPriced = []struct {
 	{"gemini-3-flash-preview", "yes"}, {"gemini-2.5-flash-lite", "yes"},
 	{"gemma-4-*", "yes"}, {"gemini-robotics-er-2-preview", "yes"},
 	{"gemini-4-carbon", "no"}, {"gemini-4-neon", "no"}, {"gemini-3.1-pro-preview", "no"},
+	// (these read on geminiLivePrices)
+	{"gemini-live-1", "yes"}, {"gemini-4-live", "yes"}, {"gemini-3.8-live", "yes"}, {"gemini-3.8-live-extended-thinking", "yes"}, {"gemini-3.1-flash-live-preview", "yes"},
 }
 
 // Retired on 1 December 2026; Google sends what is asked of them to these.
@@ -77,7 +80,7 @@ var geminiGone = map[string]string{"gemini-2.5-flash": "gemini-3.5-flash-lite", 
 
 const geminiDefault = "gemini-3.8-flash"
 
-// Models that don't chat in writing: pictures, speech, live talk, films, music…
+// Models that don't chat: pictures, speech, films, music… (live ones do: geminilive.go)
 var geminiOther = regexp.MustCompile(`image|banana|tts|transcribe|translate|live|audio|embed|omni|computer|decision|streaming|customtools|genie|lyria|veo|research|aqa`)
 
 func geminiMakesPictures(id string) bool {
@@ -138,10 +141,14 @@ func (a *AI) geminiModels() ([]geminiModel, error) {
 		}
 		for _, m := range raw.Models {
 			id := strings.TrimPrefix(m.Name, "models/")
-			if !strings.HasPrefix(id, "gemini") && !strings.HasPrefix(id, "gemma") || !slices.Contains(m.Methods, "generateContent") {
+			if !strings.HasPrefix(id, "gemini") && !strings.HasPrefix(id, "gemma") {
 				continue
 			}
-			g := geminiModel{ID: id, Name: cut(m.DisplayName, 80), About: cut(strings.TrimSpace(m.Description), 400), In: m.In, Out: m.Out, Thinks: m.Thinking, Goes: geminiGone[id]}
+			live := geminiLive(id) && slices.Contains(m.Methods, "bidiGenerateContent")
+			if !live && !slices.Contains(m.Methods, "generateContent") {
+				continue
+			}
+			g := geminiModel{ID: id, Name: cut(m.DisplayName, 80), About: cut(strings.TrimSpace(m.Description), 400), In: m.In, Out: m.Out, Thinks: m.Thinking, Live: live, Goes: geminiGone[id]}
 			if g.Name == "" {
 				g.Name = id
 			}
@@ -161,7 +168,8 @@ func (a *AI) geminiModels() ([]geminiModel, error) {
 }
 
 // chatModels is the Gemini app's list: only those that chat, the free ones
-// first, then those the price page doesn't have, then those that need billing.
+// first, then those the price page doesn't have, then those that need billing;
+// at the end those that speak.
 // A retired one is left out: what answers in its place is in the list.
 func (a *AI) chatModels() ([]geminiModel, error) {
 	all, err := a.geminiModels()
@@ -173,7 +181,7 @@ func (a *AI) chatModels() ([]geminiModel, error) {
 	a.use.Unlock()
 	out := []geminiModel{}
 	for _, m := range all {
-		if geminiOther.MatchString(m.ID) || m.Goes != "" {
+		if geminiOther.MatchString(m.ID) && !m.Live || m.Goes != "" {
 			continue
 		}
 		m.Limits = kept[m.ID].Limits
@@ -182,6 +190,9 @@ func (a *AI) chatModels() ([]geminiModel, error) {
 	group := map[string]int{"yes": 0, "": 1, "no": 2}
 	sort.SliceStable(out, func(i, j int) bool {
 		x, y := out[i], out[j]
+		if x.Live != y.Live {
+			return y.Live
+		}
 		if group[x.Free] != group[y.Free] {
 			return group[x.Free] < group[y.Free]
 		}
@@ -348,7 +359,10 @@ func (a *AI) modelUse(id string) map[string]any {
 			minute++
 		}
 	}
-	limits, works := k[id].Limits, k[id].Works
+	limits, works, prices := k[id].Limits, k[id].Works, geminiPrices
+	if geminiLive(id) {
+		prices = geminiLivePrices
+	}
 	if limits == nil {
 		limits = []geminiLimit{}
 	}
@@ -359,5 +373,5 @@ func (a *AI) modelUse(id string) map[string]any {
 			}
 		}
 	}
-	return map[string]any{"id": id, "limits": limits, "works": works, "minute": minute, "day": u.N[id], "dayTokens": u.Tok[id], "resets": next.UnixMilli(), "prices": geminiPrices}
+	return map[string]any{"id": id, "limits": limits, "works": works, "minute": minute, "day": u.N[id], "dayTokens": u.Tok[id], "resets": next.UnixMilli(), "prices": prices}
 }

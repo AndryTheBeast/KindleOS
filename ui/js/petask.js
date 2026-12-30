@@ -422,7 +422,7 @@
 
   // ------------------------------------------------------------ the web, and an assistant: rows to tap
 
-  var WAY = { computer: ['computer', 'pcai'], claude: ['claude', 'sparkle'], gemini: ['gemini', 'star4'] };
+  var WAY = { computer: ['computer', 'localai'], claude: ['claude', 'sparkle'], gemini: ['gemini', 'star4'] };
   function elsewhere(text, name) {
     // (its name is no part of what goes out)
     var t = String(text || '').replace(/\s+/g, ' ').replace(/^ | $/g, ''), out = [], n = norm(name), low = t.toLowerCase();
@@ -438,6 +438,10 @@
     if (to && KOS.apps.get(to[0])) {
       // (written into its field: who is asked sends it)
       out.push({ group: 'Elsewhere', wrap: true, icon: to[1], title: 'Shall I ask ' + (w.id === 'computer' ? 'your computer' : w.name) + '?', sub: w.name + ' \u00B7 written there, sent when you say so', app: to[0], params: { draft: t } });
+    }
+    // (no computer and no cloud: Local AI answers on this Kindle, and looks on the web when you say so)
+    if (!to && KOS.ask && KOS.ask.here && KOS.apps.get('computer')) {
+      out.push({ group: 'Elsewhere', wrap: true, icon: 'localai', title: 'Shall I ask Local AI?', sub: 'It answers on this Kindle \u00B7 written there, sent when you say so', app: 'computer', params: { draft: t } });
     }
     return out;
   }

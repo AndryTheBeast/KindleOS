@@ -11,8 +11,8 @@ type knowsPage struct {
 	Struck []struct {
 		ID, Name string
 	} `json:"struck"`
-	Told []petTold `json:"told"`
-	Room int       `json:"room"`
+	Told []toldThing `json:"told"`
+	Room int         `json:"room"`
 }
 
 func knowsOf(t *testing.T, k *Kernel) knowsPage {

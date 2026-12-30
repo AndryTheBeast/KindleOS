@@ -216,11 +216,12 @@
     return t.api('POST', '/api/pet/clock', body, function (d, st) { return st === 200 && !!d && d.now > 0 || 'the test clock answered ' + st; });
   }
   // the clock as the Kindle has it, and nobody: what the next suite finds
+  // (the shell is told too, as the app tells it: Find was still "Ask Pip" to the test after this one, on the Kindle, 30 Dec 2026)
   function tidy(t) {
     return t.step('nobody, and the clock as it is', function (done) {
       post('/api/pet/do', { what: 'goodbye', sure: true }, function () {
         KOS.api('PUT', '/api/kv/petaway/list', '[]', function () {
-          post('/api/pet/clock', { reset: true }, function () { done(); });
+          post('/api/pet/clock', { reset: true }, function () { KOS.pet.changed(); KOS.pet.ask(function () { done(); }); });
         }, { raw: true });
       });
     });

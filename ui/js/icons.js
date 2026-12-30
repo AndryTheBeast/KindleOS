@@ -156,6 +156,8 @@
     // the AI that runs on the owner's computer (Local AI): a monitor with a spark on it, the owner's
     // pick of nine (28 Dec 2026). 18 of the 24 wide and 17 high; "laptop" stood there before, 19 by
     // 13.5 with a screen of 14 by 10, and looked smaller than its neighbours on Home.
+    kindleai: '<rect x="4.5" y="2" width="15" height="20" rx="1.8"/><path d="M4.5 18.2h15"/><path class="f" d="M12 6.5c.3 1.9 1.7 3.3 3.6 3.6-1.9.3-3.3 1.7-3.6 3.6-.3-1.9-1.7-3.3-3.6-3.6 1.9-.3 3.3-1.7 3.6-3.6z"/>',
+    localai: '<path d="M8.8 14.6H3.9a1.8 1.8 0 01-1.8-1.8V4.6a1.8 1.8 0 011.8-1.8h12.2a1.8 1.8 0 011.8 1.4"/><path d="M4.4 18.8h4.4"/><rect x="12.4" y="7.6" width="9.6" height="13.6" rx="1.6"/><path class="f" d="M12.4 17.35h1.05a.55 .55 0 0 0 .55 .55h6.4a.55 .55 0 0 0 .55 -.55H22v2.25a1.6 1.6 0 01-1.6 1.6H14a1.6 1.6 0 01-1.6-1.6z"/><path class="f" d="M17.2 10.18C17.46 11.64 18.84 13.02 20.3 13.28C18.84 13.54 17.46 14.92 17.2 16.38C16.94 14.92 15.56 13.54 14.1 13.28C15.56 13.02 16.94 11.64 17.2 10.18z"/>', // (the app: a computer and this Kindle; pcai and kindleai are the one or the other)
     pcai: '<rect x="3" y="3.5" width="18" height="13" rx="1.8"/><path d="M8 20.5h8M12 16.5v4"/><path class="f" d="M12 6.4c.3 1.9 1.7 3.3 3.6 3.6-1.9.3-3.3 1.7-3.6 3.6-.3-1.9-1.7-3.3-3.6-3.6 1.9-.3 3.3-1.7 3.6-3.6z"/>',
     translate: '<path d="M3.25 5.85h9.5M7.95 3.65v2.2M10.95 5.85c-.7 3.4-3 6.2-6.7 7.8M5.25 8.85c1.2 2.2 3 3.8 5.3 4.8M12.25 20.35l4.2-10 4.3 10M13.75 16.85h5.5"/>',
     ask: '<path d="M4 4.5h16v12H9.5L5 20.5v-4H4z"/><path d="M10 8.9a2.1 2.1 0 114.1.6c0 1.3-2 1.5-2 2.8M12.1 14.2h.01"/>',

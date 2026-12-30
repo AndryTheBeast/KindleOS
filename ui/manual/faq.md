@@ -6,9 +6,9 @@
 
 **Do I need a Claude API key?** No. Claude works through Claude Code on your own computer, with your own Claude sign-in, through kosbridge. Gemini does need your own Gemini API key.
 
-**Is there an AI that works with the computer and Wi-Fi off?** Yes, a small one: see This Kindle’s own AI. It understands a request written in Find without anything to download; finding by meaning and writing short answers each need a model on the Kindle.
+**Is there an AI that works with the computer and Wi-Fi off?** Yes, a small one: see This Kindle’s own AI. It understands a request written in Find without anything to download; finding by meaning and writing short answers each need a model on the Kindle. With one that writes, **Local AI**'s chat works without the computer too; for facts it asks to look on the web, which needs Wi-Fi.
 
-**Is there an AI that needs no account at all?** Yes: **Local AI**. kosbridge runs a small model on your computer’s own processor, and nothing you ask leaves your home. **Settings → AI assistants → Only my computer** keeps Gemini and Claude out of everything.
+**Is there an AI that needs no account at all?** Yes: **Local AI**. kosbridge runs a small model on your computer’s own processor, and what you ask goes no further than that. It can look on the web, asks you first, and sends only the search words; with **Look on the web** on **Never** nothing goes out at all. **Settings → AI assistants → Only my computer** keeps Gemini and Claude out of everything.
 
 **Can Claude change my notes without asking?** No. Every change shows a dialog on the Kindle with exactly what will be written, and nothing happens until you tap the button. You can also turn the tools off in **Claude → ⋯**.
 

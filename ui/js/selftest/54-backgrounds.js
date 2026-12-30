@@ -375,7 +375,6 @@
       .api('DELETE', '/api/secrets/gemini', null, null)
       .api('POST', '/api/claude/unpair', {}, function () { return true; })
       .back().tap('Make one from words').see('Neither is set up yet').see('Connect your computer')
-      .tap('Draw a scene instead').until(function () { return title() === 'Draw a scene'; }, 'a scene instead').back()
       .tap('Set up Gemini').until(function () { return title() !== 'Make a background' && title() !== 'Backgrounds'; }, 'the Gemini app');
     t.api('PUT', '/api/secrets/gemini', { value: KEY }, function (d) { return d && d.set === true; });
   });

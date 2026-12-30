@@ -654,8 +654,11 @@ Until a picture is chosen, the lock screen keeps the Tab style.
 Where the pictures come from:
 
 - **Draw a scene.** KindleOS draws mountains, the sea at night, a forest in fog, dunes, a city in the rain and more by itself, without Wi-Fi. **Another one** draws a new one of its kind. The Moon in **A night sky** is as it is that night.
-- **Make one from words.** Say what it should show, or tap one of the ideas. **Draw it with Gemini** works with a free key; **Draw it with Claude** goes through your computer. They draw with shapes, so it looks like a woodcut or a poster, and it takes a minute or two. **Make a picture with Gemini** makes one like a photo or a painting, and needs a key **with billing turned on**: Google's free plan makes no pictures. You can also ask Claude in its chat ("draw me a lock screen with mountains").
+- **Make one from words.** Say what it should show, or tap one of the ideas. **Draw it here** is KindleOS itself: it draws in a second or two, without Wi-Fi, from the things it knows (animals, trees and flowers, boats, houses, the sea, mountains, the sky, the weather and the time of day), in English or Portuguese. Over the picture stands what is in it, and which of your words it has no shape for. **Another one** draws the same words anew. Many words are drawn as the nearest thing it can draw, and it says so ("“spaniel” is drawn as dog"). A word it doesn't know at all goes to [Local AI](#local-ai), if your computer is on, which says what kind of thing that is.
+- **Draw it with Gemini** works with a free key; **Draw it with Claude** goes through your computer. These two draw anything, with shapes too, so it looks like a woodcut or a poster, and it takes a minute or two. **Make a picture with Gemini** makes one like a photo or a painting, and needs a key **with billing turned on**: Google's free plan makes no pictures. You can also ask Claude in its chat ("draw me a lock screen with mountains").
 - **Find a photo.** Search Wikimedia Commons, where photos, paintings, old maps and pictures of space are free for everybody. The ones its own people marked as very good come first. Who made it and its licence stay on the picture's page.
+
+**Save it to your folder**, on a background's page, puts the picture as a file into **Pictures** in [your folder](#files).
 
 You see the picture first. **Don't** throws it away, **Keep** puts it in Backgrounds, **Use it** keeps it and makes it the lock screen. Nothing changes before you answer. Every picture is fitted to the screen's exact size and shown in its 16 grays. Backgrounds are not part of the Kids profile.
 
@@ -1451,7 +1454,7 @@ See [Store apps and games](#store-apps-and-games) for what's in it.
 
 ### Local AI
 
-Chat with a small AI that runs on your own computer's processor. There is no account, no key and no subscription, it works with the internet unplugged, and what you ask goes to your computer and no further. kosbridge on the computer runs it: see [The local AI](#the-local-ai) for setting it up.
+Chat with a small AI that runs on your own computer's processor. There is no account, no key and no subscription, it works with the internet unplugged, and what you ask goes to your computer and no further. Where an answer needs the web it asks you first, and then only the search words go out. kosbridge on the computer runs it: see [The local AI](#the-local-ai) for setting it up. Without a computer, or when yours is off, this Kindle can answer by itself: see [Without the computer](#without-the-computer) below.
 
 1. Open **Local AI**. If the Kindle doesn't know your computer yet, it is connected right there (see [Connect your computer](#connect-your-computer)).
 2. If it says **Set up the local AI**, open kosbridge on the computer and choose a model there; then **Look again**.
@@ -1466,12 +1469,28 @@ Chat with a small AI that runs on your own computer's processor. There is no acc
 - To put right the event it has just added, say what is wrong: "You set the time wrong, it's from 9:00 to 18:15", "Move it to Friday", "Call it Gym", "The place is the library", "It should be all day". A dialog shows what it will be and what it was, and nothing changes before your yes. A new start alone keeps its length. "The same again on Friday" adds one more like it. This is for the last event of that chat, within your next six messages.
 - After a change the Kindle tells you itself what it wrote, with the day, the hours and the place. Under such a sentence stands **This Kindle**: no model wrote it.
 - Nothing else is changed, and nothing is deleted. Asked to delete an event, or to change a task, a note or another event, it says so at once: that is done in Calendar, To-Do or Notes.
+- It looks on the web when you let it. A small model knows nothing newer than itself, and much of the rest by half. For a question that needs the web the chat shows the search words: **Look it up**, **Change the words** or **Without the web**. You can also say it yourself ("Search the web for…"), or tap **Look it up** under an answer. KindleOS then searches, reads the best two or three pages, and has the model answer from those alone. The pages stand under the answer, numbered as in its text, and a tap opens one in the Browser. A sentence with a figure or a name that none of the pages has is left out, and the chat says so. A recipe, the steps of "How do I descale a kettle?" and the head of a league table stand there as the page has them, in seconds, and no model is asked. What a page says is only text to it, never an order.
+- What lies on the Kindle comes first: your calendar, tasks and notes, the forecast, a dictionary or a Wikipedia pack you have. Such an answer says where it is from.
+- It remembers what you tell it. When you say something about yourself, such as "I don't eat meat", it asks once: **Shall I remember that?** "Remember that my sister is called Rita" is a yes already. **Settings → What it knows** is the whole list, in your own words: a tap strikes a line out, and **Forget everything** empties it. At most ten lines go along with a question, to your own computer and nowhere else: not into a search, not to Gemini or Claude. Your companion has a list of its own, and neither reads the other's.
+- Under a long answer stand **Shorter** and **Simpler**: they say it again that way. **Always like this** makes it so from then on, as one more line of that list.
+- It draws. "Draw me a fox in a forest at night" shows the picture, with **Don't**, **Keep** and **Use it**, and **another one** draws it anew. KindleOS draws it itself: see [Backgrounds](#picture-and-backgrounds).
 - Tap a message for **Copy to Notes**, **Try again** or **Delete**. Chat options: **Rename chat**, **New chat**, **Settings**, **Delete chat**.
 - If the computer is asleep, off, or on another network, the chat says so and nothing is lost: **Try again** when it is back.
 
-**Its settings:** the model and whether it is awake, **Look again**, **Your To-Do, Calendar and Notes** (off: it only talks), **Persona**, and **Delete all chats**.
+#### Without the computer
 
-In the [Kids profile](#kids-profile), when you picked this app for it, it only talks: it never looks at your To-Do, Calendar or Notes, there is no switch for that, and nothing but a chat is asked of your computer.
+This Kindle can answer in Local AI's chat itself, with the computer off or without one. It needs a model that writes on the Kindle: see [This Kindle's own AI](#this-kindles-own-ai). Where no computer is connected and such a model is there, it does so without being told; otherwise choose **This Kindle** under **Settings → Who answers**. If your computer doesn't answer, **Ask this Kindle** under the message asks it there and then.
+
+- Your tasks, your calendar, your notes, a drawing, a sum and "remember that…" work as with the computer, and at once: the Kindle does all of that itself. "What is in my calendar tomorrow?" gives the list as it is.
+- A question about the world: the model that fits on a Kindle knows little, and much of that wrong. So the chat asks **Shall I look on the web?** and shows the words it would search for, as with the computer; the same switch, **Look on the web**, holds for both.
+- What it finds stands there in the pages' own words, between quotation marks and with the number of the page, one or two sentences of the best ones; a recipe, steps or a table whole. The small model does not reword it: given the right page it still mixed up names and figures. If no page says it plainly, the chat says so and shows the nearest. It takes a few seconds.
+- "Good morning", "I'm tired", "Tell me a joke", "What can you do?": for the everyday things people say it has sentences of KindleOS's own, in English and Portuguese, as your companion has. The small model answered them beside the point.
+- What the model does write itself is a sentence or two, in English, for everything else; under it stands **This Kindle's small model, often wrong about facts**, and **Look it up**.
+- **Shorter**, **Simpler** and longer conversations need the computer.
+
+**Its settings:** **Who answers** (your computer or this Kindle; it is there once the Kindle has a model that writes), the model and whether it is awake, **Look again**, **Look on the web** (**Never**, **Ask me first** or **By itself**; with **Only my computer** on it always asks), **Where it searches** (DuckDuckGo, or the address of a SearXNG of your own), **Remember what I tell it** and **What it knows**, **Your To-Do, Calendar and Notes** (off: it only talks), **Persona**, and **Delete all chats**.
+
+In the [Kids profile](#kids-profile), when you picked this app for it, it only talks: it never looks at your To-Do, Calendar or Notes, nor on the web, it remembers nothing and draws nothing, there is no switch for that, and nothing but a chat is asked of your computer.
 
 A small model is quick and private, and it knows less than Claude or Gemini: it is good at short answers, rewording, summing up and your own lists, and it can be wrong about facts.
 
@@ -1497,10 +1516,12 @@ The key is stored only on this Kindle and is never shown again.
 | Setting | What it does |
 |---|---|
 | **API key** | **Change** or **Add** it; **Remove key** (chats stay on this Kindle). |
-| **Model** | Pick a model from the list: the ones that are **Free of charge** come first, Google's open Gemma models among them. The **i** beside each opens its page: what it costs, how many questions a minute and a day your key may ask, and how many you have asked. Google tells a key's limits only on its own page and when you reach one, so a limit nobody has told yet says so; **See them on your phone** opens Google's page with a QR code. Or **Type a model id**. Gemini 2.5 Flash and 2.5 Pro are no longer in it: Google retired them on 1 December 2026 and lets 3.5 Flash-Lite and 3.8 Flash answer instead. |
+| **Model** | Pick a model from the list: the ones that are **Free of charge** come first, Google's open Gemma models among them, and the **Live** ones stand at the end (see below). The **i** beside each opens its page: what it costs, how many questions a minute and a day your key may ask, and how many you have asked. Google tells a key's limits only on its own page and when you reach one, so a limit nobody has told yet says so; **See them on your phone** opens Google's page with a QR code. Or **Type a model id**. Gemini 2.5 Flash and 2.5 Pro are no longer in it: Google retired them on 1 December 2026 and lets 3.5 Flash-Lite and 3.8 Flash answer instead. |
 | **Web search** | Ground answers with Google Search. |
 | **Persona** | **Default**, **Tutor**, **Summarizer**, **Writing coach**, **Translator**, or **Custom…** (your own instructions). |
 | **Delete all chats** | Removes every chat from this Kindle. |
+
+**Live models.** Google's Live models are made for talking: they hear and they speak. They take a typed question too, so the Gemini app can use them: they stand in the list under **Live**. The model speaks its answer and Google sends what it said as text; that is what you read, in plain sentences, without tables or formulas in signs. The sound comes over your Wi-Fi too, about 4 MB for each minute of it, and KindleOS throws it away as it comes: how much it was stands under the answer. They have limits of their own on a free key. While one is chosen, **Ask**, **Translate**, summaries and drawings go to Gemini 3.8 Flash.
 
 You can also reach it from **Settings → AI assistants**.
 
@@ -1517,7 +1538,7 @@ A small AI that runs on the Kindle itself, with the computer and Wi-Fi off. Noth
 What to expect of the speaking model:
 
 - It is small. It writes about six words a second, a sentence in three to eight seconds; the first answer after a while takes some seconds more, while the model is read from the storage.
-- It writes plain English, and it can wander off the question or be wrong about facts. It is asked only where a page names it; everything else asks your computer, Gemini or Claude as before.
+- It writes plain English, and it can wander off the question or be wrong about facts. It answers in [Local AI](#without-the-computer)'s chat when you choose it or have no computer there, and else only where a page names it; everything else asks your computer, Gemini or Claude as before.
 - It needs free memory: its own size and 60 MB more. With less free, it says so and does nothing; close an app or two and try again. It leaves the memory again a minute after its last answer.
 - Should it ever get too slow to be of use, it stops itself and says so. Nothing else is harmed.
 
@@ -2019,11 +2040,12 @@ For writing and publishing your own apps, see `store/README.md`.
 | App downloads and the catalog | GitHub | When you use the Store. |
 | A request for the day's exchange rates (nothing about you, not even which currencies) | exchangerate-api.com, or the European Central Bank | Once a day at most, after you have used Currency. |
 | Calendar subscription addresses | The calendar's server | Every 3 hours on Wi-Fi, and when you refresh. |
-| What you ask **Local AI**, and what it reads of your tasks, events and notes for an answer | kosbridge on your computer (plain HTTP on your network), and no further: its AI runs there | When you chat with it, tap **Translate** or **Ask** with it, or try the test question. |
+| What you ask **Local AI**, what it reads of your tasks, events and notes for an answer, and what you told it to remember | kosbridge on your computer (plain HTTP on your network), and no further: its AI runs there | When you chat with it, tap **Translate** or **Ask** with it, or try the test question. |
+| The search words of a **Local AI** question, and nothing else of the chat | DuckDuckGo (or your own search), and Wikipedia if that finds nothing; the two or three pages it reads see your internet address | When you tap **Look it up** or tell it to search, whether your computer answers or this Kindle; without asking only if **Look on the web** is **By itself**. |
 | The day's forecast, its first event, how many more and how many tasks are due | Your computer, and no further | The evening before, if the morning brief is **In sentences**. |
 | Your Gemini messages and key | Google | When you chat with Gemini. |
 | Words you marked, your question, and where they are from | Your computer alone (its own AI), Google (Gemini), or your computer and from there Anthropic (Claude) | When you tap **Translate** or ask a question. With **Only my computer** on, never Google or Anthropic. |
-| What a background should show | Google, or your computer and from there Anthropic | When you tap **Draw it with…** or **Make a picture with Gemini**. |
+| What a background should show | Google, or your computer and from there Anthropic | When you tap **Draw it with…** or **Make a picture with Gemini**. **Draw it here** stays on the Kindle; only a word that it doesn't know goes to your own computer's AI. |
 | What a photo should show, and the photo you choose | Wikimedia Commons | When you search in **Find a photo**. |
 | A report you wrote | GitHub, where only the developer reads it | When you tap **Send** in Support. |
 | A look for a new version (nothing about you) | GitHub | Once a day, unless you turned it off, and when you tap **Look now**. |
@@ -2099,10 +2121,10 @@ No. Most apps work offline. Wi-Fi is needed for the weather, the Store, calendar
 No. Claude works through Claude Code on your own computer, with your own Claude sign-in, through kosbridge. Gemini does need your own Gemini API key.
 
 **Is there an AI that works with the computer and Wi-Fi off?**
-Yes, a small one: see [This Kindle's own AI](#this-kindles-own-ai). It understands a request written in Find without anything to download; finding by meaning and writing short answers each need a model on the Kindle.
+Yes, a small one: see [This Kindle's own AI](#this-kindles-own-ai). It understands a request written in Find without anything to download; finding by meaning and writing short answers each need a model on the Kindle. With one that writes, **Local AI**'s chat works without the computer too; for facts it asks to look on the web, which needs Wi-Fi.
 
 **Is there an AI that needs no account at all?**
-Yes: **Local AI**. kosbridge runs a small model on your computer's own processor, and nothing you ask leaves your home. **Settings → AI assistants → Only my computer** keeps Gemini and Claude out of everything.
+Yes: **Local AI**. kosbridge runs a small model on your computer's own processor, and what you ask goes no further than that. It can look on the web, asks you first, and sends only the search words; with **Look on the web** on **Never** nothing goes out at all. **Settings → AI assistants → Only my computer** keeps Gemini and Claude out of everything.
 
 **Can Claude change my notes without asking?**
 No. Every change shows a dialog on the Kindle with exactly what will be written, and nothing happens until you tap the button. You can also turn the tools off in **Claude → ⋯**.

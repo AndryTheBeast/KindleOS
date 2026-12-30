@@ -26,7 +26,7 @@
   var ways = [], langs = [];
   function one(s) { return String(s || '').replace(/\s+/g, ' ').replace(/^ | $/g, ''); }
   function rtl(id) { return /^(ar|fa|he)/.test(id || ''); }
-  var ICON = { computer: 'pcai', claude: 'sparkle', gemini: 'star4' };
+  var ICON = { computer: 'localai', claude: 'sparkle', gemini: 'star4' };
   function base(id) { return String(id || '').split('-')[0]; }
 
   var A = KOS.ask = {};
@@ -41,6 +41,7 @@
       if (err || !d) { if (cb && sure) cb(false); return; }
       var was = JSON.stringify(ways);
       ways = d.ways || [];
+      A.here = !!d.here; // (a model that speaks lies on this Kindle: Local AI answers without a computer)
       langs = d.langs || [];
       if (cb && (sure || JSON.stringify(ways) !== was)) cb(JSON.stringify(ways) !== was);
     });

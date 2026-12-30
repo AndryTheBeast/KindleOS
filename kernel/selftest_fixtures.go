@@ -216,6 +216,7 @@ func (f *fixtures) routes() http.Handler {
 	// ---- Gemini
 	mux.HandleFunc("/v1beta/models", f.geminiModels)
 	mux.HandleFunc("/v1beta/models/", f.geminiChat)
+	mux.HandleFunc(geminiLivePath, f.geminiLine)
 	// ---- Open-Meteo
 	mux.HandleFunc("/v1/forecast", f.forecast)
 	mux.HandleFunc("/v1/search", f.geocode)
@@ -745,6 +746,10 @@ func (f *fixtures) geminiModels(w http.ResponseWriter, r *http.Request) {
 	}
 	fixJSON(w, 200, map[string]any{"models": []map[string]any{
 		m("gemma-4-31b-it", "Gemma 4 31B IT", "Google’s open model.", 262144, 32768),
+		{"name": "models/gemini-3.1-flash-live-preview", "displayName": "Gemini 3.1 Flash Live Preview", "description": "Talks.", "inputTokenLimit": 131072, "outputTokenLimit": 65536, "supportedGenerationMethods": []string{"bidiGenerateContent"}},
+		{"name": "models/gemini-4-live", "displayName": "Gemini 4 Live", "description": "Hears, sees and speaks as you talk with it.", "inputTokenLimit": 131072, "outputTokenLimit": 65536, "supportedGenerationMethods": []string{"bidiGenerateContent"}},
+		{"name": "models/gemini-live-1", "displayName": "Gemini Live 1", "description": "Talks, and thinks before it does.", "inputTokenLimit": 131072, "outputTokenLimit": 65536, "supportedGenerationMethods": []string{"bidiGenerateContent"}},
+		{"name": "models/gemini-4-live-translate", "displayName": "Gemini 4 Live Translate", "supportedGenerationMethods": []string{"bidiGenerateContent"}},
 		{"name": "models/embedding-001", "displayName": "Embedding", "supportedGenerationMethods": []string{"embedContent"}},
 	}})
 }

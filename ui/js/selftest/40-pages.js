@@ -118,6 +118,38 @@
     end(t);
   });
 
+  T('A finger that turns before the first picture is there turns nothing, page by page and by finger; once it is there, the next one does', function (t) {
+    U.each(['pages', 'finger'], function (how) {
+      var Real = window.Image, held = [], until = 0;
+      fresh(t, how);
+      t['do']('its pictures are held back', function () {
+        // (they load, and the page isn't told; for 40 seconds at most, should this test end in between)
+        until = Date.now() + 40000;
+        window.Image = function () {
+          var im = new Real();
+          im.addEventListener('load', function (e) { if (Date.now() < until) { e.stopImmediatePropagation(); held.push(im); } });
+          return im;
+        };
+      });
+      t.launch('library').tap('Selftest Pages')
+        .until(function () { return !!R() && !!R().flow() && !!R().flow().pages && held.length > 0 || 'not laid out'; }, 'the first page is laid out', 20000)
+        .ok(function () { return !R().ready(0) || 'its picture is there already'; }, 'and its picture is not there yet')
+        ['do']('a turn, and another', function () { R().turn(1); R().turn(1); })
+        .ok(function () { return R().at().part === 0 && R().at().page === 0 && R().into() <= 1 || JSON.stringify(R().at()) + ' ' + R().into(); }, 'nothing has moved')
+        ['do']('the pictures come', function () {
+          until = 0;
+          window.Image = Real;
+          U.each(held, function (im) { if (im.onload) im.onload(); });
+        })
+        .until(shows(1), 'the first page, with its picture', 15000)
+        .wait(500)
+        .ok(function () { return R().at().page === 0 && R().into() <= 1 || JSON.stringify(R().at()) + ' ' + R().into(); }, 'from its top')
+        ['do']('a turn now', function () { R().turn(1); })
+        .until(function () { return R().printed() === 1 || R().at().page > 0 || R().into() > 20 || JSON.stringify(R().at()); }, 'it turns', 15000);
+      end(t);
+    });
+  });
+
   T('View: larger, whole, margins, darker, the page as text and back at the same page', function (t) {
     function wide() { return R().flow().el.querySelector('.pgw').getBoundingClientRect().width; }
     function img() { var l = el().querySelectorAll('.rd-pages img'), i; for (i = 0; i < l.length; i++) if (getComputedStyle(l[i]).visibility !== 'hidden') return l[i]; return null; }

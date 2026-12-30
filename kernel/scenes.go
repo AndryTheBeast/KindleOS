@@ -22,8 +22,9 @@ import (
 //	GET  /api/backgrounds/scenes                          [{id, name}]
 //	GET  /api/backgrounds/scene.png?scene=&seed=&w=       a look at it
 //	POST /api/backgrounds/scene {scene, seed}             a draft, as from Gemini
-//	POST /api/backgrounds/draw {way, prompt}              a draft drawn by Gemini's
-//	                       free text models or by Claude, from the owner's words
+//	POST /api/backgrounds/draw {way, prompt, seed}        a draft from the owner's words, drawn
+//	                       by KindleOS itself (way "here": drawing.go, drawask.go), by Gemini's
+//	                       free text models or by Claude
 
 const sceneW, sceneH = 1000.0, 1350.0
 
@@ -474,7 +475,7 @@ func (b *Backgrounds) sceneRoute(w http.ResponseWriter, r *http.Request, rest st
 	switch rest {
 	case "scenes":
 		W, H := b.size()
-		writeJSON(w, map[string]any{"scenes": scenes, "ways": b.k.drawWays(r.Context()), "width": W, "height": H})
+		writeJSON(w, map[string]any{"scenes": scenes, "ways": b.k.drawWays(r.Context()), "local": b.k.Door != nil && b.k.Door.computer(r.Context(), false).Ready, "width": W, "height": H})
 	case "scene.png":
 		seed, _ := strconv.ParseInt(q.Get("seed"), 10, 64)
 		width, _ := strconv.Atoi(q.Get("w"))
@@ -531,6 +532,15 @@ func (b *Backgrounds) sceneRoute(w http.ResponseWriter, r *http.Request, rest st
 		defer cancel()
 		switch rest {
 		case "draw":
+			if in.Way == "here" {
+				d, err := b.FromWords(ctx, in.Prompt, in.Seed)
+				if err != nil {
+					writeErr(w, 400, err)
+					return true
+				}
+				writeJSON(w, d)
+				return true
+			}
 			x, err = b.Draw(ctx, in.Way, in.Prompt)
 		case "photo":
 			x, err = b.Photo(ctx, in.ID)

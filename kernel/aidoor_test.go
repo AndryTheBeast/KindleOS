@@ -98,6 +98,11 @@ func (p *pcStandIn) answer(a pcAsked) string {
 		return `{"tool":"format_disk"}`
 	case strings.Contains(schema, `"anyOf"`):
 		return `{"tool":"none"}`
+	case strings.HasPrefix(a.System, "Somebody talks with an assistant"): // which words to search for (aiweb.go)
+		if p.how == "other-words" {
+			return `{"words":"Mallory Smith harbour"}`
+		}
+		return `{"words":"who is the keeper of the harbour lamp now"}`
 	case strings.Contains(schema, `"answer"`):
 		return fmt.Sprintf(`{"answer":%v}`, strings.Contains(last, "wet"))
 	case schema != "":
@@ -115,6 +120,10 @@ func (p *pcStandIn) answer(a pcAsked) string {
 			return strings.Repeat("A day like any other, and then some more of it. ", 4)
 		}
 		return "\"Partly cloudy, up to 15°. The dentist is at 09:30, and 2 tasks are due.\"\nIs there anything else?"
+	case strings.HasPrefix(a.System, "You answer a question for somebody reading"): // from pages of the web (aiweb.go)
+		return p.fromPages(a, last)
+	case strings.Contains(last, "the unknown captain"):
+		return "I don't know that for certain. He may have sailed in spring."
 	case p.how == "big":
 		return strings.Repeat("A long answer goes on. ", 9000) // 200 KB
 	case p.how == "silent":
@@ -798,7 +807,7 @@ func doorOwnRoute(t *testing.T, k *Kernel, pc *pcStandIn, run func(aiAsk) (*Job,
 		asked := len(pc.asked) - n
 		switch {
 		case c.want.say != "":
-			if j.Tool != nil || text != c.want.say || j.Brain != aiKindle || asked != c.want.asked {
+			if j.Tool != nil || text != c.want.say || j.Brain != aiKindle || j.Model != "" || asked != c.want.asked {
 				t.Errorf("%q: tool %+v, %q by %q, the computer asked %d times", last, j.Tool, text, j.Brain, asked)
 			}
 		case c.want.name == "":

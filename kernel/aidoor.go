@@ -63,6 +63,9 @@ type aiAsk struct {
 	Tools    bool            `json:"tools"` // chat: it may use the Kindle's tools (aidoor_tools.go)
 	Tool     *aiToolDone     `json:"tool"`  // chat: what a tool gave, for the answer
 	Last     *aiLast         `json:"last"`  // chat: the event it added last, for a correction (aidoor_fix.go)
+	Web      string          `json:"web"`   // chat: "" the Kindle decides (aiweb.go), "yes" look with Query, "no" answer without
+	Query    string          `json:"query"` // the words to search for, as the person saw them
+	How      string          `json:"how"`   // chat: "shorter" or "simpler": the last answer once more, that way
 	quiet    bool            // a failure isn't a reason to look for the computer (nobody waits)
 }
 
@@ -381,6 +384,9 @@ func (d *aiDoor) bridgeAsk(ctx context.Context, system string, msgs []ChatMessag
 // what comes back is checked like the computer's.
 func (d *aiDoor) say(ctx context.Context, brain, system string, msgs []ChatMessage, shape json.RawMessage, max int, quiet bool, j *Job, said func(string)) (string, error) {
 	if brain == aiComputer {
+		if alone(ctx) { // (the Kindle answers by itself: aismall.go)
+			return "", errNoPC
+		}
 		return d.bridgeAsk(ctx, system, msgs, shape, max, quiet, j, said)
 	}
 	if brain == aiKindle {
@@ -396,7 +402,7 @@ func (d *aiDoor) say(ctx context.Context, brain, system string, msgs []ChatMessa
 		if key == "" {
 			return "", errors.New("Add your Gemini API key in Gemini › Settings.")
 		}
-		req.Model = d.k.Settings.String("ai.geminiModel")
+		req.Model = d.a.geminiWriter()
 		go d.a.runGemini(ctx, key, req, inner)
 	case "claude":
 		if !d.paired() {
@@ -543,7 +549,33 @@ func (d *aiDoor) run(ctx context.Context, brain string, in aiAsk, j *Job) {
 		err = d.summary(ctx, brain, system, in, j)
 	default: // chat, and "text": the same without the chat's own instructions and tools
 		chat := in.Kind != "text"
-		if chat && brain == aiComputer && in.Tools && in.Tool == nil && len(msgs) > 0 {
+		if chat && brain == aiKindle && in.For == "chat" && len(msgs) > 0 {
+			err = d.small(ctx, in, msgs, j)
+			break
+		}
+		if chat && brain == aiComputer && in.Tool == nil && in.How == "" && len(msgs) > 0 {
+			over, w := d.first(ctx, msgs, in, j)
+			if over {
+				d.count(brain, 0)
+				j.finish("", nil)
+				return
+			}
+			if w != nil && len(w.Pages) > 0 {
+				question := strings.TrimSpace(msgs[len(msgs)-1].Text)
+				text, err := d.webAnswer(ctx, question, d.manner(system, question), in, w, j)
+				d.count(brain, len(strings.Fields(text)))
+				if ctx.Err() != nil && !errors.Is(ctx.Err(), context.DeadlineExceeded) {
+					err = ctx.Err()
+				}
+				j.finish("", err)
+				return
+			}
+			if w != nil {
+				msgs[len(msgs)-1].Text += "\n\n[The reader tried to look this up on the web, and that failed.]\nAnswer from what you know, briefly. Say so if you don't know it or if it may have changed."
+				in.Web = "no" // (tried: neither the tools nor the web come in once more)
+			}
+		}
+		if chat && brain == aiComputer && in.Tools && in.Tool == nil && in.How == "" && in.Web == "" && len(msgs) > 0 {
 			call, say := d.route(ctx, msgs, in.Last, j)
 			if call != nil { // (the page runs it, and asks again with what it gave)
 				j.mu.Lock()
@@ -554,10 +586,7 @@ func (d *aiDoor) run(ctx context.Context, brain string, in aiAsk, j *Job) {
 				return
 			}
 			if say != "" { // (the Kindle's own sentence: a day is missing, or nothing here deletes)
-				j.mu.Lock()
-				j.Brain = aiKindle
-				j.mu.Unlock()
-				j.append(say)
+				j.ours(say)
 				j.finish("", nil)
 				return
 			}
@@ -565,8 +594,32 @@ func (d *aiDoor) run(ctx context.Context, brain string, in aiAsk, j *Job) {
 		if chat && in.Tool != nil && len(msgs) > 0 {
 			msgs[len(msgs)-1].Text += in.Tool.note()
 		}
-		if chat && brain == aiComputer {
-			system = strings.TrimSpace(chatSystem + " " + d.today() + "\n" + system)
+		look := false // its first sentence says that it doesn't know: the web is asked in its place
+		if chat && brain == aiComputer && len(msgs) > 0 {
+			asked := strings.TrimSpace(in.messages()[len(msgs)-1].Text)
+			if in.Tool == nil && in.How == "" && in.Web == "" {
+				note, offer, w := d.second(ctx, msgs, j)
+				if offer {
+					d.count(brain, 0)
+					j.finish("", nil)
+					return
+				}
+				if w != nil && len(w.Pages) > 0 {
+					text, err := d.webAnswer(ctx, asked, d.manner(system, asked), in, w, j)
+					d.count(brain, len(strings.Fields(text)))
+					if ctx.Err() != nil && !errors.Is(ctx.Err(), context.DeadlineExceeded) {
+						err = ctx.Err()
+					}
+					j.finish("", err)
+					return
+				}
+				msgs[len(msgs)-1].Text += note
+				look = note == "" && w == nil && d.webMode() == "auto"
+			}
+			if in.How != "" {
+				msgs = append(msgs, ChatMessage{Role: "user", Text: aiHow[in.How]})
+			}
+			system = strings.TrimSpace(chatSystem + " " + d.today() + d.manner(system, asked))
 		}
 		usual := 700
 		if brain == aiKindle {
@@ -578,14 +631,39 @@ func (d *aiDoor) run(ctx context.Context, brain string, in aiAsk, j *Job) {
 		}
 		var gate sentences
 		var text string
-		whole := false
-		text, err = d.say(ctx, brain, system, msgs, nil, clampMax(in.Max, usual), in.quiet, j, func(t string) {
-			if s := gate.add(t); s != "" {
+		whole, unsure := false, false
+		one, stop := context.WithCancel(ctx)
+		text, err = d.say(one, brain, system, msgs, nil, clampMax(in.Max, usual), in.quiet, j, func(t string) {
+			if s := gate.add(t); s != "" && !unsure {
+				if look && !whole && webUnsure.MatchString(s) {
+					unsure = true
+					stop()
+					return
+				}
 				whole = true
 				j.append(s)
 			}
 		})
+		stop()
 		tail := gate.rest()
+		if look && !whole && !unsure && webUnsure.MatchString(tail) { // (its one sentence)
+			unsure = true
+		}
+		if unsure && ctx.Err() == nil {
+			if d.unsure(ctx, in, system, j) {
+				j.mu.Lock()
+				n := len(strings.Fields(j.Text))
+				j.mu.Unlock()
+				d.count(brain, n)
+				j.finish("", nil)
+				return
+			}
+			// (the web had nothing: then it is what the model said itself)
+			j.append(text)
+			tail, err = "", nil
+		} else if chat && brain == aiComputer && err == nil && in.Tool == nil {
+			d.after(in, text, j)
+		}
 		if brain == aiKindle {
 			tail = kindleTail(whole, tail)
 		}
@@ -608,8 +686,9 @@ func (d *aiDoor) run(ctx context.Context, brain string, in aiAsk, j *Job) {
 // is read at a word or two a second, the first time.
 const kindleSystem = "You are a small, friendly helper on an E-Ink reader. Answer in one or two short sentences."
 
-const chatSystem = "You are the private assistant on somebody's E-Ink reader. You run on their own computer, and nothing they say leaves it. " +
-	"Answer in the language of the question, briefly and plainly: short paragraphs, no tables, no headings, no opening remarks. If you don't know, say so. " +
+const chatSystem = "You are the private assistant on somebody's E-Ink reader. You run on their own computer, and what they say stays between the two. " +
+	"Answer in the language of the question, briefly and plainly: short paragraphs, no tables, no headings, no opening remarks. " +
+	"If you don't know something, or it may have changed since you learnt it, say so in your first sentence: never make up a name, a figure or a date. You can't look anything up yourself; the reader does that. " +
 	"The reader has a Calendar, a To-Do list and Notes of its own, and adds to them itself when the person asks for it: never say that it can't, and never say that you did."
 
 func clampMax(n, usual int) int {
@@ -909,6 +988,14 @@ func (d *aiDoor) ask(in aiAsk) (*Job, string, error) {
 	case n > limit:
 		return nil, "", errors.New("That is too much to ask at once.")
 	}
+	switch in.Web {
+	case "", "yes", "no":
+	default:
+		return nil, "", fmt.Errorf("web is yes, no or nothing, not %q", in.Web)
+	}
+	if in.How != "" && aiHow[in.How] == "" {
+		return nil, "", fmt.Errorf("unknown way %q", in.How)
+	}
 	switch in.Kind {
 	case "":
 		in.Kind = "chat"
@@ -1006,8 +1093,9 @@ func (d *aiDoor) routes(mux *routeMux) {
 		writeJSON(w, map[string]any{
 			"computer": d.computer(r.Context(), r.URL.Query().Get("fresh") != ""),
 			"gemini":   key != "", "claude": d.paired(),
-			"only": d.k.Settings.Bool("ai.only", false),
-			"week": week, "waiting": d.laterCount(),
+			"kindle": d.kindleModel(),
+			"only":   d.k.Settings.Bool("ai.only", false),
+			"week":   week, "waiting": d.laterCount(),
 		})
 	})
 	mux.HandleFunc("/api/ai/ask", func(w http.ResponseWriter, r *http.Request) {
@@ -1028,7 +1116,7 @@ func (d *aiDoor) routes(mux *routeMux) {
 				writeErr(w, 403, errors.New("That isn’t in the Kids profile."))
 				return
 			}
-			in.Brain, in.Cloud, in.Tools, in.Tool = aiComputer, false, false, nil
+			in.Brain, in.Cloud, in.Tools, in.Tool, in.Web, in.Query = aiComputer, false, false, nil, "no", ""
 		}
 		j, brain, err := d.ask(in)
 		if err != nil {
@@ -1039,4 +1127,6 @@ func (d *aiDoor) routes(mux *routeMux) {
 	})
 	d.briefRoutes(mux)
 	d.laterRoutes(mux)
+	d.knowsRoutes(mux)
+	d.webRoutes(mux)
 }

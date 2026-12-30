@@ -10,11 +10,12 @@
 - **App downloads and the catalog**: GitHub. When you use the Store.
 - **A request for the day’s exchange rates (nothing about you, not even which currencies)**: exchangerate-api.com, or the European Central Bank. Once a day at most, after you have used Currency.
 - **Calendar subscription addresses**: The calendar’s server. Every 3 hours on Wi-Fi, and when you refresh.
-- **What you ask **Local AI**, and what it reads of your tasks, events and notes for an answer**: kosbridge on your computer (plain HTTP on your network), and no further: its AI runs there. When you chat with it, tap **Translate** or **Ask** with it, or try the test question.
+- **What you ask **Local AI**, what it reads of your tasks, events and notes for an answer, and what you told it to remember**: kosbridge on your computer (plain HTTP on your network), and no further: its AI runs there. When you chat with it, tap **Translate** or **Ask** with it, or try the test question.
+- **The search words of a **Local AI** question, and nothing else of the chat**: DuckDuckGo (or your own search), and Wikipedia if that finds nothing; the two or three pages it reads see your internet address. When you tap **Look it up** or tell it to search, whether your computer answers or this Kindle; without asking only if **Look on the web** is **By itself**.
 - **The day’s forecast, its first event, how many more and how many tasks are due**: Your computer, and no further. The evening before, if the morning brief is **In sentences**.
 - **Your Gemini messages and key**: Google. When you chat with Gemini.
 - **Words you marked, your question, and where they are from**: Your computer alone (its own AI), Google (Gemini), or your computer and from there Anthropic (Claude). When you tap **Translate** or ask a question. With **Only my computer** on, never Google or Anthropic.
-- **What a background should show**: Google, or your computer and from there Anthropic. When you tap **Draw it with…** or **Make a picture with Gemini**.
+- **What a background should show**: Google, or your computer and from there Anthropic. When you tap **Draw it with…** or **Make a picture with Gemini**. **Draw it here** stays on the Kindle; only a word that it doesn’t know goes to your own computer’s AI.
 - **What a photo should show, and the photo you choose**: Wikimedia Commons. When you search in **Find a photo**.
 - **A report you wrote**: GitHub, where only the developer reads it. When you tap **Send** in Support.
 - **A look for a new version (nothing about you)**: GitHub. Once a day, unless you turned it off, and when you tap **Look now**.

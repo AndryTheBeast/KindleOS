@@ -274,7 +274,7 @@
       .wait(600)
       ['do']('half a minute on its first page', function () { R().ago(30000); })
       ['do']('the next page', function () { R().turn(1); })
-      .until(function () { var a = R().along(), n = at().part === 0 ? at().pages : 1; return Math.abs(a.pages - 1 / n) < 0.02 && a.ms >= 30000 || JSON.stringify(a) + ' at ' + JSON.stringify(at()); }, 'a page of a PDF read (a screen of it, where it is higher than the screen)', 12000)
+      .until(function () { var a = R().along(), n = at().part === 0 ? at().pages : 1; return Math.abs(a.pages - 1 / n) < 0.02 && a.ms >= 30000 || JSON.stringify(a) + ' at ' + JSON.stringify(at()) + ' ' + JSON.stringify(R().why()); }, 'a page of a PDF read (a screen of it, where it is higher than the screen)', 12000)
       ['do']('the rest of it, slowly', function () { R().readWith(1 - R().along().pages, 20000); })
       .back();
     reads(t, function (d) { return d.pages === 61 && !!d.now && d.now.path === GUIDE; }, 'told when it closed: the guide is in hand now');

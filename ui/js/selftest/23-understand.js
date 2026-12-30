@@ -444,11 +444,7 @@
       .api('GET', '/api/tiny', null, function (d) { return d.words.length === 1 || 'the model was removed from the Kids profile'; })
       ['do'](function () { KOS.post = post; })
       .step('leave the profile', function (done) {
-        KOS.post('/api/kids/leave', { pin: A.KIDS_PIN }, function (err) {
-          if (err) return done('leaving: ' + err.message);
-          KOS.settings.apply({ kids: { on: false } });
-          done();
-        });
+        ST.leaveKids(function (why) { done(why || null); });
       })
       .kernel('tiny-ai', { how: 'none' })
       ['do'](function () { KOS.shell.meaningChanged(); KOS.understand.forget(); });
@@ -483,8 +479,8 @@
       .kernel('tiny-ai', { how: 'half' }, function (r) { var d = r.data || {}; return d.partial.length === 1 && d.partial[0].file === 'smollm2-135m.ktm.part' && d.talk.length === 0 || JSON.stringify(r); })
       .api('POST', '/api/tiny/remove', { file: 'smollm2-135m.ktm.part' }, function (d) { return d && d.partial && d.partial.length === 0 || JSON.stringify(d); })
       .api('GET', '/api/tiny', null, function (d) { return d.partial.length === 0 && d.helper.running === false || JSON.stringify(d); })
-      .kernel('tiny-ai', { how: 'broken' })
-      .api('POST', '/api/ai/ask', { kind: 'chat', brain: 'kindle', 'for': 'chat', text: 'Hello' }, function (d) { job = d && d.id; return !!job || JSON.stringify(d); });
+      .kernel('tiny-ai', { how: 'broken' }) // (a greeting has the Kindle's own words, and needs no model)
+      .api('POST', '/api/ai/ask', { kind: 'chat', brain: 'kindle', 'for': 'chat', text: 'Write a wish for my sister' }, function (d) { job = d && d.id; return !!job || JSON.stringify(d); });
     t.step('a file that is no model: the answer is an error in words, and the kernel goes on', function (done) {
       var end = Date.now() + 30000;
       (function poll() {

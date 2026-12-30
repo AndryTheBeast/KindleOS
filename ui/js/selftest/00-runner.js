@@ -660,12 +660,15 @@
     var since = 0;
     this.step('mark the time', function (done) { since = ST.lastAction - 300; done(); });
     return this.until(function () {
+      var others = [];
       for (var i = ST.toasts.length - 1; i >= 0; i--) {
         var t = ST.toasts[i];
         if (t.at < since) break;
         if (text instanceof RegExp ? text.test(t.text) : t.text.indexOf(text) >= 0 || t.text.replace(/\u00a0/g, ' ').indexOf(text) >= 0) return true;
+        others.push('\u201c' + t.text + '\u201d');
       }
-      return false;
+      // (what was said instead, or that nothing was: one fell on 30 Dec 2026, and nobody could tell which)
+      return others.length ? 'said instead: ' + others.join(', ') : 'nothing was said (screen: ' + textIn().slice(0, 140) + ')';
     }, 'toast “' + text + '”', ms || 6000);
   };
   C.noOverlay = function () { return this.until(function () { return !ui.hasOverlay(); }, 'the dialog closed', 4000); };
@@ -767,6 +770,7 @@
   ST.KIDS_PINS = ['2468', '135790'];
   // A test that failed with the Kids profile on would leave it on, and every
   // test after it would fail for that: leave it, with the tests' PINs.
+  // (cb is told why, where it couldn't)
   function leaveKids(cb) {
     if (!KOS.settings.get('kids.on', false)) return cb();
     var tries = 0;
@@ -776,10 +780,11 @@
         if (!err) { KOS.settings.apply({ kids: { on: false } }); return cb(); }
         if (status === 429 && tries < 6) return setTimeout(next, ((out && out.wait) || 1) * 1000 + 300);
         if (tries < 4) return next();
-        cb();
+        cb('couldn’t leave the Kids profile: ' + err.message);
       });
     })();
   }
+  ST.leaveKids = leaveKids;
   var LOOK = { textScale: 1, bigTargets: false, font: 'sans', theme: 'paper', contrast: 2 };
   function cleanup(cb, res) {
     var n = 0;

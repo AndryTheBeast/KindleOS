@@ -115,7 +115,7 @@
     ['network', 'wifi', 'Wi-Fi', 'wifi wireless network internet online offline stay connected while locked lock screen fresh weather background refresh'],
     ['computer', 'laptop', 'Your computer', 'kosbridge bridge connect connection disconnect pair pairing code pc laptop desktop address claude local ai test the line last seen'],
     ['ai', 'sparkle', 'AI assistants', 'claude gemini api key kosbridge translate translation language ask question'],
-    ['aikindle', 'brain', 'This Kindle’s own AI', 'local offline model understand request sentence find by meaning speaking small tiny download remove memory'],
+    ['aikindle', 'kindleai', 'This Kindle’s own AI', 'local offline model understand request sentence find by meaning speaking small tiny download remove memory'],
     ['companion', 'pet', 'Companion', 'pet companion quiet voice model answers home widget lock screen card today focus habits journal question weather umbrella where it shows up reading along book who is who quiz words foot of the page suggestions suggest morning word evening look back'],
     ['kids', 'kids', 'Kids profile', 'children child pin parental'],
     ['applock', 'lock', 'App lock', 'pin lock private privacy password protect hide journal notes secret'],
@@ -199,10 +199,8 @@
     var n = (S.get('kids.apps', []) || []).length;
     return n ? n + (n === 1 ? ' app' : ' apps') : 'Not set up';
   }
-  function themeName() {
-    var c = KOS.tone.step();
-    return (S.get('theme', 'paper') === 'ink' ? 'Ink (dark)' : 'Paper') + (c === 2 ? '' : ', ' + KOS.tone.steps[c - 1].toLowerCase() + ' contrast');
-  }
+  // (the theme alone: with the contrast beside it "Appearance" itself read "Appe…" at 140 %, 30 Dec 2026)
+  function themeName() { return S.get('theme', 'paper') === 'ink' ? 'Ink' : 'Paper'; }
 
   // pushSummary describes the backup push setup and its last result.
   function pushSummary(st, long) {
@@ -1127,9 +1125,9 @@
       function who(icon, title, app) { return l.appendChild(ui.row({ icon: icon, title: title, sub: 'Checking…', chevron: true, onclick: function () { KOS.shell.launch(app); } })); }
       function sub(r, t) { var s = r.querySelector('.r-sub'); if (s) ui.line(s, t); }
       var l = p.body.appendChild(h('div', { cls: 'list boxed' }));
-      var pr = who('pcai', 'Local AI', 'computer'), cr = who('sparkle', 'Claude', 'claude'), gr = who('star4', 'Gemini', 'gemini');
+      var pr = who('localai', 'Local AI', 'computer'), cr = who('sparkle', 'Claude', 'claude'), gr = who('star4', 'Gemini', 'gemini');
       // its own small AI (kernel/tinyai.go): a page of Settings, not an app
-      var kr = l.appendChild(ui.row({ icon: 'brain', title: 'This Kindle', sub: 'Checking…', wrap: true, chevron: true, onclick: function () { section(ctx, 'aikindle'); } }));
+      var kr = l.appendChild(ui.row({ icon: 'kindleai', title: 'This Kindle', sub: 'Checking…', wrap: true, chevron: true, onclick: function () { section(ctx, 'aikindle'); } }));
       function lookKindle() {
         KOS.get('/api/tiny', function (e, d) {
           if (gone || e || !d) return;
@@ -1231,7 +1229,7 @@
       }
       paintBrief();
 
-      p.body.appendChild(h('p', { cls: 'small muted', style: 'margin-top:1rem', text: 'Local AI runs on your computer’s own processor, through kosbridge: no account, no key, and what you ask goes no further than your computer. Claude runs there too, with your own Claude Code sign-in: the Kindle keeps only a pairing token. The Gemini key stays on your Kindle (config/secrets.json) and is only sent to Google.' }));
+      p.body.appendChild(h('p', { cls: 'small muted', style: 'margin-top:1rem', text: 'Local AI runs on your computer’s own processor, through kosbridge: no account, no key. ' + KOS.localAI.says('far') + ' Claude runs there too, with your own Claude Code sign-in: the Kindle keeps only a pairing token. The Gemini key stays on your Kindle (config/secrets.json) and is only sent to Google.' }));
       p.onShow = function () { look(true); lookKindle(); lookPc(); KOS.ask.look(paintAsk); };
       p.onClose = function () { gone = true; if (stop) stop(); stop = null; };
       look();
@@ -1317,7 +1315,7 @@
         ui.clear(does);
         does.appendChild(ui.row({ icon: 'search', title: 'Understands a request', sub: 'In Find: a sentence becomes something to tap · ' + st.understand.kinds + ' kinds of request · a part of KindleOS, nothing to add', wrap: true }));
         does.appendChild(ui.row({ icon: 'link', title: 'Finds by meaning', sub: words ? 'In Find, under “By meaning” · ' + nice(words.file) + ', ' + mb(words.mb) : 'Needs a model of meanings: “my teeth” then finds the note about the dentist', wrap: true }));
-        does.appendChild(ui.row({ icon: 'chat', title: 'Writes short answers', sub: talk ? nice(talk.file) + ', ' + mb(talk.mb) + ' · asked only by name, and gone from memory a minute later' : 'Needs a speaking model, and its size and ' + st.spare + ' MB more of memory free while it writes', wrap: true }));
+        does.appendChild(ui.row({ icon: 'chat', title: 'Writes short answers', sub: talk ? nice(talk.file) + ', ' + mb(talk.mb) + ' · in Local AI’s chat without the computer, and where you ask for it by name; gone from memory a minute later' : 'Needs a speaking model, and its size and ' + st.spare + ' MB more of memory free while it writes', wrap: true }));
         drawTry();
         // a download as a card (its line and bar move without a redraw)
         ui.clear(jobsEl);

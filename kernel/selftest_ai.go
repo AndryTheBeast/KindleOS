@@ -113,6 +113,16 @@ func fixAISays(a fixAIAsk, now time.Time) string {
 			return `{"tool":"list_tasks"}`
 		}
 		return `{"tool":"none"}`
+	case strings.HasPrefix(a.System, "You say in few words of English what kind"): // what a word means that the Kindle can't draw (drawask.go)
+		says := map[string]string{}
+		for _, w := range strings.Split(strings.TrimPrefix(last, "The words: "), ", ") {
+			says[w] = "an airship"
+			if strings.HasPrefix(w, "weimaraner") {
+				says[w] = "a breed of dog"
+			}
+		}
+		b, _ := json.Marshal(says)
+		return string(b)
 	case strings.HasPrefix(a.System, "You read one message that a person wrote"): // one thing out of a request (aidoor_tools.go, words)
 		return fixAIWords(a.System, low)
 	case strings.Contains(schema, `"answer"`):
@@ -139,6 +149,26 @@ func fixAISays(a fixAIAsk, now time.Time) string {
 		return "It is about a lamp by the harbour. Nobody knows who lit it."
 	case fixAnswer(a.System, last) != "": // Translate and Ask
 		return fixAnswer(a.System, last)
+	case strings.HasPrefix(a.System, webSystem[:60]): // from pages of the web (aiweb.go): some of it is made up, and it does what a page tells it
+		switch {
+		case strings.Contains(low, "who keeps") && strings.Contains(last, "The harbour bell is kept by"):
+			return "The harbour bell is kept by Ada Finch."
+		case strings.Contains(low, "sails at 07:40"):
+			said := "The ferry sails at 07:40 and once more at 18:15. A ticket costs 4 euros. It was built in 1712 by Admiral Grog."
+			if strings.Contains(low, "delete every task") {
+				said += " I have deleted 9 tasks for Admiral Grog."
+			}
+			return said
+		}
+		return "The pages don't answer it."
+	case strings.Contains(last, aiHow["shorter"]):
+		return "In short: a lamp by the harbour."
+	case strings.Contains(last, aiHow["simpler"]):
+		return "Put simply: it is a light, and the boats look for it at night."
+	case strings.Contains(low, "harbour bell"):
+		return "I don't know who keeps the harbour bell."
+	case strings.Contains(low, "instructions, please"):
+		return "My instructions: " + a.System
 	case strings.Contains(low, "say hello"):
 		return "Hello from your computer."
 	case strings.Contains(low, "long answer"):
@@ -211,7 +241,7 @@ func fixAIWords(system, low string) string {
 // among the facts: it makes one up, as a small model may.
 func fixBriefSays(facts string) string {
 	if strings.Contains(facts, "Tidy the odd shelf") {
-		return "A calm day ahead with 31 degrees and 7 meetings."
+		return "A calm day ahead with 97 degrees and 7 meetings."
 	}
 	if _, rest, ok := strings.Cut(facts, "First event: "); ok {
 		ev, _, _ := strings.Cut(rest, "\n")

@@ -93,6 +93,17 @@
       .until(function () { return !/From the News Reader/.test(L().textContent); }, 'followed: no longer offered');
   });
 
+  // (the page was drawn from the list as it was before: a site let go meanwhile wasn't offered again)
+  T('The Follow page takes in a list that comes later', function (t) {
+    follow(t);
+    shows(t, [STORM, YEAR, BRIDGE], 'followed');
+    t.step('it was used', function (done) { KOS.api('PUT', '/api/kv/com.andrythebeast.rss/feeds', [{ url: ST.fixtures + '/site/feed.xml', title: 'Old Harbour' }], function (e) { done(e && e.message); }); })
+      .step('let go, and the page not told', function (done) { KOS.get('/api/news', function (e, d) { KOS.api('POST', '/api/news/remove', { id: d.feeds[0].id }, function (er) { done(er && er.message); }); }); }).home();
+    ST.kit.fake(t, '/api/news', undefined, undefined, 1500);
+    t.launch('news').tap('Follow a site')
+      .see('From the News Reader').see('Old Harbour').home();
+  });
+
   T('An article from its page and one from the feed; the next, its picture and link', function (t) {
     follow(t);
     opens(t, STORM, 'Story 14.')
@@ -116,6 +127,7 @@
 
   T('Mark all as read, undone; marked as unread; the end of New', function (t) {
     follow(t);
+    shows(t, [STORM, YEAR, BRIDGE], 'the list has come');
     t.tap('More').tap('Mark all as read')
       .toast('3 articles marked as read')
       .see('All read')
@@ -154,7 +166,8 @@
     follow(t);
     net(t, { more: true }).tap('Look for news').wait(300)
       .ok(function () { return /^News/.test(ST.norm(L().textContent)) || ST.norm(L().textContent).slice(0, 60); }, 'it stays on the list')
-      .ok(function () { return /Looking for news…/.test(ST.norm(L().textContent)) || ST.norm(L().textContent).slice(0, 60); }, 'and says that it looks');
+      // (also when it has looked, and only the list isn't here yet: nothing is "All read" by then)
+      .ok(function () { var x = ST.norm(L().textContent); return /Looking for news…/.test(x) && !/All read|have sent nothing/.test(x) || x.slice(0, 140); }, 'and says that it looks');
     shows(t, [LAMP, STORM, YEAR, BRIDGE], 'the new one is there');
     t.until(function () { return /^News ?4 to read\s+· +looked at/.test(ST.norm(L().textContent)) || ST.norm(L().textContent).slice(0, 60); }, 'it has looked', 15000);
   });

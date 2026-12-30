@@ -46,11 +46,16 @@ type Job struct {
 	Model  string `json:"model,omitempty"`
 	InTok  int64  `json:"inputTokens,omitempty"`
 	OutTok int64  `json:"outputTokens,omitempty"`
+	Came   int64  `json:"came,omitempty"` // a live model: what came over the line, its sound with it (geminilive.go)
 	// through the one door (aidoor.go):
 	Brain   string      `json:"brain,omitempty"` // who answers
 	Stage   string      `json:"stage,omitempty"` // what happens before the first word: waiting, loading, answering, "part 2 of 5"
 	Ahead   int         `json:"ahead,omitempty"` // questions before this one
 	Tool    *aiToolCall `json:"tool,omitempty"`  // the page is asked to run this, and to ask again with what it gave
+	Web     *aiWebDone  `json:"web,omitempty"`   // what was looked up on the web for this answer (aiweb.go)
+	Offer   *aiWebOffer `json:"offer,omitempty"` // the page asks "Shall I look on the web?" with these words
+	Keep    *aiKeep     `json:"keep,omitempty"`  // the page asks "Shall I remember that?" (aiknows.go)
+	From    string      `json:"from,omitempty"`  // what the Kindle itself looked in: "Weather" (ainear.go)
 	started time.Time
 	cancel  context.CancelFunc
 	mu      sync.Mutex
@@ -155,7 +160,7 @@ func (a *AI) start(req ChatRequest) (*Job, error) {
 			return nil, errors.New("add your Gemini API key in Gemini › Settings")
 		}
 		if req.Model == "" {
-			req.Model = a.k.Settings.String("ai.geminiModel")
+			req.Model = a.geminiWriter()
 		}
 		j.Model = req.Model
 		go func() { defer cancel(); a.runGemini(ctx, key, req, j) }()
@@ -175,6 +180,10 @@ func (a *AI) start(req ChatRequest) (*Job, error) {
 // ---------------------------------------------------------------- Gemini
 
 func (a *AI) runGemini(ctx context.Context, key string, req ChatRequest, j *Job) {
+	if geminiLive(req.Model) {
+		a.runLive(ctx, key, req, j)
+		return
+	}
 	type part struct {
 		Text    string `json:"text"`
 		Thought bool   `json:"thought,omitempty"` // what a model thinks before it answers isn't the answer
@@ -418,8 +427,9 @@ func (a *AI) Routes(mux *routeMux) {
 			from = 0
 		}
 		writeJSON(w, map[string]any{"id": j.ID, "text": j.Text[from:], "length": len(j.Text), "done": j.Done,
-			"error": j.Error, "stop": j.Stop, "model": j.Model, "inputTokens": j.InTok, "outputTokens": j.OutTok,
-			"brain": j.Brain, "stage": j.Stage, "ahead": j.Ahead, "tool": j.Tool})
+			"error": j.Error, "stop": j.Stop, "model": j.Model, "inputTokens": j.InTok, "outputTokens": j.OutTok, "came": j.Came,
+			"brain": j.Brain, "stage": j.Stage, "ahead": j.Ahead, "tool": j.Tool,
+			"web": j.Web, "offer": j.Offer, "keep": j.Keep, "from": j.From})
 	})
 	mux.HandleFunc("/api/ai/models", func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Query().Get("provider") {

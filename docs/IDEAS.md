@@ -1915,3 +1915,21 @@ leaving the Kindle, or a model that speaks for the pet without being asked.
     one switch that makes a stand-in keep still for as long as the real one may (rule 16: "almost impossible to happen").
 82. **A whole sentence missing is worse than a page number left:** the count of words before and after, which the test with real books makes, could be made
     for every book, and one that loses more than the rules explain goes as it is.
+
+## From Local AI, its drawings and Gemini's live models (30 December 2026, items 22, 23 and 20)
+
+83. **Ask this page:** in the Browser, a question about the page that is open, answered by Local AI from that page alone. Nothing goes out for it: the page is
+    there already.
+84. **What's new about…:** a subject followed by Local AI: once a day the search runs with words you wrote yourself, and the answer waits with its pages. Off unless
+    you make one, and the words are always the same.
+85. **An answer kept with its pages:** Copy to Notes takes the numbered pages along as links.
+86. **Check this:** a sentence marked in a book or a note is held against two or three pages: said by them, said otherwise, or not in them.
+87. **Rates and news from the Kindle first:** "How many euros are 50 dollars?" from Currency's own rates, "What happened yesterday?" from the News app's list: no search at all.
+88. **A drawing's parts by hand:** on the draft, a tap on "a cat" in the sentence above it: another one, larger, on the left, gone.
+89. **A drawing for each season or hour:** the same words, drawn as morning, day, evening and night, and the lock screen takes the one of the hour. No model and no Wi-Fi are needed for it.
+90. **Covers from words:** a book without a cover gets one drawn from its title and its subjects, in the size of the Library's covers.
+91. **Talk practice:** a Live model plays the shopkeeper or the examiner in the language you learn, in writing here; what you got wrong stands at the end. (It speaks, but a Kindle has no speaker.)
+92. **The two together:** the Kindle's own AI answers at once with a page's sentence, and the computer's, once awake, adds its fuller answer below it.
+93. **A pack for the Kindle's own AI:** the thousand most asked facts (capitals, heights, dates, units) as a small list on the Kindle: no web and no model for those.
+94. **A tap that waits:** a turn asked while a page is still being drawn is taken the moment it is there, instead of nowhere: on a slow page of a PDF two taps are two pages, and the foot of the page says "one more" meanwhile.
+95. **What the Kindle drew last night:** the lock screen takes a new drawing each morning from words of yours ("a harbour, a different one every day"): the same shapes, another number.

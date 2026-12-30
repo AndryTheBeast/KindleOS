@@ -113,6 +113,10 @@
   // titles in their black tabs have the room above and below shared out by it:
   // one rule a font, nothing measured word by word.
   var lowAt = {}, lateFonts = false;
+  // Another font is still on its way (a newer browser; the Kindle's has its fonts from the start): what is
+  // measured now is the one that stands in for it, so nothing of it is kept. A 0 measured then stayed,
+  // and the battery's number cards stood 4 px off their middle in one sweep of two (30 Dec 2026).
+  function fontLate() { return !!document.fonts && document.fonts.status === 'loading'; }
   // (figures: of a book font's figures, which are taller than its capitals)
   function lowOf(weight, rem, family, figures) {
     var fam = family || window.getComputedStyle(document.body).fontFamily, font = 'normal ' + weight + ' 50px ' + fam, key = font + (figures ? '|8' : '|H');
@@ -126,10 +130,8 @@
     base = l.lastChild.getBoundingClientRect().top - r.top;
     document.body.removeChild(l);
     // (a newer browser draws with another font until this one is there)
-    var f = document.fonts;
-    if (f && f.status === 'loading') {
-      if (!lateFonts) { lateFonts = true; f.ready.then(function () { lateFonts = false; ui.wholeShapes(rem || parseFloat(window.getComputedStyle(document.documentElement).fontSize)); }); }
-      delete inkCache[key];
+    if (fontLate()) {
+      if (!lateFonts) { lateFonts = true; document.fonts.ready.then(function () { lateFonts = false; ui.wholeShapes(rem || parseFloat(window.getComputedStyle(document.documentElement).fontSize)); }); }
       return (base - 200) / 200 - ink.above / 100;
     }
     return lowAt[key] = (base - 200) / 200 - ink.above / 100;
@@ -150,8 +152,7 @@
     r = l.getBoundingClientRect();
     ink = l.lastChild.getBoundingClientRect().top - (r.top + r.bottom) / 2 - ink.above / 2;
     document.body.removeChild(l);
-    if (document.fonts && document.fonts.status === 'loading') delete inkCache['box3|' + font + '|H']; // (another font's: lowOf asks again once this one is there)
-    else lowAt[key] = ink;
+    if (!fontLate()) lowAt[key] = ink; // (lowOf asks again once it is there)
     return ink;
   };
   /**
@@ -678,7 +679,7 @@
     if (top >= RH) return null;
     while (bot > top && !inkRow(bot)) bot--;
     var s = Z * k, out = { above: (base * k - top) / s, below: (bot + 1 - base * k) / s };
-    if (again) return out;
+    if (again || fontLate()) return out;
     inkCache[key] = out;
     // (saved a little later: the whole store for every new word was slow)
     inkDirty = true;
@@ -709,7 +710,10 @@
     var id = ui.imageData(g, 0, 0, cv.width, cv.height, true), top = -1, bot = -1;
     for (var y = 0; y < id.height; y++) for (var x = 0, i = y * id.width * 4 + 3; x < id.width; x++, i += 4) if (id.data[i] > 127) { if (top < 0) top = y; bot = y; break; }
     cv.width = cv.height = 0;
-    return top < 0 ? null : (rows[key] = { up: base - top, down: bot + 1 - base });
+    if (top < 0) return null;
+    var got = { up: base - top, down: bot + 1 - base };
+    if (!fontLate()) rows[key] = got;
+    return got;
   };
 
   // The ink of a short text, from where it starts on its baseline: {left,
@@ -739,9 +743,11 @@
     }
     if (r < 0) return null;
     var s = Z * k;
-    inkCache[key] = { left: (l - x0 * k) / s, right: (r + 1 - x0 * k) / s, above: (base * k - t) / s, below: (b + 1 - base * k) / s, wide: wide };
+    var at = { left: (l - x0 * k) / s, right: (r + 1 - x0 * k) / s, above: (base * k - t) / s, below: (b + 1 - base * k) / s, wide: wide };
+    if (fontLate()) return at;
+    inkCache[key] = at;
     inkDirty = true;
-    return inkCache[key];
+    return at;
   }
 
   // The white a big sign has on its left and after its ink, per px of its size:
@@ -1263,7 +1269,7 @@
    * foot of a ui.page (Claude, Gemini, AI chat): the field and Send, with the
    * same space above and below. Returns its element; show(on) shows or hides
    * it and keeps the page's text clear of it; hint(text) says something in the
-   * empty field for a while.
+   * empty field for a while; words(text) gives it other words of its own.
    */
   ui.composer = function (page, input, sendBtn) {
     // The hint ("Message Claude…") is our own line over the empty field, not
@@ -1313,6 +1319,13 @@
     el.grow = grow;
     /** The line over the empty field: hint('Still writing…'), and hint('') for its own words again. */
     el.hint = function (text) { text = text || hintText; if (hint.textContent !== text) hint.textContent = text; };
+    /** Its own words from now on (Local AI: the computer answers, or this Kindle). */
+    el.words = function (text) {
+      if (text === hintText) return;
+      if (input.getAttribute('aria-label') === hintText) input.setAttribute('aria-label', text);
+      if (hint.textContent === hintText) hint.textContent = text;
+      hintText = text;
+    };
     U.each(['input', 'keyup', 'change', 'focus', 'blur'], function (ev) { input.addEventListener(ev, grow, false); });
     el.show(true);
     return el;

@@ -103,7 +103,10 @@
     description: 'The sites you follow, to read without Wi-Fi',
     open: function (ctx) {
       var store = db(), want = ctx.params || {}, tab = store.peek('tab', 'new') || 'new';
-      var data = last || { feeds: [], items: [] }, ready = !!last, busy = false;
+      var data = last || { feeds: [], items: [] }, ready = !!last, busy = false,
+        sent = false, // “Look for news” is on its way to the kernel
+        late = 0;     // lists asked for that will hold more than this one: until they come nothing is “All read”
+      var offers = null; // the Follow page draws its suggestions anew when the list has come
       var session = {}; // read since the page opened: they stay in New, no longer bold
 
       function feedOf(id) { for (var i = 0; i < data.feeds.length; i++) if (data.feeds[i].id === id) return data.feeds[i]; return null; }
@@ -141,9 +144,10 @@
       }
       function refresh() {
         if (!data.feeds.length) return followPage();
-        busy = true;
+        busy = sent = true;
         head();
         KOS.api('POST', '/api/news/refresh', {}, function (err) {
+          sent = false;
           if (!err) return;
           busy = false;
           head();
@@ -152,7 +156,7 @@
       }
       function head(d) {
         var n = unread().length;
-        p.setTitle('News', busy ? 'Looking for news…' + (d && d.total > 3 ? ' ' + d.done + ' of ' + d.total : '') :
+        p.setTitle('News', busy || late ? 'Looking for news…' + (d && d.total > 3 ? ' ' + d.done + ' of ' + d.total : '') :
           data.feeds.length ? (n ? n + ' to read' : 'All read') + (data.updated ? '  ·  looked ' + (U.ymd(KOS.time.of(data.updated)) === U.ymd(KOS.time.now()) ? 'at ' + when(data.updated) : when(data.updated).replace('Yesterday', 'yesterday')) : '') : '');
       }
       function row(it, list, site) {
@@ -197,6 +201,7 @@
         }
         if (l.length) fill(box, l, false, p);
         else if (tab === 'kept') box.appendChild(ui.empty('bookmark', 'Nothing kept', 'The bookmark at the top of an article keeps it here, also when its site has dropped it.'));
+        else if ((busy || late) && !data.items.length) box.appendChild(ui.empty('news', 'Getting the articles…', ''));
         else if (tab === 'all') box.appendChild(ui.empty('rss', 'No articles', 'The sites you follow have sent nothing yet.'));
         else box.appendChild(ui.empty('check', 'All read', data.items.length ? 'The next articles come by themselves.' : 'The sites you follow have sent nothing yet.'));
         p.refreshPager();
@@ -262,6 +267,8 @@
       }
       function followPage(address) {
         var fp = ui.page({ title: 'Follow a site' }), going = '';
+        offers = draw;
+        fp.onClose = function () { offers = null; };
         var add = ui.adder('A site, like nasa.gov', function (v) { follow(v, ''); });
         fp.body.appendChild(add);
         fp.body.appendChild(h('div', { cls: 'small muted', style: 'margin-top:0.6rem', text: 'News finds the site’s feed by itself. The address of an RSS, Atom or JSON feed works too.' }));
@@ -294,7 +301,7 @@
             newest = calls; // (a list asked for before this doesn't know the site)
             if (!followed(f.url)) data.feeds = data.feeds.concat([f]); // (its articles come with the next answer)
             ui.toast('Following ' + f.name + ': ' + count(f.count, 'article'));
-            reload(draw);
+            fresh(draw);
           }, { timeout: 90000 });
         }
         // the sites of the old News Reader from the Store, when it was used
@@ -394,16 +401,18 @@
       // ---------------------------------------------------------- start
 
       function got(d) {
-        if (d) { data = d; ready = true; busy = d.busy; }
+        if (d) { data = d; ready = true; busy = d.busy || sent; }
         dirty = true;
         if (p.el.offsetWidth) render();
+        if (offers) offers();
       }
       function reload(cb) { load(function (err, d) { got(d); if (cb) cb(); }); }
+      function fresh(cb) { late++; head(); load(function (err, d) { late--; got(d); if (cb) cb(); }); } // (there is something new in it)
       function onNews(d) {
         if (!d) return;
         busy = d.busy;
         if (busy) return head(d);
-        load(function (err, x) { got(x); });
+        fresh();
       }
       KOS.events.on('news', onNews);
       p.onClose = function () { KOS.events.off('news', onNews); };

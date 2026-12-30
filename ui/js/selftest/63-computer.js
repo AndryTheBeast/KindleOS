@@ -24,7 +24,7 @@
   function lastAi() { var l = bubbles('ai'); return l[l.length - 1] || null; }
   function lastText() { var m = lastAi(); return m ? ST.textIn(m.querySelector('.m-body')) : ''; }
   function think() { var m = lastAi(), e = m && m.querySelector('.aic-think'); return e ? ST.norm(e.textContent) : ''; }
-  function under() { var m = lastAi(), e = m && m.querySelector('.aic-usage:last-child'); return e ? ST.norm(e.textContent) : ''; }
+  function under() { var m = lastAi(), e = m && m.lastChild; while (e && e.className !== 'aic-usage') e = e.previousSibling; return e ? ST.norm(e.textContent) : ''; } // (the keys to ask it another way stand below it)
   function tomorrow(n) { return U.ymd(new Date(KOS.time.now().getTime() + (n || 1) * 86400000)); }
   var $msg = 'Ask your computer…';
 
@@ -90,7 +90,7 @@
     t.api('POST', '/api/claude/unpair', {}, function () { return true; });
     t.launch('computer')
       .until(function () { return /The AI runs on your computer/.test(ST.textIn(ST.layer())); }, 'the lines that connect one, in its own words, where the chats will be', 8000)
-      .ok(function () { return /no account, no key, and what you ask goes no further than the computer/.test(ST.textIn(ST.layer())) || ST.textIn(ST.layer()); }, 'what it is')
+      .ok(function () { return /no account, no key\. What you ask goes no further than the computer\. If it needs the web it asks first, and only the search words go out\./.test(ST.textIn(ST.layer())) || ST.textIn(ST.layer()); }, 'what it is')
       .ok(function () { return !/Claude Code|Connect Claude/.test(ST.textIn(ST.layer())) || 'it speaks of Claude'; }, 'nothing of Claude on it')
       .until(function () { return /selftest-pc/.test(ST.textIn(ST.layer())) || 'no computer in the list'; }, 'the computer is found on the Wi‑Fi', 15000)
       .type('123456', '246810')
@@ -156,7 +156,7 @@
     var seen = {}, pieces = [];
     clean(t);
     open(t)
-      .until(function () { return /Ask your computer anything/.test(ST.textIn(ST.layer())) && /Stand-in Small · Nothing leaves your home/.test(ST.norm(ST.textIn(ST.layer())).replace(/\s+/g, ' ')) || ST.textIn(ST.layer()); }, 'an empty chat says who answers, and that it stays at home');
+      .until(function () { return /Ask your computer anything/.test(ST.textIn(ST.layer())) && /Stand-in Small · It asks before it looks on the web/.test(ST.norm(ST.textIn(ST.layer())).replace(/\s+/g, ' ')) || ST.textIn(ST.layer()); }, 'an empty chat says who answers, and what leaves the home');
     say(t, 'Tell me of lamps');
     t.step('watch it answer', function (done) {
       var end = Date.now() + 20000, last = '';
@@ -213,7 +213,7 @@
       ['do']('the state arrives', function () { late(); })
       .until(function () {
         var x = ST.norm(ST.textIn(ST.layer())).replace(/\s+/g, ' ');
-        return /Stand-in Small · Nothing leaves your home/.test(x) ? true : x;
+        return /Stand-in Small · It asks before it looks on the web/.test(x) ? true : x;
       }, 'the empty chat names the model', 4000)
       .ok(function () { var x = ST.norm(ST.textIn(ST.layer())); return /New chat\s*Stand-in Small/.test(x) ? true : x; }, 'and so does the title');
   });
@@ -550,7 +550,7 @@
     t.kv('calendar', 'events', function (v) { return v && v.length === 0 || JSON.stringify(v); });
     // asked whether it can: the Kindle says what it does, and doesn't read the calendar aloud
     say(t, 'Can you add events to my calendar?');
-    answered(t, /^Yes\. I can add an event, a task or a note for you, .+ such as “Add an event for tomorrow at 10: dentist”\.$/);
+    answered(t, /^Yes\. I can add an event, a task or a note for you, .+ such as “Add an event for tomorrow at 10: dentist”\. I can draw, too: “Draw a fox in a forest”\.$/);
     // and gone, its correction is plain talk
     say(t, 'move it to 11:30');
     t.until(function () { return !running() || 'it still writes'; }, 'an answer', 20000).noOverlay();

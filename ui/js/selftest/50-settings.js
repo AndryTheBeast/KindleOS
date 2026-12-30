@@ -230,7 +230,7 @@
         for (var i = 0; i < SECTIONS.length; i++) if (X.rowEnd(SECTIONS[i]) === null) throw new Error('no row ' + SECTIONS[i]);
       })
       .ok(function () { return X.rowEnd('Name & device') === S.get('owner'); }, 'Name & device shows the name')
-      .ok(function () { return X.rowEnd('Appearance') === { paper: 'Paper', ink: 'Ink (dark)', contrast: 'High contrast' }[S.get('theme', 'paper')]; }, 'Appearance shows the theme')
+      .ok(function () { return X.rowEnd('Appearance') === { paper: 'Paper', ink: 'Ink' }[S.get('theme', 'paper')]; }, 'Appearance shows the theme')
       .ok(function () { var n = S.get('fullRefreshEvery', 12); return X.rowEnd('Display & refresh') === (n ? (S.get('cleanMode', 'quiet') === 'flash' ? 'Flash' : 'Clean') + ' every ' + n : 'Never cleaned'); }, 'Display shows how often the screen is cleaned')
       .ok(function () { return X.rowEnd('Date & time') === (S.get('clock24h', true) ? '24-hour' : '12-hour'); }, 'Date & time shows the clock')
       .ok(function () { return X.rowEnd('Weather & location') === (S.get('location.name') || 'Not set'); }, 'Weather shows the place')
@@ -342,6 +342,24 @@
     X.end(t);
   });
 
+  // "Appearance" read "Appe…" at 140 % with high contrast: what stands at a row's end takes no letter of its name
+  T('The list of Settings: every name is whole, in the largest text, each contrast and font', function (t) {
+    function whole() {
+      var l = ST.layer().querySelectorAll('.r-title'), bad = [], i;
+      for (i = 0; i < l.length; i++) if (l[i].offsetWidth && l[i].scrollWidth > l[i].clientWidth + 1) bad.push(ST.norm(l[i].textContent) + ' (' + l[i].scrollWidth + ' in ' + l[i].clientWidth + '), beside “' + X.rowEnd(ST.norm(l[i].textContent)) + '”');
+      return l.length > 20 && !bad.length || l.length + ' rows; cut short: ' + bad.join('; ');
+    }
+    X.begin(t);
+    U.each(['sans', 'serif', 'mono'], function (font) {
+      U.each([1, 2, 3, 4, 5], function (n) {
+        X.set(t, { textScale: 1.4, bigTargets: true, font: font, contrast: n, theme: n % 2 ? 'ink' : 'paper' }, font + ', step ' + n);
+        t.launch('settings').wait(250).ok(whole, font + ', contrast ' + n + ': every name is whole');
+      });
+    });
+    X.set(t, { textScale: 1, bigTargets: false, font: 'sans', contrast: 2, theme: 'paper' }, 'as it was');
+    X.end(t);
+  });
+
   // The five steps of the contrast, each for light and dark: what a quiet word, a word and a line
   // become, on the page itself (tone.js changes them where the styles stand).
   T('Contrast: five steps for Paper and for Ink, by a slide and a tap; drawn once, when the finger lifts; the same slider in Accessibility; an old “contrast” theme', function (t) {
@@ -382,7 +400,7 @@
     t.wait(900).slide('Contrast', 1, { tap: true }).until(function () { return said() === 'Low' && X.body('c1') || said(); }, 'a tap: Low');
     t.slide('Contrast', -3, { touch: true }).ok(function () { return said() === 'Low' && sets === 2 || said() + ', ' + sets; }, 'past its end it stays, and nothing is set')
       .slide('Contrast', 9, { touch: true }).until(function () { return said() === 'High' && X.body('t-contrast') || said(); }, 'and High at the other')
-      .back().ok(function () { return X.rowEnd('Appearance') === 'Paper, high contrast' || X.rowEnd('Appearance'); }, 'the list says so')
+      .back().ok(function () { return X.rowEnd('Appearance') === 'Paper' || X.rowEnd('Appearance'); }, 'the list names the theme')
       .tap('Accessibility').until(function () { return said() === 'High' || said(); }, 'the same in Accessibility')
       .slide('Contrast', 2, { tap: true }).until(function () { return said() === 'Normal' && X.body('t-paper') || said(); }, 'and it can be changed there')
       ['do']('stop counting', function () { if (off) off(); })
@@ -479,7 +497,7 @@
       // saved: it is still Ink after leaving and coming back
       .tap('Ink').until(function () { return X.body('t-ink'); }, 'dark again')
       .back()
-      .ok(function () { return X.rowEnd('Appearance') === 'Ink (dark)'; }, 'the list says Ink (dark)')
+      .ok(function () { return X.rowEnd('Appearance') === 'Ink' || X.rowEnd('Appearance'); }, 'the list says Ink')
       .tap('Appearance')
       .ok(function () { return X.segOn('Theme', 'Ink') && X.segOn('Font', 'Sans') && X.segOn('App icons', 'Outline'); }, 'the page shows what is saved');
     X.end(t);
@@ -1108,7 +1126,7 @@
     var n0 = { n: 0 };
     pcAsked(t, function (a, n) { n0.n = n; return true; });
     t.tap('Write it now')
-      .until(function () { return line() === 'Its line couldn’t be used (the number 31 is not among the facts): the plain line is shown instead.' || line(); }, 'a made-up number: said, and the plain line stays', 20000);
+      .until(function () { return line() === 'Its line couldn’t be used (the number 97 is not among the facts): the plain line is shown instead.' || line(); }, 'a made-up number: said, and the plain line stays', 20000);
     pcAsked(t, function (a, n) { return n === n0.n + 2 || 'it was asked ' + (n - n0.n) + ' times, not twice'; });
     t.api('GET', '/api/ai/brief', null, function (d) { return d.fits === false || JSON.stringify(d); });
     // the computer is off

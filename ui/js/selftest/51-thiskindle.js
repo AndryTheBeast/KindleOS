@@ -182,7 +182,7 @@
     t.launch('settings', { section: 'ai', only: true })
       .until(function () { return !!row('This Kindle') && sub('This Kindle') === 'Understands a request, finds by meaning, writes short answers, all offline' || sub('This Kindle') || 'no row “This Kindle”'; }, 'AI assistants says what this Kindle does with both models');
     open(t)
-      .ok(function () { return /^made-up-talk, [\d.]+ [KM]B · asked only by name, and gone from memory a minute later$/.test(sub('Writes short answers')); }, 'the speaking model is named')
+      .ok(function () { return /^made-up-talk, [\d.]+ [KM]B · in Local AI’s chat without the computer, and where you ask for it by name; gone from memory a minute later$/.test(sub('Writes short answers')); }, 'the speaking model is named')
       .ok(function () { return /^Writes short answers · [\d.]+ [KM]B$/.test(sub('made-up-talk')) && /^Finds by meaning · [\d.]+ [KM]B$/.test(sub('made-up-words')); }, 'both are listed with what they do and their size')
       .ok(function () { return sub('Ask it a test question') === 'How long this Kindle takes to write a sentence'; }, 'a test question is offered');
     tapRow(t, 'Ask it a test question')

@@ -408,7 +408,7 @@
       .ok(function () {
         var o = [], e = ST.layer().querySelectorAll('.section-title, .r-title');
         for (var i = 0; i < e.length; i++) o.push(ST.norm(e[i].textContent));
-        return o.join('|') === 'Free of charge|Gemini 3.8 Flash|Gemini 3.5 Flash Lite|Gemma 4 31B IT|Not on Google’s price page|Gemini 4 Argon|Need billing|Gemini 4 Carbon' || o.join('|');
+        return o.join('|') === 'Free of charge|Gemini 3.8 Flash|Gemini 3.5 Flash Lite|Gemma 4 31B IT|Not on Google’s price page|Gemini 4 Argon|Need billing|Gemini 4 Carbon|Live|Gemini Live 1|Gemini 4 Live|Gemini 3.1 Flash Live Preview' || o.join('|');
       }, 'the free ones first, Gemma too, each kind under its name')
       .ok(function () { var r = el('Gemini 3.8 Flash'); return r && r.querySelector('.r-ic').innerHTML === (function () { var d = document.createElement('div'); d.innerHTML = KOS.icon('check'); return d.innerHTML; })(); }, 'the model in use is ticked')
       .kv('gemini', 'modelNames', function (v) { return v && v['gemini-3.8-flash'] === 'Gemini 3.8 Flash' && v['gemini-3.5-flash-lite'] === 'Gemini 3.5 Flash Lite' || JSON.stringify(v); })
@@ -446,6 +446,56 @@
       .see('Gemini 3.5 Flash Lite')
       .back()
       .see('Gemini settings');
+  });
+
+  // ------------------------------------------------------------ live models
+
+  T('Live models: they stand in a group of their own, the “i” says how they answer; the words of the answer, the megabytes; a follow-up, a long one, Stop', function (t) {
+    clean(t);
+    withKey(t).launch('gemini').tap('Settings').tap('gemini-3.8-flash')
+      .see('Made for talking: it speaks its answer, and you see it written.').notSee('Live Translate')
+      .ok(function () { var r = el('Gemini 4 Live'); return !!r && /Free\s+·\s+gemini-4-live$/.test(ST.norm(r.querySelector('.r-sub').textContent)) || (r ? r.textContent : 'no row'); }, 'free, and its name')
+      .tap('About Gemini 4 Live').see('It speaks its answer, and you see it written, in plain sentences').see('Ask, Translate, summaries and drawings go to Gemini 3.8 Flash while it is chosen.')
+      .see('Free of charge').until(function () { return /30 Dec 2026|Dec 30 2026/.test(ST.textIn(ST.layer())) || 'no date of the price page'; }, 'and when that was read', 6000)
+      .tap('Use this model').toast('Model: Gemini 4 Live').setting('ai.geminiModel', function (v) { return v === 'gemini-4-live'; }).back()
+      .tap('New chat').see('Gemini 4 Live · It speaks its answer; you see it written');
+    mark(t).type('Message Gemini…', 'Hello Gemini').tap('Send');
+    answered(t, /^Hello from the live self-test\. This answer was spoken, and you read its words\./)
+      .ok(function () { return /Gemini 4 Live · 31 in · 88 out tokens · 0\.1 MB with its sound/.test(ST.norm(ST.textIn(lastAi())).replace(/\s+/g, ' ')) || ST.textIn(lastAi()); }, 'what it came to');
+    t.type('Message Gemini…', 'What did I say?').tap('Send');
+    answered(t, /You said: Hello Gemini/);
+    chats(t, 'geminiLive', function (l) { return l.length === 2 && l[1].model === 'gemini-4-live' && l[1].address.indexOf('key') < 0 && /You: Hello from the live self-test/.test(l[1].system) && !l[1].search || JSON.stringify(l).slice(0, 600); });
+    t.type('Message Gemini…', 'Tell me a long story').tap('Send');
+    answered(t, /Sentence 1 of the story[^]*Sentence 40 of the story/)
+      .ok(function () { return /3\.\d MB with its sound/.test(ST.textIn(lastAi())) || ST.textIn(lastAi()).slice(-200); }, 'the megabytes');
+    t.type('Message Gemini…', 'Please take your time').tap('Send')
+      .until(function () { return running() && /Hello from the/.test(ST.textIn(lastAi())); }, 'it has begun', 9000).tap('Stop')
+      .until(function () { return !running() && /Hello from the[^]*Stopped/.test(ST.textIn(lastAi())) || ST.textIn(lastAi()); }, 'stopped, and what was there stays', 5000);
+    // with Google Search, and a model that has none: it answers without
+    t.back().tap('Settings').tap('switch Web search').tap('Gemini 4 Live').tap('Gemini 3.1 Flash Live Preview').toast('Model: Gemini 3.1 Flash Live Preview').back().tap('New chat');
+    mark(t).type('Message Gemini…', 'Hello Gemini').tap('Send');
+    answered(t, /and you read its words/);
+    chats(t, 'geminiLive', function (l) { return l.length === 2 && l[0].search === true && l[1].search === false || JSON.stringify(l).slice(0, 600); });
+    // Translate and Ask are answered in writing
+    t.api('POST', '/api/ai/chat', { provider: 'gemini', messages: [{ role: 'user', text: 'Hello' }] }, function (d) { return d.model === 'gemini-3.8-flash' || JSON.stringify(d); }).home();
+  });
+
+  T('Live models, when it goes wrong: a dropped line, one that Google closes, a reached limit, a model that is gone, a wrong key; and it can be asked again', function (t) {
+    clean(t);
+    withKey(t).step('the live model', function (done) { KOS.settings.set('ai.geminiModel', 'gemini-4-live', function (e) { done(e ? e.message : null); }); })
+      .launch('gemini').tap('New chat');
+    U.each([['Now drop the line', /Hello from the live self-test\.[^]*The connection was lost before all of it had come\. Try again\./],
+      ['It is too long for one line', /Hello from the live self-test\.[^]*Google closed the line before the answer was at its end\. Ask it to go on\./],
+      ['That was enough for today', /this key has reached a limit of this model, the minute’s or the day’s/],
+      ['Has it gone away?', /your key doesn’t have this model/],
+      ['mute, please', /It spoke, and sent no words of it/]], function (x) {
+      t.type('Message Gemini…', x[0]).tap('Send').until(function () { return !running() && x[1].test(ST.textIn(lastAi())) || (lastAi() ? ST.textIn(lastAi()) : ''); }, 'it says ' + x[1], 15000);
+    });
+    withKey(t, 'AIzaNotTheKey').type('Message Gemini…', 'With a wrong key').tap('Send')
+      .until(function () { return !running() && /API key not valid/.test(ST.textIn(lastAi())) || ST.textIn(lastAi()); }, 'the wrong key', 15000)
+      .ok(function () { return ST.textIn(ST.layer()).indexOf('AIzaNotTheKey') < 0 || 'the key stands on the page'; }, 'the key is nowhere');
+    withKey(t).tap('$#view .chat .msg:last-child [aria-label="Message options"]').tap('Try again');
+    answered(t, /and you read its words/).home();
   });
 
   // ------------------------------------------------------------ errors

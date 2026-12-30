@@ -320,7 +320,7 @@
       heading('What it does here');
       l = p.body.appendChild(h('div', { cls: 'list boxed' }));
       rows.claude = row(l, 'sparkle', 'Claude', function () { KOS.shell.launch('claude', null, { stack: true }); }, true);
-      rows.ai = row(l, 'pcai', 'Local AI', function () { KOS.shell.launch('computer', null, { stack: true }); }, true);
+      rows.ai = row(l, 'localai', 'Local AI', function () { KOS.shell.launch('computer', null, { stack: true }); }, true);
       rows.yours = row(l, 'folder', 'Your folder', function () { KOS.shell.launch('settings', { section: 'folder', only: true }, { stack: true }); }, true);
       rows.folder = row(l, 'refresh', 'Markdown folder', function () { KOS.shell.launch('settings', { section: 'mdsync', only: true }, { stack: true }); }, true);
       if (KOS.lab && KOS.lab.on()) rows.lab = row(l, 'remote', 'Remote testing', function () { KOS.shell.launch('selftest', null, { stack: true }); }, true);
@@ -338,7 +338,7 @@
       stop = C.form(p, p.body, {}, function (d) { st = d; last = { paired: true, host: d.host || '' }; load(true); });
       heading('What it brings');
       var l = p.body.appendChild(h('div', { cls: 'list boxed ticks' }));
-      U.each([['sparkle', 'Claude', 'Chat, sessions and approvals, with your own Claude Code'], ['pcai', 'Local AI', 'A small AI on its own processor: no account, no key'],
+      U.each([['sparkle', 'Claude', 'Chat, sessions and approvals, with your own Claude Code'], ['localai', 'Local AI', 'A small AI on its own processor: no account, no key'],
         ['folder', 'Your folder', 'Books, pictures and documents you put into it come here, made ready for E-Ink'], ['refresh', 'Markdown folder', 'Your notes, tasks and highlights as files there']], function (x) {
         l.appendChild(ui.row({ icon: x[0], title: x[1], sub: x[2], wrap: true }));
       });

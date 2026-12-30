@@ -24,7 +24,6 @@ package main
 // The page is the owner's: a Kids profile gets 403.
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
@@ -50,17 +49,6 @@ var petKnowKinds = []struct{ ID, Name string }{
 }
 
 var petTipWords = map[string]string{"alarm": "an alarm for the morning", "overdue": "tasks that are overdue", "habit": "habits", "book": "a book to go on with", "journal": "the journal", "backup": "backups"}
-
-type petTold struct {
-	ID   int    `json:"id"`
-	Text string `json:"text"`
-	At   int64  `json:"at"`
-}
-
-type petKnown struct {
-	Told []petTold `json:"told,omitempty"`
-	Next int       `json:"next,omitempty"`
-}
 
 // struck says whether the owner struck that kind of thing out. (As the state
 // last loaded has it: every path that asks has loaded it.)
@@ -125,39 +113,13 @@ func petMostly(l []int, least int) int {
 	return top
 }
 
-func (p *petKeeper) known() *petKnown {
-	kn := &petKnown{}
-	_ = p.k.KV.GetInto("pet", "knows", kn)
-	told := kn.Told[:0]
-	for _, t := range kn.Told { // (a restored backup or another hand: a sentence is one line, and not endless)
-		t.Text = petSentence(t.Text)
-		if t.Text == "" || t.ID <= 0 {
-			continue
-		}
-		if t.ID >= kn.Next {
-			kn.Next = t.ID + 1
-		}
-		told = append(told, t)
-	}
-	if len(told) > petToldMost {
-		told = told[len(told)-petToldMost:]
-	}
-	kn.Told = told
-	if kn.Next < 1 {
-		kn.Next = 1
-	}
-	return kn
+// what it was told, in so many words (told.go; Local AI keeps a list of its own)
+func (p *petKeeper) toldList() toldList {
+	return toldList{p.k.KV, "pet", "knows", petToldMost, petToldLong}
 }
+func (p *petKeeper) known() *toldKept { return p.toldList().load() }
 
-// petSentence is something told, as it is kept: one line, no longer than
-// petToldLong.
-func petSentence(s string) string {
-	s = strings.Join(strings.FieldsFunc(s, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }), " ")
-	if utf8.RuneCountInString(s) > petToldLong {
-		s = strings.TrimSpace(string([]rune(s)[:petToldLong]))
-	}
-	return s
-}
+func petSentence(s string) string { return toldSentence(s, petToldLong) }
 
 type petFact struct {
 	ID   string `json:"id"`
@@ -272,7 +234,7 @@ func (p *petKeeper) knowsOf() (map[string]any, error) {
 	}
 	told := kn.Told
 	if told == nil {
-		told = []petTold{}
+		told = []toldThing{}
 	}
 	return map[string]any{"name": s.Name, "facts": p.factsOf(s, t), "struck": struck, "told": told, "room": petToldMost - len(told), "long": petToldLong}, nil
 }
@@ -305,34 +267,24 @@ func (p *petKeeper) knowsDo(in petKnowsIn) (map[string]any, error) {
 			return nil, petErr(400, "Tell it something first.")
 		}
 		kn := p.known()
-		for _, t := range kn.Told {
-			if strings.EqualFold(t.Text, text) {
-				return nil, petErr(409, s.Name+" knows that already.")
-			}
+		if kn.has(text) {
+			return nil, petErr(409, s.Name+" knows that already.")
 		}
 		if len(kn.Told) >= petToldMost {
 			return nil, petErr(409, s.Name+" can keep "+strconv.Itoa(petToldMost)+" things you tell it. Strike one out first.")
 		}
-		kn.Told = append(kn.Told, petTold{ID: kn.Next, Text: text, At: p.now().UnixMilli()})
+		kn.Told = append(kn.Told, toldThing{ID: kn.Next, Text: text, At: p.now().UnixMilli()})
 		kn.Next++
-		b, _ := json.Marshal(kn)
-		if err := p.k.KV.Put("pet", "knows", b); err != nil {
+		if err := p.toldList().save(kn); err != nil {
 			return nil, err
 		}
 	case strings.HasPrefix(in.Strike, "told:"):
 		id, _ := strconv.Atoi(strings.TrimPrefix(in.Strike, "told:"))
-		kn, at := p.known(), -1
-		for i, t := range kn.Told {
-			if t.ID == id {
-				at = i
-			}
-		}
-		if at < 0 {
+		kn := p.known()
+		if !kn.strike(id) {
 			return nil, petErr(404, "It knows no such thing.")
 		}
-		kn.Told = append(kn.Told[:at], kn.Told[at+1:]...)
-		b, _ := json.Marshal(kn)
-		if err := p.k.KV.Put("pet", "knows", b); err != nil {
+		if err := p.toldList().save(kn); err != nil {
 			return nil, err
 		}
 	case strings.HasPrefix(in.Strike, "tip:"):
@@ -437,27 +389,8 @@ func (p *petKeeper) knowsAbout(q string) []string {
 	if s := p.load(); s == nil || s.Hatched == 0 {
 		return out
 	}
-	want := petWordsOf(q)
-	if !petAboutMe(q) {
-		kept := want[:0]
-		for _, w := range want {
-			if !petOwnVerbs[w] {
-				kept = append(kept, w)
-			}
-		}
-		want = kept
-	}
-	if len(want) == 0 {
-		return out
-	}
-	for _, t := range p.known().Told {
-		have := petWordsOf(t.Text)
-		for _, w := range want {
-			if petHas(have, w) {
-				out = append(out, t.Text)
-				break
-			}
-		}
+	for _, t := range p.known().about(q) {
+		out = append(out, t.Text)
 	}
 	return out
 }

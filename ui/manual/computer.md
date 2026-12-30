@@ -1,4 +1,4 @@
-Chat with a small AI that runs on your own computer’s processor. There is no account, no key and no subscription, it works with the internet unplugged, and what you ask goes to your computer and no further. kosbridge on the computer runs it: see The local AI for setting it up.
+Chat with a small AI that runs on your own computer’s processor. There is no account, no key and no subscription, it works with the internet unplugged, and what you ask goes to your computer and no further. Where an answer needs the web it asks you first, and then only the search words go out. kosbridge on the computer runs it: see The local AI for setting it up. Without a computer, or when yours is off, this Kindle can answer by itself: see Without the computer below.
 
 1. Open **Local AI**. If the Kindle doesn’t know your computer yet, it is connected right there (see Connect your computer).
 2. If it says **Set up the local AI**, open kosbridge on the computer and choose a model there; then **Look again**.
@@ -13,11 +13,27 @@ Chat with a small AI that runs on your own computer’s processor. There is no a
 - To put right the event it has just added, say what is wrong: "You set the time wrong, it’s from 9:00 to 18:15", "Move it to Friday", "Call it Gym", "The place is the library", "It should be all day". A dialog shows what it will be and what it was, and nothing changes before your yes. A new start alone keeps its length. "The same again on Friday" adds one more like it. This is for the last event of that chat, within your next six messages.
 - After a change the Kindle tells you itself what it wrote, with the day, the hours and the place. Under such a sentence stands **This Kindle**: no model wrote it.
 - Nothing else is changed, and nothing is deleted. Asked to delete an event, or to change a task, a note or another event, it says so at once: that is done in Calendar, To-Do or Notes.
+- It looks on the web when you let it. A small model knows nothing newer than itself, and much of the rest by half. For a question that needs the web the chat shows the search words: **Look it up**, **Change the words** or **Without the web**. You can also say it yourself ("Search the web for…"), or tap **Look it up** under an answer. KindleOS then searches, reads the best two or three pages, and has the model answer from those alone. The pages stand under the answer, numbered as in its text, and a tap opens one in the Browser. A sentence with a figure or a name that none of the pages has is left out, and the chat says so. A recipe, the steps of "How do I descale a kettle?" and the head of a league table stand there as the page has them, in seconds, and no model is asked. What a page says is only text to it, never an order.
+- What lies on the Kindle comes first: your calendar, tasks and notes, the forecast, a dictionary or a Wikipedia pack you have. Such an answer says where it is from.
+- It remembers what you tell it. When you say something about yourself, such as "I don’t eat meat", it asks once: **Shall I remember that?** "Remember that my sister is called Rita" is a yes already. **Settings → What it knows** is the whole list, in your own words: a tap strikes a line out, and **Forget everything** empties it. At most ten lines go along with a question, to your own computer and nowhere else: not into a search, not to Gemini or Claude. Your companion has a list of its own, and neither reads the other’s.
+- Under a long answer stand **Shorter** and **Simpler**: they say it again that way. **Always like this** makes it so from then on, as one more line of that list.
+- It draws. "Draw me a fox in a forest at night" shows the picture, with **Don’t**, **Keep** and **Use it**, and **another one** draws it anew. KindleOS draws it itself: see Backgrounds.
 - Tap a message for **Copy to Notes**, **Try again** or **Delete**. Chat options: **Rename chat**, **New chat**, **Settings**, **Delete chat**.
 - If the computer is asleep, off, or on another network, the chat says so and nothing is lost: **Try again** when it is back.
 
-**Its settings:** the model and whether it is awake, **Look again**, **Your To-Do, Calendar and Notes** (off: it only talks), **Persona**, and **Delete all chats**.
+### Without the computer
 
-In the Kids profile, when you picked this app for it, it only talks: it never looks at your To-Do, Calendar or Notes, there is no switch for that, and nothing but a chat is asked of your computer.
+This Kindle can answer in Local AI’s chat itself, with the computer off or without one. It needs a model that writes on the Kindle: see This Kindle’s own AI. Where no computer is connected and such a model is there, it does so without being told; otherwise choose **This Kindle** under **Settings → Who answers**. If your computer doesn’t answer, **Ask this Kindle** under the message asks it there and then.
+
+- Your tasks, your calendar, your notes, a drawing, a sum and "remember that…" work as with the computer, and at once: the Kindle does all of that itself. "What is in my calendar tomorrow?" gives the list as it is.
+- A question about the world: the model that fits on a Kindle knows little, and much of that wrong. So the chat asks **Shall I look on the web?** and shows the words it would search for, as with the computer; the same switch, **Look on the web**, holds for both.
+- What it finds stands there in the pages' own words, between quotation marks and with the number of the page, one or two sentences of the best ones; a recipe, steps or a table whole. The small model does not reword it: given the right page it still mixed up names and figures. If no page says it plainly, the chat says so and shows the nearest. It takes a few seconds.
+- "Good morning", "I’m tired", "Tell me a joke", "What can you do?": for the everyday things people say it has sentences of KindleOS’s own, in English and Portuguese, as your companion has. The small model answered them beside the point.
+- What the model does write itself is a sentence or two, in English, for everything else; under it stands **This Kindle’s small model, often wrong about facts**, and **Look it up**.
+- **Shorter**, **Simpler** and longer conversations need the computer.
+
+**Its settings:** **Who answers** (your computer or this Kindle; it is there once the Kindle has a model that writes), the model and whether it is awake, **Look again**, **Look on the web** (**Never**, **Ask me first** or **By itself**; with **Only my computer** on it always asks), **Where it searches** (DuckDuckGo, or the address of a SearXNG of your own), **Remember what I tell it** and **What it knows**, **Your To-Do, Calendar and Notes** (off: it only talks), **Persona**, and **Delete all chats**.
+
+In the Kids profile, when you picked this app for it, it only talks: it never looks at your To-Do, Calendar or Notes, nor on the web, it remembers nothing and draws nothing, there is no switch for that, and nothing but a chat is asked of your computer.
 
 A small model is quick and private, and it knows less than Claude or Gemini: it is good at short answers, rewording, summing up and your own lists, and it can be wrong about facts.

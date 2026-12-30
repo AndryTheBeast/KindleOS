@@ -86,11 +86,11 @@
     notify: { backups: true, claude: true, events: true, lead: 15, lock: true, quiet: false, quietFrom: '22:00', quietTo: '07:00', tasks: true, timers: true, wake: true } }; // keys in the kernel's (sorted) order
   A.adult = function (t) {
     return t.step('not in the Kids profile', function (done) {
+      // with whichever of the tests' PINs is set, and not without a word when none does: the suite
+      // of the Kids profile ends with its second one, and 17 tests after the drawings' fell for it
+      // (on the Kindle, 30 Dec 2026)
       if (!KOS.kids.on()) return done();
-      KOS.post('/api/kids/leave', { pin: A.KIDS_PIN }, function () {
-        KOS.settings.apply({ kids: { on: false } });
-        setTimeout(function () { done(); }, 300);
-      });
+      ST.leaveKids(function (why) { setTimeout(function () { done(why || null); }, 300); });
     }).step('the shell as it comes', function (done) {
       var patch = {}, n = 0;
       for (var k in FRESH) {

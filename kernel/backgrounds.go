@@ -34,6 +34,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -651,18 +652,31 @@ func (b *Backgrounds) Generate(ctx context.Context, prompt, model string) (Backg
 	return Background{}, errors.New("Gemini sent no picture. Try other words.")
 }
 
-// bgNameFrom makes a short name of a prompt: its first words, capitalised.
+var bgSmallEnd = regexp.MustCompile(`(?i)([\s,]+(?:a|an|the|on|in|at|of|with|and|or|under|over|by|to|from|near|um|uma|o|os|as|e|com|de|do|da|no|na|em|sob|sobre))+$`)
+
+// bgNameFrom makes a short name of a prompt: its first words, capitalised. It
+// ends with a whole part of the sentence: of "Three swans, a lake and the full
+// Moon, at night" it is "Three swans, a lake", not "… and the full".
 func bgNameFrom(prompt string) string {
 	words := strings.Fields(prompt)
-	name := ""
-	for _, w := range words {
-		if len([]rune(name))+len([]rune(w)) > 32 {
-			break
+	small := func(i int) bool { return bgSmallEnd.MatchString(" " + words[i]) }
+	ends := func(i int) bool { return strings.ContainsAny(words[i][len(words[i])-1:], ".,;:!?") }
+	n, long := 0, 0
+	for n < len(words) && long+len([]rune(words[n])) <= 32 {
+		long += len([]rune(words[n])) + 1
+		n++
+	}
+	if n > 0 && n < len(words) && !small(n) && !ends(n-1) {
+		for i := n - 1; i > 0; i-- {
+			if small(i) || ends(i-1) {
+				n = i
+				break
+			}
 		}
-		if name != "" {
-			name += " "
-		}
-		name += w
+	}
+	name := strings.Join(words[:n], " ")
+	if n < len(words) { // cut: not after "on a"
+		name = bgSmallEnd.ReplaceAllString(name, "")
 	}
 	name = strings.TrimRight(name, ".,;:!?")
 	if name == "" {
@@ -732,7 +746,7 @@ func (b *Backgrounds) Routes(mux *routeMux) {
 		writeJSON(w, x)
 	})
 	// /api/backgrounds/<id>.png (?thumb=1, ?w=N), DELETE /api/backgrounds/<id>,
-	// and POST use | keep | rename | generate, GET models
+	// and POST use | keep | rename | generate | export, GET models
 	mux.HandleFunc("/api/backgrounds/", func(w http.ResponseWriter, r *http.Request) {
 		rest := strings.TrimPrefix(r.URL.Path, "/api/backgrounds/")
 		if b.sceneRoute(w, r, rest) {
@@ -795,6 +809,15 @@ func (b *Backgrounds) Routes(mux *routeMux) {
 		case rest == "rename":
 			if post() {
 				answer(b.Rename(in.ID, in.Name))
+			}
+		case rest == "export":
+			if post() {
+				p, err := b.Export(in.ID)
+				if err != nil {
+					writeErr(w, 400, err)
+					return
+				}
+				writeJSON(w, map[string]any{"path": p})
 			}
 		case strings.HasSuffix(rest, ".png"):
 			id := strings.TrimSuffix(rest, ".png")

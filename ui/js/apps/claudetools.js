@@ -418,6 +418,28 @@
     }
   };
 
+  // "Draw me a fox", in Local AI's chat: the Kindle draws it itself (kernel/drawask.go). No model is
+  // offered this one: the Kindle hears it in the words.
+  T.draw_picture = {
+    check: function (a) { return { prompt: trim(a.prompt) }; },
+    prepare: function (v, cb) {
+      KOS.backgrounds.fromWords(v.prompt, function (err, d) {
+        if (err) return cb(fail(err.message, err.message.replace(/^KindleOS can’t/, 'I can’t').replace(/ It knows /, ' I know ')));
+        v.draft = d;
+        cb(null);
+      });
+    },
+    askWith: function (v, cb) {
+      return KOS.backgrounds.drawn(v.draft, v.prompt, function (a, err, kept) {
+        if (err) return cb(fail(err.message, 'I drew it, but it couldn’t be kept: ' + err.message));
+        if (a === 'no') return cb(fail('not kept', 'I drew it, and you didn’t keep it. Say “another one”, or say it in other words.'));
+        var r = ok('drawn', 'Drawn', 'I drew it, and it is ' + (a === 'use' ? 'your lock screen now.' : 'in your Backgrounds.'));
+        r.pic = kept && kept.id;
+        cb(r);
+      });
+    }
+  };
+
   // ------------------------------------------------------------ maths (the Calculator's own engine)
 
   T.calculate = { read: function (a) {
@@ -510,6 +532,13 @@
     /** A tool's answer without the ids in it, for an assistant that has no use for them. */
     plain: function (text) {
       return String(text || '').replace(/ \(id [^,)\s]+\)/g, '').replace(/\(id [^,)\s]+, /g, '(').replace(/, id [^,)\s]+/g, '');
+    },
+    /** The same for a person: what Local AI says of the tasks, the calendar or the notes where this
+     *  Kindle answers by itself. */
+    told: function (text) {
+      return KOS.claudeTools.plain(text).replace(/^Today is [^\n]*\n/, '').replace(/ \(times are the Kindle's local time\)/, '').replace(/^(\s*)- \[x\] /gm, '$1✓ ').replace(/^(\s*)- (?:\[ \] )?/gm, '$1• ')
+        .replace(/ \(list Personal\)/g, '').replace(/, list Personal\b/g, '').replace(/\blist (?=[^,()]+[,)])/g, 'in ')
+        .replace(/\b\d{4}-\d\d-\d\d\b/g, function (d) { return KOS.time.dateShort(U.parseYmd(d)); }).replace(/ \(\)/g, '');
     },
     isChange: function (tool) { return !!(T[tool] && !T[tool].read); },
     /** The event with this id as it stands now, or null: cb(event). */

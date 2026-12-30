@@ -72,8 +72,8 @@ func (k *Kernel) askWays(ctx context.Context) []askWay {
 	return out
 }
 
-// drawWays: who can draw a background. The computer's own small model can't:
-// a drawing is some thousand exact numbers.
+// drawWays: who else can draw a background, beside the Kindle itself (drawask.go).
+// The computer's own small model can't: a drawing is some thousand exact numbers.
 func (k *Kernel) drawWays(ctx context.Context) []askWay {
 	out := []askWay{}
 	for _, w := range k.askWays(ctx) {
@@ -140,7 +140,7 @@ func askRequest(in askIn) (ChatRequest, error) {
 func (k *Kernel) askRoutes(mux *routeMux, a *AI) {
 	mux.HandleFunc("/api/ask", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
-			writeJSON(w, map[string]any{"ways": k.askWays(r.Context()), "langs": askLangs})
+			writeJSON(w, map[string]any{"ways": k.askWays(r.Context()), "langs": askLangs, "here": k.Door != nil && k.Door.kindleModel() != ""})
 			return
 		}
 		var in askIn
