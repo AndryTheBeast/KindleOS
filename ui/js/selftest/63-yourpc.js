@@ -198,6 +198,55 @@
     t.home();
   });
 
+  // (measured on the Kindle's own picture, 29 Dec 2026: the numbers stood 4 px left of the pictures under them)
+  T('The page that connects one: numbers, round marks and pictures stand on one middle, and all words begin at one place, at every size', function (t) {
+    function column(sel) { // [middle, what] of each that is drawn
+      var l = ST.layer().querySelectorAll(sel), o = [], i, r;
+      for (i = 0; i < l.length; i++) { r = l[i].getBoundingClientRect(); if (r.width) o.push(r); }
+      return o;
+    }
+    function even() {
+      var a = column('.pc-step .badge'), b = column('.check.round'), c = column('.row > .r-ic > .ic'), w = column('.row .r-title'), all, lo = 1e9, hi = -1, l2 = 1e9, h2 = -1;
+      if (a.length !== 2 || b.length !== 2 || c.length < 4 || w.length < 8) return [a.length, b.length, c.length, w.length].join() + ' found';
+      all = a.concat(b, c);
+      U.each(all, function (r) { var m = (r.left + r.right) / 2; lo = Math.min(lo, m); hi = Math.max(hi, m); });
+      U.each(w, function (r) { l2 = Math.min(l2, r.left); h2 = Math.max(h2, r.left); });
+      // (the Kindle's browser cuts every measure to whole pixels, each by itself: 1.5 between the three is what is left of that)
+      return hi - lo <= 1.5 && h2 - l2 <= 1 || 'middles from ' + Math.round(lo * 10) / 10 + ' to ' + Math.round(hi * 10) / 10 + ', words from ' + Math.round(l2 * 10) / 10 + ' to ' + Math.round(h2 * 10) / 10;
+    }
+    var was = { textScale: KOS.settings.get('textScale'), bigTargets: !!KOS.settings.get('bigTargets') };
+    none(t);
+    U.each([[1, false], [1, true], [1.4, false], [1.4, true]], function (s) {
+      set(t, { textScale: s[0], bigTargets: s[1] }).home().launch('settings', { section: 'computer', only: true }).see('What it brings')
+        .until(function () { return /Look again/.test(txt()) || 'still looking'; }, 'looked for', 15000)
+        ['do']('two found, neither with a code', function () {
+          KOS.events.emit('bridges', { looking: false, found: [{ address: '10.0.0.1:8018', open: false }, { address: '10.0.0.2:8018', open: false }] });
+        }).wait(200).ok(even, Math.round(s[0] * 100) + ' %' + (s[1] ? ', larger targets' : ''));
+    });
+    set(t, was).home();
+  });
+
+  T('Connect another computer: the one connected now is called by its name and not chosen by itself; one that forgot this Kindle has its name too', function (t) {
+    function marks() { return ST.layer().querySelectorAll('.check.round.on').length; }
+    function opened() {
+      return t.home()['do']('Settings › Your computer', function () { KOS.computer.open(); });
+    }
+    paired(t, { n: 1, shut: true });
+    opened().until(function () { return sub('selftest-pc') === 'Connected, and it answers' || sub('selftest-pc'); }, 'connected', 9000)
+      .tap('Connect another computer').until(function () { return /Look again/.test(txt()) || 'still looking'; }, 'looked for', 15000)
+      .ok(function () { var a = ST.fixtures.replace('http://', ''); return sub('selftest-pc') === a + ', connected now' || sub('selftest-pc') || txt().slice(0, 300); }, 'its name, and that it is the one')
+      .ok(function () { return marks() === 0 || 'it is chosen'; }, 'another one is wanted: it isn’t chosen by itself')
+      ['do']('another one is found, without a code', function () {
+        KOS.events.emit('bridges', { looking: false, found: [{ address: '10.0.0.9:8018', open: false }] });
+      }).wait(150)
+      .ok(function () { return sub('A computer') === '10.0.0.9:8018, no code yet' && marks() === 1 || sub('A computer') + ', ' + marks(); }, 'the only other one is chosen, as before');
+    computer(t, { n: 1, shut: true, forgot: true }).api('POST', '/api/computer/check', {}, function (d) { return d.state === 'forgot' || d.state; });
+    opened().tap('Connect it again').until(function () { return /Look again/.test(txt()) || 'still looking'; }, 'looked for again', 15000)
+      .ok(function () { return sub('selftest-pc') === ST.fixtures.replace('http://', '') + ', no code yet' && marks() === 1 || sub('selftest-pc') + ', ' + marks(); }, 'its name, and it is the one to connect');
+    none(t);
+    t.home();
+  });
+
   // ------------------------------------------------------------ Settings › Your computer
 
   T('Settings › Your computer: none, the way to one, what it does here, the line tested, another one, disconnected', function (t) {
@@ -255,7 +304,14 @@
     computer(t, { n: 1, old: true });
     t.tap('Test the line').until(function () { return /^It answers in \d+ ms$/.test(sub('Test the line')) || sub('Test the line'); }, 'awake again', 12000)
       .until(function () { return /^An older one: get the new one there/.test(sub('kosbridge')) && sub('Claude') === 'Chat, sessions and approvals' || sub('kosbridge') + ' / ' + sub('Claude'); }, 'an older kosbridge says only who it is', 6000)
-      .ok(function () { return sub('selftest-pc') === 'Connected, and it answers' || sub('selftest-pc'); }, 'by its name all the same');
+      .ok(function () { return sub('selftest-pc') === 'Connected, and it answers' || sub('selftest-pc'); }, 'by its name all the same')
+      // (seen on the Kindle with a kosbridge of 26 December: "No folder chosen there yet", which it never says, and "Tue" and "29 Dec" on two lines)
+      .ok(function () { return sub('Markdown folder') === 'Your notes, tasks and highlights as files there' || sub('Markdown folder'); }, 'nothing is claimed of its folder')
+      .ok(function () {
+        var l = ST.layer().querySelectorAll('.row'), i, x, s = '';
+        for (i = 0; i < l.length; i++) { x = l[i].querySelector('.r-title'); if (x && ST.norm(x.textContent) === 'kosbridge') s = l[i].querySelector('.r-sub').textContent.split(/connected since[ \u00a0]/)[1] || ''; }
+        return !!s && s.indexOf(' ') < 0 || 'the date can be torn apart: ' + s;
+      }, 'the date stays whole');
     computer(t, { n: 1, forgot: true });
     t.tap('Test the line').until(function () { return sub('selftest-pc') === 'It no longer knows this Kindle' || sub('selftest-pc'); }, 'it was told to forget this Kindle', 12000)
       .tap('Connect it again').see('no longer knows this Kindle. A new code connects it again.');

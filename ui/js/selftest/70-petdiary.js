@@ -386,10 +386,10 @@
       .tap(/^Tear this page out/)
       .until(function () { return /^Tear this page out\?/.test(dialog()) && /gone for good/.test(dialog()) || dialog(); }, 'it asks first', 5000)
       .tap('Cancel').noOverlay()
-      .ok(function () { return cards().length === 4 && !!card(days[1]) || cards().length; }, 'Cancel: the page is there');
+      .ok(function () { return cards().length === 4 && !!card(days[1]) || cards().length + ' pages'; }, 'Cancel: the page is there');
     tap(function () { return days[1]; }).until(function () { return !!sheet() || 'no menu'; }, 'the menu again', 5000)
       .tap('$.scrim', 'tap outside the menu').noOverlay()
-      .ok(function () { return cards().length === 4 || cards().length; }, 'a tap outside: the page is there');
+      .ok(function () { return cards().length === 4 || cards().length + ' pages'; }, 'a tap outside: the page is there');
     // torn
     tap(function () { return days[1]; }).tap(/^Tear this page out/).tap('Tear it out').toast('The page is out.')
       .until(function () { return D.bar() === 'Diary 3 days' && cards().length === 3 && !card(days[1]) && !!card(days[0]) && !!card(days[2]) || '\u201c' + D.bar() + '\u201d, ' + cards().length; }, 'the page is out, the others stay', 9000)
@@ -631,7 +631,7 @@
     // one struck out: the field is back
     knows(t);
     strike(t, 'told:39').tap('Strike out').toast('Struck out.')
-      .until(function () { return (lines().told || []).length === 39 && !!field() || (lines().told || []).length; }, 'one struck out: thirty-nine, and the field is back', 6000)
+      .until(function () { return (lines().told || []).length === 39 && !!field() || (lines().told || []).length + ' told'; }, 'one struck out: thirty-nine, and the field is back', 6000)
       .back();
     errs.check();
     tidy(t);

@@ -723,7 +723,7 @@
       .tap('Show more').until(function () { return ST.layer().querySelectorAll('.rd-found').length > 40; }, 'and more');
     ask('CHAPTER')
       .until(function () { var r = ST.layer().querySelectorAll('.rd-found'), s = ST.layer().querySelector('.section-title'); return r.length > 5 && / places$/i.test(ST.norm(s.textContent)); }, 'all its places', 20000)
-      .ok(function () { var b = ST.layer().querySelectorAll('.rd-found b'); for (var i = 0; i < b.length; i++) if (b[i].textContent.toLowerCase() !== 'chapter') return b[i].textContent; return true; }, 'capitals don’t matter')
+      .ok(function () { var b = ST.layer().querySelectorAll('.rd-found b'); for (var i = 0; i < b.length; i++) if (b[i].textContent.toLowerCase() !== 'chapter') return 'found “' + b[i].textContent + '”'; return true; }, 'capitals don’t matter')
       .tapIf('Show more');
     tapEl(t, 'the last on the list', function () { var r = ST.layer().querySelectorAll('.rd-found'); return r[r.length - 1]; })
       .until(function () { var s = el().parentNode && q('.rd-hit'); return s && s.textContent.toLowerCase() === 'chapter'; }, 'its page, with the word marked', 15000)
@@ -767,7 +767,7 @@
     hold(t, 'the word once more', longWord)
       .until(panel, 'its panel')
       .tap('Wikipedia')
-      .until(function () { var i = ST.layer().querySelectorAll('input'); for (var k = 0; k < i.length; k++) if (i[k].value === word) return true; return MF.title(); }, 'Wikipedia, asked for it', 20000)
+      .until(function () { var i = ST.layer().querySelectorAll('input'); for (var k = 0; k < i.length; k++) if (i[k].value === word) return true; return 'on the page ' + MF.title(); }, 'Wikipedia, asked for it', 20000)
       .back()
       .until(onPage, 'Back is the page, full screen');
     hold(t, 'and again', longWord)

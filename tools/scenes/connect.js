@@ -37,6 +37,8 @@ module.exports = [
   { name: 'settings, forgot', do: settings(Object.assign({}, HERE, { state: 'forgot', claude: null, version: '' })), ms: 900 },
   { name: 'settings, a long name', do: settings(Object.assign({}, HERE, { host: 'the-computer-with-the-longest-name-in-the-house-upstairs', version: '', claude: { on: true, there: false }, folder: 'All my notes of the last twenty years' })), ms: 900 },
   { name: 'settings, another computer', do: "tap('Connect another computer'); setTimeout(function () { " + st(false, [pc(20, 'study', true), pc(12, 'attic')]) + end + " }, 700);", ms: 1300 },
+  { name: 'settings, another one: the one connected now', do: settings(HERE) + "setTimeout(function () { tap('Connect another computer'); setTimeout(function () { " + st(false, [pc(20, ''), pc(12, '')]) + " }, 500); }, 700);", ms: 2000 },
+  { name: 'settings, another one, the end', do: end },
   { name: 'settings, none', do: settings(NONE), ms: 900 },
   { name: 'settings, none, the end', do: end },
   { name: 'settings, the list', do: home + pcIs(HERE) + "KOS.shell.launch('settings'); setTimeout(function () { var a = document.querySelectorAll('#view .r-title'), i; for (i = 0; i < a.length; i++) if (a[i].textContent === 'Your computer') a[i].scrollIntoView(false); }, 500);", ms: 1100 },

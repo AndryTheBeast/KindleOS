@@ -403,6 +403,8 @@ progs.forEach(function (prog) {
 // is this the runner's test context (t, or a chain that starts from it)?
 function isStepChain(o) {
   for (var n = o; n;) {
+    // (a file's own helper that begins the chain, none(t).until(…): 1,940 checks were not read until 29 Dec 2026)
+    if (n.type === 'CallExpression' && n.callee.type === 'Identifier') return true;
     if (n.type === 'CallExpression') { n = n.callee.type === 'MemberExpression' ? n.callee.object : null; continue; }
     if (n.type === 'Identifier') return n.name !== 'ST' && n.name !== 'KOS' && n.name !== 'U' && n.name !== 'JSON';
     if (n.type === 'MemberExpression') return false;

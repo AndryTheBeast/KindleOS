@@ -101,7 +101,7 @@
     ['in the garden', function (t) {
       grown(t); P.clock(t, { sky: 'clear' });
       P.shape(t, 'sent to the garden', function (v) { v.where = 'garden'; });
-      room(t).until(function () { return P.is('place') === 'garden' || P.is('place'); }, 'it is in the garden', 9000).wait(900);
+      room(t).until(function () { return P.is('place') === 'garden' || 'it is at ' + P.is('place'); }, 'it is in the garden', 9000).wait(900);
     }],
     ['its book', function (t) {
       grown(t); room(t);

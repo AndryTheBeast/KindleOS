@@ -1821,7 +1821,8 @@ When the computer is only asleep or away, no code is asked for: **Your computer 
 - **Test the line** asks it now and says in how many milliseconds it answers. If nothing answers at its address, the Kindle looks for it at another one.
 - **What it does here**: Claude, Local AI and the Markdown folder, each with how it stands. Tap one to open it.
 - **The connection**: its address, its kosbridge's version, and since when the two know each other.
-- **Connect another computer**: it takes this one's place. A Kindle uses one computer at a time.
+- **Connect another computer**: it takes this one's place. A Kindle uses one computer at a time. In the
+  list the one connected now stands under its name; choose the other.
 - **Disconnect this Kindle**: you'll need a new code to connect again.
 - **It no longer knows this Kindle**: the Kindles were disconnected on the computer. **Connect it again** takes a new code.
 

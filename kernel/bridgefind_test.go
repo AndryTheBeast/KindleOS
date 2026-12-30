@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
 	"time"
 )
@@ -93,5 +95,38 @@ func TestFindBridgeMoves(t *testing.T) {
 	f.mu.Unlock()
 	if n != 0 {
 		t.Fatal("an answer didn't reset the count")
+	}
+}
+
+// Sixty-four at a time, each once, and nobody left behind when none is the one.
+func TestFindAmongAsksManyAtOnce(t *testing.T) {
+	var bases []string
+	for i := 0; i < 253; i++ {
+		bases = append(bases, fmt.Sprintf("http://10.0.0.%d:8018", i))
+	}
+	var mu sync.Mutex
+	now, most, asked := 0, 0, map[string]int{}
+	got := findAmong(context.Background(), bases, func(_ context.Context, _ *http.Client, base string) bool {
+		mu.Lock()
+		now++
+		most = max(most, now)
+		asked[base]++
+		mu.Unlock()
+		time.Sleep(20 * time.Millisecond)
+		mu.Lock()
+		now--
+		mu.Unlock()
+		return false
+	})
+	if got != "" || most != lookAtOnce || len(asked) != len(bases) {
+		t.Fatalf("found %q, %d at once (want %d), %d of %d asked", got, most, lookAtOnce, len(asked), len(bases))
+	}
+	for b, n := range asked {
+		if n != 1 {
+			t.Fatalf("%s asked %d times", b, n)
+		}
+	}
+	if got := findAmong(context.Background(), nil, nil); got != "" {
+		t.Fatalf("nothing to ask, and %q found", got)
 	}
 }

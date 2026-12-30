@@ -300,7 +300,7 @@
       done();
     });
     openStore(t)
-      .ok(function () { return ST.layer().querySelectorAll('.sto-tiles > *').length === 6 || ST.layer().querySelectorAll('.sto-tiles > *').length; }, 'six tiles')
+      .ok(function () { var n = ST.layer().querySelectorAll('.sto-tiles > *').length; return n === 6 || n + ' tiles'; }, 'six tiles')
       .tap('All categories')
       .until(function () { return ST.layer().querySelectorAll('.sto-tiles > *, .list .row').length > 6; }, 'all of them')
       .tap('Search').type('$input', 'ST music')

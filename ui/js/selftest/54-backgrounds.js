@@ -261,7 +261,7 @@
         .see('No picture', 15000)
         .ok(function () {
           var b = document.querySelector('#overlay .dialog'), s = ST.norm(b.querySelector('p').textContent), ok = b.querySelector('.btn').getBoundingClientRect();
-          if (!/^Google’s free plan makes no pictures: this key’s limit for gemini-3\.1-flash-image is 0\. .*AI Studio\. Claude can draw a background instead/.test(s)) return s;
+          if (!/^Google’s free plan makes no pictures: this key’s limit for gemini-3\.1-flash-image is 0\. .*AI Studio\. Claude can draw a background instead/.test(s)) return 'it says: ' + s;
           return ok.top > 0 && ok.bottom < window.innerHeight || 'OK goes to ' + Math.round(ok.bottom) + ' of ' + window.innerHeight;
         }, 'what is wrong and what can be done, with OK in sight')
         .tap('OK').noOverlay()

@@ -495,7 +495,7 @@
       .ok(function () { return K.one('.pq-btns').style.visibility === 'hidden' && saidOf() === '' || 'said: ' + saidOf(); }, 'nothing said yet');
     answer(t, 0, 'Jane, which is wrong')
       .until(function () { return saidOf() === 'Not this time.' && mark(0) === 'not+' && mark(1) === 'right+' && mark(2) === '' || saidOf() + ' ' + mark(0) + mark(1) + mark(2); }, 'no scolding: the right one is shown, the tapped one crossed')
-      .ok(function () { var b = K.all('.pq-btns button'); return b.length === 2 && text(b[0]) === 'Read it there' && text(b[1]) === 'Next' || b.length; }, 'Read it there, and Next');
+      .ok(function () { var b = K.all('.pq-btns button'); return b.length === 2 && text(b[0]) === 'Read it there' && text(b[1]) === 'Next' || b.length + ' buttons'; }, 'Read it there, and Next');
     answer(t, 1, 'the right one, too late')
       .ok(function () { return mark(0) === 'not+' && saidOf() === 'Not this time.' || 'a second answer counted'; }, 'an answer is given once')
       .tap('Read it there')
@@ -507,7 +507,7 @@
       .tap('Next')
       .until(function () { return D.bar() === 'Questions 2 of 2' && asked() === 'Which came first?' && answers().length === 2 || D.bar(); }, 'the second')
       .ok(function () { return /^\u201cThe house was quiet/.test(text(answers()[0])) || text(answers()[0]); }, 'two sentences of the book, in quotes')
-      .ok(function () { var b = K.all('.pq-btns .btn'); return b.length === 1 && U.hasClass(b[0], 'block') || b.length; }, 'no sentence to go to: one button, as wide as the page');
+      .ok(function () { var b = K.all('.pq-btns .btn'); return b.length === 1 && U.hasClass(b[0], 'block') || b.length + ' buttons'; }, 'no sentence to go to: one button, as wide as the page');
     answer(t, 1, 'the later one')
       .until(function () { return saidOf() === 'Not this time.'; }, 'not this time')
       .tap('See how it went')
@@ -733,7 +733,7 @@
       .until(function () { return D.bar() === 'Words 3 words' && has('To Flashcards') || D.bar(); }, 'three words, and the way to Flashcards', 6000)
       .ok(function () {
         var b = K.all('.pt-wacts .btn'), a = b[0].getBoundingClientRect(), c = b[1].getBoundingClientRect();
-        return b.length === 2 && text(b[0]) === 'To Flashcards' && text(b[1]) === 'Ask me' && Math.abs(a.width - c.width) < 1 && Math.abs(a.top - c.top) < 1 || b.length;
+        return b.length === 2 && text(b[0]) === 'To Flashcards' && text(b[1]) === 'Ask me' && Math.abs(a.width - c.width) < 1 && Math.abs(a.top - c.top) < 1 || b.length + ' buttons';
       }, 'two buttons, as wide as each other')
       .tap('To Flashcards')
       .toast('3 cards added to Words')
@@ -747,7 +747,7 @@
         }, []);
       })
       .until(function () { return !has('To Flashcards') && !!has('Ask me') || 'still offered'; }, 'nothing left to add: the button goes', 6000)
-      .ok(function () { var b = K.all('.pt-wacts .btn'); return b.length === 1 && U.hasClass(b[0], 'block') || b.length; }, 'Ask me alone, as wide as the page')
+      .ok(function () { var b = K.all('.pt-wacts .btn'); return b.length === 1 && U.hasClass(b[0], 'block') || b.length + ' buttons'; }, 'Ask me alone, as wide as the page')
       .tap('lantern').see(/A flashcard too/).tap('Close').noOverlay();
     // a fourth word: one more card, into the same deck
     words(t, [['pier', 'a walk built out over the water']]);

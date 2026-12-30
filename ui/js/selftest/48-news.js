@@ -212,7 +212,7 @@
       KOS.kv('news').put('read', m, function (e) { done(e && e.message); });
     }).home().launch('news').tap('New');
     opens(t, STORM, 'Story 14.')
-      .kv('news', 'read', function (v) { var k = keys(v); return k.length === 2000 && !v.old0 && !!v.old2999 || k.length; });
+      .kv('news', 'read', function (v) { var k = keys(v); return k.length === 2000 && !v.old0 && !!v.old2999 || k.length + ' kept, the first ' + !!v.old0 + ', the last ' + !!v.old2999; });
   });
 
   T('Follow offered by a page of the Browser and by the list of ideas; the widget opens the newest; its words and size', function (t) {

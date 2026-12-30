@@ -149,14 +149,16 @@ var bridgeCandidates = func(oldHost, port string) []string {
 	return bases
 }
 
-// findBridgeAmong asks every address (http://host:port), 32 at a time, and
+// findBridgeAmong asks every address (http://host:port), many at a time, and
 // returns the first that proves it holds token.
 func findBridgeAmong(ctx context.Context, bases []string, token string) string {
 	return findAmong(ctx, bases, func(ctx context.Context, c *http.Client, base string) bool { return proves(ctx, c, base, token) })
 }
 
-// findAmong asks every address, 32 at a time, and returns the first for
-// which is answers true (the known Kindles look the same way: peers.go).
+// findAmong asks every address, as many at a time as the search for a computer to
+// pair with (bridgelook.go), and returns the first for which is answers true (the
+// known Kindles look the same way: peers.go). With 32 somebody who had tapped "Try
+// again" waited 19 s for the word that no computer is there (the Kindle, 29 Dec 2026).
 func findAmong(ctx context.Context, bases []string, is func(context.Context, *http.Client, string) bool) string {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
@@ -164,7 +166,7 @@ func findAmong(ctx context.Context, bases []string, is func(context.Context, *ht
 	jobs := make(chan string)
 	found := make(chan string, 1)
 	var wg sync.WaitGroup
-	for i := 0; i < 32; i++ {
+	for i := 0; i < min(lookAtOnce, len(bases)); i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()

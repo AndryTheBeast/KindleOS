@@ -37,10 +37,11 @@
   function check(cb) { KOS.post('/api/computer/check', {}, function (err, d) { cb(err || !d ? null : d, err); }, { timeout: 60000 }); }
   C.open = function () { KOS.shell.launch('settings', { section: 'computer', only: true }, { stack: true }); };
 
+  function day(d) { return KOS.time.dateShort(d).replace(/ /g, '\u00a0'); } // (never torn apart at a line's end)
   // "today at 14:05", "on 12 December"
   function when(ms) {
     var d = KOS.time.of(ms), days = Math.round((U.parseYmd(U.ymd(KOS.time.now())) - U.parseYmd(U.ymd(d))) / 86400000);
-    return days <= 0 ? 'today at ' + KOS.time.clock(d) : days === 1 ? 'yesterday at ' + KOS.time.clock(d) : 'on ' + KOS.time.dateShort(d);
+    return days <= 0 ? 'today at ' + KOS.time.clock(d) : days === 1 ? 'yesterday at ' + KOS.time.clock(d) : 'on ' + day(d);
   }
 
   var last = null; // {paired, host}, for Settings' own list
@@ -72,7 +73,7 @@
   };
   function answered(o, d, then) {
     if (!d.paired || d.state === 'forgot') {
-      return KOS.shell.launch('connect', { o: o, then: then, why: d.paired ? forgot(d) : '' }, { stack: true });
+      return KOS.shell.launch('connect', { o: o, then: then, why: d.paired ? forgot(d) : '', now: d.paired ? d : null }, { stack: true });
     }
     if (!o.asleep && (d.state === 'away' || d.state === 'strange')) return away(o, d, then);
     then(d);
@@ -97,7 +98,7 @@
   function again(o, then) {
     if (asking) return;
     var me = asking = {}, on = KOS.shell.top();
-    var said = ui.toast('Looking for your computer\u2026', { ms: 20000 });
+    var said = ui.toast('Looking for your computer\u2026', { ms: 60000 }); // (as long as check waits: it goes with the answer)
     check(function (d, err) {
       if (asking === me) asking = null;
       said(); // (also over the page one went on to; another message stays)
@@ -113,9 +114,11 @@
   // code is typed. Its address can be typed too: Tailscale, or a network that
   // lets nobody look around. How to get kosbridge goes away once a computer
   // shows a code, unless something was begun on the page by then.
+  // (o.now: the computer connected so far, as C.state says it. One without a code doesn't
+  // tell its name; this one's is known.)
   function plain(a) { return String(a || '').replace(/^http:\/\//, ''); } // (as kosbridge shows it)
   C.form = function (p, box, o, done) {
-    var steps = h('div', { cls: 'list boxed pc-steps' });
+    var steps = h('div', { cls: 'list boxed ticks pc-steps' }); // (ticks: larger targets widen the round marks' column, and all lists of a page with it)
     U.each([
       ['1', 'On your computer, download kosbridge from ' + GET_IT + ' and open it.'],
       ['2', 'It shows a 6\u2011digit code: type it here. Both on the same Wi\u2011Fi.']
@@ -132,6 +135,8 @@
     code.setAttribute('maxlength', '6');
     var typed = false, pick = '', mine = false, st = { looking: true, found: [] }, drawn = '', gone = false;
 
+    function known(c) { return !!o.now && plain(o.now.address) === plain(c.address); }
+    function on(c) { return known(c) && o.now.state !== 'forgot'; }
     function draw() {
       // (only what changed: the list comes in while somebody types the code)
       var sig = JSON.stringify([typed, pick, st]);
@@ -149,7 +154,7 @@
       var l = h('div', { cls: 'list boxed ticks' });
       U.each(st.found, function (c) {
         l.appendChild(ui.row({ left: h('span', { cls: 'check round' + (c.address === pick ? ' on' : ''), html: KOS.icon('check'), role: 'radio' }),
-          title: c.host || 'A computer', titleWrap: true, sub: c.address + (c.open ? '' : ', no code yet'), onclick: function () { pick = c.address; mine = true; draw(); } }));
+          title: c.host || known(c) && o.now.host || 'A computer', titleWrap: true, sub: c.address + (on(c) ? ', connected now' : c.open ? '' : ', no code yet'), onclick: function () { pick = c.address; mine = true; draw(); } }));
       });
       if (!st.found.length) {
         l.appendChild(ui.row(st.looking ? { icon: 'wifi', title: 'Looking on your Wi\u2011Fi\u2026', sub: 'It takes a few seconds' }
@@ -166,10 +171,11 @@
       var there = false;
       U.each(s.found, function (c) { if (c.address === pick) there = true; });
       // The one that shows a code; the only one in any case, once all have had
-      // their time to answer. A choice made by hand stays.
+      // their time to answer (but not the one connected now: another is wanted).
+      // A choice made by hand stays.
       if (!there || !mine) {
         mine = false;
-        pick = s.found.length && (s.found[0].open || s.found.length === 1 && !s.looking) ? s.found[0].address : '';
+        pick = s.found.length && (s.found[0].open || s.found.length === 1 && !s.looking && !on(s.found[0])) ? s.found[0].address : '';
       }
       draw();
     }
@@ -236,7 +242,7 @@
     description: 'Connect your computer',
     open: function (ctx) {
       var a = ctx.params, o = a.o || { what: 'KindleOS' };
-      ctx.show(C.page(ctx, { what: o.what, title: o.title, head: o.head, line: o.line, icon: o.icon, why: a.why }, function (d) {
+      ctx.show(C.page(ctx, { what: o.what, title: o.title, head: o.head, line: o.line, icon: o.icon, why: a.why, now: a.now }, function (d) {
         ctx.back();
         if (a.then) a.then(d);
       }));
@@ -269,11 +275,12 @@
         : !c.there ? 'Claude Code isn\u2019t on your computer yet' : 'On, with your own Claude Code';
     }
     function folderLine() {
-      return !st.folder ? 'No folder chosen there yet' : '\u201C' + st.folder + '\u201D \u00B7 ' + (S.get('mdsync.on', false) ? 'in step with your notes and tasks' : 'sync is off');
+      return !st.version ? 'Your notes, tasks and highlights as files there' // (an older kosbridge doesn't tell of its folder)
+        : !st.folder ? 'No folder chosen there yet' : '\u201C' + st.folder + '\u201D \u00B7 ' + (S.get('mdsync.on', false) ? 'in step with your notes and tasks' : 'sync is off');
     }
     function labLine() { return 'On until ' + KOS.time.clock(KOS.time.of(+S.get('lab.until', 0))); }
     function program() {
-      return (st.version ? st.version : st.state === 'here' ? 'An older one: get the new one there' : 'Not known yet') + (st.since ? ' \u00B7 connected since ' + KOS.time.dateShort(KOS.time.of(st.since)) : '');
+      return (st.version ? st.version : st.state === 'here' ? 'An older one: get the new one there' : 'Not known yet') + (st.since ? ' \u00B7 connected since ' + day(KOS.time.of(st.since)) : '');
     }
     // what stands on the page depends on this; the lines in it are put in place without a redraw
     function shape() { return !st ? 'wait' : !st.paired ? 'none' : [st.state === 'forgot', !!(KOS.lab && KOS.lab.on())].join(); }
@@ -328,14 +335,14 @@
       p.body.appendChild(h('p', { cls: 'muted pc-line', text: ui.said('kosbridge, a small program there, lends this Kindle what a computer can do. It is connected once, and every app here uses it.') }));
       stop = C.form(p, p.body, {}, function (d) { st = d; last = { paired: true, host: d.host || '' }; load(true); });
       heading('What it brings');
-      var l = p.body.appendChild(h('div', { cls: 'list boxed' }));
+      var l = p.body.appendChild(h('div', { cls: 'list boxed ticks' }));
       U.each([['sparkle', 'Claude', 'Chat, sessions and approvals, with your own Claude Code'], ['pcai', 'Local AI', 'A small AI on its own processor: no account, no key'],
         ['folder', 'Markdown folder', 'Your notes, tasks and highlights as files there']], function (x) {
         l.appendChild(ui.row({ icon: x[0], title: x[1], sub: x[2], wrap: true }));
       });
     }
     function other(why) {
-      ctx.show(C.page(ctx, { what: 'KindleOS', since: st.since || 1, head: why ? 'Connect it again' : 'Connect another computer', why: why || 'It takes the place of ' + (st.host || 'the one connected now') + ': this Kindle uses one computer at a time.' },
+      ctx.show(C.page(ctx, { what: 'KindleOS', now: st, since: st.since || 1, head: why ? 'Connect it again' : 'Connect another computer', why: why || 'It takes the place of ' + (st.host || 'the one connected now') + ': this Kindle uses one computer at a time.' },
         function (d) { st = d; line = ''; ctx.back(); }));
     }
     function test() {

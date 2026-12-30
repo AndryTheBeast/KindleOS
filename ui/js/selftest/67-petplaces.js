@@ -252,7 +252,7 @@
     send(t, 'The library');
     at(t, 'library', 'Pip looks along your shelves.')
       .until(function () { return fits(room()); }, 'the library is drawn', 8000)
-      .ok(function () { before = pic(); return /, in the library$/.test(label()) || label(); }, 'in the library');
+      .ok(function () { before = pic(); return /, in the library$/.test(label()) || 'it says ' + label(); }, 'in the library');
     U.each(SHELF, function (f, i) { write(t, f, 'A book for the companion\u2019s shelf, number ' + (i + 1) + '.\n'); });
     // a look reads no folder: the shelves are as they were when it walked in
     later(t);
@@ -330,7 +330,7 @@
     t.tap('Wash').tap(/^Bath/).noOverlay();
     there(t, 'baby', 'bath');
     at(t, 'bath', 'Into the tub! Now the soap.', 'the tub stands in the bathroom')
-      .ok(function () { return !/, in /.test(label()) && /in the tub$/.test(label()) || label(); }, 'in the tub, its picture says just that');
+      .ok(function () { return !/, in /.test(label()) && /in the tub$/.test(label()) || 'it says ' + label(); }, 'in the tub, its picture says just that');
     t.tap('Its places');
     t.until(function () { return title() === 'Where to, Pip?' && menu()['The bathroom'] === 'Pip is here' || JSON.stringify(menu()); }, 'the list: it is in the bathroom', 6000)
       .tap(/^The library/).noOverlay();
@@ -368,7 +368,7 @@
       .tap('Sleep');
     there(t, 'baby', 'asleep');
     at(t, 'room', null, 'asleep: in its own room')
-      .ok(function () { return !/, in /.test(label()) || label(); }, 'its picture says nothing of a garden');
+      .ok(function () { return !/, in /.test(label()) || 'it says ' + label(); }, 'its picture says nothing of a garden');
     state(t, function (v) { return v.where === undefined && v.bed > 0 || 'kept: ' + v.where + ', bed ' + v.bed; }, 'kept: it came in to sleep');
     door(t).ok(function () { return menu()['Its room'] === 'Pip is here' || JSON.stringify(menu()); }, 'the list: in its room');
     t.tap(/^The garden/).noOverlay();

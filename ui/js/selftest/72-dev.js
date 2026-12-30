@@ -53,7 +53,7 @@
     openPage(t)
       .tap('Get it now')
       .toast(/ is up to date$/)
-      .until(function () { return served && ST.pick(served.name); }, 'the app is listed');
+      .until(function () { return !!served && !!ST.pick(served.name); }, 'the app is listed');
     ST.sa.tapEl(t, 'the served app', function () { return ST.pick(served.name); })
       .until(function () { return KOS.shell.current === served.id && !!ST.layer().querySelector('iframe.app-frame'); }, 'the app opens')
       .step('its console reaches kosbridge', function (done) {

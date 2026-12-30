@@ -26,6 +26,8 @@ const K = require('./kindle-font.js'), SMALL = !!process.env.SIM_SMALL, WIDTH = 
 // Kindle while it tests itself)
 
 const ONLY = (process.argv[2] || '').split(',').map((s) => s.trim()).filter(Boolean);
+// (the list is split at its commas: a pattern with one in it arrived in halves, no run ever began and this waited out its 20 minutes, 29 Dec 2026)
+for (const o of ONLY) if (o[0] === '~') { try { new RegExp(o.slice(1)); } catch (e) { console.log('no pattern: ' + o + ' (' + e.message + '). A comma ends a pattern: write . for it'); process.exit(2); } }
 const LIMIT = (+process.argv[3] || 30) * 60000;
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const SIM = 'http://localhost:' + (process.env.SIM_PORT || 8017); // tools/sim-parallel.js gives each run its own
@@ -198,6 +200,13 @@ async function main() {
       await sleep(1000);
       try { on = await get('/api/kv/selftest/progress'); on = on && (on.value || on); } catch (e) {}
       if (!on && i === 12) { console.log('(the run had not begun: asked again)'); await js(`KOS.shell.launch('selftest', ${JSON.stringify(ONLY.length ? { only: ONLY } : { run: true })})`); }
+    }
+    // (a sandbox may take a minute on a busy computer; three, and it is not coming)
+    for (let i = 0, on = null; !on; i++) {
+      try { on = await get('/api/kv/selftest/progress'); on = on && (on.value || on); if (on && !on.started) on = null; } catch (e) {}
+      try { const e = await get('/api/kv/selftest/' + (ONLY.length ? 'lastPartial' : 'last')); if ((e.value || e).at > t0 - 1000) on = e; } catch (e) {}
+      if (!on && Date.now() - t0 > 180000) { console.log('the run did not begin in three minutes'); process.exitCode = 2; return; }
+      if (!on) await sleep(1000);
     }
     // (asked twice and both arrived: "The self-test didn't start" lay over every
     // picture of a whole run, 2026-12-24)

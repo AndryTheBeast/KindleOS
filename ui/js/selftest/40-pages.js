@@ -195,7 +195,7 @@
   T('Under a finger: the pages follow one another, and what is far goes from memory', function (t) {
     fresh(t, 'finger');
     openIt(t)['do']('page 4', function () { R().toPage(3); }).until(shows(4), 'page 4', 15000)
-      .until(function () { return el().querySelectorAll('.rd-pages img').length >= 3 || el().querySelectorAll('.rd-pages img').length; }, 'the pages beside it are there', 20000)
+      .until(function () { var n = el().querySelectorAll('.rd-pages img').length; return n >= 3 || n + ' pages'; }, 'the pages beside it are there', 20000)
       ['do']('down to the next', function () { var c = q('.rd-clip'); c.scrollTop += q('.rd-pages').offsetHeight + 40; })
       .until(function () { return R().printed() === 4 || R().printed(); }, 'page 5 by scrolling', 15000);
     U.each([7, 1, 8, 2], function (n) { t['do']('page ' + n, function () { R().toPage(n - 1); }).until(shows(n), 'page ' + n, 15000); });

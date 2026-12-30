@@ -1118,7 +1118,7 @@
     t.launch('pet');
     there(t, 'grown')
       .ok(function () { return D.bar() === 'Old Tom the cat' && care() === 'Feed,Wash,Play,Heal,Sleep' || D.bar() + ', ' + care(); }, 'it is here, grown, with everything that can be done for it')
-      .ok(function () { var l = [level('food'), level('rest'), level('clean'), level('fun'), level('close')], i; for (i = 0; i < 5; i++) if (!(l[i] >= 10 && l[i] <= 100)) return levels(); return level('health') === 100 || levels(); }, 'it has its levels, none of them nothing, and it is well')
+      .ok(function () { var l = [level('food'), level('rest'), level('clean'), level('fun'), level('close')], i; for (i = 0; i < 5; i++) if (!(l[i] >= 10 && l[i] <= 100)) return 'levels ' + levels(); return level('health') === 100 || 'levels ' + levels(); }, 'it has its levels, none of them nothing, and it is well')
       .tap('Its book').tap(/^Album/)
       .until(function () { return document.querySelectorAll('#view .pt-tile').length === 4 || document.querySelectorAll('#view .pt-tile').length + ' pictures'; }, 'its album has the four ages it has been', 8000)
       .back();

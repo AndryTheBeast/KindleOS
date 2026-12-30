@@ -508,8 +508,10 @@ func TestAIFetchFromAClickToAModelInUse(t *testing.T) {
 	before := r.served.hits.Load()
 	r.do("fetch", "small")
 	time.Sleep(100 * time.Millisecond)
-	if r.served.hits.Load() != before || r.row("small").State != "have" {
-		t.Error("what is here was fetched again")
+	// (on a busy computer the look at what is here takes longer than that)
+	r.until("the model is known as here again", func() bool { return r.row("small").State == "have" })
+	if n := r.served.hits.Load(); n != before {
+		t.Errorf("what is here was fetched again: %d requests, %d before", n, before)
 	}
 }
 

@@ -386,8 +386,10 @@ p.muted + .list.boxed, p.muted + .card, p.muted + .btn.block, p.muted + .seg { m
 .ticks .row > .r-ic { padding-left: 0.25rem; }
 .ticks .row > .r-ic .check { margin-left: -0.05rem; }
 .row .r-ic { line-height: 0; } /* the icon alone sets the cell's height: "middle" is the font's, 2.5 px low in the serif */
-/* a block: on the text's baseline a number sat 2.5 px low in its row */
-.row .r-ic .badge { display: block; width: 1.3rem; padding: 0; }
+/* a block: on the text's baseline a number sat 2.5 px low in its row; and on the middle of the pictures
+   above and below it, which are 0.2rem wider (it stood 4 px left of them on the Kindle: 29 Dec 2026).
+   A little more than the half of it: the Kindle's browser cuts each measure to whole pixels, and with 0.1 it stood 1 px left */
+.row .r-ic .badge { display: block; width: 1.3rem; padding: 0; margin: 0 0 0 0.115rem; }
 .list.boxed .row > :first-child { padding-left: 0.9rem; }
 .list.boxed .row > .r-ic:first-child { width: 3.3rem; } /* the box's own room comes on top: the words stand as far from the icon as in a plain list */
 .list.boxed .row > :last-child { padding-right: 0.9rem; }
