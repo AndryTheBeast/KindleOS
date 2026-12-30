@@ -5,7 +5,7 @@ On the Kindle: **Settings › AI assistants › This Kindle › Get a model**. `
 
 | Model | What for | Size | Made from | Licence |
 |---|---|---|---|---|
-| `smollm2-135m.ktm` | Writes short answers, in English | 136 MB | [SmolLM2-135M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct) by Hugging Face | [Apache 2.0](LICENSE-APACHE-2.0) |
+| `smollm2-135m.ktm` | Writes short answers, in English | 130 MB | [SmolLM2-135M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct) by Hugging Face | [Apache 2.0](LICENSE-APACHE-2.0) |
 
 The model is Hugging Face's work. **What was changed:** its weights were rounded to 8 bits each, and they were put into one file with its tokenizer, in a form that an old Kindle can read from its storage (`kernel/cmd/tinypack` in KindleOS). Nothing was trained further. Hugging Face has nothing to do with KindleOS.
 
