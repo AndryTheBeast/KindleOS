@@ -15,7 +15,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
 
 // (kindleos-ports is free-port.js's own list and looks after itself; the frozen copies of
 // _lab/helpers/frozen.sh and fscene.sh lie in kos-frozen/ and are written over by the next run)
-const OURS = /^(kindleos-(sim|sweep|scene|sheet|keys|storm|storeshots|readme|today|standin|gotest)-|kindleos-selftest-profile|kosbridge-(trial|icon)-)/;
+const OURS = /^(kindleos-(sim|sweep|scene|sheet|keys|storm|storeshots|readme|today|standin|gotest)-|kindleos-selftest-profile|kosbridge-(trial|icon|folder)-)/;
 
 function clean(hours, dry) {
   const dir = os.tmpdir(), old = Date.now() - (hours === undefined ? 3 : hours) * 3600 * 1000, out = { removed: 0, kept: 0, failed: 0 };

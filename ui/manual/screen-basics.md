@@ -42,7 +42,7 @@ The tiles:
 - **Night light**: Turns the Night light on or off: from sunset to sunrise where the Kindle knows your place, else by the hours in Settings.
 - **Refresh**: A full E-Ink refresh to clear ghosting.
 - **Lock**: Locks the Kindle and shows the lock screen.
-- **Screenshot**: Saves the screen as a PNG in `documents/screenshots` (see Files).
+- **Screenshot**: Saves the screen as a PNG in Your files, under **Screenshots**.
 - **Stay on top**: Reopen KindleOS whenever the Kindle Home appears (beta).
 - **Today**: Opens Today.
 - **Battery**: Opens **Settings → Battery**.

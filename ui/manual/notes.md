@@ -12,7 +12,7 @@ Notes, checklists, links between notes and sketch pages.
 - **Checklist** (bottom, while writing): Turns the line you are on into a checkbox, or back into text.
 - **Link** (bottom, while writing): Inserts a link to another note.
 - **Sketch** (bottom, while writing): Adds a drawing page to this note.
-- **⋯ More**: **Links and sketch pages** (with how many there are), **Add a sketch page**, **Tags…**, **Save as text file** (to `documents/Notes`), **Beam to another Kindle**, **Show as QR code**, **History**, **Delete note**.
+- **⋯ More**: **Links and sketch pages** (with how many there are), **Add a sketch page**, **Tags…**, **Save as text file** (into Your files, under **Notes**), **Beam to another Kindle**, **Show as QR code**, **History**, **Delete note**.
 
 **Show as QR code** moves a note, or a link in it, to a phone: scan the code with the phone’s camera. If the note has links, choose **The whole note** or one of the links. A QR code holds about 200 characters; for a longer note, use Beam or Save as text file.
 

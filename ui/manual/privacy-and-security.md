@@ -1,6 +1,6 @@
 **What stays on the Kindle:**
 
-- All your notes, tasks, events, habits, journal, sketches, passes, recipes, decks and settings. They live in `kindleos/data` and `kindleos/config` on the Kindle drive.
+- All your notes, tasks, events, habits, journal, sketches, passes, recipes, decks and settings. They live in `kindleos/data` and `kindleos/config` on the Kindle drive, and your files in `kindleos/user`.
 - Secrets (the Gemini API key, the kosbridge pairing token, the GitHub and Home Assistant tokens, the backup password or token, calendar subscription addresses, the App lock and Kids PINs) are kept in `config/secrets.json`. KindleOS can write them but never shows them again, and they are never put in a backup.
 - When Claude reads your tasks, events and notes, the data goes from the Kindle to kosbridge on your computer and then to Claude as part of your chat. Every change asks you first.
 
@@ -19,6 +19,7 @@
 - **A report you wrote**: GitHub, where only the developer reads it. When you tap **Send** in Support.
 - **A look for a new version (nothing about you)**: GitHub. Once a day, unless you turned it off, and when you tap **Look now**.
 - **Chat, sessions and approvals**: kosbridge on your computer (plain HTTP on your network). While the Claude app is open, or a task is running.
+- **The files of your folder, in both directions; the names of the folders on this Kindle, how full it is and its battery**: kosbridge on your computer (plain HTTP on your network), and no further. While KindleOS is open, if you chose a folder there.
 - **Backups**: Your WebDAV folder or private GitHub repository. Only if you set up Copy off the Kindle.
 - **Home Assistant requests**: Your Home Assistant. While the Wall shows.
 - **What you search and the articles you open**: Wikipedia (and Wikimedia’s feed for the featured article and On this day). When you use Wikipedia, or the Wikipedia widget is on Home. Only the words and titles go, with KindleOS’s name, never yours.

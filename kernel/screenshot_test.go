@@ -17,7 +17,7 @@ func TestSimScreenshotWritesPNG(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(rel, "documents/screenshots/") || !strings.HasSuffix(rel, ".png") {
+	if !strings.HasPrefix(rel, "kindleos/user/Screenshots/") || !strings.HasSuffix(rel, ".png") {
 		t.Fatalf("unexpected path %q", rel)
 	}
 	f, err := os.Open(filepath.Join(k.userRoot(), filepath.FromSlash(rel)))
@@ -57,7 +57,7 @@ func TestScreenshotRouteNeedsPost(t *testing.T) {
 	}
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/system/screenshot", strings.NewReader("{}")))
-	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "screenshots/") {
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "/Screenshots/") {
 		t.Fatalf("POST answered %d: %s", rec.Code, rec.Body.String())
 	}
 }

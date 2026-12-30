@@ -14,6 +14,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
 )
 
 // dropRig starts a drop server on a free local port and returns a phone:
@@ -172,7 +174,7 @@ func TestDropWrongPINsStopIt(t *testing.T) {
 func TestDropFiles(t *testing.T) {
 	k, base, phone := dropRig(t)
 	signIn(t, k, base, phone)
-	docs := filepath.Join(k.userRoot(), "documents")
+	docs := filepath.Join(k.userRoot(), "kindleos", "user", "Books")
 
 	code, out := upload(t, phone, base, `..\..\kindleos\config\Evil: Book?.epub`, []byte("PK epub-1"))
 	if code != 200 {
@@ -197,7 +199,7 @@ func TestDropFiles(t *testing.T) {
 		}
 	}
 	items := k.Drop.State().Items
-	if len(items) != 2 || items[0].Name != "Evil Book (2).epub" || items[0].Path != "documents/Evil Book (2).epub" || items[0].Kind != "book" {
+	if len(items) != 2 || items[0].Name != "Evil Book (2).epub" || items[0].Path != "kindleos/user/Books/Evil Book (2).epub" || items[0].Kind != "book" {
 		t.Errorf("received list: %+v", items)
 	}
 }
@@ -269,7 +271,7 @@ func TestDropLinkMakesAnArticle(t *testing.T) {
 	if code != 200 {
 		t.Fatalf("link: %d %v", code, out)
 	}
-	b, err := os.ReadFile(filepath.Join(k.userRoot(), "documents", "Articles", "The Quiet Garden.txt"))
+	b, err := os.ReadFile(filepath.Join(k.userRoot(), "kindleos", "user", "Articles", "The Quiet Garden.txt"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -287,14 +289,14 @@ func TestDropLinkMakesAnArticle(t *testing.T) {
 	if strings.Count(text, "The Quiet Garden") != 1 {
 		t.Error("the title should appear once, not again as the first heading")
 	}
-	if it := k.Drop.State().Items[0]; it.Kind != "article" || it.Path != "documents/Articles/The Quiet Garden.txt" || !strings.Contains(it.Info, "min read · Example Times") {
+	if it := k.Drop.State().Items[0]; it.Kind != "article" || it.Path != "kindleos/user/Articles/The Quiet Garden.txt" || !strings.Contains(it.Info, "min read · Example Times") {
 		t.Errorf("item: %+v", it)
 	}
 
 	if code, out := dropPost(t, phone, base+"/drop/link", map[string]string{"url": site.URL + "/files/paper.pdf"}, true); code != 200 {
 		t.Fatalf("pdf link: %d %v", code, out)
 	}
-	if _, err := os.Stat(filepath.Join(k.userRoot(), "documents", "paper.pdf")); err != nil {
+	if _, err := os.Stat(filepath.Join(k.userRoot(), "kindleos", "user", "Books", "paper.pdf")); err != nil {
 		t.Error("a PDF link should be saved as a PDF")
 	}
 	// a calendar link becomes a subscription, also as webcal://
@@ -366,14 +368,14 @@ func TestExtractArticleCharset(t *testing.T) {
 	greek = append(greek, []byte(strings.Repeat("Another sentence of the article body, with a comma. ", 4))...)
 	greek = append(greek, []byte("</p></div></body></html>")...)
 	u, _ := url.Parse("http://example.gr/a")
-	a, err := ExtractArticle(bytes.NewReader(greek), "text/html", u)
+	a, err := bookread.ExtractArticle(bytes.NewReader(greek), "text/html", u)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if a.Title != "Γειά" || !strings.Contains(a.Blocks[0], "Γειά σου,") {
 		t.Errorf("charset: title %q, first %q", a.Title, a.Blocks[0])
 	}
-	if _, err := ExtractArticle(strings.NewReader("<html><body><p>Too short.</p></body></html>"), "text/html", u); err != errNoArticle {
+	if _, err := bookread.ExtractArticle(strings.NewReader("<html><body><p>Too short.</p></body></html>"), "text/html", u); err != bookread.ErrNoArticle {
 		t.Errorf("a page without an article: %v", err)
 	}
 }
@@ -394,7 +396,7 @@ func TestExtractArticleRealShapes(t *testing.T) {
 <section><h2>See also</h2><ul><li>Cardboard, which is a thicker paper of sorts</li></ul></section>
 <section><h2>References</h2><ol class="references"><li>A book about paper, page 12, published somewhere.</li></ol></section>
 </div></main></body></html>`
-	a, err := ExtractArticle(strings.NewReader(wiki), "text/html", u)
+	a, err := bookread.ExtractArticle(strings.NewReader(wiki), "text/html", u)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -416,7 +418,7 @@ func TestExtractArticleRealShapes(t *testing.T) {
 	// an old essay page: no <p>s, paragraphs split by <br><br> inside <font>
 	essay := `<html><head><title>On Walking</title></head><body><table><tr><td><img src="t.gif"><br><br><font face="verdana">May 2024<br><br>` +
 		long("Walking is good for thinking") + `<br><br>` + long("A second paragraph, about <i>shoes</i>") + `<br><br><br><br>` + long("The end") + `</font></td></tr></table></body></html>`
-	a, err = ExtractArticle(strings.NewReader(essay), "text/html", u)
+	a, err = bookread.ExtractArticle(strings.NewReader(essay), "text/html", u)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -430,7 +432,7 @@ func TestExtractArticleRealShapes(t *testing.T) {
 <p>` + long("Rain is due tomorrow across the north") + `</p><p>` + long("Bring an umbrella") + `</p>
 <div class="grid"><div><a href="/x"><div><h2>Another story, entirely a link to somewhere else</h2></div></a></div>
 <div><a href="/y">A second card that is only a link to another story on the site</a></div></div></article></body></html>`
-	a, err = ExtractArticle(strings.NewReader(news), "text/html", u)
+	a, err = bookread.ExtractArticle(strings.NewReader(news), "text/html", u)
 	if err != nil {
 		t.Fatal(err)
 	}

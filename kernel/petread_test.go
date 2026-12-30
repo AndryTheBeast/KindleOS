@@ -287,6 +287,7 @@ func TestPetReadingPage(t *testing.T) {
 		t.Errorf("an idea for the next while one is in hand: %v", m["next"])
 	}
 	// ... and today with the pet, in KindleOS's reader
+	putBooks(t, k, map[string]string{"documents/own.epub": "its own book"})
 	if _, err := k.Pet.readWith(petReadIn{Path: "documents/own.epub", Title: "Own Book", Pages: 25, Minutes: 30, Percent: 12, Left: 300}); err != nil {
 		t.Fatal(err)
 	}
@@ -327,6 +328,13 @@ func TestPetReadingPage(t *testing.T) {
 	// nothing from the report: the book of its own record is the one in hand
 	if now = m["now"].(map[string]any); now["title"] != "Own Book" || now["left"] != 300.0 {
 		t.Errorf("the book of its own record: %v", m["now"])
+	}
+	// ... while it is there: a book that was taken away is none in hand
+	if err := os.Remove(filepath.Join(k.userRoot(), "documents", "own.epub")); err != nil {
+		t.Fatal(err)
+	}
+	if m = page(0); m["now"] != nil {
+		t.Errorf("a book that is gone: %v", m["now"])
 	}
 }
 

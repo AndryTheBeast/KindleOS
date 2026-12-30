@@ -196,7 +196,7 @@ func kidsBlocked(r *http.Request) bool {
 		return true
 	}
 	// nor install an app from the computer, or another KindleOS
-	if strings.HasPrefix(p, "/api/update/") || p == "/api/lab" || p == "/api/lab/reply" || p == "/api/dev/pull" || p == "/api/mdsync/now" || p == "/api/claude/pair" || p == "/api/claude/unpair" || p == "/api/claude/find" || p == "/api/computer/check" || p == "/api/beam" || p == "/api/highlights/send" || p == "/api/share/sync" || p == "/api/share/stop" || p == "/api/peers/forget" {
+	if strings.HasPrefix(p, "/api/update/") || p == "/api/lab" || p == "/api/lab/reply" || p == "/api/dev/pull" || p == "/api/mdsync/now" || p == "/api/folder/now" || strings.HasPrefix(p, "/api/user/") || p == "/api/claude/pair" || p == "/api/claude/unpair" || p == "/api/claude/find" || p == "/api/computer/check" || p == "/api/beam" || p == "/api/highlights/send" || p == "/api/share/sync" || p == "/api/share/stop" || p == "/api/peers/forget" {
 		return true
 	}
 	// nor show the Wi-Fi password as a QR code

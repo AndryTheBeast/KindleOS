@@ -265,6 +265,9 @@ func (l *Lockscreen) react(ev string) (draw, flash bool, wait time.Duration) {
 		l.mu.Lock()
 		l.locked = false
 		l.mu.Unlock()
+		if l.k.Folder != nil {
+			l.k.Folder.Woke()
+		}
 	}
 	return false, false, 0
 }

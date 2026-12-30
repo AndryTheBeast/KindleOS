@@ -1,6 +1,6 @@
 /* Self-test: books that aren't EPUBs in KindleOS's reader: a PDF as pages and
- * as text (kernel/bookpages.go, kernel/pdf), and the texts of other programs
- * (kernel/booktext.go). The files are written here, sign by sign, and go away
+ * as text (kernel/bookread/pages.go, kernel/pdf), and the texts of other programs
+ * (kernel/bookread/text.go). The files are written here, sign by sign, and go away
  * at the end. */
 (function () {
   'use strict';

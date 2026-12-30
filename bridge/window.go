@@ -74,6 +74,8 @@ type winState struct {
 	Settings  string    `json:"settings"`
 	AI        *aiView   `json:"ai"` // the local AI, as the bridge that runs sees it (nil: none runs, or an older one)
 	Now       int64     `json:"now"`
+
+	Folder *folderView `json:"folder"` // the user's folder for the Kindle (nil: as above)
 }
 
 type window struct {
@@ -126,6 +128,7 @@ func (w *window) look() winState {
 				s.Asked = int64(a)
 			}
 			s.AI = bridgeAI(cfg)
+			s.Folder = bridgeFolder(cfg)
 		}
 	}
 	for _, a := range lanAddresses() {
@@ -186,10 +189,16 @@ func (w *window) watch(ctx context.Context) {
 
 // ------------------------------------------------------------ what it does
 
-// do runs one change, and says what it is while it lasts.
+// how long a tap waits for the change before it
+var windowWait = 5 * time.Second
+
+// do runs one change, and says what it is while it lasts. The page can show what became of a change
+// a moment before it has ended here: a tap in that moment waits its turn.
 func (w *window) do(what string, f func() error) error {
-	if !w.job.TryLock() {
-		return errors.New("wait until the last one is done")
+	for end := time.Now().Add(windowWait); !w.job.TryLock(); time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(end) {
+			return errors.New("wait until the last one is done")
+		}
 	}
 	defer w.job.Unlock()
 	say := func(s string) {
@@ -250,6 +259,55 @@ func bridgeAI(cfg *Config) *aiView {
 	return &v
 }
 
+// bridgeFolder asks the bridge that runs about the user's folder (nil: none runs, or an older one).
+func bridgeFolder(cfg *Config) *folderView {
+	req, _ := http.NewRequest("GET", localURL(cfg, "/admin/folder"), nil)
+	req.Header.Set("X-Bridge-Token", cfg.Token)
+	resp, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
+	if err != nil {
+		return nil
+	}
+	defer resp.Body.Close()
+	var v folderView
+	if resp.StatusCode != 200 || json.NewDecoder(resp.Body).Decode(&v) != nil {
+		return nil
+	}
+	return &v
+}
+
+// pass hands a request of the page's about the folder on to the bridge, and its answer back.
+func (w *window) pass(rw http.ResponseWriter, r *http.Request) {
+	cfg, err := loadConfig(false)
+	if err != nil || serverInfo(cfg) == nil {
+		fail(rw, 409, "kosbridge isn't running: start it first")
+		return
+	}
+	u := localURL(cfg, "/admin/"+strings.TrimPrefix(r.URL.Path, "/api/"))
+	if r.URL.RawQuery != "" {
+		u += "?" + r.URL.RawQuery
+	}
+	req, err := http.NewRequestWithContext(r.Context(), r.Method, u, r.Body)
+	if err != nil {
+		fail(rw, 400, err.Error())
+		return
+	}
+	req.ContentLength = r.ContentLength
+	req.Header.Set("X-Bridge-Token", cfg.Token)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		fail(rw, 409, "kosbridge doesn't answer")
+		return
+	}
+	defer resp.Body.Close()
+	rw.Header().Set("Content-Type", resp.Header.Get("Content-Type"))
+	rw.Header().Set("Cache-Control", "no-store")
+	rw.WriteHeader(resp.StatusCode)
+	_, _ = io.Copy(rw, resp.Body)
+	if r.Method == http.MethodPost {
+		w.refresh()
+	}
+}
+
 // ai passes one thing to do with the local AI on to the bridge, and its answer back.
 func (w *window) ai(what, id string) error {
 	cfg, err := loadConfig(false)
@@ -259,11 +317,15 @@ func (w *window) ai(what, id string) error {
 	if serverInfo(cfg) == nil {
 		return errors.New("kosbridge isn't running: start it first")
 	}
-	b, _ := json.Marshal(map[string]string{"do": what, "id": id})
-	req, _ := http.NewRequest("POST", localURL(cfg, "/admin/ai"), bytes.NewReader(b))
+	return adminPost(cfg, "/admin/ai", map[string]string{"do": what, "id": id}, 60*time.Second)
+}
+
+func adminPost(cfg *Config, path string, body any, most time.Duration) error {
+	b, _ := json.Marshal(body)
+	req, _ := http.NewRequest("POST", localURL(cfg, path), bytes.NewReader(b))
 	req.Header.Set("X-Bridge-Token", cfg.Token)
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := (&http.Client{Timeout: 60 * time.Second}).Do(req)
+	resp, err := (&http.Client{Timeout: most}).Do(req)
 	if err != nil {
 		return err
 	}
@@ -380,6 +442,9 @@ func (w *window) handler() http.Handler {
 		w.refresh()
 		writeJSON(rw, 200, map[string]bool{"ok": true})
 	})
+	for _, p := range []string{"GET /api/folder/item", "GET /api/folder/pic", "GET /api/folder/dirs", "GET /api/folder/count", "POST /api/folder", "POST /api/folder/drop"} {
+		mux.HandleFunc(p, w.pass)
+	}
 	act("setup", "Setting up", func(_, claude, auto bool) error {
 		_, err := setUp(setup{Autostart: auto, Start: true, Claude: claude}, func(string, string) {})
 		return err
@@ -555,6 +620,7 @@ func useTrial(dir string) error {
 	}
 	_ = os.Setenv("KOSBRIDGE_HOME", filepath.Join(abs, "home"))
 	_ = os.Setenv("KOSBRIDGE_CLAUDE_SETTINGS", filepath.Join(abs, "claude", "settings.json"))
+	_ = os.Setenv("KOSBRIDGE_FOLDER", filepath.Join(abs, "My Kindle"))
 	settingsOverride = ""
 	if exists(filepath.Join(abs, "config.json")) || exists(configPath()) {
 		return nil

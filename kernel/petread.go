@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
 )
 
 // Reading together (item 75, part 5). The pet is its owner's reading
@@ -481,7 +483,7 @@ func (p *petKeeper) reading(skip int) (map[string]any, error) {
 		break
 	}
 	// what was read with it last, when that is the newer (its place is kept a moment after the page is turned)
-	if b := r.Book; b != nil && b.Percent > 0 && b.Percent < 99.5 && b.At >= nowAt && (now == nil || now["path"] != b.Path) {
+	if b := r.Book; b != nil && b.Percent > 0 && b.Percent < 99.5 && b.At >= nowAt && (now == nil || now["path"] != b.Path) && !p.k.bookGone(b.Path) {
 		now = map[string]any{"path": b.Path, "title": b.Title, "author": b.Author, "percent": b.Percent, "left": b.Left, "source": "kindleos"}
 		begun[b.Path] = true
 	} else if b != nil && now != nil && now["path"] == b.Path && b.At >= nowAt {
@@ -767,9 +769,9 @@ func (p *petKeeper) readRoutes(mux *routeMux) {
 			return
 		}
 		code := 400
-		if errors.Is(err, errBookPart) {
+		if errors.Is(err, bookread.ErrPart) {
 			code = 404
-		} else if errors.Is(err, errBookLocked) || errors.Is(err, errBookPassword) {
+		} else if errors.Is(err, bookread.ErrLocked) || errors.Is(err, bookread.ErrPassword) {
 			code = 423
 		}
 		writeErr(w, code, err)

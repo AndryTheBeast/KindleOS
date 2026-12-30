@@ -1,4 +1,4 @@
-package main
+package bookread
 
 // Clean articles from web pages, for "send a link to the Kindle": the page's
 // main text as plain paragraphs, without menus, ads, share buttons or
@@ -33,14 +33,13 @@ type Article struct {
 	Blocks []string // paragraphs; headings and list items included
 }
 
-var errNoArticle = errors.New("couldn’t find an article on that page")
+var ErrNoArticle = errors.New("couldn’t find an article on that page")
 
 var (
 	junkRe     = regexp.MustCompile(`(?i)comment|share|social|related|promo|sidebar|footer|masthead|navbar|menu|breadcrumb|subscribe|newsletter|advert|sponsor|cookie|consent|banner|popup|modal|paywall|signup|outbrain|taboola|hatnote|infobox|navbox|reflist|references|footnotes|editsection|catlinks|noprint|metadata|\btoc\b|thumb|sistersitebox|ambox|mw-jump|printfooter`)
 	citeRe     = regexp.MustCompile(`\s*\[(\d{1,4}|[a-z]|edit|citation needed|note \d+)\]`)
 	endRe      = regexp.MustCompile(`(?i)^(see also|references|notes|notes and references|footnotes|citations|sources|bibliography|further reading|external links|related articles|read more|more stories|comments)$`)
 	keepRe     = regexp.MustCompile(`(?i)article|content|story|post-body|entry|main|text`)
-	spaceRe    = regexp.MustCompile(`\s+`)
 	titleSepRe = regexp.MustCompile(`\s+[|–—-]\s+[^|–—-]+$`)
 )
 
@@ -51,7 +50,7 @@ var dropTags = map[atom.Atom]bool{
 	atom.Figure: true, atom.Object: true, atom.Embed: true, atom.Canvas: true, atom.Dialog: true,
 }
 
-func attr(n *html.Node, key string) string {
+func Attr(n *html.Node, key string) string {
 	for _, a := range n.Attr {
 		if a.Key == key {
 			return a.Val
@@ -69,8 +68,31 @@ var inlineTags = map[atom.Atom]bool{
 	atom.Sup: true, atom.Time: true, atom.U: true, atom.Var: true, atom.Wbr: true, atom.Font: true, atom.Del: true, atom.Ins: true,
 }
 
-// textOf is the node's text with whitespace collapsed.
-func textOf(n *html.Node) string {
+// oneSpace makes one space of every run of white (as `\s+` finds it). By hand: a page's words are gone
+// through many times over, and the pattern took more than half of the time a long page needs.
+func oneSpace(s string) string {
+	white := func(c byte) bool { return c == ' ' || c == '\n' || c == '\t' || c == '\r' || c == '\f' }
+	i := 0
+	for i < len(s) && (!white(s[i]) || s[i] == ' ' && (i+1 == len(s) || !white(s[i+1]))) {
+		i++
+	}
+	if i == len(s) {
+		return s // nothing to do: nothing is copied
+	}
+	b := make([]byte, i, len(s))
+	copy(b, s)
+	for ; i < len(s); i++ {
+		if !white(s[i]) {
+			b = append(b, s[i])
+		} else if i == 0 || !white(s[i-1]) {
+			b = append(b, ' ')
+		}
+	}
+	return string(b)
+}
+
+// TextOf is the node's text with whitespace collapsed.
+func TextOf(n *html.Node) string {
 	var b strings.Builder
 	var walk func(*html.Node)
 	walk = func(n *html.Node) {
@@ -89,7 +111,7 @@ func textOf(n *html.Node) string {
 		}
 	}
 	walk(n)
-	return strings.TrimSpace(spaceRe.ReplaceAllString(b.String(), " "))
+	return strings.TrimSpace(oneSpace(b.String()))
 }
 
 // furniture reports page parts that aren't the article, by tag or by name.
@@ -100,16 +122,16 @@ func furniture(n *html.Node) bool {
 	if dropTags[n.DataAtom] {
 		return true
 	}
-	if n.DataAtom == atom.Sup && citeRe.MatchString(textOf(n)) { // [12]
+	if n.DataAtom == atom.Sup && citeRe.MatchString(TextOf(n)) { // [12]
 		return true
 	}
-	if r := attr(n, "role"); r == "navigation" || r == "banner" || r == "complementary" || r == "contentinfo" || r == "dialog" {
+	if r := Attr(n, "role"); r == "navigation" || r == "banner" || r == "complementary" || r == "contentinfo" || r == "dialog" {
 		return true
 	}
-	if attr(n, "hidden") != "" || attr(n, "aria-hidden") == "true" || strings.Contains(strings.ReplaceAll(attr(n, "style"), " ", ""), "display:none") {
+	if Attr(n, "hidden") != "" || Attr(n, "aria-hidden") == "true" || strings.Contains(strings.ReplaceAll(Attr(n, "style"), " ", ""), "display:none") {
 		return true
 	}
-	name := attr(n, "class") + " " + attr(n, "id")
+	name := Attr(n, "class") + " " + Attr(n, "id")
 	switch n.DataAtom { // themes put any words on these
 	case atom.Html, atom.Head, atom.Body, atom.Article, atom.Main:
 		return false
@@ -129,7 +151,7 @@ func prune(n *html.Node) {
 	}
 }
 
-func find(n *html.Node, a atom.Atom) []*html.Node {
+func Find(n *html.Node, a atom.Atom) []*html.Node {
 	var out []*html.Node
 	var walk func(*html.Node)
 	walk = func(n *html.Node) {
@@ -145,14 +167,14 @@ func find(n *html.Node, a atom.Atom) []*html.Node {
 }
 
 func meta(doc *html.Node, keys ...string) string {
-	for _, m := range find(doc, atom.Meta) {
-		k := attr(m, "property")
+	for _, m := range Find(doc, atom.Meta) {
+		k := Attr(m, "property")
 		if k == "" {
-			k = attr(m, "name")
+			k = Attr(m, "name")
 		}
 		for _, want := range keys {
 			if strings.EqualFold(k, want) {
-				if v := strings.TrimSpace(attr(m, "content")); v != "" {
+				if v := strings.TrimSpace(Attr(m, "content")); v != "" {
 					return v
 				}
 			}
@@ -163,15 +185,15 @@ func meta(doc *html.Node, keys ...string) string {
 
 // mainNode picks the element that holds the article.
 func mainNode(doc *html.Node) *html.Node {
-	for _, a := range find(doc, atom.Article) {
-		if utf8.RuneCountInString(textOf(a)) >= 500 {
+	for _, a := range Find(doc, atom.Article) {
+		if utf8.RuneCountInString(TextOf(a)) >= 500 {
 			return a
 		}
 	}
 	scores := map[*html.Node]float64{}
 	var best *html.Node
-	for _, p := range find(doc, atom.P) {
-		t := textOf(p)
+	for _, p := range Find(doc, atom.P) {
+		t := TextOf(p)
 		n := utf8.RuneCountInString(t)
 		if n < 40 {
 			continue
@@ -191,7 +213,7 @@ func mainNode(doc *html.Node) *html.Node {
 		}
 	}
 	if best == nil {
-		if b := find(doc, atom.Body); len(b) > 0 {
+		if b := Find(doc, atom.Body); len(b) > 0 {
 			return b[0]
 		}
 		return doc
@@ -201,7 +223,7 @@ func mainNode(doc *html.Node) *html.Node {
 	// mostly paragraphs.
 	base := paraText(best)
 	for p := best.Parent; p != nil && p.DataAtom != atom.Body && p.DataAtom != atom.Html; p = p.Parent {
-		pt, all := paraText(p), utf8.RuneCountInString(textOf(p))
+		pt, all := paraText(p), utf8.RuneCountInString(TextOf(p))
 		if float64(pt) < 0.4*float64(all) {
 			break
 		}
@@ -215,8 +237,8 @@ func mainNode(doc *html.Node) *html.Node {
 // paraText counts the runes in a node's real paragraphs.
 func paraText(n *html.Node) int {
 	total := 0
-	for _, p := range find(n, atom.P) {
-		if c := utf8.RuneCountInString(textOf(p)); c >= 40 {
+	for _, p := range Find(n, atom.P) {
+		if c := utf8.RuneCountInString(TextOf(p)); c >= 40 {
 			total += c
 		}
 	}
@@ -239,7 +261,7 @@ func blocks(n *html.Node) []string {
 		}
 		switch n.DataAtom {
 		case atom.P, atom.Blockquote, atom.Pre, atom.H1, atom.H2, atom.H3, atom.H4, atom.H5, atom.H6, atom.Li, atom.Dd, atom.Dt:
-			t := textOf(n)
+			t := TextOf(n)
 			if t == "" || linkOnly(n, t) {
 				return
 			}
@@ -260,7 +282,7 @@ func blocks(n *html.Node) []string {
 				}
 			}
 			if !hasBlock {
-				if t := textOf(n); utf8.RuneCountInString(t) >= 40 && !linkOnly(n, t) {
+				if t := TextOf(n); utf8.RuneCountInString(t) >= 40 && !linkOnly(n, t) {
 					out = append(out, t)
 				}
 				return
@@ -283,8 +305,8 @@ func linkOnly(n *html.Node, text string) bool {
 		}
 	}
 	in := 0
-	for _, a := range find(n, atom.A) {
-		in += utf8.RuneCountInString(textOf(a))
+	for _, a := range Find(n, atom.A) {
+		in += utf8.RuneCountInString(TextOf(a))
 	}
 	return in > 0 && float64(in) >= 0.9*float64(utf8.RuneCountInString(text))
 }
@@ -318,7 +340,7 @@ func brParagraphs(n *html.Node, out *[]string) bool {
 	var cur strings.Builder
 	breaks := 0
 	flush := func() {
-		if t := strings.TrimSpace(spaceRe.ReplaceAllString(cur.String(), " ")); t != "" {
+		if t := strings.TrimSpace(oneSpace(cur.String())); t != "" {
 			*out = append(*out, t)
 		}
 		cur.Reset()
@@ -353,7 +375,7 @@ func brParagraphs(n *html.Node, out *[]string) bool {
 
 // cleanTitle drops a " | Site" or " - Site" tail the page title often has.
 func cleanTitle(t, site string) string {
-	t = strings.TrimSpace(spaceRe.ReplaceAllString(t, " "))
+	t = strings.TrimSpace(oneSpace(t))
 	if site != "" && strings.HasSuffix(strings.ToLower(t), strings.ToLower(site)) {
 		if c := titleSepRe.ReplaceAllString(t, ""); c != "" {
 			return c
@@ -376,8 +398,8 @@ func ExtractArticle(r io.Reader, contentType string, page *url.URL) (*Article, e
 	if err != nil {
 		return nil, err
 	}
-	plainMath(doc, mathSpaces)
-	raiseAll(doc)
+	PlainMath(doc, mathSpaces)
+	RaiseAll(doc)
 	a := &Article{URL: page.String()}
 	a.Site = meta(doc, "og:site_name", "application-name")
 	if a.Site == "" {
@@ -389,8 +411,8 @@ func ExtractArticle(r io.Reader, contentType string, page *url.URL) (*Article, e
 	}
 	a.Title = meta(doc, "og:title", "twitter:title")
 	if a.Title == "" {
-		if t := find(doc, atom.Title); len(t) > 0 {
-			a.Title = textOf(t[0])
+		if t := Find(doc, atom.Title); len(t) > 0 {
+			a.Title = TextOf(t[0])
 		}
 	}
 	if host := strings.TrimPrefix(page.Hostname(), "www."); a.Site == host {
@@ -409,8 +431,8 @@ func ExtractArticle(r io.Reader, contentType string, page *url.URL) (*Article, e
 	// "Post - Blog Name": the page's own heading says which part is the title
 	if m := titleSepRe.FindString(a.Title); m != "" {
 		head := strings.TrimSpace(strings.TrimSuffix(a.Title, m))
-		for _, h := range find(doc, atom.H1) {
-			if strings.EqualFold(textOf(h), head) {
+		for _, h := range Find(doc, atom.H1) {
+			if strings.EqualFold(TextOf(h), head) {
 				if a.Site == strings.TrimPrefix(page.Hostname(), "www.") {
 					a.Site = strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(m), "|–—-"))
 				}
@@ -443,7 +465,7 @@ func ExtractArticle(r io.Reader, contentType string, page *url.URL) (*Article, e
 		n += utf8.RuneCountInString(b)
 	}
 	if n < 200 {
-		return nil, errNoArticle
+		return nil, ErrNoArticle
 	}
 	a.Blocks = body
 	return a, nil

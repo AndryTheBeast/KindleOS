@@ -5,7 +5,7 @@
 - **Ghosting**: Faint traces of earlier screens on E-Ink.
 - **Jailbreak**: Unlocking a Kindle so it can run software like KindleOS.
 - **Kernel (kosd)**: The part of KindleOS that runs in the background on the Kindle: it keeps your data, draws the lock screen and talks to the device.
-- **kosbridge**: The small program on your computer that lends the Kindle Claude Code, a local AI and a Markdown folder.
+- **kosbridge**: The small program on your computer that lends the Kindle Claude Code, a local AI and a folder for your books, pictures and documents.
 - **KUAL**: The Kindle Unified Application Launcher, a menu for jailbreak tools.
 - **Live clock**: The lock screen clock that keeps ticking while the Kindle sleeps.
 - **Page by page**: A scrolling mode that turns one screen at a time.

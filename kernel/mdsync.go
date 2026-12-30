@@ -35,6 +35,7 @@ import (
 	"errors"
 	"fmt"
 	"hash/fnv"
+	"maps"
 	"net/http"
 	"regexp"
 	"sort"
@@ -225,19 +226,56 @@ func (s *mdSync) putKV(app, key string, v any) error {
 	return nil
 }
 
+// items reads the notes or the tasks: the value as it stands there, and the list (nil when there is none).
+func (s *mdSync) items(app string, l *[]map[string]any) (json.RawMessage, error) {
+	raw, err := s.k.KV.Get(app, "items")
+	if err == nil {
+		err = json.Unmarshal(raw, l)
+	}
+	if err != nil {
+		return nil, errors.New("This Kindle’s " + map[string]string{"notes": "notes", "todo": "tasks"}[app] + " can’t be read just now")
+	}
+	return raw, nil
+}
+
+// putItems writes the list back; what a page wrote meanwhile stays (kvlist.go).
+func (s *mdSync) putItems(app string, was json.RawMessage, l []map[string]any) ([]string, error) {
+	if l == nil {
+		l = []map[string]any{}
+	}
+	raw, err := json.Marshal(l)
+	if err != nil {
+		return nil, err
+	}
+	clash, err := s.k.KV.PutItems(app, "items", was, raw)
+	if err == nil {
+		s.k.Events.Publish("kv", map[string]any{"app": app, "key": "items", "by": "kernel"})
+	}
+	return clash, err
+}
+
 // toBin puts items into Recently deleted, as the apps do.
 func (s *mdSync) toBin(app string, items []map[string]any, title func(map[string]any) string) {
 	if len(items) == 0 {
 		return
 	}
 	var bin []any
-	_ = s.k.KV.GetInto("bin", "items", &bin)
+	was, err := s.k.KV.Get("bin", "items")
+	if err != nil || json.Unmarshal(was, &bin) != nil {
+		return // (what can't be read isn't written over)
+	}
 	now := time.Now().UnixMilli()
 	add := []any{}
 	for _, it := range items {
 		add = append(add, map[string]any{"id": newToken()[:12], "app": app, "item": it, "title": title(it), "at": now, "extra": nil})
 	}
-	_ = s.putKV("bin", "items", append(add, bin...))
+	raw, err := json.Marshal(append(add, bin...))
+	if err != nil {
+		return
+	}
+	if _, err = s.k.KV.PutItems("bin", "items", was, raw); err == nil {
+		s.k.Events.Publish("kv", map[string]any{"app": "bin", "key": "items", "by": "kernel"})
+	}
 }
 
 // snapshot keeps a note as it was in its history (as the Notes app does).
@@ -288,13 +326,32 @@ func (s *mdSync) Sync() (mdReport, error) {
 	nowMs := float64(now.UnixMilli())
 
 	// ------------------------------------------------------------ notes
-	var notes []map[string]any
-	_ = s.k.KV.GetInto("notes", "items", &notes)
+	// What can't be read isn't empty: with the Kindle connected as a drive every note counted as deleted, and
+	// its file on the computer was put away (until 30 Dec 2026). And where the whole list is gone (damaged and
+	// set aside, deleted over USB) what is known of it is forgotten: the files bring the notes back.
+	var notes, items []map[string]any
+	wasNotes, err := s.items("notes", &notes)
+	wasTasks, err2 := s.items("todo", &items)
+	if err == nil {
+		err = err2
+	}
+	if err != nil {
+		st.Error, st.At = err.Error(), time.Now().UnixMilli()
+		_ = s.putKV("mdsync", "state", st)
+		return rep, err
+	}
+	if notes == nil {
+		st.Notes = map[string]mdPair{}
+	}
+	if items == nil {
+		st.Tasks.Hash, st.Tasks.IDs = "", nil
+	}
+	known := maps.Clone(st.Notes) // as it was before this sync, for what doesn't get into the list
 	byID := map[string]map[string]any{}
 	for _, n := range notes {
 		byID[str2(n, "id")] = n
 	}
-	notesChanged := false
+	notesChanged, fresh := false, map[string]bool{} // fresh: the notes this sync makes of files
 	var gone []map[string]any
 	paired := map[string]bool{} // paths that belong to a note
 	var errs []string
@@ -311,6 +368,7 @@ func (s *mdSync) Sync() (mdReport, error) {
 		n := map[string]any{"id": newToken()[:12], "title": title, "body": body, "pinned": false, "tags": []any{}, "created": nowMs, "updated": nowMs}
 		notes = append(notes, n)
 		byID[str2(n, "id")] = n
+		fresh[str2(n, "id")] = true
 		notesChanged = true
 		return n
 	}
@@ -425,16 +483,30 @@ func (s *mdSync) Sync() (mdReport, error) {
 		}
 	}
 	if notesChanged {
-		if err := s.putKV("notes", "items", notes); err != nil {
+		clash, err := s.putItems("notes", wasNotes, notes)
+		if err != nil { // none of it is in the list
 			errs = append(errs, "notes: "+err.Error())
+			for id := range known {
+				clash = append(clash, id)
+			}
+			for id := range fresh {
+				delete(st.Notes, id)
+			}
+		}
+		// written meanwhile by whoever has it open: theirs stays, and the next sync sees both sides as they are
+		for _, id := range clash {
+			if p, ok := known[id]; ok {
+				st.Notes[id] = p
+			}
+		}
+		if len(clash) > 0 {
+			defer s.Soon()
 		}
 	}
 	rep.Notes = len(st.Notes)
 
 	// ------------------------------------------------------------ tasks
-	var items []map[string]any
-	_ = s.k.KV.GetInto("todo", "items", &items)
-	tasksChanged := false
+	tasksChanged, tasksFailed := false, false
 	if text, ok := files[lower[strings.ToLower(mdTasksFile)]]; ok && mdHash(text) != st.Tasks.Hash {
 		today := now.Format("2006-01-02")
 		parsed := mdParseTasks(text)
@@ -493,20 +565,25 @@ func (s *mdSync) Sync() (mdReport, error) {
 		}
 	}
 	if tasksChanged {
-		if err := s.putKV("todo", "items", items); err != nil {
+		if clash, err := s.putItems("todo", wasTasks, items); err != nil {
 			errs = append(errs, "tasks: "+err.Error())
+			tasksFailed = true
+		} else if len(clash) > 0 {
+			defer s.Soon()
 		}
 	}
-	text, tids := mdTasksText(items, now)
-	if cur, ok := files[lower[strings.ToLower(mdTasksFile)]]; !ok || cur != text {
-		path := mdTasksFile
-		if p, ok := lower[strings.ToLower(mdTasksFile)]; ok {
-			path = p
+	if !tasksFailed { // (else the file stays as it is, and is read again next time)
+		text, tids := mdTasksText(items, now)
+		if cur, ok := files[lower[strings.ToLower(mdTasksFile)]]; !ok || cur != text {
+			path := mdTasksFile
+			if p, ok := lower[strings.ToLower(mdTasksFile)]; ok {
+				path = p
+			}
+			_ = put(path, text)
 		}
-		_ = put(path, text)
+		st.Tasks.Hash, st.Tasks.IDs = mdHash(text), tids
+		rep.Tasks = len(tids)
 	}
-	st.Tasks.Hash, st.Tasks.IDs = mdHash(text), tids
-	rep.Tasks = len(tids)
 
 	st.At, st.Folder = time.Now().UnixMilli(), remote.Folder
 	st.Error = strings.Join(errs, "; ")

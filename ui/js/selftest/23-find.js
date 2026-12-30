@@ -155,7 +155,7 @@
   });
 
   T('Books and articles open in the Library', function (t) {
-    var article = 'documents/Articles/Zebra Article.txt';
+    var article = 'kindleos/user/Articles/Zebra Article.txt';
     t.api('POST', '/api/fs/write?path=' + encodeURIComponent(article), 'Zebra Article\n\nStripes all the way down.', null, { raw: true })
       // the Library refreshes the list Find searches
       .launch('library')

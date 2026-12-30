@@ -60,7 +60,12 @@ func TestBandMatchesOutline(t *testing.T) {
 // the lock screen that took 15 s to draw on the Kindle (2026-12-18).
 func cloudyKernel(tb testing.TB) *Kernel {
 	k := newTestKernel(tb)
-	now := time.Now()
+	seedCloudy(tb, k, time.Now())
+	return k
+}
+
+// seedCloudy gives it the forecast from an hour on, which must be the kernel's own (its zone may be another).
+func seedCloudy(tb testing.TB, k *Kernel, now time.Time) {
 	f := &Forecast{Place: "Quebec", Temp: 16, Code: 3, Text: "Overcast", Icon: "cloud", IsDay: true}
 	for i := 0; i < 24; i++ {
 		f.Hourly = append(f.Hourly, Hour{Time: now.Add(time.Duration(i) * time.Hour).Format("2006-01-02T15:00"), Temp: 15, Code: 3, Rain: 85})
@@ -73,12 +78,11 @@ func cloudyKernel(tb testing.TB) *Kernel {
 	if k.Weather.cache == nil {
 		k.Weather.cache = map[string]cachedWeather{}
 	}
-	k.Weather.cache[key] = cachedWeather{at: now, data: f}
+	k.Weather.cache[key] = cachedWeather{at: time.Now(), data: f}
 	k.Weather.mu.Unlock()
 	if k.Weather.Cached() == nil {
 		tb.Fatal("the forecast isn't the cached one")
 	}
-	return k
 }
 
 func BenchmarkLockRenderCloudy(b *testing.B) {

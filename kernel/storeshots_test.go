@@ -15,6 +15,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
 )
 
 func testPicture(t *testing.T, w, h int, jpg bool) []byte {
@@ -101,7 +103,7 @@ func TestDrawShot(t *testing.T) {
 		}
 	}
 	for _, w := range []int{200, 150, 133} {
-		for i, v := range shrinkGray(g, w, w).Pix {
+		for i, v := range bookread.ShrinkGray(g, w, w).Pix {
 			if v < 80 || v > 174 {
 				t.Fatalf("to %d: dot %d is %d", w, i, v)
 			}

@@ -104,11 +104,14 @@ func (k *Kernel) claudeRoutes(mux *routeMux) {
 		k.Events.Publish("settings", map[string]any{"claude": map[string]any{"bridge": base}})
 		k.Door.forget() // (another computer, another local AI)
 		k.pcMet(r.Context())
+		k.Folder.Parted() // (another computer may have another folder, or none)
+		k.Folder.Now()
 		writeJSON(w, map[string]any{"ok": true, "bridge": base})
 	})
 
 	mux.HandleFunc("/api/claude/unpair", func(w http.ResponseWriter, r *http.Request) {
 		k.Secrets.Set(bridgeSecret, nil)
+		k.Folder.Parted()
 		k.Door.forget()
 		k.pcForget(false)
 		writeJSON(w, map[string]any{"ok": true})

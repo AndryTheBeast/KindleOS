@@ -24,6 +24,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
 )
 
 const (
@@ -140,7 +142,7 @@ func lookAt(ctx context.Context, c *http.Client, base string) (bridgeSeen, bool)
 	if resp.StatusCode != 200 || json.NewDecoder(io.LimitReader(resp.Body, 4096)).Decode(&in) != nil || in.Name != bridgeName {
 		return bridgeSeen{}, false
 	}
-	return bridgeSeen{Address: strings.TrimPrefix(base, "http://"), Host: clip(strings.Join(strings.Fields(in.Host), " "), 60), Open: in.Open, Version: clip(in.Version, 20)}, true
+	return bridgeSeen{Address: strings.TrimPrefix(base, "http://"), Host: bookread.Clip(strings.Join(strings.Fields(in.Host), " "), 60), Open: in.Open, Version: bookread.Clip(in.Version, 20)}, true
 }
 
 // askAll asks every address, lookAtOnce at a time, and comes back when all

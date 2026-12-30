@@ -187,19 +187,17 @@ func (s *Shares) todo() []map[string]any {
 // nothing is synced: an empty list would say that every task was deleted. When
 // it is gone (damaged and set aside, deleted over USB) what is known of the
 // list is forgotten, and the other Kindle's tasks bring it back.
-func (s *Shares) items(sh *listShare) ([]map[string]any, error) {
-	raw, err := s.k.KV.Get("todo", "items")
-	if err != nil {
-		return nil, errors.New("This Kindle’s tasks can’t be read just now")
+func (s *Shares) items(sh *listShare) (items []map[string]any, was json.RawMessage, err error) {
+	if was, err = s.k.KV.Get("todo", "items"); err != nil {
+		return nil, nil, errors.New("This Kindle’s tasks can’t be read just now")
 	}
-	var items []map[string]any
-	if err := json.Unmarshal(raw, &items); err != nil {
-		return nil, errors.New("This Kindle’s tasks can’t be read")
+	if err := json.Unmarshal(was, &items); err != nil {
+		return nil, nil, errors.New("This Kindle’s tasks can’t be read")
 	}
 	if items == nil {
 		sh.Marks = map[string]shareMark{}
 	}
-	return items, nil
+	return items, was, nil
 }
 
 // failed keeps why a sync went wrong, and nothing else of it: the marks of
@@ -212,7 +210,9 @@ func (s *Shares) failed(id string, err error) {
 	}
 }
 
-func (s *Shares) putTodo(items []map[string]any) error {
+// putTodo writes To-Do's tasks: was is what items() read. What To-Do wrote since then stays
+// (kvlist.go); the next sync takes it along.
+func (s *Shares) putTodo(was json.RawMessage, items []map[string]any) error {
 	if items == nil {
 		items = []map[string]any{}
 	}
@@ -220,7 +220,7 @@ func (s *Shares) putTodo(items []map[string]any) error {
 	if err != nil {
 		return err
 	}
-	if err := s.k.KV.Put("todo", "items", raw); err != nil {
+	if _, err := s.k.KV.PutItems("todo", "items", was, raw); err != nil {
 		return err
 	}
 	s.k.Events.Publish("kv", map[string]any{"app": "todo", "key": "items", "by": "kernel"})
@@ -394,11 +394,11 @@ func (sh *listShare) merge(items []map[string]any, in []shareEntry) ([]map[strin
 }
 
 // apply writes the merged items and keeps the deleted ones in Recently deleted.
-func (s *Shares) apply(items []map[string]any, changed bool, removed []map[string]any) error {
+func (s *Shares) apply(was json.RawMessage, items []map[string]any, changed bool, removed []map[string]any) error {
 	if !changed {
 		return nil
 	}
-	if err := s.putTodo(items); err != nil {
+	if err := s.putTodo(was, items); err != nil {
 		return err
 	}
 	s.k.MdSync.toBin("todo", removed, func(it map[string]any) string { return str2(it, "text") })
@@ -486,7 +486,7 @@ func (s *Shares) syncOne(id string) {
 		s.mu.Unlock()
 		return
 	}
-	items, err := s.items(sh)
+	items, was, err := s.items(sh)
 	if err != nil {
 		s.failed(id, err)
 		s.mu.Unlock()
@@ -523,13 +523,13 @@ func (s *Shares) syncOne(id string) {
 		return
 	}
 	if err == nil {
-		if items, err = s.items(sh); err != nil {
+		if items, was, err = s.items(sh); err != nil {
 			s.failed(id, err)
 			return
 		}
 		sh.scan(items, time.Now().UnixMilli()) // anything changed while the call was out
 		merged, changed, removed := sh.merge(items, out.Items)
-		if err = s.apply(merged, changed, removed); err != nil {
+		if err = s.apply(was, merged, changed, removed); err != nil {
 			s.failed(id, err)
 			return
 		}
@@ -834,7 +834,7 @@ func (s *Shares) serveSync(w http.ResponseWriter, r *http.Request) {
 		dropFail(w, 403, "This list isn’t shared with this Kindle.")
 		return
 	}
-	items, err := s.items(sh)
+	items, was, err := s.items(sh)
 	if err != nil {
 		s.mu.Unlock()
 		dropFail(w, 500, "The list can’t be read there just now.")
@@ -843,7 +843,7 @@ func (s *Shares) serveSync(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().UnixMilli()
 	sh.scan(items, now)
 	merged, changed, removed := sh.merge(items, msg.Items)
-	if err := s.apply(merged, changed, removed); err != nil {
+	if err := s.apply(was, merged, changed, removed); err != nil {
 		s.failed(sh.ID, err)
 		s.mu.Unlock()
 		dropFail(w, 500, "Couldn’t save the list.")

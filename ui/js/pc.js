@@ -259,7 +259,7 @@
 
   C.about = function (ctx) {
     var p = ui.page({ title: 'Your computer' });
-    var st = null, ai = null, stop = null, gone = false, busy = false, asked = false, line = '', rows = null;
+    var st = null, ai = null, yours = null, stop = null, gone = false, busy = false, asked = false, line = '', rows = null;
     function sub(r, t) { var s = r && r.querySelector('.r-sub'); if (s) ui.line(s, t); }
     function heading(t) { p.body.appendChild(h('div', { cls: 'caps section-title', text: t })); }
 
@@ -295,6 +295,7 @@
         sub(rows.test, line || 'How fast your computer answers');
         sub(rows.claude, claudeLine());
         sub(rows.ai, ai ? C.aiLine(ai) : 'Checking\u2026');
+        sub(rows.yours, KOS.yours.line(yours));
         sub(rows.folder, folderLine());
         if (rows.lab) sub(rows.lab, labLine());
         sub(rows.addr, st.address || '');
@@ -320,7 +321,8 @@
       l = p.body.appendChild(h('div', { cls: 'list boxed' }));
       rows.claude = row(l, 'sparkle', 'Claude', function () { KOS.shell.launch('claude', null, { stack: true }); }, true);
       rows.ai = row(l, 'pcai', 'Local AI', function () { KOS.shell.launch('computer', null, { stack: true }); }, true);
-      rows.folder = row(l, 'folder', 'Markdown folder', function () { KOS.shell.launch('settings', { section: 'mdsync', only: true }, { stack: true }); }, true);
+      rows.yours = row(l, 'folder', 'Your folder', function () { KOS.shell.launch('settings', { section: 'folder', only: true }, { stack: true }); }, true);
+      rows.folder = row(l, 'refresh', 'Markdown folder', function () { KOS.shell.launch('settings', { section: 'mdsync', only: true }, { stack: true }); }, true);
       if (KOS.lab && KOS.lab.on()) rows.lab = row(l, 'remote', 'Remote testing', function () { KOS.shell.launch('selftest', null, { stack: true }); }, true);
       heading('The connection');
       l = p.body.appendChild(h('div', { cls: 'list boxed' }));
@@ -337,7 +339,7 @@
       heading('What it brings');
       var l = p.body.appendChild(h('div', { cls: 'list boxed ticks' }));
       U.each([['sparkle', 'Claude', 'Chat, sessions and approvals, with your own Claude Code'], ['pcai', 'Local AI', 'A small AI on its own processor: no account, no key'],
-        ['folder', 'Markdown folder', 'Your notes, tasks and highlights as files there']], function (x) {
+        ['folder', 'Your folder', 'Books, pictures and documents you put into it come here, made ready for E-Ink'], ['refresh', 'Markdown folder', 'Your notes, tasks and highlights as files there']], function (x) {
         l.appendChild(ui.row({ icon: x[0], title: x[1], sub: x[2], wrap: true }));
       });
     }
@@ -383,6 +385,7 @@
         }
         if (d) last = { paired: d.paired, host: d.host || '' };
         draw();
+        KOS.get('/api/folder', function (err, r) { if (!gone && !err && r) { yours = r; draw(); } });
         // first what is known, at once; then the computer is asked
         if (fresh && st.paired) {
           C.state(function (e) { if (e && !gone) { st = e; draw(); } }, true);

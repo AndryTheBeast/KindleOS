@@ -30,6 +30,7 @@ func TestLockInkCentred(t *testing.T) {
 	k := cloudyKernel(t)
 	atNoon(t, k)
 	now := k.now()
+	seedCloudy(t, k, now) // (in the zone where it is noon: else at night its hours are another day's)
 	putKV(t, k, "calendar", "events", []map[string]any{
 		{"id": "a", "title": "Gym", "date": now.Format("2006-01-02"), "time": "23:58"},
 		{"id": "b", "title": "A walk", "date": now.Format("2006-01-02"), "allDay": true},
@@ -72,7 +73,7 @@ func TestLockInkCentred(t *testing.T) {
 		near("today's letter in its box", l-(cx-52), cx+51-r, 1)
 		// the weather card: find its frame, then what stands in it
 		cardT := 640
-		for g.GrayAt(400, cardT).Y > 100 {
+		for g.GrayAt(333, cardT).Y > 100 { // (333: between two days of the week. 400 is in the box around a Wednesday)
 			cardT++
 		}
 		cardB := cardT + 215

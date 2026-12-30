@@ -16,7 +16,7 @@
   var IMAGE_EXT = { png: 1, jpg: 1, jpeg: 1, gif: 1, bmp: 1, svg: 1 };
   var CODE_EXT = { sh: 1, js: 1, json: 1, py: 1, lua: 1, html: 1, css: 1, xml: 1 };
   var MAX_VIEW = 400000;
-  var SHOTS = 'documents/screenshots'; // where the Screenshot tile saves
+  var MINE = 'kindleos/user', SHOTS = MINE + '/Screenshots'; // the user's own folder; where the Screenshot tile saves
 
   function injectCss() {
     if (document.getElementById('fm-css')) return;
@@ -64,6 +64,7 @@
     var x = extOf(e.name);
     if (BOOK_EXT[x] && x !== 'txt') return 'Book (' + x.toUpperCase() + ')' + (e.locked ? ', locked' : '');
     if (IMAGE_EXT[x]) return 'Image';
+    if (x === 'ics') return 'Calendar';
     if (TEXT_EXT[x]) return 'Text (' + x.toUpperCase() + ')';
     return x ? x.toUpperCase() + ' file' : 'File';
   }
@@ -72,10 +73,13 @@
     var x = extOf(e.name);
     if (BOOK_EXT[x] && x !== 'txt') return 'book';
     if (IMAGE_EXT[x]) return 'image';
+    if (x === 'ics') return 'calendar';
     if (CODE_EXT[x]) return 'code';
     if (TEXT_EXT[x]) return 'notes';
     return 'file';
   }
+  KOS.files = { size: size, icon: iconOf }; // (js/yours.js)
+
   function validName(n) { return n && !/[\/\\]/.test(n) && n !== '.' && n !== '..'; }
 
   KOS.apps.register({
@@ -100,7 +104,7 @@
       // ------------------------------------------------------------ folder page
 
       function folderPage(path) {
-        var name = path ? baseName(path) : 'Files';
+        var name = path === MINE ? 'Your files' : path ? baseName(path) : 'Files';
         var crumb = '/mnt/us' + (path ? '/' + path : '');
         if (crumb.length > 44) crumb = '…' + crumb.slice(crumb.length - 43);
         var shownVersion = -1, entries = null;
@@ -149,6 +153,9 @@
             return p.refreshPager();
           }
           if (path) b.appendChild(h('div', { cls: 'small muted', style: 'margin-bottom:0.5rem', text: crumb }));
+          if (!path) {
+            b.appendChild(h('div', { cls: 'list boxed fm-mine' }, ui.row({ icon: 'folder', title: 'Your files', sub: 'What you send here or make here', chevron: true, onclick: function () { ctx.show(folderPage(MINE)); } })));
+          }
           ui.longList(p, b, entries.length, function (i) {
             var e = entries[i], sub = [kindOf(e)];
             if (!e.dir) sub.push(size(e.size || 0));
@@ -174,10 +181,37 @@
           var x = extOf(e.name);
           if (e.dir) return ctx.show(folderPage(e.path));
           if (IMAGE_EXT[x]) return imageViewer(e, entries);
+          if (x === 'ics') return inCalendar(e);
           if (own(e)) return KOS.reader.open(ctx, e.path, e.name.replace(/\.[^.]+$/, ''), { file: true });
           if (book(e)) return notHere(e);
           if (TEXT_EXT[x]) return textViewer(e);
           actions(e);
+        }
+
+        // A calendar file shows among the Calendar's own, and is looked at again when it changes (kernel/calfeeds.go)
+        function inCalendar(e) {
+          KOS.post('/api/calendar/feeds/file', { path: e.path }, function (err, f) {
+            if (err) return ui.alert('Not a calendar', err.message);
+            KOS.shell.launch('calendar', null, { stack: true });
+            ui.toast('“' + f.name + '” is in the Calendar: ' + f.count + ' upcoming');
+          });
+        }
+
+        // Where a file of this kind lies among the user's own; "" for what isn't theirs to sort (a locked book
+        // is the shop's) or lies there already.
+        function mine(e) {
+          var x = extOf(e.name);
+          if (e.dir || e.kept || e.locked || (e.path + '/').indexOf(MINE + '/') === 0 || /^\./.test(e.path)) return '';
+          return IMAGE_EXT[x] ? 'Pictures' : x === 'ics' ? 'Calendars' : x === 'docx' || x === 'pdf' || x === 'rtf' ? 'Documents' : own(e) ? 'Books' : '';
+        }
+        function toMine(e) {
+          var to = MINE + '/' + mine(e);
+          KOS.post('/api/fs/rename', { from: e.path, to: to + '/' + e.name }, function (err) {
+            if (err) return ui.alert('Couldn’t move it', err.message);
+            changed();
+            ui.toast('Now in Your files › ' + baseName(to));
+            load();
+          });
         }
 
         // ---- item actions
@@ -191,6 +225,7 @@
             }
             if (e.dir) item('folder', 'Open folder', function () { open(e); });
             else if (IMAGE_EXT[x]) item('image', 'View picture', function () { open(e); });
+            else if (x === 'ics') { item('calendar', 'Show in the Calendar', function () { open(e); }); item('text', 'View text', function () { textViewer(e); }); }
             else if (book(e)) { if (own(e)) item('book', 'Read', function () { open(e); }); }
             else {
               if (own(e)) item('book', 'Read', function () { open(e); });
@@ -199,6 +234,7 @@
             // (the Library sets a text like a book, and keeps the place)
             if (x === 'txt' && !own(e)) item('book', 'Read in the Library', function () { KOS.shell.launch('library', { open: { path: e.path, title: e.name.replace(/\.[^.]+$/, '') } }, { stack: true }); });
             if (!e.dir && BOOK_EXT[x] && KOS.beam.can()) item('send', 'Beam to another Kindle', function () { KOS.beam(ctx, 'book', e.path, e.name); });
+            if (mine(e)) item('folder', 'Move to Your files', function () { toMine(e); });
             if (!e.kept) {
               item('edit', 'Rename', function () { rename(e); });
               // (in the Kids profile nothing is deleted for good: kernel/kids.go)
@@ -423,7 +459,11 @@
         ctx.show(vp);
       }
 
-      ctx.show(folderPage(ctx.params.path || ''));
+      // one file, from another page (js/yours.js), with what lies beside it: Back returns there
+      var one = ctx.params.file, x = one && extOf(one.name);
+      if (one && IMAGE_EXT[x]) imageViewer(one, ctx.params.beside);
+      else if (one && TEXT_EXT[x]) textViewer(one);
+      else ctx.show(folderPage(one ? parentOf(one.path) : ctx.params.path || ''));
     }
   });
 })(window.KOS);

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"log"
@@ -465,6 +466,11 @@ func (s *KVStore) Get(app, key string) (json.RawMessage, error) {
 		return nil, err
 	}
 	b, err := os.ReadFile(f)
+	if err != nil { // being written just now (Windows doesn't let one read in that moment): once more, after it
+		s.mu.Lock()
+		b, err = os.ReadFile(f)
+		s.mu.Unlock()
+	}
 	if os.IsNotExist(err) {
 		if s.away() {
 			return nil, errAway
@@ -500,6 +506,31 @@ func (s *KVStore) Put(app, key string, v json.RawMessage) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return writeFileAtomic(f, v, 0o644)
+}
+
+// PutIf writes v only while the value is still what was read before (was). For whoever reads, judges
+// and writes back while a page may write the same key: false says that somebody else was first.
+func (s *KVStore) PutIf(app, key string, was, v json.RawMessage) (bool, error) {
+	f, err := s.file(app, key)
+	if err != nil {
+		return false, err
+	}
+	if !json.Valid(v) {
+		return false, errors.New("value is not valid JSON")
+	}
+	if s.away() {
+		return false, errAway
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	b, err := os.ReadFile(f)
+	if os.IsNotExist(err) {
+		b, err = []byte("null"), nil // (as Get says it)
+	}
+	if err != nil || !bytes.Equal(b, was) {
+		return false, err
+	}
+	return true, writeFileAtomic(f, v, 0o644)
 }
 
 func (s *KVStore) Delete(app, key string) error {

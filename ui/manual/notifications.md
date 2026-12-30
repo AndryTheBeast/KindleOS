@@ -4,6 +4,7 @@ KindleOS gathers what needs your attention in one list:
 - **Events** starting soon ("in 12 min").
 - **Timers**: a Clock timer that ran out while nobody was looking. One begun in a recipe names the dish and the step, and opens it there.
 - **Backups**: a copy off the Kindle that failed.
+- **Files from your computer**: some have come from your folder there.
 - **Claude**: a task on your computer that finished.
 - **Wind-down**: "Time to wind down" (see Night light and wind-down).
 
@@ -23,7 +24,7 @@ KindleOS gathers what needs your attention in one list:
 
 **Settings → Notifications:**
 
-- **Notify me about**: A switch for each source: **Tasks**, **Events**, **Timers**, **Backups**, **Claude**.
+- **Notify me about**: A switch for each source: **Tasks**, **Events**, **Timers**, **Backups**, **Files from your computer**, **Claude**.
 - **Alert before an event**: 5, 10, 15 or 30 minutes.
 - **Show alerts** (lock screen): An event about to start, or a finished timer, takes the lock screen’s bottom card until the event has started.
 - **Wake for alerts** (lock screen): Wakes the Kindle to show the alert even with the live clock off. Costs a little battery. A task alone never wakes the Kindle.

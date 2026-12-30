@@ -42,7 +42,11 @@ func todoOf(t *testing.T, k *Kernel) map[string]map[string]any {
 
 func putTodo(t *testing.T, k *Kernel, items ...map[string]any) {
 	t.Helper()
-	if err := k.Share.putTodo(items); err != nil {
+	raw, err := json.Marshal(items) // (as To-Do does it: the whole list)
+	if err == nil {
+		err = k.KV.Put("todo", "items", raw)
+	}
+	if err != nil {
 		t.Fatal(err)
 	}
 }

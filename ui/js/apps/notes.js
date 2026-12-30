@@ -719,10 +719,10 @@
 
         function saveToFile() {
           var t = trim(title.value) || firstLine(text.value) || 'Untitled';
-          var path = 'documents/Notes/' + safeName(t) + '.txt';
+          var path = KOS.yours.ROOT + '/Notes/' + safeName(t) + '.txt';
           var content = trim(title.value) ? title.value + '\n\n' + text.value : text.value;
           KOS.api('POST', '/api/fs/write?path=' + encodeURIComponent(path), content, function (err) {
-            ui.toast(err ? 'Couldn’t save: ' + err.message : 'Saved to ' + path, 3500);
+            ui.toast(err ? 'Couldn’t save: ' + err.message : 'Saved in Your files \u203A Notes', 3500);
           }, { raw: true });
         }
 

@@ -17,6 +17,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
 )
 
 type bookEnt struct{ name, body string }
@@ -98,7 +100,7 @@ func TestBook(t *testing.T) {
 	_, get := bookKernel(t, map[string][]byte{"a book.epub": makeZip(t, smallBook())})
 	at := "path=" + url.QueryEscape("documents/a book.epub")
 	c, s := get("/api/book?" + at)
-	var b book
+	var b bookread.Book
 	if c != 200 || json.Unmarshal([]byte(s), &b) != nil {
 		t.Fatal(c, s)
 	}
@@ -151,7 +153,7 @@ func TestBookHostile(t *testing.T) {
 	opf := func(spine string) string {
 		return `<package><metadata><title>x</title></metadata><manifest><item id="a" href="a.xhtml"/><item id="b" href="../../../../etc/passwd"/></manifest><spine>` + spine + `</spine></package>`
 	}
-	bomb := strings.Repeat("<p>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</p>", (bookTextMax/60)+1000)
+	bomb := strings.Repeat("<p>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</p>", (bookread.TextMax/60)+1000)
 	deep := strings.Repeat("<div><blockquote>", 3000) + "deep" + strings.Repeat("</blockquote></div>", 3000)
 	files := map[string][]byte{
 		"none.epub":   []byte("not a zip"),
@@ -188,7 +190,7 @@ func TestBookHostile(t *testing.T) {
 	if _, err := k.Books.part(nil, "documents/deep.epub", "", 0); err != nil {
 		t.Error(err)
 	}
-	if err := k.Books.with("documents/fonts.epub", "", func(bookBox, *book) error { return errBookPart }); !errors.Is(err, errBookPart) {
+	if err := k.Books.with("documents/fonts.epub", "", func(bookread.Box, *bookread.Book) error { return bookread.ErrPart }); !errors.Is(err, bookread.ErrPart) {
 		t.Error(err)
 	}
 }
@@ -209,15 +211,15 @@ func TestBookOneLongFile(t *testing.T) {
 	k, _ := bookKernel(t, map[string][]byte{"long.epub": makeZip(t, []bookEnt{{"META-INF/container.xml", theContainer},
 		{"OPS/book.opf", `<package><metadata><title>Long</title></metadata><manifest><item id="a" href="a.xhtml"/><item id="n" href="toc.ncx" media-type="application/x-dtbncx+xml"/></manifest><spine toc="n"><itemref idref="a"/></spine></package>`},
 		{"OPS/a.xhtml", s.String()}, {"OPS/toc.ncx", ncx}})})
-	var b *book
-	if err := k.Books.with("documents/long.epub", "", func(_ bookBox, x *book) error { b = x; return nil }); err != nil {
+	var b *bookread.Book
+	if err := k.Books.with("documents/long.epub", "", func(_ bookread.Box, x *bookread.Book) error { b = x; return nil }); err != nil {
 		t.Fatal(err)
 	}
-	if len(b.parts) < 3 || len(b.parts) > 8 || len(b.TOC) != 3 || b.TOC[0].Part != 0 || b.TOC[1].Part < 2 || b.TOC[2].Level != 1 {
-		t.Fatalf("%d parts, %+v", len(b.parts), b.TOC)
+	if len(b.Cuts) < 3 || len(b.Cuts) > 8 || len(b.TOC) != 3 || b.TOC[0].Part != 0 || b.TOC[1].Part < 2 || b.TOC[2].Level != 1 {
+		t.Fatalf("%d parts, %+v", len(b.Cuts), b.TOC)
 	}
 	all, open := "", regexp.MustCompile(`^<(p|h2)( data-new="1")?>`)
-	for i := range b.parts {
+	for i := range b.Cuts {
 		h, err := k.Books.part(nil, "documents/long.epub", "", i)
 		if err != nil || !open.MatchString(h) || !strings.HasSuffix(h, "</p>") && !strings.HasSuffix(h, "</h2>") {
 			t.Fatal(i, err, h[:min(len(h), 80)])
@@ -235,14 +237,39 @@ func TestBookOneLongFile(t *testing.T) {
 	}
 }
 
-// A title that is only a line of text is one; a sentence that begins like one isn't.
-func TestBookTitle(t *testing.T) {
-	for s, want := range map[string]bool{
-		"Chapter 3": true, "CHAPTER THREE": true, "Capitolo IV": true, "Chapter 12: The storm": true, "Chapter 12. The storm": true, "Part One": true, "Epilogue": true, "Book II — The sea": true,
-		"Chapter 3 was the longest of them all.": false, "Part of the wall fell": false, "Book him, captain": false, "Chapter": false, "Introduction to the sea": false, "I": false, "One": false,
-	} {
-		if got := bookTitle.MatchString(s); got != want {
-			t.Errorf("%q: %v", s, got)
+// Long files whose links lead to a later one: where a file is cut is the same when the book is opened
+// (the later file isn't known yet) and when it is read. (Found with a real book, 30 Dec 2026: the end of
+// three chapters never showed.)
+func TestBookLongFilesWithNotes(t *testing.T) {
+	file := func(n, paras int, to string) string {
+		var s strings.Builder
+		s.WriteString("<html><body>")
+		for p := 0; p < paras; p++ {
+			fmt.Fprintf(&s, `<p id="p%d-%d">Mark%dx%dy some words, and a few more of them<a href="%s#p2-%d">%d</a>, and the end of it.</p>`, n, p, n, p, to, p%1500, p)
+		}
+		return s.String() + "</body></html>"
+	}
+	for paras := 1700; paras <= 2100; paras += 57 { // (whatever the length: a piece more, or none)
+		k, _ := bookKernel(t, map[string][]byte{"notes.epub": makeZip(t, []bookEnt{{"META-INF/container.xml", theContainer},
+			{"OPS/book.opf", `<package><metadata><title>Notes</title></metadata><manifest><item id="a" href="a.xhtml"/><item id="b" href="b.xhtml"/></manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>`},
+			{"OPS/a.xhtml", file(1, paras, "b.xhtml")}, {"OPS/b.xhtml", file(2, 1500, "a.xhtml")}})})
+		var b *bookread.Book
+		if err := k.Books.with("documents/notes.epub", "", func(_ bookread.Box, x *bookread.Book) error { b = x; return nil }); err != nil {
+			t.Fatal(err)
+		}
+		all := ""
+		for i := range b.Cuts {
+			h, err := k.Books.part(nil, "documents/notes.epub", "", i)
+			if err != nil {
+				t.Fatal(err)
+			}
+			all += h
+		}
+		if n := strings.Count(all, "Mark1x"); n != paras {
+			t.Errorf("%d of %d paragraphs show (%d parts)", n, paras, len(b.Cuts))
+		}
+		if n := strings.Count(all, "Mark2x"); n != 1500 {
+			t.Errorf("%d of the 1500 notes show", n)
 		}
 	}
 }
@@ -259,32 +286,4 @@ func TestBookOwnStyle(t *testing.T) {
 			t.Errorf("part %d: %v %s", i, err, got)
 		}
 	}
-}
-
-func TestBookUTF8(t *testing.T) {
-	for in, want := range map[string]string{
-		"\xef\xbb\xbfcaf\u00e9": "café",
-		"caf\xe9":               "café",
-		"<?xml version='1.0' encoding='iso-8859-2'?>\xb3":         "<?xml version='1.0' encoding='iso-8859-2'?>ł",
-		"\xff\xfea\x00\xe9\x00":                                   "aé",
-		`<title/><br/><p class="a/b"/><img src="x"/><a id="k" />`: `<title></title><br/><p class="a/b"></p><img src="x"/><a id="k"></a>`,
-	} {
-		if got := string(bookUTF8([]byte(in))); got != want {
-			t.Errorf("%q: %q, want %q", in, got, want)
-		}
-	}
-}
-
-// madeFile puts b where a book's file would be.
-func madeFile(t testing.TB, name string, b []byte) (*bookFile, func()) {
-	t.Helper()
-	p := filepath.Join(t.TempDir(), name)
-	if err := os.WriteFile(p, b, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	f, err := os.Open(p)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return &bookFile{path: p, size: int64(len(b)), f: f}, func() { f.Close() }
 }

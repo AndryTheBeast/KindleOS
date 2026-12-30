@@ -495,7 +495,7 @@ func TestOddWaitsAMinute(t *testing.T) {
 		{"Receive, Wikipedia, Currency, Wiktionary, Cooking", k.Drop.client, time.Minute}, {"Browser, News", k.Web.client, time.Minute}, {"Calendar", k.Feeds.client, time.Minute},
 		{"Weather", k.Weather.client, time.Minute}, {"Store", k.Store.client, time.Minute}, {"Home Assistant", k.HA.client, time.Minute},
 		{"Gemini", k.AI.http, 2 * time.Minute}, {"the backup’s copy", k.Pusher.client, 90 * time.Second}, {"Claude’s bridge", bridgeClient, 75 * time.Second},
-		{"packs", packClient(), time.Minute},
+		{"packs", packClient(), time.Minute}, {"the folder on the computer", k.Folder.client, 80 * time.Second},
 	} {
 		if d := head(x.c); d == 0 || d > x.most {
 			t.Errorf("%s: a server that says nothing is waited for %v", x.name, d)
@@ -749,7 +749,9 @@ func TestOddRefreshAgainAndAgain(t *testing.T) {
 			time.Sleep(5 * time.Millisecond)
 		}
 		wg.Wait()
-		for i := 0; i < 300; i++ { // News goes on by itself
+		// News goes on by itself. (Waited for 3 s, one of its questions once fell into the next one's count
+		// on a busy computer: 17 where 16 were asked.)
+		for i := 0; i < 3000; i++ {
 			k.News.mu.Lock()
 			busy := k.News.busy
 			k.News.mu.Unlock()

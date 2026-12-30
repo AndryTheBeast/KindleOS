@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -15,6 +17,7 @@ type fakeVault struct {
 	mu      sync.Mutex
 	files   map[string]string
 	trashed []string
+	put     func(path string) // called when a file comes: what somebody does on the Kindle meanwhile
 }
 
 func (v *fakeVault) handler() http.Handler {
@@ -38,6 +41,9 @@ func (v *fakeVault) handler() http.Handler {
 			_ = json.NewEncoder(w).Encode(map[string]any{"folder": "Vault", "files": out})
 		case "/sync/put":
 			v.files[in.Path] = in.Text
+			if v.put != nil {
+				v.put(in.Path)
+			}
 			_, _ = w.Write([]byte(`{"ok":true}`))
 		case "/sync/append":
 			made := false
@@ -230,6 +236,130 @@ func TestMarkdownSync(t *testing.T) {
 	_ = k.Settings.Merge(map[string]any{"kids": map[string]any{"on": true}})
 	if c, _ := kidsCall(t, h, k.Token, "POST", "/api/mdsync/now", "{}"); c != 403 {
 		t.Errorf("kids: %d", c)
+	}
+}
+
+// What is typed on the Kindle while the folder is brought in step (that is as long as the computer takes)
+// stays; and notes that can't be read just now are not deleted ones.
+func TestMarkdownSyncWhileSomebodyWrites(t *testing.T) {
+	k := newTestKernel(t)
+	k.Routes()
+	v := &fakeVault{files: map[string]string{}}
+	br := httptest.NewServer(v.handler())
+	defer br.Close()
+	_ = k.Settings.Merge(map[string]any{"claude": map[string]any{"bridge": br.URL}})
+	_ = k.Secrets.Set(bridgeSecret, "btok")
+	list := func(app string) []map[string]any {
+		var l []map[string]any
+		if err := k.KV.GetInto(app, "items", &l); err != nil {
+			t.Fatal(err)
+		}
+		return l
+	}
+	put := func(app string, l []map[string]any) {
+		b, _ := json.Marshal(l)
+		if err := k.KV.Put(app, "items", b); err != nil {
+			t.Fatal(err)
+		}
+	}
+	body := func(app, id, field string) string {
+		for _, n := range list(app) {
+			if str2(n, "id") == id {
+				return str2(n, field)
+			}
+		}
+		return "(gone)"
+	}
+	file := func(p string) string {
+		v.mu.Lock()
+		defer v.mu.Unlock()
+		if s, ok := v.files[p]; ok {
+			return s
+		}
+		return "(no file)"
+	}
+	sync := func() {
+		t.Helper()
+		if _, err := k.MdSync.Sync(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put("notes", []map[string]any{{"id": "a", "title": "A", "body": "a one"}, {"id": "b", "title": "B", "body": "b one"}, {"id": "c", "title": "C", "body": "c one"}})
+	put("todo", []map[string]any{{"id": "t1", "text": "Milk", "done": false}, {"id": "t2", "text": "Bread", "done": false}})
+	sync()
+	if file("A.md") != "a one" || file("C.md") != "c one" {
+		t.Fatalf("the first time: %v", v.files)
+	}
+	// changed on the computer: A, C and a task; on the Kindle: B. And while B goes to the computer somebody
+	// writes a new note, goes on with C and adds a task
+	v.mu.Lock()
+	v.files["A.md"], v.files["C.md"] = "a two, from the computer", "c two, from the computer"
+	v.files[mdTasksFile] = strings.Replace(v.files[mdTasksFile], "- [ ] Milk", "- [x] Milk", 1)
+	v.mu.Unlock()
+	l := list("notes")
+	l[1]["body"] = "b two"
+	put("notes", l)
+	once := false
+	v.put = func(p string) {
+		if p != "B.md" || once {
+			return
+		}
+		once = true
+		l := list("notes")
+		l[2]["body"] = "c two, by hand"
+		put("notes", append([]map[string]any{{"id": "new", "title": "New", "body": "typed meanwhile"}}, l...))
+		put("todo", append(list("todo"), map[string]any{"id": "t3", "text": "Salt", "done": false}))
+	}
+	sync()
+	if !once {
+		t.Fatal("nobody wrote anything")
+	}
+	if body("notes", "new", "body") != "typed meanwhile" || body("notes", "c", "body") != "c two, by hand" || body("notes", "b", "body") != "b two" {
+		t.Errorf("what was typed meanwhile is gone: %v", list("notes"))
+	}
+	if body("notes", "a", "body") != "a two, from the computer" {
+		t.Errorf("the computer's change: %s", body("notes", "a", "body"))
+	}
+	if body("todo", "t3", "text") != "Salt" {
+		t.Errorf("the task added meanwhile: %v", list("todo"))
+	}
+	// the next time both sides of C are there, and what was new has its file
+	sync()
+	both := map[string]bool{}
+	for _, n := range list("notes") {
+		both[str2(n, "body")] = true
+	}
+	if !both["c two, by hand"] || !both["c two, from the computer"] || file("New.md") != "typed meanwhile" || file("C.md") != "c two, by hand" {
+		t.Errorf("both sides of C: %v, %v", list("notes"), v.files)
+	}
+	if s := file(mdTasksFile); !strings.Contains(s, "Salt") || !strings.Contains(s, "- [x] Milk") {
+		t.Errorf("the tasks' file: %s", s)
+	}
+	// the notes can't be read for a moment: nothing is put away on the computer, and it says so
+	v.put = nil
+	n, had := len(list("notes")), len(v.files)
+	f := filepath.Join(k.Root, "data", "notes", "items.json")
+	_ = os.Remove(f)
+	if err := os.Mkdir(f, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := k.MdSync.Sync(); err == nil || !strings.Contains(err.Error(), "can’t be read") {
+		t.Errorf("not read, and it said %v", err)
+	}
+	_ = os.Remove(f)
+	if len(v.trashed) > 0 || len(v.files) != had {
+		t.Fatalf("put away on the computer: %v", v.trashed)
+	}
+	// ... and when their file is gone altogether, the computer's bring them back
+	sync()
+	if len(v.trashed) > 0 || len(list("notes")) != n {
+		t.Errorf("%d notes back of %d, put away %v", len(list("notes")), n, v.trashed)
+	}
+	// all of them deleted on purpose is an empty list, and that counts
+	put("notes", []map[string]any{})
+	sync()
+	if len(v.trashed) != n {
+		t.Errorf("%d of %d put away after all were deleted here", len(v.trashed), n)
 	}
 }
 

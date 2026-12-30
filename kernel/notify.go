@@ -37,6 +37,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -58,11 +59,12 @@ type notice struct {
 
 // claudeLog is one finished Claude task, kept in kv notify/log.
 type claudeLog struct {
-	ID     string `json:"id"`
-	Title  string `json:"title"`
-	Body   string `json:"body"`
-	At     int64  `json:"at"`
-	Failed bool   `json:"failed,omitempty"`
+	ID     string   `json:"id"`
+	Title  string   `json:"title"`
+	Body   string   `json:"body"`
+	At     int64    `json:"at"`
+	Failed bool     `json:"failed,omitempty"`
+	Names  []string `json:"names,omitempty"` // what a gathered notice is about
 }
 
 const (
@@ -373,13 +375,18 @@ func (n *Notify) raw(now time.Time) ([]notice, time.Time, time.Time) {
 				App: "claude", Params: map[string]any{"tab": "tasks"}})
 		}
 	}
-	if !kids && n.on("shared") {
+	if !kids && (n.on("shared") || n.on("folder")) {
 		var log []claudeLog
 		_ = k.KV.GetInto("notify", "shared", &log)
 		for _, c := range log {
+			if strings.HasPrefix(c.ID, "folder:") && !n.on("folder") || !strings.HasPrefix(c.ID, "folder:") && !n.on("shared") {
+				continue
+			}
 			n := notice{ID: c.ID, Kind: "share", Title: c.Title, Body: c.Body, At: c.At, App: "todo"}
 			if strings.HasPrefix(c.ID, "system:") { // from KindleOS itself (stock.go)
 				n.Kind, n.App, n.Params = "system", "settings", map[string]any{"section": "memory", "only": true}
+			} else if strings.HasPrefix(c.ID, "folder:") { // files from the computer (pcfolder.go)
+				n.Kind, n.App, n.Params = "folder", "settings", map[string]any{"section": "folder", "only": true}
 			}
 			out = append(out, n)
 		}
@@ -752,11 +759,42 @@ func (n *Notify) logClaude(done []bridgeTask) {
 // Post adds a notice that isn't made from other data (kv notify/shared: a
 // list another Kindle stopped sharing). Kept 30 days, 50 at most.
 func (n *Notify) Post(kind, title, body string) {
+	n.post(kind, func(log []claudeLog) (claudeLog, []claudeLog) { return claudeLog{Title: title, Body: body}, log })
+}
+
+// Gather adds a notice about names, the newest first, and takes up into it what an earlier one of
+// its kind said that nobody has read yet: files that come one by one are one notice, not twenty.
+func (n *Notify) Gather(kind string, names []string, say func(names []string) (title, body string)) {
+	n.post(kind, func(log []claudeLog) (claudeLog, []claudeLog) {
+		read, gone := n.marks("read"), n.marks("dismissed")
+		all := append([]string{}, names...)
+		rest := make([]claudeLog, 0, len(log))
+		for _, c := range log {
+			_, r := read[c.ID]
+			_, g := gone[c.ID]
+			if r || g || len(c.Names) == 0 || !strings.HasPrefix(c.ID, kind+":") {
+				rest = append(rest, c)
+				continue
+			}
+			for _, x := range c.Names {
+				if !slices.Contains(all, x) && len(all) < 500 {
+					all = append(all, x)
+				}
+			}
+		}
+		title, body := say(all)
+		return claudeLog{Title: title, Body: body, Names: all}, rest
+	})
+}
+
+func (n *Notify) post(kind string, with func([]claudeLog) (claudeLog, []claudeLog)) {
 	n.mu.Lock()
 	var log []claudeLog
 	_ = n.k.KV.GetInto("notify", "shared", &log)
 	now := n.now()
-	log = append([]claudeLog{{ID: kind + ":" + fmt.Sprint(now.UnixNano()), Title: title, Body: body, At: now.UnixMilli()}}, log...)
+	c, log := with(log)
+	c.ID, c.At = kind+":"+fmt.Sprint(now.UnixNano()), now.UnixMilli()
+	log = append([]claudeLog{c}, log...)
 	cut := now.Add(-notifyKeep).UnixMilli()
 	keep := log[:0]
 	for _, c := range log {

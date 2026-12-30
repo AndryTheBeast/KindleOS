@@ -23,7 +23,8 @@
 - **State**:
   - `config/settings.json`, deep-merged over the defaults;
   - `config/secrets.json`, mode 0600, which can be written but never read back;
-  - `data/<app>/<key>.json`, a per-app key/value store.
+  - `data/<app>/<key>.json`, a per-app key/value store;
+  - `user/`, the user's own files (see *The user's files*).
 - **Device access** through `lipc-get-prop` / `lipc-set-prop`: battery, frontlight,
   warmth, Wi‑Fi, locking, preventing screensaver, RTC wake, and leaving to the home
   booklet. In simulator mode a `SimDevice` fakes all of this.
@@ -213,7 +214,9 @@ Each scan records the highest percentage seen per book per day in kv
 `reading/log` (120 days). A reading day is one where any book moved forward by
 more than 0.05 percentage points; the streak counts back from today, or from
 yesterday when today has no reading yet (it isn't broken until the day is over). Time to finish is the
-remaining percentage divided by the pace over the last 14 days. `GET /api/reading`
+remaining percentage divided by the pace over the last 14 days. A book whose file
+is gone is not in progress and not what to go on with (`bookGone`, `forgetGoneBook` in `files.go`; never
+judged while the storage is away); its place stays in `library/places` for when it comes back. `GET /api/reading`
 returns the books in progress, finished ones, 28 days, streak, best streak and
 sources. The simulator returns sample books and never writes the log.
 `reading_test.go` covers streaks, the within-a-day maximum, pace, sidecar parsing
@@ -404,10 +407,12 @@ takes the pixels a letter really draws in, not the font's own figures for it
 
 ## The book reader
 
-**The kernel's half** (`kernel/book.go`, `kernel/bookclean.go`): an EPUB is opened
+**The kernel's half** (`kernel/bookserve.go`; the package `kernel/bookread`, `clean.go`): an EPUB is opened
 where it lies and handed over one part at a time as plain, safe HTML: a file of the
 book, or a piece of at least 48 KB of one longer than 100 KB, cut between
-paragraphs. The cleaner keeps what a page is made of (paragraphs, titles, lists,
+paragraphs. Where it is cut must come out the same when the book is laid out and when a piece is read,
+so the length of links is not counted: those to later files are only known the second time
+(until 30 Dec 2026 the end of a long file full of notes never showed). The cleaner keeps what a page is made of (paragraphs, titles, lists,
 tables, notes, links, pictures) and reads the few styles that mean something from
 the book's CSS and its own `<style>`: italic, bold, small capitals, centred, right,
 set in, no indent, hidden. Everything else in the book's design is dropped. A line
@@ -415,16 +420,16 @@ of plain text that is a title ("Chapter 3", "Capitolo IV: …", "Epilogue") beco
 one. Nothing in a book runs, nothing is fetched for it, names point only inside it,
 and what it unpacks to is limited. A locked book (DRM) says so.
 
-**Every other kind** (`kernel/bookbox.go`): whatever the format, the reader sees one
+**Every other kind** (`box.go`): whatever the format, the reader sees one
 thing, a box of named pieces, each made only when it is asked for. What a file is, is told
 by its first bytes, not its name; a lock (DRM, a PDF's password) is seen there too, before
 the book is tapped, and nothing here opens one. `mobi.go`: MOBI, AZW and AZW3, a chapter
-unpacked when it is read. `booktext.go`: Markdown, web pages, RTF, Word, FictionBook and
+unpacked when it is read. `text.go`: Markdown, web pages, RTF, Word, FictionBook and
 plain text, read once and written down as simple HTML in pieces of 90 KB. Both go through
 the same cleaner as an EPUB. KFX and locked books go to Amazon's reader; CBR and DjVu are
 not read.
 
-**PDFs and comics** (`kernel/bookpages.go`, `kernel/pdf`): a page is one part of the book.
+**PDFs and comics** (`pages.go`, `kernel/pdf`): a page is one part of the book.
 Its HTML has only the words, unseen, each piece with its place, so that they can be held,
 marked, found and followed as in any book; `reader.js` puts the pictures in
 (`/api/book/page`), cut to the screen, the next page ahead. Contrast holds for them too:
@@ -574,7 +579,7 @@ on every call and the kernel keeps no state:
 | `GET /api/reading` | books in progress and finished, reading days, streaks and time to finish (see *Reading*) |
 | `GET /api/events?since=N` | long poll |
 | `/api/system[/frontlight\|wifi\|refresh\|lock\|exit\|reboot\|time\|hello\|home]` | device |
-| `POST /api/system/screenshot` | saves the screen to `documents/screenshots/<date time>.png` (fbgrab on the Kindle, a labelled stand-in image in the simulator) |
+| `POST /api/system/screenshot` | saves the screen to `kindleos/user/Screenshots/<date time>.png` (fbgrab on the Kindle, a labelled stand-in image in the simulator) |
 | `GET /api/system/battery`, `POST /api/system/activity` | battery report (24 h of samples, use, time left, saver state); the shell reports use at most once a minute |
 | `GET /api/system/battery/details` | what the battery's chip says now and what KindleOS counted over the days (`kernel/batterylife.go`): only the fields this Kindle answers. Charge, capacity (`full`, `new`), current, voltage, temperature, `cable {kind, volts, state, fullAt}`, `lasts` in hours, `days` with what used it (`locked`, `light`, `dark`), `fulls` over time, the last long discharge counted (`run`, `running`). Kept in `config/battery.json`, written about once an hour |
 | `/api/lockscreen/preview.png`, `/show`, `/state` | lockscreen |
@@ -611,6 +616,13 @@ on every call and the kernel keeps no state:
 | `POST /api/dev/log` | `{app, level, text}`: a dev app's console line, on to kosbridge (50 a second at most) |
 | `GET /api/mdsync` | Markdown folder: `{on, at, error, folder, notes, tasks, last, paired}` |
 | `POST /api/mdsync/now` | syncs now; `{notes, tasks, made, changed, deleted, conflicts}` |
+| `GET /api/user` | the user's files: `{root, folders: [{name, path, files, bytes}], older: […], left, away, boot}`; `left`: files that wait outside, `boot`: Start with the Kindle is on |
+| `POST /api/user/bring`, `/leave`, `/back` | older places into the folder; everything out, with a backup, before KindleOS is removed; and back again. Not for the Kids profile |
+| `GET/POST /api/book/reading` | `{path}`: the book that lies open in the reader; "" is none |
+| `GET /api/folder` | the folder on the computer: `{paired, on, off, old, folder, state, now, waiting, trouble, asks, full, last, files, error, at}` (also the event `folder`) |
+| `POST /api/folder/now` | asks the computer at once |
+| `POST /api/calendar/feeds/file` | `{path}`: an `.ics` file on the Kindle among the Calendar's own; `{id, name, count}` |
+| `POST /api/sim/storage` | the simulator only: `{freeMB}`; 0 is as usual |
 | `POST /api/beam` | `{address, pin, kind, id}`: sends a note, highlight, deck, recipe or book to another KindleOS's Receive; `{ok, to}` |
 | `POST /api/highlights/send` | `{id}`: adds the highlight to `Highlights/<book>.md` in the Markdown folder through kosbridge's `/sync/append`; `{ok, path, made}` |
 | `POST /api/habits/auto` | ticks the habits that tick themselves; `{changed}` |
@@ -1044,8 +1056,8 @@ embedded) and six POSTs (`/drop/recipe` takes a recipe beamed from another Kindl
   link‑local (cloud metadata), multicast and unspecified addresses, so a link can't
   reach the Kindle itself. `/api/net/fetch` uses it too. PDF, EPUB and MOBI (by
   type or extension) are saved as books; text/plain as a .txt; HTML goes through
-  `ExtractArticle` (`kernel/article.go`) and is saved as
-  `documents/Articles/<Title>.txt`.
+  `ExtractArticle` (`kernel/bookread/article.go`) and is saved as
+  `kindleos/user/Articles/<Title>.txt`.
 - **Article extraction**: the page is decoded from its declared charset (x/net/html
   and charset) and pruned of furniture by tag (nav, header, footer, aside, forms,
   figures, scripts…), role, hidden state and class/id words (comments, share,
@@ -1510,7 +1522,7 @@ several languages). Two more kinds of block: **`f`**, a formula on a line of its
 own, and **`c`**, a program (`<pre>`: its lines and spaces are kept).
 `wikiMend` clears what the left-out parts leave behind ("()", "(; ", " ,").
 
-**Formulas and raised figures** (`kernel/mathtext.go`, `kernel/raised.go`;
+**Formulas and raised figures** (`kernel/bookread/maths.go`, `raised.go`;
 the old WebKit has no MathML). Wikipedia sends bare `<math>` elements since
 2026: `mathLines` turns MathML into a line of text (`x = (−b ± √(b² − 4ac)) /
 (2a)`), with the TeX or the alt text when it can't; short ones get spaces that
@@ -1662,7 +1674,7 @@ one listener for the whole shell (`fieldHeld`).
 
 ## The Browser
 
-`kernel/web.go` (`k.Web`, routes, cookies, forms, pictures), `kernel/webclean.go`
+`kernel/web.go` (`k.Web`, routes, cookies, forms, pictures), `kernel/bookread/web.go`
 (the cleaner), `ui/js/apps/web.js` (app id `web`).
 
 - **Why kosd fetches and the shell shows.** KindleOS runs inside the Kindle's
@@ -1894,6 +1906,73 @@ A repeating task ticked on the computer is ticked but doesn't make its next
 one (the To-Do app does that). It runs with `mdsync.on` every 5 minutes and
 15 s after a kv write to `notes/items` or `todo/items`; the Kids profile can't
 start it.
+
+## The user's files
+
+`kernel/userfiles.go`. What the user sends to KindleOS or makes in it as a file lies in
+`kindleos/user/<kind>` (`userKinds`: Books, Documents, Articles, Pictures, Screenshots, Sketches,
+Notes, Calendars, Music). `kindleos/` is otherwise left out of the Library and Find;
+`user/` alone is let through (`bookfolders.go`, `files.go`).
+
+- **A book's place goes along.** What is remembered of a file is kept by its path: the reading
+  place, bookmarks, highlights, the shelf's names, a calendar's subscription, KOReader's `.sdr`.
+  Everything in KindleOS that moves a file goes through `moveFile`, which calls `pathMoved`
+  for each of them. A new thing that is kept by path belongs in there.
+- **Deleting `kindleos/` would delete them.** So the way out comes first: `leave` writes a
+  backup, then moves everything to `KindleOS files/` at the top of the storage (nothing
+  is moved when the backup can't be written), `comeBack` is the way back. While files
+  wait there (`folderAway`) nothing comes from the computer. An update never touches `user/`.
+- **Older places** (`documents/screenshots`, `Articles`, `Sketches`, `Notes`) are only moved when the
+  user asks (`bring`): never by an update.
+
+## The folder on the computer
+
+A folder there and the Kindle are kept in step: `bridge/folder*.go` keeps the folder and decides,
+`kernel/pcfolder.go` asks, fetches and does. The pages are `ui/js/yours.js` and kosbridge's window.
+
+**Who asks whom.** Always the Kindle, over the connection it has (`X-Bridge-Token`; `X-Kindle-Id` tells
+two Kindles apart). `POST /folder/ask` says who it is, how full, which places it has, which book lies
+open, what it has of the folder (`files`: id, path, sum, and whether it was changed or deleted) and
+what is its own (`mine`), or only their digest when nothing is new. The answer is a list of orders
+(`put`, `move`, `remove`; 50 at most) and which of its own files are wanted (`up`). What became of them is said
+in the next round. With `wait` the question stays open for 50 s and is answered when something changes, so
+a file dropped on the window comes at once; the line must outlast it (`folderClient`; the one for downloads gave up after 45 s, and a
+quiet folder was "Your computer doesn't answer"). A locked Kindle asks every five minutes on the charger and not at all on
+battery; unlocked, it asks after 3 s, and again while the Wi-Fi gets up (`Woke`).
+
+**One file comes.** `GET /folder/get?i=&h=` with `Range`, 1 MB at a time, into `kindleos/user/.coming/`,
+checked by its SHA-256, synced, then given its name in one step: a pulled plug leaves a piece, never half a
+book, and the next round goes on where it stopped. While a book is being read there is a rest between
+pieces. The book that lies open is left alone until it is closed: only the
+reader's page knows which that is, and tells it (`POST /api/book/reading`, on opening, on closing, and again to a kernel that began anew). Nothing is written over: a taken
+name gets a number, and a file that was changed on the Kindle stays there by another name. `folderOK` says
+where a file may go: never into `system`, KOReader's or KindleOS's own folders. Under 50 MB nothing more comes.
+
+**Deleted, renamed, doubled.** The bridge knows a file by an id made of the folder's mark and the file's first path; one that
+is renamed keeps it (same size, date and sum). One that was deleted on the Kindle is not sent again. One that
+was deleted on the computer is asked about first, or goes, or stays, as the user chose. Nothing goes unasked before the
+deleting has come to rest (`quiet`: 12 s), and over ten files, when that is over half, always ask; what was deleted in the last ten
+minutes counts too (`lately`), for a large deletion is noticed bit by bit, and the Kindle asks in between. Asked once, only an answer
+lets a file go. A folder that is gone, or that is suddenly another one (its mark is missing),
+changes nothing. On the Kindle a removed file goes to the trash.
+
+**Made ready** (`bridge/prep`). Books are taken apart with the reader's own package
+(`kernel/bookread`, so what the reader can show and what the bridge can read is the same thing) and put right by rules in plain
+code (`rules.go`): page numbers and page headings inside the text, words cut at a line's end, paragraphs
+torn in the middle, chapter titles, contents. A page heading is only taken for one where it cuts sentences:
+chapter titles, a poem's lines and the status windows of a game's novel come back too, and stay. What the rules aren't sure of, and only
+that, goes to the local AI as a numbered list of lines; it answers with numbers, held to a schema
+(`ask.go`), and never writes a word of the book. A book gets a new file only when that is worth it (30 signs
+and 1 in 100 paragraphs); otherwise it goes as it is, with its title and author mended in its own
+record if they are missing. A book keeps its own table of contents, line for line. Pictures
+(`picture.go`): the camera's turn undone, fitted to the screen, black and white
+points and the middle set for E-Ink, sharpened a little, 16 grays with the rest strewn (Floyd and Steinberg), PNG;
+a drawing isn't strewn. The original is only ever read; what is made lies in kosbridge's `prepared/`.
+
+**Tests.** `bridge/folder_test.go` and `kernel/pcfolder_test.go` play the two halves against a stand-in of the other, `48-folder.js` the
+Kindle's pages, `tools/folder-e2e.js` the real window, bridge and kernel together (a pulled plug, a full
+Kindle, a stick that is gone). `TestRealBooks` in `bookread` and `prep` run over a folder of real books
+named by `KOS_REAL_BOOKS` and count words, pictures, links and contents before and after; they name no book.
 
 ## Wall and Home Assistant
 
@@ -2861,7 +2940,10 @@ for: the page, the sheet or the dialog that opens (`awaited` in ui.js).
 
 **Data that isn't as it should be.** `inWords` takes the path out of a file's error;
 `ageOf` counts a mark from the future (the clock was wrong) as very old; a data file
-that isn't JSON is put beside itself as `.corrupt` (`KVStore.whole`); a restore is
+that isn't JSON is put beside itself as `.corrupt` (`KVStore.whole`); whoever reads a
+value, judges it and writes it back uses `KVStore.PutIf`, which writes only while the value is still
+what was read (a page may have written in between), and for a list of things with ids `KVStore.PutItems`
+(`kvlist.go`), which brings both sides together: notes, tasks, habits, recipes, alarms, Recently deleted; a restore is
 checked whole before anything is changed; a list shared with another Kindle isn't
 synced when it can't be read (or the other would lose its tasks); and with the Kindle on
 USB (`folderAway`: none of KindleOS's folders is there) nothing is written, so that no

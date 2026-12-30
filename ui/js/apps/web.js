@@ -1,6 +1,6 @@
 /*
  * Browser: web pages without their scripts and styles, set in KindleOS's own
- * look. The kernel fetches and cleans every page (kernel/web.go, webclean.go):
+ * look. The kernel fetches and cleans every page (kernel/web.go, bookread/web.go):
  * text, titles, links, lists, tables, pictures in gray and forms. Good for
  * reading, searching, news and forums; a site that is a program shows nothing.
  *
@@ -38,7 +38,7 @@
 
   /**
    * KOS.web.view(page, text, o): the words of a page as the kernel cleaned it
-   * (webclean.go) in `text`, on a ui.page of ours: its pictures, fetched as
+   * (bookread/web.go) in `text`, on a ui.page of ours: its pictures, fetched as
    * they come near the screen, its folds and its links. The Browser's pages
    * and News' articles. o: { pics(), links(): the addresses its marks count;
    * parts(); open(url) }. → { pictures(), nearby(), jump(id), stop() }.
@@ -380,7 +380,7 @@
           to.fresh = false;
           title();
           actions();
-          text.innerHTML = d.html || ''; // cleaned by the kernel (webclean.go)
+          text.innerHTML = d.html || ''; // cleaned by the kernel (bookread/web.go)
           ui.lists(text);
           if (d.file) file();
           else {

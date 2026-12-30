@@ -214,7 +214,13 @@ func stepsOf(v any, section string, depth int) []string {
 // saveRecipe puts a recipe first in kv cook/recipes.
 func (k *Kernel) saveRecipe(r *Recipe) error {
 	var list []json.RawMessage
-	_ = k.KV.GetInto("cook", "recipes", &list)
+	was, err := k.KV.Get("cook", "recipes")
+	if err == nil {
+		err = json.Unmarshal(was, &list)
+	}
+	if err != nil {
+		return err // (not read is not empty: the new one would have stood there alone)
+	}
 	if r.ID == "" {
 		r.ID = strconv.FormatInt(time.Now().UnixNano(), 36)
 	}
@@ -228,7 +234,7 @@ func (k *Kernel) saveRecipe(r *Recipe) error {
 		list = list[:300]
 	}
 	raw, _ := json.Marshal(list)
-	if err := k.KV.Put("cook", "recipes", raw); err != nil {
+	if _, err := k.KV.PutItems("cook", "recipes", was, raw); err != nil {
 		return err
 	}
 	k.Events.Publish("kv", map[string]any{"app": "cook", "key": "recipes", "by": "kernel"})

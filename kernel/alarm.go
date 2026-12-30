@@ -287,14 +287,16 @@ func (a *Alarms) begin(n *alarmNext, now time.Time) {
 	delete(a.snooze, n.def.ID)
 	// a once-only alarm is off once it has started
 	if len(n.def.Days) == 0 && !n.snz {
-		defs := a.list()
+		var defs []alarmDef
+		was, _ := a.k.KV.Get("clock", "alarms")
+		_ = json.Unmarshal(was, &defs)
 		for i := range defs {
 			if defs[i].ID == n.def.ID {
 				defs[i].On = false
 			}
 		}
 		if raw, err := json.Marshal(defs); err == nil {
-			_ = a.k.KV.Put("clock", "alarms", raw)
+			_, _ = a.k.KV.PutItems("clock", "alarms", was, raw)
 			a.k.Events.Publish("kv", map[string]string{"app": "clock", "key": "alarms"})
 		}
 	}

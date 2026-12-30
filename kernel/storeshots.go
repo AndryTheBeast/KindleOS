@@ -8,9 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"image"
-	"image/color"
-	"image/draw"
-	"image/png"
 	"net/http"
 	"net/url"
 	"os"
@@ -21,6 +18,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
 )
 
 // What a Store page shows besides its name and version: pictures of the app,
@@ -33,8 +32,6 @@ import (
 
 const (
 	shotMax    = 400 << 10 // a picture's download
-	shotW      = 1072      // the Kindle's screen
-	shotH      = 1448
 	shotSmallW = 480
 	shotsKept  = 160 // files in cache/shots: 80 pictures, about 4 MB
 
@@ -148,98 +145,18 @@ func drawShot(b []byte) (full, small []byte, err error) {
 	if err != nil {
 		return nil, nil, errors.New("this picture can't be read")
 	}
-	g := onPaper(img)
+	g := bookread.OnPaper(img)
 	w, h := g.Rect.Dx(), g.Rect.Dy()
-	if w > shotW || h > shotH {
-		k := min(float64(shotW)/float64(w), float64(shotH)/float64(h))
+	if w > bookread.ShotW || h > bookread.ShotH {
+		k := min(float64(bookread.ShotW)/float64(w), float64(bookread.ShotH)/float64(h))
 		w, h = max(1, int(float64(w)*k)), max(1, int(float64(h)*k))
 	}
-	if full, err = gray16PNG(shrinkGray(g, w, h)); err != nil {
+	if full, err = bookread.Gray16PNG(bookread.ShrinkGray(g, w, h)); err != nil {
 		return nil, nil, err
 	}
 	sw := min(shotSmallW, w)
-	small, err = gray16PNG(shrinkGray(g, sw, max(1, h*sw/w)))
+	small, err = bookread.Gray16PNG(bookread.ShrinkGray(g, sw, max(1, h*sw/w)))
 	return full, small, err
-}
-
-// onPaper is a picture in grays; what is see-through is white.
-func onPaper(img image.Image) *image.Gray {
-	r := img.Bounds()
-	if g, ok := img.(*image.Gray); ok && r.Min == (image.Point{}) {
-		return g
-	}
-	g := image.NewGray(image.Rect(0, 0, r.Dx(), r.Dy()))
-	draw.Draw(g, g.Rect, image.White, image.Point{}, draw.Src)
-	draw.Draw(g, g.Rect, img, r.Min, draw.Over)
-	return g
-}
-
-// shrinkGray makes g smaller, each new dot the average of all it covers (the
-// Kindle's browser skips dots instead, which breaks thin lines).
-func shrinkGray(g *image.Gray, w, h int) *image.Gray {
-	gw, gh := g.Rect.Dx(), g.Rect.Dy()
-	if w >= gw && h >= gh {
-		return g
-	}
-	out := image.NewGray(image.Rect(0, 0, w, h))
-	// across first, in 1/256 of a dot, then down
-	mid := make([]uint32, w*gh)
-	step := uint64(gw) << 8 / uint64(w)
-	for y := 0; y < gh; y++ {
-		row := g.Pix[y*g.Stride : y*g.Stride+gw]
-		for x := 0; x < w; x++ {
-			mid[y*w+x] = span256(func(i int) uint32 { return uint32(row[i]) << 8 }, uint64(x)*step, step, gw)
-		}
-	}
-	step = uint64(gh) << 8 / uint64(h)
-	for x := 0; x < w; x++ {
-		for y := 0; y < h; y++ {
-			v := span256(func(i int) uint32 { return mid[i*w+x] }, uint64(y)*step, step, gh)
-			out.Pix[y*out.Stride+x] = uint8(min((v+128)>>8, 255))
-		}
-	}
-	return out
-}
-
-// span256 is the average of n dots over [from, from+size), both in 1/256 of a dot.
-func span256(at func(int) uint32, from, size uint64, n int) uint32 {
-	var sum, all uint64
-	for end := from + size; from < end; {
-		i := from >> 8
-		if i >= uint64(n) {
-			break
-		}
-		part := min((i+1)<<8, end) - from
-		sum += uint64(at(int(i))) * part
-		all += part
-		from += part
-	}
-	if all == 0 {
-		return at(n - 1)
-	}
-	return uint32(sum / all)
-}
-
-var grays16 = func() color.Palette {
-	p := make(color.Palette, 16)
-	for i := range p {
-		p[i] = color.Gray{Y: uint8(i * 17)}
-	}
-	return p
-}()
-
-func gray16PNG(g *image.Gray) ([]byte, error) {
-	w, h := g.Rect.Dx(), g.Rect.Dy()
-	p := image.NewPaletted(image.Rect(0, 0, w, h), grays16)
-	for y := 0; y < h; y++ {
-		src, dst := g.Pix[y*g.Stride:y*g.Stride+w], p.Pix[y*p.Stride:y*p.Stride+w]
-		for x, v := range src {
-			dst[x] = uint8((int(v) + 8) / 17)
-		}
-	}
-	var b bytes.Buffer
-	err := png.Encode(&b, p)
-	return b.Bytes(), err
 }
 
 // localShot is our own copy of a picture: the package carries the first

@@ -15,13 +15,13 @@ import (
 )
 
 // Screenshots: the quick-settings tile saves the screen as a PNG in
-// documents/screenshots/ of the user storage, where Files shows them.
+// the user's own folder (userfiles.go), where Files shows them.
 //
 // On the Kindle kosd reads the framebuffer itself (fbgrab_linux.go); fbgrab
 // (kindleos/bin, then the system's) is the fallback. The simulator has no
 // framebuffer, so it writes a labelled placeholder image instead.
 
-const screenshotDir = "documents/screenshots"
+const screenshotDir = userDir + "/Screenshots"
 
 // fbgrabPath finds fbgrab: our own copy first, then the system's.
 func fbgrabPath(root string) string {
@@ -55,6 +55,7 @@ func (k *Kernel) takeScreenshot() (string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}
+	k.userReadMe()
 	name := screenshotName(dir, k.now())
 	if err := k.grabScreen(filepath.Join(dir, name)); err != nil {
 		return "", err

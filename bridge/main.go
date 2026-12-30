@@ -27,6 +27,8 @@ Usage:
                         and print the app's console here (Ctrl+C stops)
   kosbridge sync <folder>  keep a folder of Markdown files (an Obsidian vault) in step with the
                         Kindle's notes and tasks; --off stops, no folder says which
+  kosbridge folder <folder>  what lies in this folder goes to the Kindle, made ready for it, and
+                        what is made there comes here; --off stops, no folder says which
   kosbridge lab <command>  the remote test lab: run tests on the Kindle, take E-Ink screenshots,
                         install a build (the Kindle needs Self-test › Remote testing on);
                         kosbridge lab help lists the commands
@@ -79,7 +81,7 @@ func main() {
 			flags[strings.TrimLeft(a, "-")] = true
 		case cmd == "":
 			cmd = a
-		case (cmd == "dev" || cmd == "sync") && arg == "":
+		case (cmd == "dev" || cmd == "sync" || cmd == "folder") && arg == "":
 			arg = a
 		default:
 			fatal("unexpected argument " + a)
@@ -111,6 +113,11 @@ func main() {
 		err = runDev(arg)
 	case "sync":
 		err = cmdSync(arg, flags["off"])
+	case "folder":
+		if flags["off"] {
+			arg = "--off"
+		}
+		err = cmdFolder(arg, os.Stdout)
 	case "lab":
 		err = cmdLab(labWords, os.Stdout)
 	case "version":

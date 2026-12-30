@@ -1,11 +1,11 @@
-package main
+package bookread
 
 // Texts of other programs as books: Markdown, a web page, RTF, Word (.docx),
 // FictionBook (.fb2, .fbz, .fb2.zip) and plain text. Each is read once from
 // beginning to end and written down as simple HTML in pieces of some 90 KB,
 // kept packed (a novel is about half a megabyte so); pictures stay in the file
 // and are read when they are shown. What comes out goes through the same
-// cleaner as an EPUB (bookclean.go), so nothing in it runs or is fetched.
+// cleaner as an EPUB (clean.go), so nothing in it runs or is fetched.
 
 import (
 	"archive/zip"
@@ -58,7 +58,7 @@ func (z *textBox) beside(name string) string {
 	switch strings.ToLower(path.Ext(name)) {
 	case ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".svg", ".webp":
 		if z.dir != "" && !strings.Contains(name, "\\") {
-			if p, err := safeJoin(z.dir, name); err == nil {
+			if p, err := SafeJoin(z.dir, name); err == nil {
 				return p
 			}
 		}
@@ -99,7 +99,7 @@ func (z *textBox) Open(name string) (io.ReadCloser, error) {
 type textPacker struct {
 	z     *textBox
 	b     bytes.Buffer
-	toc   []bookTOC
+	toc   []TOC
 	total int
 	heads int
 	file  string // the name of a piece of its own, or ""
@@ -168,13 +168,13 @@ func (p *textPacker) head(level int, s, id string) {
 		id = "h-" + strconv.Itoa(p.heads)
 	}
 	if level < 5 {
-		p.toc = append(p.toc, bookTOC{Title: t, Level: level - 1, href: "/" + p.name() + "#" + id})
+		p.toc = append(p.toc, TOC{Title: t, Level: level - 1, href: "/" + p.name() + "#" + id})
 	}
 	p.block(fmt.Sprintf(`<h%d id="%s">%s</h%d>`, level, html.EscapeString(id), s, level))
 }
 
 // done makes the book. Its contents begin at the level of the first heading.
-func (p *textPacker) done(title, author, lang string) (*book, bookBox, error) {
+func (p *textPacker) done(title, author, lang string) (*Book, Box, error) {
 	p.cut()
 	if p.err != nil {
 		return nil, nil, p.err
@@ -192,16 +192,16 @@ func (p *textPacker) done(title, author, lang string) (*book, bookBox, error) {
 		p.toc[i].Level -= low
 	}
 	if bk.TOC = p.toc; bk.TOC == nil {
-		bk.TOC = []bookTOC{}
+		bk.TOC = []TOC{}
 	}
 	bk.place("")
 	return bk, p.z, nil
 }
 
-func openTextKind(f *bookFile, kind string) (*book, bookBox, error) {
+func openTextKind(f *File, kind string) (*Book, Box, error) {
 	p := newTextPacker()
 	switch kind {
-	case kindTXT:
+	case KindTXT:
 		return openPlain(p, f)
 	case kindMD:
 		return openMarkdown(p, f)
@@ -212,20 +212,20 @@ func openTextKind(f *bookFile, kind string) (*book, bookBox, error) {
 	case kindDOCX:
 		return openDocx(p, f)
 	case kindFB2:
-		return openFB2(p, func() (io.ReadCloser, error) { return io.NopCloser(io.NewSectionReader(f, 0, f.size)), nil })
+		return openFB2(p, func() (io.ReadCloser, error) { return io.NopCloser(io.NewSectionReader(f, 0, f.Size)), nil })
 	case kindFBZ:
-		zr, err := zip.NewReader(f, f.size)
+		zr, err := zip.NewReader(f, f.Size)
 		if err != nil {
-			return nil, nil, errBookBad
+			return nil, nil, ErrBad
 		}
 		for _, e := range zr.File {
 			if strings.HasSuffix(strings.ToLower(e.Name), ".fb2") {
 				return openFB2(p, e.Open)
 			}
 		}
-		return nil, nil, errBookBad
+		return nil, nil, ErrBad
 	}
-	return nil, nil, errBookNew
+	return nil, nil, ErrNew
 }
 
 // textMeta: the title and the author a text says itself, from its beginning.
@@ -292,14 +292,14 @@ func textEncoding(head []byte, whole bool) encoding.Encoding {
 	return charmap.Windows1252
 }
 
-func textLines(f *bookFile) *bufio.Reader {
+func textLines(f *File) *bufio.Reader {
 	head := f.at(0, 256<<10)
-	return bufio.NewReaderSize(textEncoding(head, int64(len(head)) == f.size).NewDecoder().Reader(io.NewSectionReader(f, 0, f.size)), 64<<10)
+	return bufio.NewReaderSize(textEncoding(head, int64(len(head)) == f.Size).NewDecoder().Reader(io.NewSectionReader(f, 0, f.Size)), 64<<10)
 }
 
 // looksText: a picture or a zip that is only named like a text has bytes no
 // text has.
-func looksText(f *bookFile) bool {
+func looksText(f *File) bool {
 	head := f.at(0, 8<<10)
 	if bytes.HasPrefix(head, []byte{0xff, 0xfe}) || bytes.HasPrefix(head, []byte{0xfe, 0xff}) {
 		return true // UTF-16: every other byte is a 0
@@ -343,9 +343,9 @@ var (
 	romanLine   = regexp.MustCompile(`^\s*([IVXLC]{1,7}|\d{1,3})\.?\s*$`)
 )
 
-func openPlain(p *textPacker, f *bookFile) (*book, bookBox, error) {
+func openPlain(p *textPacker, f *File) (*Book, Box, error) {
 	if !looksText(f) {
-		return nil, nil, errBookBad
+		return nil, nil, ErrBad
 	}
 	// are its lines cut at a width (a mail, Project Gutenberg), or is each a paragraph?
 	var long, full, lines int
@@ -469,11 +469,11 @@ func mdInline(s string) string {
 	return s
 }
 
-func openMarkdown(p *textPacker, f *bookFile) (*book, bookBox, error) {
+func openMarkdown(p *textPacker, f *File) (*Book, Box, error) {
 	if !looksText(f) {
-		return nil, nil, errBookBad
+		return nil, nil, ErrBad
 	}
-	p.z.dir = filepath.Dir(f.path)
+	p.z.dir = filepath.Dir(f.Path)
 	r := textLines(f)
 	title := ""
 	var para, code, items []string
@@ -664,16 +664,16 @@ func openMarkdown(p *textPacker, f *bookFile) (*book, bookBox, error) {
 
 // The page goes on as it is: only its headings get an address when they have
 // none, for the contents.
-func openWebPage(p *textPacker, f *bookFile) (*book, bookBox, error) {
+func openWebPage(p *textPacker, f *File) (*Book, Box, error) {
 	if !looksText(f) {
-		return nil, nil, errBookBad
+		return nil, nil, ErrBad
 	}
-	if f.size > bookTextMax {
+	if f.Size > TextMax {
 		return nil, nil, errBookLong
 	}
-	raw := bookUTF8(f.at(0, int(f.size)))
+	raw := bookUTF8(f.at(0, int(f.Size)))
 	title, author := webTitle(raw[:min(len(raw), 64<<10)])
-	p.z.dir = filepath.Dir(f.path)
+	p.z.dir = filepath.Dir(f.Path)
 	t := xhtml.NewTokenizer(bytes.NewReader(raw))
 	t.SetMaxBuf(1 << 20)
 	var in strings.Builder
@@ -709,7 +709,7 @@ func openWebPage(p *textPacker, f *bookFile) (*book, bookBox, error) {
 					}
 				} else if level > 0 {
 					if s := strings.Join(strings.Fields(in.String()), " "); s != "" {
-						p.toc = append(p.toc, bookTOC{Title: s, Level: level - 1, href: "/page.html#" + id})
+						p.toc = append(p.toc, TOC{Title: s, Level: level - 1, href: "/page.html#" + id})
 					}
 					level = 0
 				}
@@ -728,7 +728,7 @@ func webTitle(b []byte) (title, author string) {
 	for {
 		k := t.Next()
 		if k == xhtml.ErrorToken {
-			return clip(title, 200), clip(author, 100)
+			return Clip(title, 200), Clip(author, 100)
 		}
 		if k != xhtml.StartTagToken && k != xhtml.SelfClosingTagToken {
 			continue
@@ -751,7 +751,7 @@ func webTitle(b []byte) (title, author string) {
 				author = strings.Join(strings.Fields(val), " ")
 			}
 		case "body":
-			return clip(title, 200), clip(author, 100)
+			return Clip(title, 200), Clip(author, 100)
 		}
 	}
 }
@@ -766,7 +766,7 @@ type rtfState struct {
 
 type rtfReader struct {
 	p             *textPacker
-	f             *bookFile
+	f             *File
 	r             *bufio.Reader
 	at            int64
 	st            rtfState
@@ -790,8 +790,8 @@ type rtfReader struct {
 	high          rune
 }
 
-func openRTF(p *textPacker, f *bookFile) (*book, bookBox, error) {
-	r := &rtfReader{p: p, f: f, r: bufio.NewReaderSize(io.NewSectionReader(f, 0, f.size), 64<<10)}
+func openRTF(p *textPacker, f *File) (*Book, Box, error) {
+	r := &rtfReader{p: p, f: f, r: bufio.NewReaderSize(io.NewSectionReader(f, 0, f.Size), 64<<10)}
 	r.run()
 	r.para()
 	r.row(true)
@@ -910,9 +910,9 @@ func (r *rtfReader) letter(c rune) {
 		r.marks()
 		r.out.WriteString(html.EscapeString(string(c)))
 	case "title":
-		r.title = clip(r.title+string(c), 200)
+		r.title = Clip(r.title+string(c), 200)
 	case "author":
-		r.author = clip(r.author+string(c), 100)
+		r.author = Clip(r.author+string(c), 100)
 	case "stylesheet":
 		if r.sName.Len() < 100 {
 			r.sName.WriteRune(c)
@@ -1232,8 +1232,8 @@ func xmlAttr(e xml.StartElement, name string) string {
 	return ""
 }
 
-func docxMeta(z bookBox) (title, author string) {
-	b, err := readEntry(z, "docProps/core.xml", 1<<20)
+func docxMeta(z Box) (title, author string) {
+	b, err := ReadEntry(z, "docProps/core.xml", 1<<20)
 	if err != nil {
 		return "", ""
 	}
@@ -1242,7 +1242,7 @@ func docxMeta(z bookBox) (title, author string) {
 		Creator string `xml:"creator"`
 	}
 	_ = bookXML(b, &c)
-	return clip(strings.TrimSpace(c.Title), 200), clip(strings.TrimSpace(c.Creator), 100)
+	return Clip(strings.TrimSpace(c.Title), 200), Clip(strings.TrimSpace(c.Creator), 100)
 }
 
 type docxLevel struct {
@@ -1260,18 +1260,18 @@ type docx struct {
 	notes  map[string]map[string]int // "footnote", "endnote": the notes that were met, in order
 }
 
-func openDocx(p *textPacker, f *bookFile) (*book, bookBox, error) {
-	zr, err := zip.NewReader(f, f.size)
+func openDocx(p *textPacker, f *File) (*Book, Box, error) {
+	zr, err := zip.NewReader(f, f.Size)
 	if err != nil || len(zr.File) > bookEntries {
-		return nil, nil, errBookBad
+		return nil, nil, ErrBad
 	}
 	d := &docx{z: newZipBox(zr), p: p, heads: map[string]int{}, rels: map[string]string{}, levels: map[string][]docxLevel{}, counts: map[string]*[9]int{}, notes: map[string]map[string]int{}}
 	if d.z.Size("word/document.xml") < 0 {
-		return nil, nil, errBookBad
+		return nil, nil, ErrBad
 	}
 	d.styles()
 	d.lists()
-	if b, err := readEntry(d.z, "word/_rels/document.xml.rels", 4<<20); err == nil {
+	if b, err := ReadEntry(d.z, "word/_rels/document.xml.rels", 4<<20); err == nil {
 		var r struct {
 			L []struct {
 				ID     string `xml:"Id,attr"`
@@ -1309,7 +1309,7 @@ func openDocx(p *textPacker, f *bookFile) (*book, bookBox, error) {
 func (d *docx) decoder(name string) (*xml.Decoder, io.Closer, error) {
 	r, err := d.z.Open(name)
 	if err != nil {
-		return nil, nil, errBookBad
+		return nil, nil, ErrBad
 	}
 	x := xml.NewDecoder(io.LimitReader(r, 4*textMost))
 	x.Strict = false
@@ -1317,7 +1317,7 @@ func (d *docx) decoder(name string) (*xml.Decoder, io.Closer, error) {
 }
 
 func (d *docx) styles() {
-	b, err := readEntry(d.z, "word/styles.xml", 8<<20)
+	b, err := ReadEntry(d.z, "word/styles.xml", 8<<20)
 	if err != nil {
 		return
 	}
@@ -1346,7 +1346,7 @@ func (d *docx) styles() {
 }
 
 func (d *docx) lists() {
-	b, err := readEntry(d.z, "word/numbering.xml", 8<<20)
+	b, err := ReadEntry(d.z, "word/numbering.xml", 8<<20)
 	if err != nil {
 		return
 	}
@@ -1421,7 +1421,7 @@ func (d *docx) number(id string, lv int) string {
 		}
 		t = strings.ReplaceAll(t, "%"+strconv.Itoa(i+1), counted(n, l[i].kind))
 	}
-	return clip(t, 40) + " "
+	return Clip(t, 40) + " "
 }
 
 func counted(n int, kind string) string {
@@ -1533,7 +1533,7 @@ func (d *docx) read(name, notes string) error {
 			if err == io.EOF || d.p.total > 0 { // a file cut short: what there is
 				break
 			}
-			return errBookBad
+			return ErrBad
 		}
 		switch e := t.(type) {
 		case xml.StartElement:
@@ -1552,7 +1552,7 @@ func (d *docx) read(name, notes string) error {
 					paras = append(paras, cur)
 				}
 				if len(paras) > 50 {
-					return errBookBad
+					return ErrBad
 				}
 				cur = &docxPara{}
 			case "tbl":
@@ -1785,7 +1785,7 @@ func (i *fb2Info) names() (string, string) {
 			who = append(who, s)
 		}
 	}
-	return clip(strings.Join(strings.Fields(i.Title), " "), 200), clip(strings.Join(who, ", "), 200)
+	return Clip(strings.Join(strings.Fields(i.Title), " "), 200), Clip(strings.Join(who, ", "), 200)
 }
 
 func fb2Decoder(r io.Reader) *xml.Decoder {
@@ -1816,7 +1816,7 @@ func fb2Meta(r io.Reader) (title, author, series string, no float64) {
 				_ = x.DecodeElement(&i, &e)
 				title, author = i.names()
 				if len(i.Series) > 0 {
-					if series = clip(strings.Join(strings.Fields(i.Series[0].Name), " "), 150); series != "" {
+					if series = Clip(strings.Join(strings.Fields(i.Series[0].Name), " "), 150); series != "" {
 						no = seriesNo(i.Series[0].No)
 					}
 				}
@@ -1828,10 +1828,10 @@ func fb2Meta(r io.Reader) (title, author, series string, no float64) {
 	}
 }
 
-func openFB2(p *textPacker, open func() (io.ReadCloser, error)) (*book, bookBox, error) {
+func openFB2(p *textPacker, open func() (io.ReadCloser, error)) (*Book, Box, error) {
 	r, err := open()
 	if err != nil {
-		return nil, nil, errBookBad
+		return nil, nil, ErrBad
 	}
 	head := make([]byte, 4)
 	n, _ := io.ReadFull(r, head)
@@ -1870,7 +1870,7 @@ func openFB2(p *textPacker, open func() (io.ReadCloser, error)) (*book, bookBox,
 		if err != nil {
 			if !any {
 				r.Close()
-				return nil, nil, errBookBad
+				return nil, nil, ErrBad
 			}
 			break
 		}
@@ -2034,7 +2034,7 @@ func openFB2(p *textPacker, open func() (io.ReadCloser, error)) (*book, bookBox,
 		p.binaries(open)
 	}
 	title, author := info.names()
-	return p.done(title, author, clip(strings.TrimSpace(info.Lang), 12))
+	return p.done(title, author, Clip(strings.TrimSpace(info.Lang), 12))
 }
 
 var fb2Link = regexp.MustCompile("\x01([^\x02]*)\x02|&#x1;([^&]*)&#x2;")
@@ -2043,7 +2043,7 @@ var fb2Link = regexp.MustCompile("\x01([^\x02]*)\x02|&#x1;([^&]*)&#x2;")
 // which is known only at the end.
 func (p *textPacker) links(ids map[string]string) {
 	for _, n := range p.z.list {
-		b, err := readEntry(p.z, n, bookTextMax)
+		b, err := ReadEntry(p.z, n, TextMax)
 		if err != nil || bytes.IndexByte(b, 1) < 0 {
 			continue
 		}

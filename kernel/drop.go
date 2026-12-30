@@ -3,7 +3,8 @@ package main
 // Send to Kindle, locally: while the Receive screen is open, a phone on the
 // same Wi-Fi opens http://<kindle-ip>:8017/drop, enters the PIN shown on the
 // Kindle (or scans the QR code, which carries it), and sends books, notes
-// and links. Links become clean text articles in documents/Articles.
+// and links. Books go to kindleos/user/Books, links become clean text articles in
+// kindleos/user/Articles (userfiles.go).
 //
 // Safety:
 //   - The drop server is a separate listener on the Wi-Fi address with its
@@ -50,6 +51,8 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
 )
 
 //go:embed drop.html
@@ -553,7 +556,7 @@ func (d *Drop) save(dir, name string, r io.Reader) (string, int64, error) {
 // wrongBook looks at the beginning of what came as a book: an empty file, a
 // sign-in page or another thing by a book's name isn't put in the Library.
 func wrongBook(p, name string, n int64) error {
-	ext := fileExt(name)
+	ext := bookread.FileExt(name)
 	if ext == ".txt" || !bookExt[ext] {
 		return nil
 	}
@@ -589,7 +592,7 @@ func wrongBook(p, name string, n int64) error {
 // power went) left half written. Only what is older than this kosd: another
 // Kindle's book may be on its way.
 func (d *Drop) tidyParts() {
-	for _, dir := range []string{"documents", "documents/Articles", "documents/Music"} {
+	for _, dir := range []string{"documents", "documents/Articles", "documents/Music", userPath("Books"), userPath("Articles"), userPath("Music")} {
 		l, _ := filepath.Glob(filepath.Join(d.k.userRoot(), dir, ".kos-drop-*.part"))
 		for _, p := range l {
 			if st, err := os.Stat(p); err == nil && st.ModTime().Before(d.born) {
@@ -626,7 +629,11 @@ func (d *Drop) fileHandler(w http.ResponseWriter, r *http.Request) {
 		dropFail(w, 400, "Choose a file to send.")
 		return
 	}
-	docs := filepath.Join(d.k.userRoot(), "documents")
+	docs, err := d.k.userFolder("Books")
+	if err != nil {
+		dropFail(w, 500, "The Kindle’s storage can’t be written to just now.")
+		return
+	}
 	var saved []dropItem
 	for {
 		part, err := mr.NextPart()
@@ -658,7 +665,7 @@ func (d *Drop) fileHandler(w http.ResponseWriter, r *http.Request) {
 			saved = append(saved, it)
 			continue
 		}
-		if !bookExt[fileExt(name)] {
+		if !bookExt[bookread.FileExt(name)] {
 			dropFail(w, 415, "“"+name+"” isn’t a book. Send "+bookTypes+" files, or a CSV of flashcards.")
 			return
 		}
@@ -721,7 +728,7 @@ func (d *Drop) noteHandler(w http.ResponseWriter, r *http.Request) {
 		items = append([]json.RawMessage{note}, items...)
 		var out []byte
 		if out, err = json.Marshal(items); err == nil {
-			err = d.k.KV.Put("notes", "items", out)
+			_, err = d.k.KV.PutItems("notes", "items", raw, out) // (a page may be saving a note just now)
 		}
 	}
 	d.mu.Unlock()
@@ -857,7 +864,11 @@ func (d *Drop) linkHandler(w http.ResponseWriter, r *http.Request) {
 		d.subscribe(w, u.String()) // a calendar: subscribe to it (the address, not the redirect)
 		return
 	}
-	docs := filepath.Join(d.k.userRoot(), "documents")
+	docs, err := d.k.userFolder("Books")
+	if err != nil {
+		dropFail(w, 500, "The Kindle’s storage can’t be written to just now.")
+		return
+	}
 
 	// a book or a PDF: saved as it is
 	ext := bookMIME[ct]
@@ -887,7 +898,7 @@ func (d *Drop) linkHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var art *Article
+	var art *bookread.Article
 	switch {
 	case ct == "text/html" || ct == "application/xhtml+xml":
 		page, err := readAnswer(resp, 8<<20)
@@ -906,7 +917,7 @@ func (d *Drop) linkHandler(w http.ResponseWriter, r *http.Request) {
 			dropJSON(w, 200, map[string]any{"saved": []dropItem{it}})
 			return
 		}
-		art, err = ExtractArticle(bytes.NewReader(page), resp.Header.Get("Content-Type"), final)
+		art, err = bookread.ExtractArticle(bytes.NewReader(page), resp.Header.Get("Content-Type"), final)
 		if err != nil {
 			dropFail(w, 422, "Couldn’t find an article on that page.")
 			return
@@ -918,7 +929,7 @@ func (d *Drop) linkHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		title, _ := url.PathUnescape(strings.TrimSuffix(path.Base(final.Path), path.Ext(final.Path)))
-		art = &Article{Title: title, Site: strings.TrimPrefix(final.Hostname(), "www."), URL: final.String()}
+		art = &bookread.Article{Title: title, Site: strings.TrimPrefix(final.Hostname(), "www."), URL: final.String()}
 		if params["charset"] == "" || strings.EqualFold(params["charset"], "utf-8") {
 			for _, p := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n\n") {
 				if p = strings.TrimSpace(p); p != "" {
@@ -935,7 +946,7 @@ func (d *Drop) linkHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	mins := (art.Words() + 229) / 230
-	dst, _, err := d.save(filepath.Join(docs, "Articles"), cleanName(art.Title)+".txt", strings.NewReader(art.Text()))
+	dst, _, err := d.save(filepath.Join(filepath.Dir(docs), "Articles"), cleanName(art.Title)+".txt", strings.NewReader(art.Text()))
 	if err != nil {
 		dropFail(w, 500, err.Error())
 		return

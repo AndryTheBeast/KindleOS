@@ -41,6 +41,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 	"golang.org/x/net/html/charset"
@@ -206,7 +207,7 @@ func (e *newsNode) text(names ...string) string {
 func newsPlain(s string) string {
 	if strings.ContainsAny(s, "<&") {
 		if doc, err := html.Parse(strings.NewReader(s)); err == nil {
-			s = textOf(doc)
+			s = bookread.TextOf(doc)
 		}
 	}
 	return strings.Join(strings.Fields(s), " ")
@@ -269,7 +270,7 @@ func newsParse(b []byte, base *url.URL) (*newsParsed, error) {
 		case name == "title" && out.title == "":
 			var e newsNode
 			if d.DecodeElement(&e, &s) == nil {
-				out.title = clip(newsPlain(e.Text), 80)
+				out.title = bookread.Clip(newsPlain(e.Text), 80)
 			}
 		case name == "image" || name == "textinput":
 			_ = d.Skip() // it has a title of its own
@@ -305,7 +306,7 @@ func newsEntry(e *newsNode, base *url.URL) (newsItem, bool) {
 		if it.By = a.text("name"); it.By == "" {
 			it.By = strings.TrimSpace(a.Text)
 		}
-		it.By = clip(newsPlain(it.By), 80)
+		it.By = bookread.Clip(newsPlain(it.By), 80)
 	}
 	if e := strings.Index(it.By, "@"); e > 0 { // "ada@example.org (Ada Finch)"
 		if i, j := strings.Index(it.By, "("), strings.LastIndex(it.By, ")"); i > 0 && j > i {
@@ -338,13 +339,13 @@ func newsEntry(e *newsNode, base *url.URL) (newsItem, bool) {
 func newsFinish(it newsItem, guid string) (newsItem, bool) {
 	text := newsPlain(it.Body)
 	if it.Title == "" {
-		it.Title = clip(text, 80)
+		it.Title = bookread.Clip(text, 80)
 	}
 	if it.Title == "" {
 		return it, false
 	}
-	it.Title = clip(it.Title, 300)
-	if it.Sum = clip(text, newsText); strings.HasPrefix(it.Title, it.Sum) {
+	it.Title = bookread.Clip(it.Title, 300)
+	if it.Sum = bookread.Clip(text, newsText); strings.HasPrefix(it.Title, it.Sum) {
 		it.Sum = ""
 	}
 	if guid == "" {
@@ -392,7 +393,7 @@ func newsJSON(b []byte, base *url.URL) (*newsParsed, error) {
 	if json.Unmarshal(b, &f) != nil || !strings.Contains(f.Version, "jsonfeed") {
 		return nil, errNotFeed
 	}
-	out := &newsParsed{title: clip(newsPlain(f.Title), 80)}
+	out := &newsParsed{title: bookread.Clip(newsPlain(f.Title), 80)}
 	for _, e := range f.Items {
 		it := newsItem{Title: newsPlain(e.Title), Link: newsLink(e.URL, base), At: newsDate(e.Published), Body: e.HTML, By: e.Author.Name}
 		if len(e.Authors) > 0 && it.By == "" {
@@ -414,7 +415,7 @@ func newsJSON(b []byte, base *url.URL) (*newsParsed, error) {
 
 // ---------------------------------------------------------------- the network
 
-func (n *News) get(addr, accept string) (*webAnswer, error) {
+func (n *News) get(addr, accept string) (*bookread.WebAnswer, error) {
 	u, err := webURL(addr)
 	if err != nil {
 		return nil, errors.New("That isn’t a web address.")
@@ -427,10 +428,10 @@ func (n *News) get(addr, accept string) (*webAnswer, error) {
 	if err != nil {
 		return nil, newsSay(err)
 	}
-	if a.status >= 400 {
-		return nil, saidNo{u.Hostname(), a.status}
+	if a.Status >= 400 {
+		return nil, saidNo{u.Hostname(), a.Status}
 	}
-	if a.cut { // half a list, or half an article, would be kept for the whole of it
+	if a.Cut { // half a list, or half an article, would be kept for the whole of it
 		return nil, errCutOff
 	}
 	return a, nil
@@ -457,31 +458,31 @@ func (n *News) find(addr string) (*newsParsed, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	if p, err := newsParse(a.body, a.url); err == nil {
-		return p, a.url.String(), nil
+	if p, err := newsParse(a.Body, a.URL); err == nil {
+		return p, a.URL.String(), nil
 	}
-	doc, err := html.Parse(bytes.NewReader(a.body))
+	doc, err := html.Parse(bytes.NewReader(a.Body))
 	if err != nil {
 		return nil, "", errNotFeed
 	}
 	var to []string
-	for _, l := range find(doc, atom.Link) {
-		t := strings.ToLower(attr(l, "type"))
-		if strings.Contains(strings.ToLower(attr(l, "rel")), "alternate") && (strings.Contains(t, "rss") || strings.Contains(t, "atom") || strings.Contains(t, "feed+json")) {
-			if at := newsLink(attr(l, "href"), a.url); at != "" && !strings.Contains(strings.ToLower(attr(l, "title")), "comment") {
+	for _, l := range bookread.Find(doc, atom.Link) {
+		t := strings.ToLower(bookread.Attr(l, "type"))
+		if strings.Contains(strings.ToLower(bookread.Attr(l, "rel")), "alternate") && (strings.Contains(t, "rss") || strings.Contains(t, "atom") || strings.Contains(t, "feed+json")) {
+			if at := newsLink(bookread.Attr(l, "href"), a.URL); at != "" && !strings.Contains(strings.ToLower(bookread.Attr(l, "title")), "comment") {
 				to = append(to, at)
 			}
 		}
 	}
 	if len(to) == 0 { // the places most sites have it
 		for _, p := range []string{"/feed", "/rss", "/feed.xml", "/rss.xml", "/atom.xml"} {
-			to = append(to, newsLink(p, a.url))
+			to = append(to, newsLink(p, a.URL))
 		}
 	}
 	for _, at := range to[:min(len(to), 5)] {
 		if a, err := n.get(at, newsAccept); err == nil {
-			if p, err := newsParse(a.body, a.url); err == nil && len(p.items) > 0 {
-				return p, a.url.String(), nil
+			if p, err := newsParse(a.Body, a.URL); err == nil && len(p.items) > 0 {
+				return p, a.URL.String(), nil
 			}
 		}
 	}
@@ -522,7 +523,7 @@ func (n *News) Add(raw, name string) (newsFeed, error) {
 	u, _ := url.Parse(at)
 	now := time.Now().UnixMilli()
 	f := newsFeed{ID: randomHex(4), URL: at, Site: strings.TrimPrefix(u.Hostname(), "www."), Whole: true, Added: now, Updated: now}
-	if f.Name = clip(strings.TrimSpace(name), 60); f.Name == "" {
+	if f.Name = bookread.Clip(strings.TrimSpace(name), 60); f.Name == "" {
 		f.Name = p.title
 	}
 	if f.Name == "" {
@@ -673,22 +674,22 @@ func (n *News) make(f newsFeed, it newsItem) *newsArticle {
 	if base == nil || base.Host == "" {
 		base, _ = url.Parse(f.URL)
 	}
-	own := webRead(&webAnswer{url: base, status: 200, ct: "text/html; charset=utf-8", body: []byte("<html><body>" + it.Body + "</body></html>")}, true)
-	words := func(p *webPage) int { return len(strings.Fields(newsPlain(strings.Join(p.parts, " ")))) }
+	own := bookread.WebRead(&bookread.WebAnswer{URL: base, Status: 200, Type: "text/html; charset=utf-8", Body: []byte("<html><body>" + it.Body + "</body></html>")}, true)
+	words := func(p *bookread.WebPage) int { return len(strings.Fields(newsPlain(strings.Join(p.Pieces, " ")))) }
 	best, count := own, words(own)
 	a.Short = f.Whole && it.Link != "" && count < 400
 	if a.Short {
 		ans, err := n.get(it.Link, webAccept)
 		if err != nil {
 			a.Why = err.Error()
-		} else if p := webRead(ans, true); p.Article && words(p) > count {
+		} else if p := bookread.WebRead(ans, true); p.Article && words(p) > count {
 			best, count, a.Short = p, words(p), false
 		} else {
 			a.Short = false // there is no more of it
 		}
 	}
-	best.parts[0] = newsNoTitle(best.parts[0])
-	a.HTML, a.Links, a.Pics, a.Lang, a.Words = strings.Join(best.parts, ""), best.Links, best.Pics, best.Lang, count
+	best.Pieces[0] = newsNoTitle(best.Pieces[0])
+	a.HTML, a.Links, a.Pics, a.Lang, a.Words = strings.Join(best.Pieces, ""), best.Links, best.Pics, best.Lang, count
 	if count > 0 && (!a.Short || a.Why == "") {
 		_ = newsWrite(n.dir("a", it.ID+".json"), a)
 	}
@@ -746,7 +747,7 @@ func (n *News) Refresh(force bool) {
 		a, err := n.get(f.URL, newsAccept)
 		var p *newsParsed
 		if err == nil {
-			p, err = newsParse(a.body, a.url)
+			p, err = newsParse(a.Body, a.URL)
 		}
 		had := map[string]bool{}
 		for _, it := range n.items(f.ID) {
@@ -858,7 +859,7 @@ func (n *News) routes(mux *routeMux) {
 	})
 	post("/api/news/feed", func(w http.ResponseWriter, in newsAsk) {
 		f, ok := n.change(in.ID, func(f *newsFeed) {
-			if s := clip(strings.TrimSpace(in.Name), 60); s != "" {
+			if s := bookread.Clip(strings.TrimSpace(in.Name), 60); s != "" {
 				f.Name = s
 			}
 			if in.Whole != nil {

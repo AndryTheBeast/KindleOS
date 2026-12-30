@@ -41,6 +41,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
 )
 
 // selftestIdle stops a sandbox nobody has used for this long (the Self-test
@@ -221,6 +223,7 @@ func (k *Kernel) startSandbox() (*sandbox, error) {
 	go sk.Stock.RunCtx(ctx) // free memory, over pretend programs
 	go sk.Lab.RunCtx(ctx)   // Remote testing, against the stand-in kosbridge
 	go sk.Reports.RunCtx(ctx)
+	go sk.Folder.Run(ctx) // the folder on the stand-in computer
 	go func() {
 		for {
 			select {
@@ -373,15 +376,15 @@ func (sb *sandbox) seed(main *Kernel) error {
 		return buf.Bytes()
 	}
 	files := map[string][]byte{
-		"documents/Self-test Book.epub":                 selftestBook(),
-		"documents/.selftest/Plain.epub":                plainBook(), // hidden: in no list of books
-		"documents/.selftest/Story.epub":                storyBook(), // … a story with people in it (selftest_story.go)
-		"documents/Self-test Story.txt":                 []byte(story.String()),
-		"documents/Self-test Guide.pdf":                 []byte("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\n3 0 obj<</Filter/ShopLock/V 1>>endobj\ntrailer<</Root 1 0 R/Encrypt 3 0 R>>\n"), // locked by a shop
-		"documents/screenshots/Self-test picture 1.png": pic(200),
-		"documents/screenshots/Self-test picture 2.png": pic(120),
-		"documents/Self-test folder/notes.md":           []byte("# Notes\n\nA text file for the viewer.\n"),
-		"documents/Self-test folder/data.json":          []byte(`{"self":"test","n":[1,2,3]}`),
+		"documents/Self-test Book.epub":                     selftestBook(),
+		"documents/.selftest/Plain.epub":                    plainBook(), // hidden: in no list of books
+		"documents/.selftest/Story.epub":                    storyBook(), // … a story with people in it (selftest_story.go)
+		"documents/Self-test Story.txt":                     []byte(story.String()),
+		"documents/Self-test Guide.pdf":                     []byte("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\n3 0 obj<</Filter/ShopLock/V 1>>endobj\ntrailer<</Root 1 0 R/Encrypt 3 0 R>>\n"), // locked by a shop
+		"kindleos/user/Screenshots/Self-test picture 1.png": pic(200),
+		"kindleos/user/Screenshots/Self-test picture 2.png": pic(120),
+		"documents/Self-test folder/notes.md":               []byte("# Notes\n\nA text file for the viewer.\n"),
+		"documents/Self-test folder/data.json":              []byte(`{"self":"test","n":[1,2,3]}`),
 	}
 	for rel, b := range files {
 		if err := put(rel, b); err != nil {
@@ -503,7 +506,7 @@ func selftestBook() []byte {
 	}
 	put("notes.xhtml", `<html><body><h1>Notes</h1><p id="n1">1. A lighthouse is a tower with a light. <a href="c1.xhtml">Back</a></p><p id="n2">2. `+strings.Repeat("The keeper lit the lamp every evening and put it out every morning, whatever the weather. ", 30)+`</p></body></html>`)
 	put("book.css", ".fig { text-align: center }")
-	if pic, err := gray16PNG(selftestShot(2)); err == nil {
+	if pic, err := bookread.Gray16PNG(selftestShot(2)); err == nil {
 		put("pic.png", string(pic))
 	}
 	put("nav.xhtml", `<html xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol>`+toc.String()+`<li><a href="notes.xhtml">Notes</a></li></ol></nav></body></html>`)
@@ -609,11 +612,11 @@ func fileURL(p string) string {
 // selftestShot is a stand-in picture of an app, as tall for its width as the
 // screen but half its size.
 func selftestShot(n int) *image.Gray {
-	g := image.NewGray(image.Rect(0, 0, shotW/2, shotH/2))
+	g := image.NewGray(image.Rect(0, 0, bookread.ShotW/2, bookread.ShotH/2))
 	for i := range g.Pix {
 		x, y := i%g.Stride, i/g.Stride
 		switch {
-		case x < 6 || y < 6 || x >= shotW/2-6 || y >= shotH/2-6:
+		case x < 6 || y < 6 || x >= bookread.ShotW/2-6 || y >= bookread.ShotH/2-6:
 			g.Pix[i] = 0
 		case y > 100+n*150 && y < 200+n*150:
 			g.Pix[i] = 119
@@ -717,7 +720,7 @@ func (sb *sandbox) seedStore(main *Kernel) error {
 		if i == 3 {
 			continue
 		}
-		b, err := gray16PNG(selftestShot(i))
+		b, err := bookread.Gray16PNG(selftestShot(i))
 		if err != nil {
 			return err
 		}

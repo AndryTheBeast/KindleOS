@@ -25,7 +25,7 @@
 
   var state = { items: [], unread: 0, next: 0, quiet: '' };
   var listeners = [];
-  var ICON = { task: 'todo', event: 'calendar', timer: 'timer', backup: 'upload', claude: 'sparkle', share: 'share', winddown: 'moon', system: 'cpu', update: 'download' };
+  var ICON = { task: 'todo', event: 'calendar', timer: 'timer', backup: 'upload', claude: 'sparkle', share: 'share', winddown: 'moon', system: 'cpu', update: 'download', folder: 'folder' };
 
   function changed() {
     shell.setDot(state.unread > 0);

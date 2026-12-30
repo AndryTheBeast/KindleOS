@@ -4,9 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"github.com/AndryTheBeast/KindleOS/kernel/pdf"
 	"image/png"
-	"math/rand"
 	"net/http/httptest"
 	"net/url"
 	"os"
@@ -15,7 +13,9 @@ import (
 	"runtime"
 	"strings"
 	"testing"
-	"time"
+
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
+	"github.com/AndryTheBeast/KindleOS/kernel/pdf"
 )
 
 // testPDF: n pages with a head, lines and the page's number, contents with a
@@ -74,7 +74,7 @@ func TestPDFBook(t *testing.T) {
 	k, get := bookKernel(t, map[string][]byte{"m.pdf": testPDF(25, ""), "shop.pdf": testPDF(2, "/Encrypt<</Filter/Shop/V 1>>"), "bad.pdf": []byte("%PDF-1.4\nnothing"), "empty.pdf": nil})
 	q := "?path=documents%2Fm.pdf"
 	code, s := get("/api/book" + q)
-	var b book
+	var b bookread.Book
 	if _ = json.Unmarshal([]byte(s), &b); code != 200 || b.Pages != 25 || len(b.Parts) != 25 || !b.Text || b.Lang != "en" || b.Title != "m" || len(b.TOC) != 3 || b.TOC[2].Part != 20 {
 		t.Fatal(code, s)
 	}
@@ -147,7 +147,7 @@ func TestPDFBook(t *testing.T) {
 	}
 	for step := 1; step <= 5; step++ { // white stays white, and no gray is lighter than a lighter one
 		for _, dark := range []bool{false, true} {
-			if l := pageCurve(step, dark); l != nil {
+			if l := bookread.PageCurve(step, dark); l != nil {
 				for i := 1; i < 256; i++ {
 					if l[i] < l[i-1] || l[255] != 255 || step > 1 && l[0] != 0 || step == 1 && l[0] != 51 {
 						t.Fatalf("contrast %d, darker %v: %v", step, dark, l)
@@ -163,17 +163,17 @@ func TestPDFBook(t *testing.T) {
 		t.Error(w, h)
 	}
 	// a large page comes in bands: the same dots as drawn whole
-	z := k.Books.z.(*pdfBox)
+	z := k.Books.z.(*bookread.PdfBox)
 	const big = 3000
-	all, _ := z.d.Pages()[3].Draw(big/z.d.Pages()[3].W, 0, 0, big, 3883)
+	all, _ := z.D.Pages()[3].Draw(big/z.D.Pages()[3].W, 0, 0, big, 3883)
 	for _, at := range [][2]int{{0, 0}, {1000, 0}, {0, 1200}, {2000, 1200}, {1000, 2400}, {0, 3600}} {
-		g, err := z.draw(3, big, at[0], at[1], 1000, 1200)
-		if err != nil || !bytes.Equal(g.Pix, cutGray(all, at[0], at[1], 1000, 1200).Pix) {
+		g, err := z.Draw(3, big, at[0], at[1], 1000, 1200)
+		if err != nil || !bytes.Equal(g.Pix, bookread.CutGray(all, at[0], at[1], 1000, 1200).Pix) {
 			t.Error("the band at", at, "differs", err)
 		}
 	}
-	if len(z.kept) < 3 || z.kept[len(z.kept)-1].g.Rect.Dx() != big {
-		t.Error("the bands aren't kept:", len(z.kept))
+	if len(z.Kept) < 3 || z.Kept[len(z.Kept)-1].G.Rect.Dx() != big {
+		t.Error("the bands aren't kept:", len(z.Kept))
 	}
 	if w, h, v := pic("&n=3&k=600&x=590&y=770&w=100&h=100"); w != 100 || h != 100 || v < 0.99 {
 		t.Error("beyond the edge:", w, h, v)
@@ -185,7 +185,7 @@ func TestPDFBook(t *testing.T) {
 	}
 	// as text: a place for each page, the paragraphs whole
 	code, s = get("/api/book" + q + "&as=text")
-	var x book
+	var x bookread.Book
 	if _ = json.Unmarshal([]byte(s), &x); code != 200 || x.As != "text" || len(x.PageParts) != 25 || len(x.TOC) != 3 {
 		t.Fatal(code, s)
 	}
@@ -270,40 +270,40 @@ func TestPDFBookCrop(t *testing.T) {
 	frame := pdf.Box{X0: 0.15, Y0: 0.1, X1: 0.85, Y1: 0.9}
 	out := pdf.Box{X0: 0.15, Y0: 0.1, X1: 0.88, Y1: 0.9}
 	some := [2][]pdf.Box{{frame, out}, {frame, frame}}
-	alone(some[0], some[1])
+	bookread.Alone(some[0], some[1])
 	if some[0][1] != frame {
 		t.Error("the one that sticks out counts:", some)
 	}
 	book := [2][]pdf.Box{{{X0: 0.1, X1: 0.8, Y1: 1}, {X0: 0.1, X1: 0.8, Y1: 1}}, {{X0: 0.2, X1: 0.9, Y1: 1}, {X0: 0.2, X1: 0.9, Y1: 1}}}
 	was := fmt.Sprint(book)
-	if alone(book[0], book[1]); fmt.Sprint(book) != was {
+	if bookread.Alone(book[0], book[1]); fmt.Sprint(book) != was {
 		t.Error("left and right pages aren't alike, and stay so:", book)
 	}
 	k, _ := bookKernel(t, map[string][]byte{"m.pdf": testPDF(60, "")})
 	if _, err := k.Books.part(nil, "documents/m.pdf", "", 1); err != nil {
 		t.Fatal(err)
 	}
-	z := k.Books.z.(*pdfBox)
-	z.settle([2][]pdf.Box{{frame, frame}, {frame, frame}})
+	z := k.Books.z.(*bookread.PdfBox)
+	z.Settle([2][]pdf.Box{{frame, frame}, {frame, frame}})
 	at := func(b pdf.Box) string { return fmt.Sprintf("%.3f %.3f", b.X0, b.X1) }
-	usual := at(z.ink(2, frame, false))
+	usual := at(z.Ink(2, frame, false))
 	for n := 3; n < 40; n++ {
 		own := frame
 		if n%9 == 0 {
 			own = out
 		}
-		if got := at(z.ink(n, own, false)); (got == usual) != (own == frame) {
+		if got := at(z.Ink(n, own, false)); (got == usual) != (own == frame) {
 			t.Error(n, got, usual)
 		}
 	}
-	z.settle([2][]pdf.Box{{frame, frame}, {frame, frame}}) // a bad guess: nearly all need more
+	z.Settle([2][]pdf.Box{{frame, frame}, {frame, frame}}) // a bad guess: nearly all need more
 	for n := 3; n < 8; n++ {
-		z.ink(n, out, false)
+		z.Ink(n, out, false)
 	}
-	if got := at(z.ink(9, frame, false)); got == usual {
+	if got := at(z.Ink(9, frame, false)); got == usual {
 		t.Error("the others don't follow:", got)
 	}
-	if got := at(z.ink(10, whole, false)); got == at(whole) {
+	if got := at(z.Ink(10, whole, false)); got == at(whole) {
 		t.Error("an empty page isn't cut like the others")
 	}
 }
@@ -346,7 +346,7 @@ func TestComicBook(t *testing.T) {
 	ents = append(ents, bookEnt{"c/broken.png", "no picture"}, bookEnt{"c/wide.png", pagePNG(3000, 500)})
 	k, get := bookKernel(t, map[string][]byte{"c.cbz": makeZip(t, ents), "none.cbz": makeZip(t, []bookEnt{{"a.txt", "x"}})})
 	code, s := get("/api/book?path=documents%2Fc.cbz")
-	var b book
+	var b bookread.Book
 	if _ = json.Unmarshal([]byte(s), &b); code != 200 || b.Pages != 6 || b.Kind != "cbz" || b.Text || len(b.TOC) != 3 || b.TOC[1].Part != 1 || b.Title != "Boats 1" || b.Author != "Ada Finch" {
 		t.Fatal(code, s)
 	}
@@ -375,44 +375,6 @@ func TestPDFBookMissed(t *testing.T) {
 		h, err := k.Books.part(nil, "documents/m.pdf", "", i)
 		if err != nil || strings.Contains(h, "data-miss") != (i == 1) {
 			t.Error(i, err, h[:min(len(h), 300)])
-		}
-	}
-}
-
-func TestPDFBookBroken(t *testing.T) {
-	rnd := rand.New(rand.NewSource(7))
-	good := testPDF(12, "")
-	for i := 0; i < 120; i++ {
-		b := append([]byte(nil), good...)
-		if i%3 == 0 {
-			b = b[:rnd.Intn(len(b))]
-		}
-		for j := 0; len(b) > 0 && j < i; j++ {
-			b[rnd.Intn(len(b))] = byte(rnd.Intn(256))
-		}
-		f, done := madeFile(t, "x.pdf", b)
-		from := time.Now()
-		for _, as := range []string{"", "text"} {
-			bk, z, err := openAny(f, as)
-			if err != nil {
-				continue
-			}
-			if pb, ok := z.(pageBox); ok {
-				for n := 0; n < min(pb.pages(), 6); n++ {
-					_ = pb.html(n)
-					if _, err := pb.draw(n, 300, 0, 0, 300, 400); err != nil {
-						t.Log(err)
-					}
-				}
-			} else {
-				for n := range bk.names {
-					_, _, _ = bk.clean(z, n)
-				}
-			}
-		}
-		done()
-		if d := time.Since(from); d > 8*time.Second {
-			t.Error(i, "took", d)
 		}
 	}
 }

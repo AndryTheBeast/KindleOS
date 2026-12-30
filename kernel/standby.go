@@ -125,6 +125,33 @@ func (k *Kernel) standbyRoutes(mux *routeMux) {
 	})
 	// The simulator only: plug the charger in {on: true} or out; {on: true,
 	// full: true}: in, and the battery is full.
+	mux.HandleFunc("/api/sim/storage", func(w http.ResponseWriter, r *http.Request) { // {freeMB}; 0: as usual
+		dev := k.Dev
+		if rec, ok := dev.(*recDevice); ok { // (the self-test's)
+			dev = rec.Device
+		}
+		d, ok := dev.(*SimDevice)
+		if !ok {
+			writeErr(w, 404, errors.New("only in the simulator"))
+			return
+		}
+		var in struct{ FreeMB int64 }
+		if r.Method != http.MethodPost {
+			writeErr(w, 405, errors.New("POST only"))
+			return
+		}
+		if err := readJSON(r, &in); err != nil {
+			writeErr(w, 400, err)
+			return
+		}
+		if in.FreeMB <= 0 {
+			in.FreeMB = simFreeMB
+		}
+		d.mu.Lock()
+		d.st.FreeMB = in.FreeMB
+		d.mu.Unlock()
+		writeJSON(w, map[string]int64{"freeMB": in.FreeMB})
+	})
 	mux.HandleFunc("/api/sim/charging", func(w http.ResponseWriter, r *http.Request) {
 		c := k.simCharger()
 		if c == nil {
@@ -146,3 +173,5 @@ func (k *Kernel) standbyRoutes(mux *routeMux) {
 		writeJSON(w, map[string]bool{"charging": in.On && !in.Full, "plugged": in.On})
 	})
 }
+
+const simFreeMB = 9800 // what the simulated Kindle has free

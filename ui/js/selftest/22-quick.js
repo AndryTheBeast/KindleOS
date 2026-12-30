@@ -324,16 +324,16 @@
     log(t, function () { return true; }, 'clear');
   });
 
-  T('Screenshot tile: a picture is saved in Files › screenshots', function (t) {
+  T('Screenshot tile: a picture is saved in Your files › Screenshots', function (t) {
     var before = [], made = null;
     function names(l) { return (l || []).map(function (f) { return f.name; }); }
     t.home()
-      .api('GET', '/api/fs/list?path=documents/screenshots', null, function (l) { before = names(l); return true; });
+      .api('GET', '/api/fs/list?path=kindleos/user/Screenshots', null, function (l) { before = names(l); return true; });
     open(t)
       .tap({ text: 'Screenshot', 'in': '#overlay' })
       .noOverlay()
-      .toast('Saved in Files › screenshots (simulator image)', 8000)
-      .api('GET', '/api/fs/list?path=documents/screenshots', null, function (l) {
+      .toast('Saved in Your files › Screenshots (simulator image)', 8000)
+      .api('GET', '/api/fs/list?path=kindleos/user/Screenshots', null, function (l) {
         U.each(l || [], function (f) { if (before.indexOf(f.name) < 0) made = f; });
         return made && /\.png$/.test(made.name) && made.size > 1000 || 'no new picture: ' + JSON.stringify(names(l));
       })

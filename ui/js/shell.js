@@ -879,13 +879,13 @@
 
   // ------------------------------------------------------------ screenshot
 
-  // Saves the screen to documents/screenshots. The sheet that asked for it is
+  // Saves the screen to kindleos/user/Screenshots. The sheet that asked for it is
   // closed first, and the panel gets time to redraw, so it isn't in the shot.
   shell.screenshot = function () {
     setTimeout(function () {
       KOS.post('/api/system/screenshot', {}, function (err, res) {
         if (err) return ui.alert('No screenshot', err.message);
-        ui.toast('Saved in Files › screenshots' + (res && res.sim ? ' (simulator image)' : ''), 3500);
+        ui.toast('Saved in Your files › Screenshots' + (res && res.sim ? ' (simulator image)' : ''), 3500);
       });
     }, 700);
   };

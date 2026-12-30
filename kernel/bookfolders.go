@@ -7,7 +7,7 @@ package main
 // Now each folder at the top of the storage is looked through, but
 //
 //   - never the ones the Kindle, the jailbreak, KOReader and KindleOS keep for themselves,
-//     nor hidden ones and KOReader's .sdr;
+//     nor hidden ones and KOReader's .sdr (but kindleos/user is the owner's: userfiles.go);
 //   - not a program's folder: a manual or a licence in it is no book of the owner's. It is one
 //     when it holds more program files than books. The owner can tick it all the same;
 //   - a text (.txt) outside documents/ only where other books lie: alone it is somebody's log.
@@ -24,6 +24,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
 )
 
 // bookFolder is one line of the Library's "Where I look".
@@ -84,13 +86,13 @@ func (k *Kernel) walkBooks(rel string, ticks map[string]bool, whole bool) (out [
 			}
 			return nil
 		}
-		ext := fileExt(p)
+		ext := bookread.FileExt(p)
 		if !whole && programFile[ext] {
 			if progs++; progs > 200 && others == 0 { // (no need to see the rest of it)
 				return filepath.SkipAll
 			}
 		}
-		if !bookExt[ext] || crashNote.MatchString(p) {
+		if !bookExt[ext] || crashNote.MatchString(p) || r == userDir+"/"+userNote {
 			return nil
 		}
 		e := FileEntry{Name: d.Name(), Path: r}
@@ -125,7 +127,7 @@ func (k *Kernel) findBooks() ([]FileEntry, []bookFolder) {
 		on, told := ticks[rel]
 		f := bookFolder{Path: rel, On: on || !told}
 		if f.On {
-			l, program := k.walkBooks(rel, ticks, on || strings.EqualFold(rel, "documents"))
+			l, program := k.walkBooks(rel, ticks, on || strings.EqualFold(rel, "documents") || rel == userDir)
 			if program {
 				f.On, f.Why = false, "program"
 			}
@@ -149,7 +151,7 @@ func (k *Kernel) findBooks() ([]FileEntry, []bookFolder) {
 			continue
 		}
 		// (a text there is a log of some program's)
-		ext := fileExt(name)
+		ext := bookread.FileExt(name)
 		if topTold || !bookExt[ext] || ext == ".txt" || !d.Type().IsRegular() {
 			continue
 		}
@@ -162,6 +164,10 @@ func (k *Kernel) findBooks() ([]FileEntry, []bookFolder) {
 	}
 	if loose > 0 || topTold {
 		folders = append(folders, bookFolder{Books: loose, On: !topTold})
+	}
+	if _, err := os.Stat(filepath.Join(k.userRoot(), filepath.FromSlash(userDir))); err == nil { // the user's own, inside kindleos/
+		known[userDir] = true
+		add(userDir, true)
 	}
 	for rel := range ticks { // the ones further down, and one that isn't there any more
 		if rel != "" && !known[rel] {
@@ -199,6 +205,13 @@ type shelfList struct {
 func (s *bookShelfKept) keep(own, others []FileEntry) {
 	s.mu.Lock()
 	s.list = &shelfList{at: time.Now(), own: append([]FileEntry{}, own...), others: append([]FileEntry{}, others...)}
+	s.mu.Unlock()
+}
+
+// forget: files have come or gone, the list is to be made again.
+func (s *bookShelfKept) forget() {
+	s.mu.Lock()
+	s.list = nil
 	s.mu.Unlock()
 }
 

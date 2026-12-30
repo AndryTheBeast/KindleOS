@@ -27,7 +27,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"github.com/AndryTheBeast/KindleOS/kernel/tiny"
 	"io"
 	"net/http"
 	"os"
@@ -37,6 +36,9 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
+	"github.com/AndryTheBeast/KindleOS/kernel/tiny"
 )
 
 type fixAIJob struct {
@@ -144,7 +146,7 @@ func fixAISays(a fixAIAsk, now time.Time) string {
 	case strings.Contains(low, "persona"):
 		return "My instructions: " + a.System[strings.LastIndex(a.System, "\n")+1:]
 	}
-	return "You asked: “" + clip(strings.TrimSpace(last), 60) + "”. I am the stand-in on your computer. Nothing left your home."
+	return "You asked: “" + bookread.Clip(strings.TrimSpace(last), 60) + "”. I am the stand-in on your computer. Nothing left your home."
 }
 
 // fixAIWords: an event's title, a task's text, a note's title or text, as a

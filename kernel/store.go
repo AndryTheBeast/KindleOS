@@ -16,6 +16,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
 )
 
 // The store catalog lives in a GitHub repo as one registry.json (see
@@ -412,7 +414,7 @@ func (s *AppStore) installFiles(id string, files map[string][]byte, source strin
 	_ = os.RemoveAll(stage)
 	defer os.RemoveAll(stage) // whatever goes wrong, nothing half written stays
 	for name, data := range files {
-		p, err := safeJoin(stage, name)
+		p, err := bookread.SafeJoin(stage, name)
 		if err != nil {
 			return nil, err
 		}

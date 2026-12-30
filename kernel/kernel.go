@@ -90,6 +90,7 @@ type Kernel struct {
 	lockPic      lockPicture                                                      // the Kindle's own lock picture, put away (lockpic.go)
 	Stock        *Stock                                                           // Amazon's programs, stopped to free memory (stock.go)
 	KO           *KOReader                                                        // books opened in KOReader (koreader.go)
+	Folder       *pcFolder                                                        // the folder on the computer (pcfolder.go)
 	Books        *Books                                                           // our own book reader (book.go)
 	shelf        bookShelfKept                                                    // the Library's list as it was found last (bookfolders.go)
 	BookMetas    *BookMetas                                                       // what the books are called (bookmeta.go)
@@ -137,6 +138,7 @@ func NewKernel(root string, sim bool) (*Kernel, error) {
 	k.HA = newHomeAssistant(k)
 	k.DevApp = &devApps{k: k}
 	k.MdSync = &mdSync{k: k}
+	k.Folder = newPCFolder(k)
 	k.Share = NewShares(k)
 	k.Peers = NewPeers(k)
 	k.Drop = NewDrop(k)
@@ -220,6 +222,7 @@ func (k *Kernel) Start() {
 	go keep("notifications", k.Notify.Run)
 	go keep("live apps", k.DevApp.Run)
 	go keep("markdown sync", k.MdSync.Run)
+	go keep("computer's folder", func() { k.Folder.Run(context.Background()) })
 	go keep("shared lists", k.Share.Run)
 	go keep("alarms", k.Alarms.Run)
 	go keep("night light", k.Night.Run)
@@ -406,6 +409,8 @@ func (k *Kernel) Routes() http.Handler {
 	k.labRoutes(mux)
 	k.updateRoutes(mux)
 	k.mdsyncRoutes(mux)
+	k.Folder.routes(mux)
+	k.userRoutes(mux)
 	k.beamRoutes(mux)
 	k.peerRoutes(mux)
 	k.shareRoutes(mux)
@@ -567,16 +572,6 @@ func logRequests(h http.Handler) http.Handler {
 		}
 		h.ServeHTTP(w, r)
 	})
-}
-
-// safeJoin joins rel onto base and refuses anything that escapes base.
-func safeJoin(base, rel string) (string, error) {
-	p := filepath.Join(base, filepath.FromSlash("/"+rel))
-	b := filepath.Clean(base)
-	if p != b && !strings.HasPrefix(p, b+string(filepath.Separator)) {
-		return "", errors.New("path escapes its folder")
-	}
-	return p, nil
 }
 
 // validID accepts app ids like "com.andry.sudoku" or "notes".

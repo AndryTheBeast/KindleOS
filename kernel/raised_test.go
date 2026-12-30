@@ -4,20 +4,9 @@ import (
 	"net/url"
 	"strings"
 	"testing"
-)
 
-func TestRaised(t *testing.T) {
-	for _, x := range []struct {
-		in       string
-		variable bool
-		want     string
-	}{{"6", false, "⁶"}, {"−3", false, "⁻³"}, {"-3", false, "⁻³"}, {"2+", false, "²⁺"}, {"n", true, "ⁿ"}, {"n − 1", true, "ⁿ⁻¹"},
-		{"th", false, "th"}, {"e", false, "e"}, {"k", true, "^k"}, {"2k", true, "^(2k)"}, {"3/2", false, "^(3/2)"}, {"[a]", false, "[a]"}, {"", false, ""}, {" 2 ", false, "²"}} {
-		if got := raised(x.in, x.variable); got != x.want {
-			t.Errorf("%q: %q, not %q", x.in, got, x.want)
-		}
-	}
-}
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
+)
 
 // "10⁶" came out as "106" in Wikipedia, in the articles saved from the web
 // and in the online dictionary, which said "19 century" too.
@@ -33,7 +22,7 @@ func TestRaisedInPages(t *testing.T) {
 	}
 	u, _ := url.Parse("https://example.org/a")
 	p := strings.Repeat("The harbour was quiet and the captain counted the steps to the bridge. ", 6)
-	a, err := ExtractArticle(strings.NewReader("<html><head><title>T</title></head><body><article><h1>T</h1><p>"+p+"</p><p>It is "+src+", as every evening since the lamp was changed.</p><p>"+p+"</p></article></body></html>"), "text/html; charset=utf-8", u)
+	a, err := bookread.ExtractArticle(strings.NewReader("<html><head><title>T</title></head><body><article><h1>T</h1><p>"+p+"</p><p>It is "+src+", as every evening since the lamp was changed.</p><p>"+p+"</p></article></body></html>"), "text/html; charset=utf-8", u)
 	if err != nil || !strings.Contains(a.Text(), want) {
 		t.Errorf("an article: %v %+v", err, a)
 	}

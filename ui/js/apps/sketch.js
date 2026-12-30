@@ -332,9 +332,9 @@
 
       function exportSvg(it) {
         if (!it.strokes || !it.strokes.length) return ui.toast('Nothing to export yet');
-        ui.prompt('Export as SVG', { value: safeName(it.title), message: 'Saved to documents/Sketches on your Kindle.', ok: 'Export' }, function (name) {
+        ui.prompt('Export as SVG', { value: safeName(it.title), message: 'Saved in Your files \u203A Sketches.', ok: 'Export' }, function (name) {
           name = safeName(name);
-          var path = 'documents/Sketches/' + name + '.svg';
+          var path = KOS.yours.ROOT + '/Sketches/' + name + '.svg';
           KOS.api('POST', '/api/fs/write?path=' + encodeURIComponent(path), toSvg(it), function (err) {
             if (err) ui.alert('Export failed', err.message);
             else ui.toast('Saved ' + name + '.svg');

@@ -99,7 +99,8 @@ func (k *Kernel) HabitsAuto() bool {
 	habitAutoMu.Lock()
 	defer habitAutoMu.Unlock()
 	var items []map[string]any
-	if err := k.KV.GetInto("habits", "items", &items); err != nil || len(items) == 0 {
+	was, err := k.KV.Get("habits", "items")
+	if err != nil || json.Unmarshal(was, &items) != nil || len(items) == 0 {
 		return false
 	}
 	now := k.now()
@@ -138,7 +139,7 @@ func (k *Kernel) HabitsAuto() bool {
 	if err != nil {
 		return false
 	}
-	if err := k.KV.Put("habits", "items", raw); err != nil {
+	if _, err := k.KV.PutItems("habits", "items", was, raw); err != nil {
 		return false
 	}
 	k.Events.Publish("kv", map[string]any{"app": "habits", "key": "items", "by": "kernel"})

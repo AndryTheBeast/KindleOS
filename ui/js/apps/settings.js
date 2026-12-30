@@ -76,6 +76,7 @@
             ['notify', 'bell', 'Notifications', notifySummary()],
             ['battery', 'battery', 'Battery', S.get('batterySaver.enabled', false) ? 'Saver on' : (status.battery !== undefined ? status.battery + '%' : '')],
             ['backup', 'download', 'Backup & restore', S.get('autoBackup', true) ? 'Daily' : 'Off'],
+            ['files', 'folder', 'Your files', ''],
             ['mdsync', 'refresh', 'Markdown folder', S.get('mdsync.on', false) ? 'On' : 'Off'],
             ['bin', 'trash', 'Recently deleted', binSummary()],
             ['manual', 'book', 'Manual', ''],
@@ -125,6 +126,8 @@
     ['battery', 'battery', 'Battery', 'battery saver charge idle wi-fi off'],
     ['batterymore', 'battery', 'Battery details', 'capacity mah voltage temperature charger cable health age wear milliamps power used'],
     ['backup', 'download', 'Backup & restore', 'backups back up restore copy webdav github daily automatic'],
+    ['folder', 'folder', 'Your folder', 'my kindle folder on the computer pc laptop send books pictures documents calendars sync kosbridge transfer copy wireless'],
+    ['files', 'folder', 'Your files', 'files folder where books documents pictures screenshots sketches articles lie storage move remove uninstall delete kindleos take out'],
     ['mdsync', 'refresh', 'Markdown folder', 'sync obsidian vault markdown folder computer notes tasks kosbridge'],
     ['bin', 'trash', 'Recently deleted', 'trash bin deleted removed undelete restore put back recover notes tasks events journal sketches habits empty companion pet goodbye garden call back'],
     ['manual', 'book', 'Manual', 'help how to how do i guide instructions user guide questions troubleshooting faq glossary'],
@@ -162,7 +165,7 @@
     return KOS.keyboard.layoutNames[S.get('keyboard.layout', 'qwerty')] || 'QWERTY';
   }
   // "All on", "3 of 5", "Off"; "Quiet 22:00–07:00" while quiet hours are set
-  var NOTIFY_SOURCES = ['tasks', 'events', 'timers', 'backups', 'claude'];
+  var NOTIFY_SOURCES = ['tasks', 'events', 'timers', 'backups', 'folder', 'claude'];
   function notifySummary() {
     if (S.get('notify.quiet', false)) return 'Quiet ' + S.get('notify.quietFrom', '22:00') + '\u2013' + S.get('notify.quietTo', '07:00');
     var n = 0;
@@ -455,6 +458,9 @@
   var sections = {
     // Your computer: connected or not, what it does here, the line to it (js/pc.js)
     computer: function (ctx) { KOS.computer.about(ctx); },
+    // The folder on the computer whose files come here, and the user's own files (js/yours.js)
+    folder: function (ctx) { KOS.yours.folder(ctx); },
+    files: function (ctx) { KOS.yours.files(ctx); },
 
     profile: function (ctx) {
       var p = ui.page({ title: 'Name & device' });
@@ -1803,6 +1809,7 @@
       switchRow(l, 'Timers', 'When the Clock\u2019s timer runs out', 'notify.timers', true);
       switchRow(l, 'Backups', 'When a copy off the Kindle fails', 'notify.backups', true);
       switchRow(l, 'Claude', 'When a task on your computer finishes', 'notify.claude', true);
+      switchRow(l, 'Files from your computer', 'When some have come from your folder there', 'notify.folder', true);
       switchRow(l, 'Shared lists', 'When another Kindle stops sharing a list', 'notify.shared', true);
       b.appendChild(l);
       heading(b, 'Alert before an event');

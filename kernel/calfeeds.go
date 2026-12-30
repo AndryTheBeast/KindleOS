@@ -28,11 +28,14 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"sync"
 	"time"
 	"unicode/utf8"
+
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
 )
 
 const (
@@ -52,6 +55,7 @@ type calFeed struct {
 	Updated int64  `json:"updated"` // last successful fetch (ms)
 	Error   string `json:"error,omitempty"`
 	Added   int64  `json:"added"`
+	File    string `json:"file,omitempty"` // it is a file on this Kindle, not an address
 }
 
 type feedEvent struct {
@@ -228,6 +232,78 @@ func (f *Feeds) writeCache(id string, body []byte) error {
 	return os.Rename(tmp, filepath.Join(f.cacheDir(), id+".ics"))
 }
 
+// readFile reads a calendar that lies on this Kindle.
+func (f *Feeds) readFile(rel string) ([]byte, *icsCalendar, error) {
+	p, err := bookread.SafeJoin(f.k.userRoot(), rel)
+	if err != nil {
+		return nil, nil, err
+	}
+	st, err := os.Stat(p)
+	if err != nil || !st.Mode().IsRegular() {
+		return nil, nil, errors.New("Its file isn’t on the Kindle any more")
+	}
+	if st.Size() > 16<<20 {
+		return nil, nil, errors.New("That calendar is too big (over 16 MB)")
+	}
+	body, err := os.ReadFile(p)
+	if err != nil {
+		return nil, nil, err
+	}
+	cal, err := ParseICS(strings.NewReader(string(body)), f.k.zone())
+	if err != nil {
+		return nil, nil, errors.New("That file isn’t a calendar (iCal / .ics)")
+	}
+	return body, cal, nil
+}
+
+// File shows the calendar file at rel (from the user storage) in the Calendar, or reads it again
+// when it is there already.
+func (f *Feeds) File(rel string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	body, cal, err := f.readFile(rel)
+	if err != nil {
+		return err
+	}
+	l, at := f.list(), -1
+	for i := range l {
+		if l[i].File == rel {
+			at = i
+		}
+	}
+	now := time.Now().UnixMilli()
+	if at < 0 {
+		if len(l) >= feedMaxCount {
+			return fmt.Errorf("You can have %d calendars from outside at most", feedMaxCount)
+		}
+		name := strings.TrimSpace(cal.Name)
+		if name == "" {
+			name = strings.TrimSuffix(path.Base(rel), path.Ext(rel))
+		}
+		if utf8.RuneCountInString(name) > 40 {
+			name = string([]rune(name)[:39]) + "…"
+		}
+		l = append(l, calFeed{ID: newFeedID(), Name: name, On: true, Host: "A file on this Kindle", Added: now, File: rel})
+		at = len(l) - 1
+	}
+	if err := f.writeCache(l[at].ID, body); err != nil {
+		return err
+	}
+	l[at].Error, l[at].Updated = "", now
+	f.save(l)
+	f.rebuildLocked()
+	return nil
+}
+
+// FileGone: that calendar's file was put aside or has another name.
+func (f *Feeds) FileGone(rel string) {
+	for _, x := range f.list() {
+		if x.File == rel {
+			_ = f.Remove(x.ID)
+		}
+	}
+}
+
 // Update renames a feed or turns it on or off.
 func (f *Feeds) Update(id string, name *string, on *bool) (calFeed, error) {
 	f.mu.Lock()
@@ -304,6 +380,14 @@ func (f *Feeds) Refresh(force bool) []calFeed {
 		}
 		u, _ := f.k.Secrets.Get(feedSecret(fd.ID)).(string)
 		switch {
+		case fd.File != "":
+			if body, _, err := f.readFile(fd.File); err != nil {
+				fd.Error = err.Error()
+			} else if err := f.writeCache(fd.ID, body); err != nil {
+				fd.Error = err.Error()
+			} else {
+				fd.Error, fd.Updated = "", time.Now().UnixMilli()
+			}
 		case u == "":
 			fd.Error = "Its address isn’t on this Kindle (backups leave it out): remove it and add it again"
 		case !online:
@@ -472,6 +556,25 @@ func (k *Kernel) feedRoutes(mux *routeMux) {
 		default:
 			writeErr(w, 405, errors.New("GET or POST"))
 		}
+	})
+	// a calendar file on the Kindle (Files opens an .ics so)
+	mux.HandleFunc("/api/calendar/feeds/file", func(w http.ResponseWriter, r *http.Request) {
+		var in struct{ Path string }
+		if r.Method != http.MethodPost || readJSON(r, &in) != nil || in.Path == "" {
+			writeErr(w, 400, errors.New("POST a path"))
+			return
+		}
+		if err := k.Feeds.File(in.Path); err != nil {
+			writeErr(w, 400, err)
+			return
+		}
+		for _, x := range k.Feeds.list() {
+			if x.File == in.Path {
+				writeJSON(w, x)
+				return
+			}
+		}
+		writeErr(w, 500, errors.New("No such calendar"))
 	})
 	mux.HandleFunc("/api/calendar/feeds/refresh", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {

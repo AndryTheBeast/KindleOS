@@ -137,11 +137,14 @@ If the screens still look old, use **KUAL → KindleOS → Reinstall shell (afte
 
 ### Removing KindleOS
 
-There is no uninstall command yet. To take KindleOS off:
+KindleOS is removed by deleting three things from the Kindle drive. Your own files lie inside one of them: the books, documents and pictures you sent to KindleOS or made in it are in `kindleos/user`. So take them out first:
 
-1. In KUAL, choose **Start with the Kindle: off** (it takes the start-up job away), then **Stop KindleOS**.
-2. Copy `kindleos/backups` to your computer if you want to keep your data.
-3. Delete `kindleos/`, `extensions/kindleos/` and `documents/KindleOS.sh` from the Kindle drive.
+1. In KindleOS, open **Settings → Your files → Before you remove KindleOS** and tap **Take my files out**. All of them go into a folder **KindleOS files** at the top of the Kindle drive, with a fresh backup of your notes, tasks and settings. The Kindle finds the books there too.
+2. On the same page, tap **Don’t start by itself**, if it is there. (Or in KUAL: **Start with the Kindle: off**.)
+3. In KUAL, choose **Stop KindleOS**.
+4. On a computer, by the cable, delete `kindleos/`, `extensions/kindleos/` and `documents/KindleOS.sh`.
+
+If KindleOS doesn't open any more, copy `kindleos/user` and `kindleos/backups` to your computer before you delete anything. Changed your mind? **Put them back**, on the same page, brings every file to its place again.
 
 A copy of the shell stays in the Kindle's own system storage; it does nothing once the files above are gone.
 
@@ -197,7 +200,7 @@ The tiles:
 | **Night light** | Turns the [Night light](#night-light-and-wind-down) on or off: from sunset to sunrise where the Kindle knows your place, else by the hours in Settings. |
 | **Refresh** | A full E-Ink refresh to clear ghosting. |
 | **Lock** | Locks the Kindle and shows the lock screen. |
-| **Screenshot** | Saves the screen as a PNG in `documents/screenshots` (see [Files](#files)). |
+| **Screenshot** | Saves the screen as a PNG in [Your files](#your-files), under **Screenshots**. |
 | **Stay on top** | Reopen KindleOS whenever the Kindle Home appears (beta). |
 | **Today** | Opens [Today](#today). |
 | **Battery** | Opens **Settings → Battery**. |
@@ -565,6 +568,7 @@ KindleOS gathers what needs your attention in one list:
 - **Events** starting soon ("in 12 min").
 - **Timers**: a Clock timer that ran out while nobody was looking. One begun in a recipe names the dish and the step, and opens it there.
 - **Backups**: a copy off the Kindle that failed.
+- **Files from your computer**: some have come from [your folder there](#your-folder-on-the-computer).
 - **Claude**: a task on your computer that finished.
 - **Wind-down**: "Time to wind down" (see [Night light and wind-down](#night-light-and-wind-down)).
 
@@ -586,7 +590,7 @@ KindleOS gathers what needs your attention in one list:
 
 | Setting | What it does |
 |---|---|
-| **Notify me about** | A switch for each source: **Tasks**, **Events**, **Timers**, **Backups**, **Claude**. |
+| **Notify me about** | A switch for each source: **Tasks**, **Events**, **Timers**, **Backups**, **Files from your computer**, **Claude**. |
 | **Alert before an event** | 5, 10, 15 or 30 minutes. |
 | **Show alerts** (lock screen) | An event about to start, or a finished timer, takes the lock screen's bottom card until the event has started. |
 | **Wake for alerts** (lock screen) | Wakes the Kindle to show the alert even with the live clock off. Costs a little battery. A task alone never wakes the Kindle. |
@@ -953,7 +957,7 @@ Notes, checklists, links between notes and sketch pages.
 | **Checklist** (bottom, while writing) | Turns the line you are on into a checkbox, or back into text. |
 | **Link** (bottom, while writing) | Inserts a link to another note. |
 | **Sketch** (bottom, while writing) | Adds a drawing page to this note. |
-| **⋯ More** | **Links and sketch pages** (with how many there are), **Add a sketch page**, **Tags…**, **Save as text file** (to `documents/Notes`), **Beam to another Kindle**, **Show as QR code**, **History**, **Delete note**. |
+| **⋯ More** | **Links and sketch pages** (with how many there are), **Add a sketch page**, **Tags…**, **Save as text file** (into [Your files](#your-files), under **Notes**), **Beam to another Kindle**, **Show as QR code**, **History**, **Delete note**. |
 
 **Show as QR code** moves a note, or a link in it, to a phone: scan the code with the phone's camera. If the note has links, choose **The whole note** or one of the links. A QR code holds about 200 characters; for a longer note, use Beam or Save as text file.
 
@@ -1029,7 +1033,7 @@ Draw and doodle with your finger.
   - Three **inks**: Black, Gray and White.
   - The **paper** button.
 - **Undo** and **Redo** in the title bar.
-- **⋯ More**: **Clear page** (**Undo** brings the drawing back), **Rename**, **Export as SVG** (saved to `documents/Sketches`), **Refresh the screen**, **Delete sketch**.
+- **⋯ More**: **Clear page** (**Undo** brings the drawing back), **Rename**, **Export as SVG** (into [Your files](#your-files), under **Sketches**), **Refresh the screen**, **Delete sketch**.
 - In the gallery, **⋯** on a sketch: **Open the note** (for a note's sketch page), **Rename**, **Export as SVG**, **Delete**.
 
 **Papers.** Tap the paper button to draw on **Blank**, **Lined**, **Grid**, **Dot grid**, **Checklist** (a box to tick before each line), **Cornell notes** (topic, cues, notes and a summary), **Week planner** (a dated box for each day of the week it was made, and one for notes) or **Music staff**. The paper sits under your strokes, so the eraser never removes it, and an SVG export includes it.
@@ -1074,7 +1078,7 @@ Find and the AI chats understand maths too: type `x^2 - 3x + 2 = 0`, `plot sin(x
 
 Your books, sorted and searchable.
 
-- **Continue reading** at the top shows the book you're in, with its real progress (from KindleOS's own reader, the Kindle reader's records and KOReader) and how long it will take at your pace over the last two weeks. Tap it to open the book.
+- **Continue reading** at the top shows the book you're in, with its real progress (from KindleOS's own reader, the Kindle reader's records and KOReader) and how long it will take at your pace over the last two weeks. Tap it to open the book. A book you delete is no longer offered there; put it back in its place and it is, where you stopped.
 - **Reading** opens your reading page (below).
 - **Search titles, authors** (and series), and the chips (**All**, EPUB, PDF and so on) filter the list.
 - **Sort**: **Recently added**, **Title (A–Z)**, **Author**, **Series** (in their order) or **Folder**. The last three stand under their names.
@@ -1226,8 +1230,9 @@ The Kindle keeps the newest 40 articles of each site, and up to 40 sites. Pictur
 
 Browse and manage your Kindle storage.
 
+- **Your files**, on top of the first page, is the folder of what you sent to KindleOS or made in it (below).
 - The title shows how many folders and files a folder holds.
-- Tap a folder, a book, a picture or a text to open it. **⋯** beside each has the rest: **Beam to another Kindle** (books), **Read in the Library** (text files), **Rename**, **Delete** and **Info** (name, kind, location, size, modified). A file KindleOS can't open shows these at a tap. The folders the Kindle and KindleOS look for by name (such as `documents`) have no **Rename** or **Delete**: without them the Kindle would lose its library.
+- Tap a folder, a book, a picture or a text to open it. **⋯** beside each has the rest: **Beam to another Kindle** (books), **Read in the Library** (text files), **Move to Your files** (for a file that lies elsewhere; your place in a book goes along), **Rename**, **Delete** and **Info** (name, kind, location, size, modified). A file KindleOS can't open shows these at a tap. The folders the Kindle and KindleOS look for by name (such as `documents`) have no **Rename** or **Delete**: without them the Kindle would lose its library.
 - **New**: **New folder** or **New text file**.
 - **⋯ More**: **Show hidden files** / **Hide hidden files**, **Refresh**, **Screenshots**, **Go to /mnt/us** and, when something is in the trash, **Empty trash** with how much room it takes.
 
@@ -1235,7 +1240,21 @@ Browse and manage your Kindle storage.
 
 **Pictures** open full width with **Previous** / **Next**, **Info** (including the size in pixels) and **Delete**. Text files open read-only (long ones show only their beginning, about 390 KB).
 
-**Screenshots.** The **Screenshot** tile in quick settings saves the screen as a PNG in `documents/screenshots/`, named by date and time. KindleOS reads the screen itself; no extra tool is needed. **Files → ⋯ → Screenshots** jumps there.
+**Screenshots.** The **Screenshot** tile in quick settings saves the screen as a PNG in **Your files › Screenshots**, named by date and time. KindleOS reads the screen itself; no extra tool is needed. **Files → ⋯ → Screenshots** jumps there.
+
+Calendar files (`.ics`) open in the Calendar, among its subscriptions; when the file changes, so does what the Calendar shows. **⋯ → View text** shows the file itself.
+
+#### Your files
+
+What you send to KindleOS or make in it as a file lies in one folder, sorted by kind: **Books**, **Documents**, **Articles**, **Pictures**, **Screenshots**, **Sketches**, **Notes** and **Calendars**. On a computer, by the cable, it is the folder `user` inside `kindleos`; you can put files into it there, and folders of your own.
+
+**Settings → Your files** shows how many of each there are and how much room they take.
+
+- **From before**: earlier versions of KindleOS kept screenshots, articles, sketches and notes in `documents`. **Bring them here** moves them. Where you were reading and what you marked comes along, and nothing is deleted.
+- **From your computer**: a folder there that this Kindle keeps in step with (see [Your folder on the computer](#your-folder-on-the-computer)).
+- **Before you remove KindleOS**: see [Removing KindleOS](#removing-kindleos).
+
+Books anywhere else on the Kindle stay where they are, and the Library finds them there.
 
 ### Habits
 
@@ -1379,9 +1398,9 @@ Send to the Kindle from your phone, over your own Wi-Fi.
 1. Open **Receive** (or **Receive from your phone** in the Library).
 2. On your phone, on the same Wi-Fi, scan the QR code, or open the address shown and type the 6-digit PIN.
 3. From the page that opens on the phone, send:
-   - **Books** (EPUB, PDF, MOBI, AZW3, CBZ, Word, FB2, RTF, TXT, up to 200 MB each), which go to the Library;
+   - **Books** (EPUB, PDF, MOBI, AZW3, CBZ, Word, FB2, RTF, TXT, up to 200 MB each), which go to the Library (they lie in [Your files](#your-files), under **Books**);
    - **Notes**, which go to Notes;
-   - **Links**: a web page becomes a clean article (no menus, ads or comments) in `documents/Articles`; a link to a PDF or an EPUB is saved as it is; a recipe page goes to Cooking; a calendar link (`webcal://` or `.ics`) subscribes in Calendar;
+   - **Links**: a web page becomes a clean article (no menus, ads or comments) in **Your files › Articles**; a link to a PDF or an EPUB is saved as it is; a recipe page goes to Cooking; a calendar link (`webcal://` or `.ics`) subscribes in Calendar;
    - a **CSV** file of questions and answers, which becomes a Flashcards deck.
 
 Another Kindle can also share a To-Do list with this one through Receive (see [Shared lists](#shared-lists)); it shows in **Received**, and tapping it opens the list.
@@ -1558,6 +1577,7 @@ Open **Settings** from Home, quick settings or Find. The card at the top shows y
 | | **Manage apps** | Every app, built in or from the Store. Tap one for **Open**, **How it works** (its page of this manual, for built-in apps), **View in Store** (Store apps) and **Clear app data** (deletes everything that app saved; can't be undone). |
 | System | **Notifications** | See [Notifications](#notifications). |
 | | **Battery** | See [Battery and battery saver](#battery-and-battery-saver). |
+| | **Your files** | The folder of what you sent here or made here, and the way out before KindleOS is removed. See [Your files](#your-files). |
 | | **Backup & restore** | See [Backup, restore and Copy off the Kindle](#backup-restore-and-copy-off-the-kindle). |
 | | **Markdown folder** | See [Markdown folder sync](#markdown-folder-sync). |
 | | **Recently deleted** | See [Recently deleted](#recently-deleted). |
@@ -1768,6 +1788,7 @@ A small program on your computer, **kosbridge**, lends the Kindle what a compute
 
 - **Claude**: chat, Claude Code sessions and approvals (see [The Claude app](#the-claude-app)).
 - **Local AI**: a small AI on the computer's own processor (see [Local AI](#local-ai)). **Translate**, **Ask**, the morning brief in sentences and your pet's voice can use it too.
+- **Your folder**: books, pictures, documents and calendars you put into a folder on the computer come to the Kindle by themselves, made ready for it, and what you make here goes back into it (see [Your folder on the computer](#your-folder-on-the-computer)).
 - **Markdown folder**: your notes and tasks as files there (see [Markdown folder sync](#markdown-folder-sync)), and **Send to the computer** for a highlight.
 - **Live from your computer** in the Store, and **Remote testing** in Self-test.
 
@@ -1819,7 +1840,7 @@ When the computer is only asleep or away, no code is asked for: **Your computer 
 **Settings → Your computer** shows which computer is connected and whether it answers.
 
 - **Test the line** asks it now and says in how many milliseconds it answers. If nothing answers at its address, the Kindle looks for it at another one.
-- **What it does here**: Claude, Local AI and the Markdown folder, each with how it stands. Tap one to open it.
+- **What it does here**: Claude, Local AI, your folder and the Markdown folder, each with how it stands. Tap one to open it.
 - **The connection**: its address, its kosbridge's version, and since when the two know each other.
 - **Connect another computer**: it takes this one's place. A Kindle uses one computer at a time. In the
   list the one connected now stands under its name; choose the other.
@@ -1861,6 +1882,44 @@ kosbridge can also run a small AI on the computer itself, for the **Local AI** a
 - A model that is already on the computer (served by Ollama or LM Studio) can be used instead: the window lists what it finds.
 - **Use** changes the model, the bin beside one removes it, **Remove the local AI** removes all of it. The switch turns it off without removing anything.
 
+### Your folder on the computer
+
+Choose a folder on your computer, and it becomes the Kindle's: a book, a picture or a document you put into it is on the Kindle a few minutes later, made ready for E-Ink.
+
+1. Open kosbridge's window on the computer and choose **Set up the folder**. It suggests a new folder **My Kindle** in your own folder on the computer, beside your documents; you can take another one.
+2. Put files into it, or drop them on the window. The new folder has a place for each kind (**Books**, **Documents**, **Pictures**, **Calendars**), but a file is known by what it is, wherever it lies. Folders you make inside are kept on the Kindle.
+3. The Kindle asks for them by itself while KindleOS is open. **Settings → Your computer → Your folder** shows what comes, what came last (tap one to open it) and **Sync now**. What takes longer stands in the top bar. When something has come, one notification says what, however many files they were.
+
+**What becomes of them.** Your own file is never changed: what is made ready is a copy.
+
+| Kind | What is done | Where it goes |
+|---|---|---|
+| Books (EPUB; text, Word, FictionBook, RTF, Markdown and web pages become one) | Page numbers and page headings in the middle of the text, lines and words broken by a conversion, missing chapters, title and author. A well-made book goes as it is. | **Books** |
+| MOBI, AZW3, PDF, comics | They go as they are. A PDF or a text outside the folder **Books** counts as a document. | **Books** or **Documents** |
+| Pictures | Turned upright, made the size of the Kindle's screen, in its 16 grays. | **Pictures** |
+| Calendars (`.ics`) | They show in the [Calendar](#calendar-subscriptions), and change there when the file does. | **Calendars** |
+| Music, and files KindleOS can't open | They stay on the computer: KindleOS plays no music yet. You can send them all the same. | |
+
+A click on a file in the window says what was put right in it, line by line for a book, before and after for a picture; **Send it as it is** takes the untouched file instead. A book with a shop's lock (DRM) can't be read here and stays on the computer: the window says so.
+
+**Where things go, and how**, in the window:
+
+- **Where they go on the Kindle**: for each kind, a folder on the Kindle. KindleOS's own (see [Your files](#your-files)) unless you choose another.
+- **Put books right** and **Ask the local AI**: rules in the program do the work. Only the lines they aren't sure of are shown to the [local AI](#the-local-ai) on the same computer, which answers with their numbers. It never writes a word of the book, and nothing leaves the computer. Without it, unclear lines stay as they are.
+- **Pictures for E-Ink**, **Turn wide pictures**, **Pictures lighter or darker**.
+- **A file you delete here**: **Ask me about the Kindle** (as it comes), **Delete it on the Kindle too** or **It stays on the Kindle**. A file goes from the Kindle once the deleting has come to rest, some seconds later. When it is a lot (over ten files, and over half of the folder), it always asks, also when they went one after another within ten minutes.
+- **What you make there** and **Its backups**: a copy of your notes, sketches, screenshots and articles, and the last ten backups, come into **From the Kindle** in the folder.
+
+Good to know:
+
+- A file you delete on the Kindle isn't sent again, and yours on the computer stays.
+- A file you rename or move on one side keeps your place in it and your highlights. A book that lies open is replaced only when you close it.
+- A Kindle that sleeps or loses its Wi-Fi goes on where it stopped. When it is full, its page says how much room is missing.
+- When the folder is gone (a stick that isn't plugged in), nothing is changed on the Kindle until it is back.
+- **Stop using a folder** in the window leaves every file where it is, on both sides.
+- Hidden files, and files that are still being copied, are left alone. Up to 5,000 files.
+- The Kids profile can't start it by hand.
+
 ### kosbridge on the computer
 
 | Command | What it does |
@@ -1871,6 +1930,7 @@ kosbridge can also run a small AI on the computer itself, for the **Local AI** a
 | `kosbridge pair` | Prints a new pairing code (valid 10 minutes, once). |
 | `kosbridge status` | Shows what is set up and running. |
 | `kosbridge dev <folder>` | Serves an app folder to the Kindle (see below). |
+| `kosbridge folder <folder>` | Keeps a folder for the Kindle in step with it (see [Your folder on the computer](#your-folder-on-the-computer)). Without a folder it says which one is set; `--off` stops, and the files stay. |
 | `kosbridge sync <folder>` | Keeps a Markdown folder in step with the Kindle's notes and tasks (see [Markdown folder sync](#markdown-folder-sync)). |
 | `kosbridge uninstall` | Removes its hooks and the autostart, stops the bridge. `--purge` also deletes `~/.kindleos-bridge` and the installed program. |
 | `kosbridge version` | Prints the version. |
@@ -1892,6 +1952,7 @@ Each time you save, the Kindle installs the app again and reloads it if it's ope
 - The Kindle talks to kosbridge over **plain HTTP**. On your home network, anyone who can read your Wi-Fi traffic could see the chat and the token. Use it only on networks you trust.
 - **Away from home:** install Tailscale on the computer and the Kindle (or its network) and connect to the computer's `100.x.y.z` address. Don't open the port to the internet.
 - The chat can't edit files, run commands or start other agents. Work in a project goes through a separate session, whose permission requests come to you.
+- A Kindle you paired gets only what lies in the folder you chose for it, and writes only into **From the Kindle** in it.
 - To lock out every paired Kindle, delete `token` from `config.json` and restart the bridge; each Kindle then has to pair again.
 
 ---
@@ -1946,7 +2007,7 @@ For writing and publishing your own apps, see `store/README.md`.
 
 **What stays on the Kindle:**
 
-- All your notes, tasks, events, habits, journal, sketches, passes, recipes, decks and settings. They live in `kindleos/data` and `kindleos/config` on the Kindle drive.
+- All your notes, tasks, events, habits, journal, sketches, passes, recipes, decks and settings. They live in `kindleos/data` and `kindleos/config` on the Kindle drive, and your files in `kindleos/user`.
 - Secrets (the Gemini API key, the kosbridge pairing token, the GitHub and Home Assistant tokens, the backup password or token, calendar subscription addresses, the App lock and Kids PINs) are kept in `config/secrets.json`. KindleOS can write them but never shows them again, and they are never put in a backup.
 - When Claude reads your tasks, events and notes, the data goes from the Kindle to kosbridge on your computer and then to Claude as part of your chat. Every change asks you first.
 
@@ -1967,6 +2028,7 @@ For writing and publishing your own apps, see `store/README.md`.
 | A report you wrote | GitHub, where only the developer reads it | When you tap **Send** in Support. |
 | A look for a new version (nothing about you) | GitHub | Once a day, unless you turned it off, and when you tap **Look now**. |
 | Chat, sessions and approvals | kosbridge on your computer (plain HTTP on your network) | While the Claude app is open, or a task is running. |
+| The files of your folder, in both directions; the names of the folders on this Kindle, how full it is and its battery | kosbridge on your computer (plain HTTP on your network), and no further | While KindleOS is open, if you chose a folder there. |
 | Backups | Your WebDAV folder or private GitHub repository | Only if you set up Copy off the Kindle. |
 | Home Assistant requests | Your Home Assistant | While the Wall shows. |
 | What you search and the articles you open | Wikipedia (and Wikimedia's feed for the featured article and On this day) | When you use Wikipedia, or the Wikipedia widget is on Home. Only the words and titles go, with KindleOS's name, never yours. |
@@ -2075,7 +2137,7 @@ It is built and tested on the Kindle 11th generation (the plain 6-inch one of 20
 | **Ghosting** | Faint traces of earlier screens on E-Ink. |
 | **Jailbreak** | Unlocking a Kindle so it can run software like KindleOS. |
 | **Kernel (kosd)** | The part of KindleOS that runs in the background on the Kindle: it keeps your data, draws the lock screen and talks to the device. |
-| **kosbridge** | The small program on your computer that lends the Kindle Claude Code, a local AI and a Markdown folder. |
+| **kosbridge** | The small program on your computer that lends the Kindle Claude Code, a local AI and a folder for your books, pictures and documents. |
 | **KUAL** | The Kindle Unified Application Launcher, a menu for jailbreak tools. |
 | **Live clock** | The lock screen clock that keeps ticking while the Kindle sleeps. |
 | **Page by page** | A scrolling mode that turns one screen at a time. |

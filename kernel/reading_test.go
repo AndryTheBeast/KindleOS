@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -246,5 +247,113 @@ func TestReadingOneOfTwoCopies(t *testing.T) {
 	k.Reading.lastScan = time.Time{}
 	if rep = k.Reading.Report(); len(rep.Finished) != 1 || rep.Finished[0].Path != "eBooks/lamp.fb2" || len(rep.Books) != 1 {
 		t.Fatalf("finished %+v, in progress %+v", rep.Finished, rep.Books)
+	}
+}
+
+// A book that isn't there any more (taken away on the computer, deleted in Files or over USB) is not
+// one to go on with: not in the Library, on Home, on the lock screen or by the pet. Until 30 Dec 2026
+// it was, for good: twelve of them stood "in progress". Where one was in it is kept: the file put
+// back is a book in progress again. While the whole storage is away nothing is judged by it.
+func TestReadingABookThatIsGone(t *testing.T) {
+	k := newTestKernel(t)
+	was := sysRoot
+	sysRoot, k.Sim = t.TempDir(), false
+	defer func() { sysRoot, k.Sim = was, true }()
+	putBooks(t, k, map[string]string{"documents/One.txt": "one", "documents/Two.txt": "two", "documents/Three.txt": "three"})
+	at := time.Now().UnixMilli()
+	places := fmt.Sprintf(`{"documents/One.txt":{"pct":40,"at":%d,"title":"One"},"documents/Two.txt":{"pct":20,"at":%d,"title":"Two"},"documents/Three.txt":{"pct":100,"at":%d,"title":"Three"}}`, at, at-1000, at-2000)
+	_ = k.KV.Put("library", "places", json.RawMessage(places))
+	last := func(p string) {
+		_ = k.KV.Put("library", "lastBook", json.RawMessage(fmt.Sprintf(`{"title":"x","path":%q,"at":%d}`, p, at)))
+	}
+	h, gone := k.Routes(), ""
+	report := func() (string, string) {
+		k.Reading.lastScan = time.Time{}
+		var rep ReadingReport
+		code, body := askKernelHere(t, h, "GET", "/api/reading", "")
+		if code != 200 || json.Unmarshal([]byte(body), &rep) != nil {
+			t.Fatalf("%d %s", code, body)
+		}
+		l := []string{}
+		gone = rep.Gone
+		for _, b := range rep.Books {
+			l = append(l, b.Title)
+		}
+		for _, b := range rep.Finished {
+			l = append(l, b.Title+" (finished)")
+		}
+		raw, _ := k.KV.Get("library", "lastBook")
+		return strings.Join(l, ", "), string(raw)
+	}
+	last("documents/One.txt")
+	if l, b := report(); l != "One, Two, Three (finished)" || !strings.Contains(b, "One.txt") {
+		t.Fatalf("all three there: %s; the last %s", l, b)
+	}
+	one, aside := filepath.Join(k.userRoot(), "documents", "One.txt"), filepath.Join(t.TempDir(), "One.txt")
+	if err := os.Rename(one, aside); err != nil {
+		t.Fatal(err)
+	}
+	_ = os.Remove(filepath.Join(k.userRoot(), "documents", "Three.txt"))
+	// what was finished stays finished: that was read, wherever the file is
+	if l, b := report(); l != "Two, Three (finished)" || b != "null" || gone != "documents/One.txt" {
+		t.Errorf("One is gone: %s; the last %s; said %q", l, b, gone)
+	}
+	if _, _ = report(); gone != "" {
+		t.Errorf("said again: %q", gone)
+	}
+	// (Two is the last one now, and is there: it stays)
+	last("documents/Two.txt")
+	if _, b := report(); !strings.Contains(b, "Two.txt") {
+		t.Errorf("the last one is there: %s", b)
+	}
+	if err := os.Rename(aside, one); err != nil {
+		t.Fatal(err)
+	}
+	if l, _ := report(); l != "One, Two, Three (finished)" {
+		t.Errorf("put back: %s", l)
+	}
+	// the storage is away (the Kindle is a drive on a computer): nothing is forgotten for it
+	root := k.Root
+	defer func() { k.Root = root }()
+	k.Root = filepath.Join(t.TempDir(), "away")
+	if !k.bookGone("documents/none.txt") {
+		k.Root = root
+		if !k.bookGone("documents/none.txt") || k.bookGone("documents/One.txt") || k.bookGone("") {
+			t.Error("which is gone")
+		}
+	} else {
+		t.Error("judged while the storage was away")
+	}
+}
+
+// The page opens another book in the very moment the kernel forgets the one that is gone: what the
+// page wrote stays. (Read, judged and written in three steps, the kernel's "none" came after it and
+// wiped out the book just opened: 30 Dec 2026.)
+func TestTheBookJustOpenedIsNotForgotten(t *testing.T) {
+	k := newTestKernel(t)
+	putBooks(t, k, map[string]string{"documents/There.txt": "there"})
+	gone, there := json.RawMessage(`{"title":"Gone","path":"documents/Gone.txt","at":1}`), json.RawMessage(`{"title":"There","path":"documents/There.txt","at":2}`)
+	for i := 0; i < 300; i++ {
+		_ = k.KV.Put("library", "lastBook", gone)
+		done := make(chan struct{})
+		go func() { k.forgetGoneBook(); close(done) }()
+		time.Sleep(time.Duration(i%10) * 50 * time.Microsecond)
+		if err := k.KV.Put("library", "lastBook", there); err != nil {
+			t.Fatal(err)
+		}
+		<-done
+		if raw, _ := k.KV.Get("library", "lastBook"); string(raw) != string(there) {
+			t.Fatalf("round %d: the book just opened is %s", i, raw)
+		}
+	}
+	// PutIf: only while it is what was read
+	if ok, err := k.KV.PutIf("library", "lastBook", gone, json.RawMessage("null")); ok || err != nil {
+		t.Errorf("written over something else: %v %v", ok, err)
+	}
+	if ok, err := k.KV.PutIf("library", "lastBook", there, json.RawMessage("null")); !ok || err != nil {
+		t.Errorf("not written: %v %v", ok, err)
+	}
+	if ok, _ := k.KV.PutIf("library", "nothing-there", json.RawMessage("null"), json.RawMessage("1")); !ok {
+		t.Error("a key that isn't there reads as null, and is written")
 	}
 }

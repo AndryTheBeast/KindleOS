@@ -345,6 +345,10 @@ Rules that came out of the sweep:
   work is done as soon as it is connected. A row says "No computer connected", never "not paired", and never
   sends anybody to another app. The two steps stand in ordinary letters (`.pc-step`): they
   are sentences, not names.
+- **A step that is done has a tick in its number's place** (`.badge.yes`, the icon `check` in it), in the
+  same black square and on the same middle: the square never changes its size, and its row keeps its
+  words, so that nothing on the page moves when a step is done. The number's own few pixels of
+  room (`badge()` in `ui.js`) are for figures alone. Used by *Your folder* while it isn't set up.
 - **A time's colon stands on the middle of its figures**, wherever the system writes a
   time: a font puts it on the line, at the height of small letters. `text:` does it by
   itself (`ui.put`, `ui.times`); on the lock screens `canvas.text` does. A line that
@@ -536,6 +540,8 @@ invisible in Ink (24 Dec 2026), each a `#444` nobody had given an Ink rule.
   words of a question wrap. A name in a list is cut with "…" and is whole on its own
   page. When a name and a date share a line, the date comes first ("02:11 · Harbour
   Gazette"): a long name may lose its end, a date never.
+- A plain list begins with a line of its own, so it never stands on the box, card or button above it:
+  0.9rem between them (`.fm-mine`); `tools/pixel-audit-collect.js`, rule 6, says so when it does.
 - What explains a setting is read whole: in a boxed list a row's two lines wrap at the
   big text, in High contrast, in Mono, in a serif **and with larger tap targets** (a
   larger switch leaves its words less room: "…while KindleOS is op…", 28 Dec 2026).

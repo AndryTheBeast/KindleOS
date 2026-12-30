@@ -5,6 +5,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 	"golang.org/x/text/unicode/norm"
@@ -160,32 +161,32 @@ func (s *Books) search(rel, as, q string, from int) (hits []bookHit, next int, e
 	w.add(strings.TrimSpace(q))
 	hits, next = []bookHit{}, -1
 	if len(w.fold) < 2 {
-		return hits, next, errBookWord
+		return hits, next, bookread.ErrWord
 	}
-	err = s.with(rel, as, func(z bookBox, b *book) error {
-		if from < 0 || from >= len(b.parts) {
-			return errBookPart
+	err = s.with(rel, as, func(z bookread.Box, b *bookread.Book) error {
+		if from < 0 || from >= len(b.Cuts) {
+			return bookread.ErrPart
 		}
 		until := time.Now().Add(bookSearchTime)
-		for n := from; n < len(b.parts); n++ {
+		for n := from; n < len(b.Cuts); n++ {
 			if n > from && (len(hits) >= bookSearchHits || time.Now().After(until)) {
 				next = n
 				return nil
 			}
-			if pb, ok := z.(pageBox); ok {
-				hits = append(hits, bookPartText(pb.text(n)).find(w.fold, n)...)
+			if pb, ok := z.(bookread.PageBox); ok {
+				hits = append(hits, bookPartText(pb.Text(n)).find(w.fold, n)...)
 				continue
 			}
-			p := b.parts[n]
-			if s.cut != p.file {
-				pieces, _, err := b.clean(z, p.file)
+			p := b.Cuts[n]
+			if s.cut != p.File {
+				pieces, _, err := b.Clean(z, p.File)
 				if err != nil {
 					continue // a broken chapter doesn't end the search
 				}
-				s.cut, s.pieces = p.file, pieces
+				s.cut, s.pieces = p.File, pieces
 			}
-			if p.piece < len(s.pieces) {
-				hits = append(hits, bookPartText(s.pieces[p.piece]).find(w.fold, n)...)
+			if p.Piece < len(s.pieces) {
+				hits = append(hits, bookPartText(s.pieces[p.Piece]).find(w.fold, n)...)
 			}
 		}
 		return nil

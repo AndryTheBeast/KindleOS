@@ -1893,3 +1893,25 @@ leaving the Kindle, or a model that speaks for the pet without being asked.
     answers. Today another one takes the place of the first, and coming home asks for a new code.
 71. **The line's day:** the page could keep how fast the computer answered through the day in one small graph, so that
     "it is slow in the evening" is seen and not guessed.
+
+## From the folder on the computer (30 December 2026, item 78)
+
+72. **Write with the computer's keyboard:** a note of the Kindle's opens in kosbridge's window, and every line typed
+    there stands on the Kindle a moment later. The line between the two is there already.
+73. **KindleOS updated from the computer:** a zip dropped on kosbridge's window is checked and handed over, for a Kindle whose
+    Wi-Fi has no internet.
+74. **A Calibre library watched:** kosbridge reads its list (`metadata.db`, only read) and offers its books by shelf: title, author, series and cover
+    are known there, so nothing has to be guessed.
+75. **The morning paper:** at a set hour kosbridge makes one book of the news you follow, the day's events and the
+    weather, and it lies on the Kindle before you wake.
+76. **Links in the folder:** a text file with addresses in it, or a link dropped on the window, becomes articles.
+77. **Dictionaries and Wikipedia packs made there:** the slow work of making a pack is the computer's, the Kindle only gets it.
+78. **Each Kindle its own rules:** with two Kindles in one house: which kinds go to which, and a sub-folder for the child's.
+79. **Pictures for the lock screen:** a sub-folder "Lock screen" whose pictures take turns there, already
+    in the screen's size and grays.
+80. **What was put right, on the Kindle too:** a book's page (About this book) says "38 page numbers taken out", with the
+    way back to the untouched one.
+81. **A stand-in that says nothing for a minute** (the folder's own does since 30 December; the others don't)**:** every fake service of the tests answers at once. The fault with the quiet folder would have been seen here with
+    one switch that makes a stand-in keep still for as long as the real one may (rule 16: "almost impossible to happen").
+82. **A whole sentence missing is worse than a page number left:** the count of words before and after, which the test with real books makes, could be made
+    for every book, and one that loses more than the rules explain goes as it is.

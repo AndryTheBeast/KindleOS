@@ -144,7 +144,7 @@ func TestLockPictureAhead(t *testing.T) {
 // over it, but not when the owner went there.
 func TestStockHomeStaysBehind(t *testing.T) {
 	a, b := stockFrontFor, stockFrontStep
-	stockFrontFor, stockFrontStep = 1200*time.Millisecond, 20*time.Millisecond
+	stockFrontFor, stockFrontStep = 4*time.Second, 20*time.Millisecond // (1.2 s were over on a busy computer before the stand-in had said what is in front)
 	defer func() { stockFrontFor, stockFrontStep = a, b }()
 	for _, app := range []string{"com.lab126.KPPMainApp", "com.lab126.booklet.home", "com.lab126.booklet.reader"} {
 		for _, leaves := range []bool{false, true} {

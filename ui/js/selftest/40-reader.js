@@ -1,4 +1,4 @@
-/* Self-test: KindleOS's own book reader (ui/js/apps/reader.js, kernel/book.go).
+/* Self-test: KindleOS's own book reader (ui/js/apps/reader.js, kernel/bookread).
  * The book is made by the kernel for the test (selftestBook in
  * kernel/selftest.go): nine chapters and notes, the fifth cut in pieces. */
 (function () {
@@ -321,6 +321,51 @@
       .tap('Contents').tap('Bookmarks')
       .back()
       .until(function () { return !!el().parentNode && Math.abs(R().clip.scrollTop - was) <= 1 || 'at ' + R().clip.scrollTop + ', it was at ' + was; }, 'and from another tab of it too', 6000);
+    fresh(t);
+  });
+
+  // (Seen on the Kindle, 30 Dec 2026: half a second after a scroll the reader looks at the chapters
+  // beside the page. With Contents over the book by then every height was 0, the next chapter's
+  // place too, and back in the book it jumped on by a whole chapter.)
+  T('By finger: Contents opened right after a scroll, and Back: the book is where it was', function (t) {
+    var was = 0;
+    fresh(t, 'finger');
+    openIt(t).until(function () { return R().scrolls() && R().ready(1) || 'not laid out yet'; }, 'it scrolls, and the next part lies under it', 15000);
+    tapPage(t, 0.5, 0.05, 'the menu')
+      .until(function () { return !!ST.find('Contents'); }, 'the menu is open', 5000)
+      ['do']('two screens down, and Contents a moment later', function () {
+        var b = ST.find('Contents');
+        was = R().clip.scrollTop = Math.round(R().height() * 2.3);
+        setTimeout(function () { ST.press ? ST.press(b) : b.click(); }, 300);
+      })
+      .until(function () { return !!seek('Chapter 5'); }, 'the contents, over the book', 8000)
+      .wait(1500)
+      .back()
+      .until(function () { return !!el().parentNode; }, 'back in the book', 6000)
+      .wait(1500)
+      .ok(function () { return Math.abs(R().clip.scrollTop - was) <= 1 && at().part === 0 || 'at ' + R().clip.scrollTop + ' in part ' + at().part + ', it was at ' + was; }, 'the same lines on the screen');
+    fresh(t);
+  });
+
+  T('By finger: closed from Contents (Home), it opens again where it was, and the Library says how far', function (t) {
+    var was = 0, saved = null;
+    function place(d) { for (var k in d) if (d.hasOwnProperty(k)) return d[k]; return null; }
+    fresh(t, 'finger');
+    openIt(t)['do']('to the third chapter', function () { R().go(2, function () { return 0; }); })
+      .until(function () { return at().part === 2 && R().ready(1) && R().ready(3) || JSON.stringify(at()); }, 'there, with the chapters beside it', 15000)
+      ['do']('a screen and a half down', function () { R().clip.scrollTop += Math.round(R().height() * 1.5); })
+      .wait(2600)
+      ['do']('where', function () { was = R().into(); })
+      .api('GET', '/api/kv/library/places', null, function (d) { saved = place(d); return !!saved && saved.p === 2 && saved.pct > 0 || JSON.stringify(d); });
+    tapPage(t, 0.5, 0.05, 'the menu')
+      .tap('Contents')
+      .until(function () { return !!seek('Chapter 5'); }, 'the contents, over the book', 8000)
+      .home().wait(900)
+      .api('GET', '/api/kv/library/places', null, function (d) {
+        var x = place(d);
+        return !!x && x.p === saved.p && x.b === saved.b && Math.abs(x.f - saved.f) < 0.01 && Math.abs(x.pct - saved.pct) <= 0.2 || JSON.stringify(x) + ', it was ' + JSON.stringify(saved);
+      });
+    openIt(t).until(function () { return at().part === 2 && Math.abs(R().into() - was) < 60 || 'part ' + at().part + ', ' + R().into() + ' into it; it was ' + was; }, 'opened again: the same lines', 9000);
     fresh(t);
   });
 

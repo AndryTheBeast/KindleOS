@@ -1,4 +1,4 @@
-package main
+package bookread
 
 import (
 	"regexp"
@@ -73,7 +73,7 @@ func mathKids(n *html.Node, open bool) []*html.Node {
 }
 
 func mathText(n *html.Node) string {
-	s := mathSame.Replace(textOf(n))
+	s := mathSame.Replace(TextOf(n))
 	return strings.Map(func(r rune) rune {
 		if r >= 0x1d400 && r <= 0x1d7ff { // 𝐅, 𝑥: letters of their own that few fonts have
 			d, _ := utf8.DecodeRuneInString(norm.NFKC.String(string(r)))
@@ -213,7 +213,7 @@ func mathOne(n *html.Node) (string, mathKind) {
 		}
 		return s, mathPlain
 	case "mspace":
-		if w, err := strconv.ParseFloat(strings.TrimRight(attr(n, "width"), "emx "), 64); err == nil && w <= 0 {
+		if w, err := strconv.ParseFloat(strings.TrimRight(Attr(n, "width"), "emx "), 64); err == nil && w <= 0 {
 			return "", mathPlain
 		}
 		return " ", mathPlain
@@ -221,7 +221,7 @@ func mathOne(n *html.Node) (string, mathKind) {
 		return mathScripts(t, k)
 	case "mfrac":
 		a, b := mathPart(k, 0), mathPart(k, 1)
-		if strings.HasPrefix(attr(n, "linethickness"), "0") {
+		if strings.HasPrefix(Attr(n, "linethickness"), "0") {
 			return a + " over " + b, mathFrac
 		}
 		if strings.Contains(a, " ") {
@@ -384,9 +384,9 @@ func mathLines(m *html.Node) []string {
 
 var texDisplayRe = regexp.MustCompile(`^\{\\(?:displaystyle|textstyle)\s*(.*)\}$`)
 
-// plainMath puts every formula under n into words. A formula shown on its own
+// PlainMath puts every formula under n into words. A formula shown on its own
 // is handed to block, which says what stands in the page for it.
-func plainMath(n *html.Node, block func(lines []string) []*html.Node) {
+func PlainMath(n *html.Node, block func(lines []string) []*html.Node) {
 	for c := n.FirstChild; c != nil; {
 		next := c.NextSibling
 		if c.Type != html.ElementNode {
@@ -395,8 +395,8 @@ func plainMath(n *html.Node, block func(lines []string) []*html.Node) {
 		}
 		m, wrap := c, mathTag(c) != "math"
 		if wrap {
-			if !strings.Contains(attr(c, "class"), "mwe-math-element") {
-				plainMath(c, block)
+			if !strings.Contains(Attr(c, "class"), "mwe-math-element") {
+				PlainMath(c, block)
 				c = next
 				continue
 			}
@@ -419,12 +419,12 @@ func plainMath(n *html.Node, block func(lines []string) []*html.Node) {
 			lines = mathLines(m)
 		}
 		if len(lines) == 0 {
-			tex := attr(c, "alttext")
+			tex := Attr(c, "alttext")
 			if m != nil && tex == "" {
-				tex = attr(m, "alttext")
+				tex = Attr(m, "alttext")
 			}
-			if i := find(c, atom.Img); tex == "" && len(i) > 0 {
-				tex = attr(i[0], "alt")
+			if i := Find(c, atom.Img); tex == "" && len(i) > 0 {
+				tex = Attr(i[0], "alt")
 			}
 			if x := texDisplayRe.FindStringSubmatch(strings.TrimSpace(tex)); x != nil {
 				tex = x[1]
@@ -433,7 +433,7 @@ func plainMath(n *html.Node, block func(lines []string) []*html.Node) {
 				lines = []string{tex}
 			}
 		}
-		own := attr(c, "display") == "block" || m != nil && attr(m, "display") == "block"
+		own := Attr(c, "display") == "block" || m != nil && Attr(m, "display") == "block"
 		var in []*html.Node
 		if own && len(lines) > 0 {
 			// the comma or full stop after it stays with it

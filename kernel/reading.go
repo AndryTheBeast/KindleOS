@@ -68,7 +68,8 @@ type ReadingReport struct {
 	Best      int           `json:"best"`
 	ReadToday bool          `json:"readToday"`
 	Sim       bool          `json:"sim,omitempty"`
-	Sources   []string      `json:"sources"` // where progress came from
+	Sources   []string      `json:"sources"`        // where progress came from
+	Gone      string        `json:"gone,omitempty"` // the book to go on with, that isn't there any more: just forgotten
 }
 
 type readingLog map[string]map[string]float64 // date → path → percent
@@ -484,7 +485,8 @@ func (r *Reading) reportLog() (ReadingReport, readingLog) {
 			rep.Finished = append(rep.Finished, b)
 			continue
 		}
-		if b.Percent <= 0 {
+		// (one that isn't there any more is no book to go on with; the simulator's samples never were)
+		if b.Percent <= 0 || b.Source != "sample" && r.k.bookGone(b.Path) {
 			continue
 		}
 		rep.Books = append(rep.Books, b)
@@ -518,7 +520,10 @@ func (k *Kernel) readingRoutes(mux *routeMux) {
 			writeErr(w, 405, errors.New("GET only"))
 			return
 		}
-		writeJSON(w, k.Reading.Report())
+		gone := k.forgetGoneBook()
+		rep := k.Reading.Report()
+		rep.Gone = gone
+		writeJSON(w, rep)
 	})
 }
 

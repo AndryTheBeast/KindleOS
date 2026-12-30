@@ -133,7 +133,7 @@ func TestBriefInSentences(t *testing.T) {
 		t.Errorf("asked again once: %+v %v, %d questions", kept, err, len(pc.asked)-n)
 	}
 	// always made up, or too long: given up after the second try, in words
-	for how, why := range map[string]string{"brief-lies": "the number 31 is not among the facts", "brief-long": "letters"} {
+	for how, why := range map[string]string{"brief-lies": "the number 47 is not among the facts", "brief-long": "letters"} {
 		seedForecast(k, Day{Date: ymd(17), Max: 15, Min: float64(len(how)), Text: "Partly cloudy"}) // (other facts, so that it is asked)
 		pc.set(how)
 		n = len(pc.asked)

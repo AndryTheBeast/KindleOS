@@ -7,10 +7,10 @@
   if (!window.ST || !ST.mf) return;
   var MF = ST.mf, U = KOS.util;
   var T = function (name, fn, o) { ST.test('Files', name, fn, o); };
-  var D = 'documents', SHOTS = 'documents/screenshots', FOLDER = 'documents/Self-test folder';
+  var D = 'documents', SHOTS = 'kindleos/user/Screenshots', MINE = 'kindleos/user', FOLDER = 'documents/Self-test folder';
 
   // one row per file or folder is one control
-  ST.alike('files', /^(?!(Back|New|More|Options|New folder|New text file|Show hidden files|Hide hidden files|Refresh|Screenshots|Go to \/mnt\/us|Open folder|View picture|View text|Read|Read in the Library|Beam to another Kindle|Rename|Delete|Info|Cancel|Create|Move to trash|Empty trash|OK|New…|Try again|Previous|Next|Previous page|Next page|field .*|hold .*|\(no label.*)$)/, 'a file or folder');
+  ST.alike('files', /^(?!(Back|New|More|Options|New folder|New text file|Show hidden files|Hide hidden files|Refresh|Screenshots|Go to \/mnt\/us|Open folder|View picture|View text|Read|Read in the Library|Your files|Move to Your files|Show in the Calendar|Beam to another Kindle|Rename|Delete|Info|Cancel|Create|Move to trash|Empty trash|OK|New…|Try again|Previous|Next|Previous page|Next page|field .*|hold .*|\(no label.*)$)/, 'a file or folder');
 
   function hidden(t, on) { return MF.kvPut(t, 'files', 'prefs', { hidden: on }); }
   function rows() { return MF.titles(); }
@@ -90,7 +90,7 @@
           if (dir && seenFile) return false;
           if (!dir) seenFile = true;
         }
-        return r.indexOf('Self-test folder') >= 0 && r.indexOf('screenshots') >= 0 && r.indexOf('Self-test Book.epub') >= 0;
+        return r.indexOf('Self-test folder') >= 0 && r.indexOf('Self-test Book.epub') >= 0;
       }, 'folders first, then files')
       .ok(function () { return /^Book \(EPUB\) · \d+(\.\d)? (B|KB) · /.test(subOf('Self-test Book.epub')); }, 'a book: its kind and size')
       .ok(function () { return /^Text \(TXT\)/.test(subOf('Self-test Story.txt')) && /^Book \(PDF\)/.test(subOf('Self-test Guide.pdf')); }, 'a text and a PDF: their kinds')
@@ -459,16 +459,16 @@
     MF.more(t, 'list', 'GET', /^\/api\/fs\/list\?path=(&|$)/, 'Refresh lists the folder again');
     t.tap('More')
       .tap('Screenshots')
-      .until(function () { return /^screenshots /.test(MF.title()); }, 'the screenshots folder')
+      .until(function () { return /^Screenshots /.test(MF.title()); }, 'the screenshots folder')
       .see('Self-test picture 1.png')
       .tap('More')
-      .ok(function () { return !/Screenshots/.test(sheetText()) && /Go to \/mnt\/us/.test(sheetText()); }, 'no Screenshots item in the screenshots folder')
+      .ok(function () { return !ST.find({ text: 'Screenshots', 'in': '#overlay' }) && /Go to \/mnt\/us/.test(sheetText()); }, 'no Screenshots item in the screenshots folder')
       .tap('$.scrim')
       .launch('files', { path: D })
       .tap('More')
       .ok(function () { return /^documents/.test(sheetText()); }, 'the menu is named after the folder')
       .tap('Screenshots')
-      .until(function () { return /^screenshots /.test(MF.title()); }, 'Screenshots from another folder');
+      .until(function () { return /^Screenshots /.test(MF.title()); }, 'Screenshots from another folder');
   });
 
   T('Errors: a missing folder, a file gone before you act, a folder that can’t be made', function (t) {

@@ -667,7 +667,7 @@ func TestOddSharedListSurvives(t *testing.T) {
 func TestOddReceive(t *testing.T) {
 	k, base, c := dropRig(t)
 	signIn(t, k, base, c)
-	docs := filepath.Join(k.userRoot(), "documents")
+	docs := filepath.Join(k.userRoot(), "kindleos", "user", "Books")
 	say := func(what string, code int, out map[string]any) {
 		t.Helper()
 		m, _ := out["error"].(string)

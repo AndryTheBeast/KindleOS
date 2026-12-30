@@ -94,6 +94,16 @@
       });
     });
   };
+  // What a test added inside a setting (live.folder) isn't in what was kept of it: settings are merged, so it is
+  // said by name that it goes. (Left switched off by the Top bar's test, "Files from your computer"
+  // was missing in the bar for the suites after it: seen on the Kindle, 30 Dec 2026.)
+  function backTo(was, now) {
+    if (!was || !now || typeof was !== 'object' || typeof now !== 'object' || was instanceof Array || now instanceof Array) return was;
+    var out = {}, k;
+    for (k in now) if (now.hasOwnProperty(k) && !was.hasOwnProperty(k)) out[k] = null;
+    for (k in was) if (was.hasOwnProperty(k)) out[k] = backTo(was[k], now[k]);
+    return out;
+  }
   K.timeShift = 0; // ms a test moved KOS.time forward
   K.restore = function (t) {
     return t.step('put the data back', function (done) {
@@ -107,7 +117,7 @@
         patch = patch || {};
         var parts = p.split('.'), cur = patch;
         for (var i = 0; i < parts.length - 1; i++) { cur[parts[i]] = cur[parts[i]] || {}; cur = cur[parts[i]]; }
-        cur[parts[parts.length - 1]] = s.settings[p];
+        cur[parts[parts.length - 1]] = backTo(s.settings[p], KOS.settings.get(p, null));
       }
       function one(err) { if (err) errs.push(err.message); if (--n === 0) done(errs.length ? 'putting back: ' + errs.join(', ') : null); }
       var keys = [];

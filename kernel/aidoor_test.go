@@ -12,6 +12,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
 )
 
 // pcStandIn is kosbridge with a local AI, as the Kindle sees it: it answers
@@ -108,7 +110,7 @@ func (p *pcStandIn) answer(a pcAsked) string {
 		p.briefs++
 		switch {
 		case p.how == "brief-lies", p.how == "brief-lies-once" && p.briefs == 1:
-			return "Sunny and 31°, with 7 meetings before lunch."
+			return "Sunny and 47°, with 7 meetings before lunch."
 		case p.how == "brief-long":
 			return strings.Repeat("A day like any other, and then some more of it. ", 4)
 		}
@@ -342,7 +344,7 @@ func TestDoorWhenTheComputerIsNotAsItShouldBe(t *testing.T) {
 	// nothing to ask, too much, an unknown kind or brain: refused at the door
 	for _, in := range []aiAsk{{}, {Text: " "}, {Text: strings.Repeat("x", aiDoorText+1)}, {Text: "x", Kind: "poem"}, {Text: "x", Brain: "gpt"}} {
 		if _, _, err := k.Door.ask(in); err == nil {
-			t.Errorf("%+v was taken", clip(fmt.Sprint(in), 60))
+			t.Errorf("%+v was taken", bookread.Clip(fmt.Sprint(in), 60))
 		}
 	}
 	// no computer at all: said in words, and no cloud takes its place unasked

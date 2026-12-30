@@ -33,6 +33,9 @@ type server struct {
 	ai     *aiHub // the local AI (ai.go), made on first use
 	aiOnce sync.Once
 
+	folders    *folderHub // the user's folder for the Kindle (folder.go), made on first use
+	folderOnce sync.Once
+
 	asked atomic.Int64 // when somebody else on the network last asked who we are
 }
 
@@ -141,6 +144,17 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("POST /sync/put", s.auth(s.syncPut))
 	mux.HandleFunc("POST /sync/delete", s.auth(s.syncDelete))
 	mux.HandleFunc("POST /sync/append", s.auth(s.syncAppend))
+	mux.HandleFunc("POST /folder/ask", s.auth(s.folderAsk)) // folder_kindle.go
+	mux.HandleFunc("GET /folder/get", s.auth(s.folderGet))
+	mux.HandleFunc("GET /folder/up", s.auth(s.folderUp))
+	mux.HandleFunc("POST /folder/up", s.auth(s.folderUp))
+	mux.HandleFunc("GET /admin/folder", s.auth(s.folderAdmin)) // folder_view.go
+	mux.HandleFunc("POST /admin/folder", s.auth(s.folderAdmin))
+	mux.HandleFunc("GET /admin/folder/item", s.auth(s.folderItemHTTP))
+	mux.HandleFunc("GET /admin/folder/pic", s.auth(s.folderPic))
+	mux.HandleFunc("GET /admin/folder/dirs", s.auth(s.folderDirs))
+	mux.HandleFunc("GET /admin/folder/count", s.auth(s.folderCount))
+	mux.HandleFunc("POST /admin/folder/drop", s.auth(s.folderDrop))
 	mux.HandleFunc("GET /lab/next", s.auth(s.labNext))
 	mux.HandleFunc("POST /lab/result", s.auth(s.labResultHTTP))
 	mux.HandleFunc("GET /lab/build", s.auth(s.labBuildHTTP))
@@ -516,6 +530,7 @@ func runServer() error {
 		BaseContext: func(net.Listener) context.Context { return ctx },
 	}
 	go hub.saver(ctx)
+	srv.folder()
 	go func() {
 		<-ctx.Done()
 		sctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
@@ -533,6 +548,7 @@ func runServer() error {
 	err = hs.Serve(ln)
 	hub.stopChat()
 	srv.asks.stopAll()
+	srv.folder().close()
 	srv.aiHub().close() // its program ends with us
 	hub.mu.Lock()
 	hub.dirty = true

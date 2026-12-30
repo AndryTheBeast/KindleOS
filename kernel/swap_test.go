@@ -132,7 +132,9 @@ func (r *swapRig) done() bool {
 func (r *swapRig) settled() {
 	r.t.Helper()
 	w := filepath.Join(r.base, "lock.watch")
-	for end := time.Now().Add(40 * time.Second); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
+	// (thirty of these run at once, each starts programs by the dozen, and Windows is slow at that: under load
+	// 40 s ran out while the files were still being moved back, 30 Dec 2026)
+	for end := time.Now().Add(180 * time.Second); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
 		if _, err := os.Stat(w); err != nil && r.done() {
 			time.Sleep(100 * time.Millisecond) // its last lines
 			return

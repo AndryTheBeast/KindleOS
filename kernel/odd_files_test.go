@@ -74,7 +74,9 @@ func oddTree(root string) map[string]string {
 	_ = filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
 		if err == nil && !d.IsDir() {
 			rel, _ := filepath.Rel(root, p)
-			out[filepath.ToSlash(rel)] = oddRead(p)
+			if d.Name() != userNote { // (it comes with the user's folder)
+				out[filepath.ToSlash(rel)] = oddRead(p)
+			}
 		}
 		return nil
 	})
@@ -801,7 +803,7 @@ func TestOddNamesReceived(t *testing.T) {
 		var got []string
 		for f, s := range oddTree(k.userRoot()) {
 			if _, had := before[f]; !had {
-				if s != words || !strings.HasPrefix(f, "documents/") || strings.HasPrefix(filepath.Base(f), ".") {
+				if s != words || !strings.HasPrefix(f, "kindleos/user/Books/") || strings.HasPrefix(filepath.Base(f), ".") {
 					t.Errorf("%q: %s with %q", n, f, s)
 				}
 				got = append(got, f)
@@ -815,7 +817,7 @@ func TestOddNamesReceived(t *testing.T) {
 		}
 	}
 	for f := range oddTree(k.Root) {
-		if strings.HasSuffix(f, "out.txt") && !strings.HasPrefix(f, "devroot/us/documents/") {
+		if strings.HasSuffix(f, "out.txt") && !strings.HasPrefix(f, "devroot/us/kindleos/user/Books/") {
 			t.Errorf("a file outside: %s", f)
 		}
 	}

@@ -1,4 +1,4 @@
-package main
+package bookread
 
 import (
 	"strings"
@@ -58,13 +58,13 @@ func raised(s string, variable bool) string {
 	return "^(" + s + ")"
 }
 
-func isNoteMark(n *html.Node) bool {
-	c := attr(n, "class")
-	return strings.Contains(c, "reference") || strings.Contains(c, "citation") || strings.HasPrefix(textOf(n), "[")
+func IsNoteMark(n *html.Node) bool {
+	c := Attr(n, "class")
+	return strings.Contains(c, "reference") || strings.Contains(c, "citation") || strings.HasPrefix(TextOf(n), "[")
 }
 
-// raiseAll does it to every <sup> and <sub> under n.
-func raiseAll(n *html.Node) {
+// RaiseAll does it to every <sup> and <sub> under n.
+func RaiseAll(n *html.Node) {
 	before := "" // the text just before a child
 	for c := n.FirstChild; c != nil; c = c.NextSibling {
 		if c.Type == html.TextNode {
@@ -74,10 +74,10 @@ func raiseAll(n *html.Node) {
 		if c.Type != html.ElementNode {
 			continue
 		}
-		said, is := textOf(c), ""
+		said, is := TextOf(c), ""
 		switch {
-		case c.DataAtom == atom.Sup && !isNoteMark(c) && c.FirstChild != nil:
-			is = raised(said, len(find(c, atom.I))+len(find(c, atom.Var)) > 0)
+		case c.DataAtom == atom.Sup && !IsNoteMark(c) && c.FirstChild != nil:
+			is = raised(said, len(Find(c, atom.I))+len(Find(c, atom.Var)) > 0)
 		case c.DataAtom == atom.Sub:
 			// "CO2" says it as it is; "log₂8" and "1011₂" don't
 			b := []rune(before)
@@ -86,7 +86,7 @@ func raiseAll(n *html.Node) {
 			}
 		}
 		if is == "" || is == said {
-			raiseAll(c)
+			RaiseAll(c)
 			before = said
 			continue
 		}

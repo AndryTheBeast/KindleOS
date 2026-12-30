@@ -107,7 +107,7 @@
     U.each(findList, function (b) {
       if (b.x && !/\.txt$/i.test(b.p)) return; // (a list kept from before 28 Dec 2026: a book for Amazon's reader, which nothing opens now)
       if ((b.t + ' ' + b.a).toLowerCase().indexOf(term) < 0) return;
-      var article = /^documents\/Articles\//.test(b.p);
+      var article = /^(documents|kindleos\/user)\/Articles\//.test(b.p);
       add({ group: 'Books', icon: /\.txt$/i.test(b.p) ? 'notes' : 'book', title: b.t,
         sub: article ? 'Article' : (b.a || typeOf(b.p)), app: 'library', params: { open: { path: b.p, title: b.t } } });
     });
@@ -139,7 +139,13 @@
   }
   function fetchReading(cb) {
     KOS.get('/api/reading', function (err, rep) {
-      if (!err && rep) { try { localStorage.setItem(CACHE, JSON.stringify(rep)); } catch (e) { /* full */ } }
+      if (!err && rep) {
+        // the book to go on with isn't there any more: this page knows it at once (the store's word comes later)
+        var db = KOS.kv('library'), last = rep.gone && db.peek('lastBook');
+        if (last && last.path === rep.gone) db.put('lastBook', null);
+        delete rep.gone;
+        try { localStorage.setItem(CACHE, JSON.stringify(rep)); } catch (e) { /* full */ }
+      }
       cb(err, rep || cached());
     });
   }
@@ -199,16 +205,17 @@
 
       // The list opens as it was found last (kept=1: at once), and then it is looked for again:
       // drawn once more only when something is different.
-      var busy = false, others = 0, foreign = {}, shown = '';
+      var busy = false, asked = false, others = 0, foreign = {}, shown = '';
       function load(manual) {
+        if (manual) asked = true; // (tapped while it looks by itself: that look answers)
         if (busy) return; // one question at a time
         busy = true;
-        if (books) return look(manual);
+        if (books) return look();
         ui.clear(listEl).appendChild(h('div', { cls: 'muted center', style: 'padding:2rem', text: 'Looking for books…' }));
         KOS.get('/api/books?kept=1', function (err, list) {
-          if (err) { busy = false; loadErr = err; return renderList(); }
+          if (err) { busy = asked = false; loadErr = err; return renderList(); }
           took(list);
-          setTimeout(function () { look(manual); }, 0);
+          setTimeout(look, 0);
         });
       }
       function took(list) {
@@ -222,9 +229,10 @@
         renderChips();
         renderList();
       }
-      function look(manual) {
+      function look() {
         KOS.get('/api/books', function (err, list) {
-          busy = false;
+          var manual = asked;
+          busy = asked = false;
           if (err) { if (manual) ui.toast(ui.whole(err.message)); } else took(list);
           if (manual && !err) ui.toast(books.length + (books.length === 1 ? ' book' : ' books'));
           // the books that lie there and KindleOS doesn't read: how many is said under the
@@ -413,7 +421,7 @@
             before = now;
             ui.clear(l);
             U.each(d.folders, function (f) {
-              l.appendChild(ui.row({ icon: 'folder', title: f.path || 'In no folder', titleWrap: true, wrap: true, endCls: 'narrow',
+              l.appendChild(ui.row({ icon: 'folder', title: f.path === KOS.yours.ROOT ? 'Your files' : f.path || 'In no folder', titleWrap: true, wrap: true, endCls: 'narrow',
                 sub: f.on ? (f.books === 1 ? '1 book' : f.books + ' books') : f.why === 'program' ? 'Left out: a program\u2019s folder' : 'Left out',
                 end: ui.switchEl(f.on, function (v) { tick(f.path, v); }) }));
             });

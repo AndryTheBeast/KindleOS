@@ -5,6 +5,8 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
 )
 
 // Who is who in a book up to the page reached, and questions about a chapter
@@ -547,20 +549,20 @@ type whoAnswer struct {
 }
 
 // partLetters is a part's text; nil when it can't be read.
-func (s *Books) partLetters(z bookBox, b *book, n int) *bookLetters {
-	if pb, ok := z.(pageBox); ok {
-		return bookPartText(pb.text(n))
+func (s *Books) partLetters(z bookread.Box, b *bookread.Book, n int) *bookLetters {
+	if pb, ok := z.(bookread.PageBox); ok {
+		return bookPartText(pb.Text(n))
 	}
-	p := b.parts[n]
-	if s.cut != p.file {
-		pieces, _, err := b.clean(z, p.file)
+	p := b.Cuts[n]
+	if s.cut != p.File {
+		pieces, _, err := b.Clean(z, p.File)
 		if err != nil {
 			return nil // a broken chapter is skipped
 		}
-		s.cut, s.pieces = p.file, pieces
+		s.cut, s.pieces = p.File, pieces
 	}
-	if p.piece < len(s.pieces) {
-		return bookPartText(s.pieces[p.piece])
+	if p.Piece < len(s.pieces) {
+		return bookPartText(s.pieces[p.Piece])
 	}
 	return nil
 }
@@ -569,9 +571,9 @@ func (s *Books) partLetters(z bookBox, b *book, n int) *bookLetters {
 // of the part), for whoTime at most, and then says who has come up so far.
 // With quiz, questions about the text from part from on are made as well.
 func (s *Books) who(rel, as string, part, u int, quiz bool, from int, seed uint32) (out whoAnswer, err error) {
-	err = s.with(rel, as, func(z bookBox, b *book) error {
-		if part < 0 || part >= len(b.parts) {
-			return errBookPart
+	err = s.with(rel, as, func(z bookread.Box, b *bookread.Book) error {
+		if part < 0 || part >= len(b.Cuts) {
+			return bookread.ErrPart
 		}
 		key := s.path + "\x00" + as + "\x00" + time.Unix(0, s.mod).String()
 		if s.tally == nil || s.tally.key != key || s.tally.parts > part {

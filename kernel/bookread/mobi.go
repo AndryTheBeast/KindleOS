@@ -1,4 +1,4 @@
-package main
+package bookread
 
 // MOBI, AZW and AZW3 without a lock, for KindleOS's own reader. Inside is
 // HTML, in one long text packed in records of 4096 bytes:
@@ -37,30 +37,30 @@ const (
 	mobiCut     = 400 << 10 // a text without page breaks is cut about here
 )
 
-const none32 = 0xffffffff
+const None32 = 0xffffffff
 
 // ---------------------------------------------------------------- records
 
 type palmDB struct {
-	f    *bookFile
+	f    *File
 	recs []uint32
 }
 
-func openPalm(f *bookFile) (*palmDB, error) {
+func openPalm(f *File) (*palmDB, error) {
 	head := f.at(0, 78)
 	if len(head) < 78 {
-		return nil, errBookBad
+		return nil, ErrBad
 	}
 	n := int(binary.BigEndian.Uint16(head[76:]))
 	l := f.at(78, n*8)
 	if n == 0 || len(l) < n*8 {
-		return nil, errBookBad
+		return nil, ErrBad
 	}
 	db := &palmDB{f: f, recs: make([]uint32, n+1)}
 	for i := range db.recs[:n] {
 		db.recs[i] = binary.BigEndian.Uint32(l[i*8:])
 	}
-	db.recs[n] = uint32(min(f.size, none32))
+	db.recs[n] = uint32(min(f.Size, None32))
 	return db, nil
 }
 
@@ -82,7 +82,7 @@ func (db *palmDB) rec(i, max int) []byte {
 
 func be32(b []byte, i int) uint32 {
 	if i < 0 || i+4 > len(b) {
-		return none32
+		return None32
 	}
 	return binary.BigEndian.Uint32(b[i:])
 }
@@ -142,16 +142,16 @@ type huffCdic struct {
 
 func newHuff(db *palmDB, at, n int) (*huffCdic, error) {
 	if n < 2 || n > 200 {
-		return nil, errBookBad
+		return nil, ErrBad
 	}
 	b := db.rec(at, 1<<20)
 	if !bytes.HasPrefix(b, []byte("HUFF")) {
-		return nil, errBookBad
+		return nil, ErrBad
 	}
 	h := &huffCdic{}
 	o1, o2 := int(be32(b, 8)), int(be32(b, 12))
 	if o1 < 0 || o2 < 0 || o1+1024 > len(b) || o2+256 > len(b) {
-		return nil, errBookBad
+		return nil, ErrBad
 	}
 	for i := range h.first {
 		h.first[i] = be32(b, o1+4*i)
@@ -164,11 +164,11 @@ func newHuff(db *palmDB, at, n int) (*huffCdic, error) {
 	for r := at + 1; r < at+n; r++ {
 		b := db.rec(r, 1<<20)
 		if !bytes.HasPrefix(b, []byte("CDIC")) {
-			return nil, errBookBad
+			return nil, ErrBad
 		}
 		total, width := int(be32(b, 8)), be32(b, 12)
 		if width > 20 || total > 1<<20 {
-			return nil, errBookBad
+			return nil, ErrBad
 		}
 		for i, n := 0, min(1<<width, total-len(h.dict)); i < n; i++ {
 			o := 16 + be16(b, 16+2*i)
@@ -280,9 +280,9 @@ type mobiHead struct {
 func readMobiHead(db *palmDB, base int) (*mobiHead, error) {
 	b := db.rec(base, 256<<10)
 	if len(b) < 16 {
-		return nil, errBookBad
+		return nil, ErrBad
 	}
-	h := &mobiHead{base: base, comp: be16(b, 0), n: be16(b, 8), drm: be16(b, 12) != 0, enc: 1252, img: none32, ncx: none32, frag: none32, skel: none32, fdst: none32, k8: none32, cover: none32}
+	h := &mobiHead{base: base, comp: be16(b, 0), n: be16(b, 8), drm: be16(b, 12) != 0, enc: 1252, img: None32, ncx: None32, frag: None32, skel: None32, fdst: None32, k8: None32, cover: None32}
 	if len(b) < 20 || string(b[16:20]) != "MOBI" {
 		h.text = true
 		return h, nil
@@ -290,7 +290,7 @@ func readMobiHead(db *palmDB, base int) (*mobiHead, error) {
 	l := int(min(be32(b, 20), 1<<16))
 	field := func(o int) uint32 {
 		if o+4 > 16+l {
-			return none32
+			return None32
 		}
 		return be32(b, o)
 	}
@@ -388,7 +388,7 @@ func openMobiText(db *palmDB, h *mobiHead) (*mobiText, error) {
 			return nil, err
 		}
 	default:
-		return nil, errBookBad
+		return nil, ErrBad
 	}
 	return t, nil
 }
@@ -403,7 +403,7 @@ func (t *mobiText) scan(see func(b []byte, at int)) error {
 		t.start = append(t.start, at)
 		b := t.unpack(i)
 		if at += uint32(len(b)); at > mobiTextMax {
-			return errBookBad
+			return ErrBad
 		}
 		win = append(win, b...)
 		if len(win) >= 64<<10 || i == t.h.n-1 {
@@ -415,7 +415,7 @@ func (t *mobiText) scan(see func(b []byte, at int)) error {
 	}
 	t.start = append(t.start, at)
 	if at == 0 {
-		return errBookBad
+		return ErrBad
 	}
 	return nil
 }
@@ -635,8 +635,8 @@ func (z *mobiBox) Open(name string) (io.ReadCloser, error) {
 		return io.NopCloser(io.NewSectionReader(z.db.f, int64(z.db.recs[r]), int64(z.db.size(r)))), nil
 	}
 	p := &z.pieces[z.num(name, "text/")]
-	if p.to-p.from > bookTextMax {
-		return nil, errBookBad
+	if p.to-p.from > TextMax {
+		return nil, ErrBad
 	}
 	b := z.t.get(p.from, p.to)
 	if z.k8 {
@@ -782,7 +782,7 @@ func (z *mobiBox) rewrite8(b []byte, p *mobiPiece) []byte {
 
 // ---------------------------------------------------------------- opening
 
-func openMobi(f *bookFile) (*book, bookBox, error) {
+func openMobi(f *File) (*Book, Box, error) {
 	db, err := openPalm(f)
 	if err != nil {
 		return nil, nil, err
@@ -792,11 +792,11 @@ func openMobi(f *bookFile) (*book, bookBox, error) {
 		return nil, nil, err
 	}
 	if h.drm {
-		return nil, nil, errBookLocked
+		return nil, nil, ErrLocked
 	}
 	img := h.img
 	bound := len(db.recs) - 1
-	if h.k8 != none32 && h.k8 > 0 && int(h.k8) < bound && string(db.rec(int(h.k8)-1, 8)) == "BOUNDARY" {
+	if h.k8 != None32 && h.k8 > 0 && int(h.k8) < bound && string(db.rec(int(h.k8)-1, 8)) == "BOUNDARY" {
 		if h8, err := readMobiHead(db, int(h.k8)); err == nil && !h8.drm && h8.version >= 8 {
 			if b, z, err := openKF8(db, h8, img, h.cover); err == nil {
 				return b, z, nil
@@ -810,16 +810,16 @@ func openMobi(f *bookFile) (*book, bookBox, error) {
 }
 
 func (z *mobiBox) pictures(img uint32, cover uint32) {
-	if img != none32 && int(img) < len(z.db.recs)-1 {
+	if img != None32 && int(img) < len(z.db.recs)-1 {
 		z.img, z.imgs = int(img), len(z.db.recs)-1-int(img)
 	}
-	if cover != none32 && int(cover) < z.imgs {
+	if cover != None32 && int(cover) < z.imgs {
 		z.cover = int(cover) + 1
 	}
 }
 
 // finish lists the pieces and sets up the book.
-func (z *mobiBox) finish(bk *book, toc []bookTOC) (*book, bookBox, error) {
+func (z *mobiBox) finish(bk *Book, toc []TOC) (*Book, Box, error) {
 	bk.Title, bk.Author, _ = mobiMeta(z.db.f)
 	bk.Lang = z.t.h.lang
 	names := make([]string, 0, len(z.pieces)+1)
@@ -864,13 +864,13 @@ func (z *mobiBox) mark(places []int) {
 
 // ncxOf is the list of chapters in the book's index: where turns an entry
 // into a place in the long text.
-func (z *mobiBox) ncxOf(at uint32, where func(*mobiEntry) int) (toc []bookTOC, places []int) {
-	if at == none32 {
+func (z *mobiBox) ncxOf(at uint32, where func(*mobiEntry) int) (toc []TOC, places []int) {
+	if at == None32 {
 		return nil, nil
 	}
 	l, texts := z.db.index(z.t.h.base + int(min(at, 1<<17)))
 	type line struct {
-		bookTOC
+		TOC
 		at int
 	}
 	var out []line
@@ -886,18 +886,18 @@ func (z *mobiBox) ncxOf(at uint32, where func(*mobiEntry) int) (toc []bookTOC, p
 			continue
 		}
 		level, _ := e.val(4, 0)
-		out = append(out, line{bookTOC{Title: name, Level: min(level, 5)}, p})
+		out = append(out, line{TOC{Title: name, Level: min(level, 5)}, p})
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].at < out[j].at }) // (they come level by level)
 	for _, x := range out {
 		places = append(places, x.at)
 		x.href = strconv.Itoa(x.at) // (made an address once the text is cut)
-		toc = append(toc, x.bookTOC)
+		toc = append(toc, x.TOC)
 	}
 	return toc, places
 }
 
-func (z *mobiBox) addresses(toc []bookTOC) {
+func (z *mobiBox) addresses(toc []TOC) {
 	for i := range toc {
 		if n, err := strconv.Atoi(toc[i].href); err == nil {
 			toc[i].href = z.link(n)
@@ -905,7 +905,7 @@ func (z *mobiBox) addresses(toc []bookTOC) {
 	}
 }
 
-func openKF7(db *palmDB, h *mobiHead) (*book, bookBox, error) {
+func openKF7(db *palmDB, h *mobiHead) (*Book, Box, error) {
 	t, err := openMobiText(db, h)
 	if err != nil {
 		return nil, nil, err
@@ -949,7 +949,7 @@ func openKF7(db *palmDB, h *mobiHead) (*book, bookBox, error) {
 			z.pieces = append(z.pieces, mobiPiece{from: from, to: to})
 		}
 		if len(z.pieces) > bookEntries {
-			return nil, nil, errBookBad
+			return nil, nil, ErrBad
 		}
 	}
 	toc, more := z.ncxOf(h.ncx, func(e *mobiEntry) int {
@@ -968,7 +968,7 @@ func openKF7(db *palmDB, h *mobiHead) (*book, bookBox, error) {
 
 // contentsPage reads the book's own page of contents, when the guide at its
 // top says where that is.
-func (z *mobiBox) contentsPage() (toc []bookTOC) {
+func (z *mobiBox) contentsPage() (toc []TOC) {
 	at := -1
 	for _, m := range mobiGuide.FindAll(z.t.get(0, 32<<10), -1) {
 		if bytes.Contains(bytes.ToLower(m), []byte(`type="toc"`)) {
@@ -989,11 +989,11 @@ func (z *mobiBox) contentsPage() (toc []bookTOC) {
 	if err != nil {
 		return nil
 	}
-	for _, a := range find(doc, atom.A) {
-		if t := textOf(a); t != "" && attr(a, "href") != "" {
-			n, err := strconv.Atoi(attr(a, "href"))
+	for _, a := range Find(doc, atom.A) {
+		if t := TextOf(a); t != "" && Attr(a, "href") != "" {
+			n, err := strconv.Atoi(Attr(a, "href"))
 			if err == nil {
-				toc = append(toc, bookTOC{Title: t, href: strconv.Itoa(n)})
+				toc = append(toc, TOC{Title: t, href: strconv.Itoa(n)})
 			}
 		}
 	}
@@ -1001,25 +1001,25 @@ func (z *mobiBox) contentsPage() (toc []bookTOC) {
 }
 
 // openPalmText: a Palm text without any HTML in it.
-func openPalmText(z *mobiBox) (*book, bookBox, error) {
-	if z.t.len() > bookTextMax {
-		return nil, nil, errBookBad
+func openPalmText(z *mobiBox) (*Book, Box, error) {
+	if z.t.len() > TextMax {
+		return nil, nil, ErrBad
 	}
 	b := z.utf8(z.t.get(0, z.t.len()))
 	if bytes.Contains(bytes.ToLower(b[:min(len(b), 2000)]), []byte("<html")) {
 		z.pieces = []mobiPiece{{from: 0, to: z.t.len()}}
 		return z.finish(newBook(), nil)
 	}
-	return nil, nil, errBookNew
+	return nil, nil, ErrNew
 }
 
-func openKF8(db *palmDB, h *mobiHead, img, cover uint32) (*book, bookBox, error) {
+func openKF8(db *palmDB, h *mobiHead, img, cover uint32) (*Book, Box, error) {
 	t, err := openMobiText(db, h)
 	if err != nil {
 		return nil, nil, err
 	}
 	z := &mobiBox{db: db, t: t, latin: h.enc == 1252, k8: true}
-	if img == none32 {
+	if img == None32 {
 		img = h.img
 	}
 	z.pictures(img, cover)
@@ -1037,17 +1037,17 @@ func openKF8(db *palmDB, h *mobiHead, img, cover uint32) (*book, bookBox, error)
 	}
 	// the flows: the text, and behind it the styles and the drawings
 	z.flows = [][2]int{{0, t.len()}}
-	if b := db.rec(h.base+int(min(h.fdst, 1<<17)), 1<<20); h.fdst != none32 && h.fdstN > 1 && bytes.HasPrefix(b, []byte("FDST")) {
+	if b := db.rec(h.base+int(min(h.fdst, 1<<17)), 1<<20); h.fdst != None32 && h.fdstN > 1 && bytes.HasPrefix(b, []byte("FDST")) {
 		z.flows = nil
 		for i := 0; i < int(min(be32(b, 8), 5000)) && 12+8*i+8 <= len(b); i++ {
 			a, e := int(be32(b, 12+8*i)), int(be32(b, 16+8*i))
 			if a > e || e > t.len() {
-				return nil, nil, errBookBad
+				return nil, nil, ErrBad
 			}
 			z.flows = append(z.flows, [2]int{a, e})
 		}
 		if len(z.flows) == 0 {
-			return nil, nil, errBookBad
+			return nil, nil, ErrBad
 		}
 	}
 	bk := newBook()
@@ -1059,10 +1059,10 @@ func openKF8(db *palmDB, h *mobiHead, img, cover uint32) (*book, bookBox, error)
 		}
 	}
 	var skels, frags []mobiEntry
-	if h.skel != none32 {
+	if h.skel != None32 {
 		skels, _ = db.index(h.base + int(min(h.skel, 1<<17)))
 	}
-	if h.frag != none32 {
+	if h.frag != None32 {
 		frags, _ = db.index(h.base + int(min(h.frag, 1<<17)))
 	}
 	fi, end := 0, z.flows[0][1]

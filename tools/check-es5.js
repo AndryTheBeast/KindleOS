@@ -1,6 +1,6 @@
 // Fails if any shipped JavaScript uses syntax newer than ES5.
 // The Kindle's mesquite engine is an old WebKit; one arrow function and the
-// whole OS fails to load. Usage: node tools/check-es5.js ui store/apps
+// whole OS fails to load. Usage: node tools/check-es5.js [ui store/apps] (without a name: these two)
 var acorn = require('acorn');
 var fs = require('fs');
 var path = require('path');
@@ -14,7 +14,7 @@ var banned = [
   [/\bnew Map\b/, 'Map'], [/\bnew Set\b/, 'Set'], [/\brequestAnimationFrame\b/, 'requestAnimationFrame']
 ];
 
-var bad = 0;
+var bad = 0, read = 0;
 // A function declared inside a loop or an if: newer browsers take it, the
 // Kindle's refuses the whole file in strict mode, without a word (the Pages
 // suite did not run there, 2026-12-26). Write `var f = function () {…};`.
@@ -48,6 +48,7 @@ function walk(p) {
   }
   if (!/\.js$/.test(p)) return;
   var src = fs.readFileSync(p, 'utf8');
+  read++;
   try {
     nested(acorn.parse(src, { ecmaVersion: 5, sourceType: 'script', locations: true }), p, true);
   } catch (e) {
@@ -71,6 +72,10 @@ function walk(p) {
     });
   });
 }
-process.argv.slice(2).forEach(function (p) { if (fs.existsSync(p)) walk(p); });
+var asked = process.argv.slice(2);
+if (!asked.length) asked = ['ui', 'store/apps'].map(function (d) { return path.join(__dirname, '..', d); });
+asked.forEach(function (p) { if (fs.existsSync(p)) walk(p); });
+// (called without a folder it had looked at nothing and said "passed": 30 Dec 2026)
+if (!read) { bad++; console.log('✗ no JavaScript in ' + asked.join(', ') + ': nothing was checked'); }
 if (bad) { console.log(bad + ' problem(s)'); process.exit(1); }
-console.log('ES5 check passed');
+console.log('ES5 check passed (' + read + ' files)');

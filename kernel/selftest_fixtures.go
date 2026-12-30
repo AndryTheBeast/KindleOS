@@ -48,6 +48,7 @@ type fixtures struct {
 	// the connected one (the same tool): it sleeps, has forgotten this Kindle, or runs an older kosbridge
 	pcAsleep, pcForgot, pcOld atomic.Bool
 	folder                    map[string]string // its Markdown folder: path → text
+	fold                      fixFolder         // the folder whose files come here (selftest_folder.go)
 
 	// kosbridge
 	v              int64
@@ -163,6 +164,7 @@ func (f *fixtures) routes() http.Handler {
 		fixJSON(w, 200, map[string]bool{"ok": true})
 	}))
 	f.aiRoutes(mux)
+	f.folderRoutes(mux)
 	mux.HandleFunc("/away", f.bridgeAuth(f.bridgeAway))
 	mux.HandleFunc("/approve", f.bridgeAuth(f.bridgeApprove))
 	mux.HandleFunc("/delegate", f.bridgeAuth(f.bridgeDelegate))

@@ -360,7 +360,7 @@
           text.appendChild(h('h1', { cls: 'nw-title', text: a.title }));
           text.appendChild(h('div', { cls: 'nw-by', text: ui.facts([a.by, a.name, KOS.time.dateShort(KOS.time.of(a.at)) + ', ' + KOS.time.clock(KOS.time.of(a.at)), a.words > 60 ? min + ' min read' : '']) }));
           body = text.appendChild(h('div', { cls: 'wb-page' }));
-          body.innerHTML = a.html || ''; // cleaned by the kernel (webclean.go)
+          body.innerHTML = a.html || ''; // cleaned by the kernel (bookread/web.go)
           ui.lists(body);
           U.each([].slice.call(body.querySelectorAll('.wf')), function (f) { f.parentNode.removeChild(f); });
           view = KOS.web.view(ap, body, { pics: function () { return a.pics; }, links: function () { return a.links; }, open: function (url, el) {

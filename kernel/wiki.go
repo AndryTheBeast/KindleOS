@@ -45,6 +45,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 )
@@ -171,12 +172,12 @@ type wikiReader struct {
 }
 
 func hasClass(n *html.Node, re *regexp.Regexp) bool {
-	c := attr(n, "class")
+	c := bookread.Attr(n, "class")
 	return c != "" && re.MatchString(c)
 }
 
 func hidden(n *html.Node) bool {
-	st := strings.ReplaceAll(strings.ToLower(attr(n, "style")), " ", "")
+	st := strings.ReplaceAll(strings.ToLower(bookread.Attr(n, "style")), " ", "")
 	return strings.Contains(st, "display:none")
 }
 
@@ -212,10 +213,10 @@ func ExtractWiki(src string) ([]WikiBlock, [][2]string, error) {
 		return nil, nil, err
 	}
 	dropStyles(doc) // some stand inside a link, whose text is taken whole
-	plainMath(doc, func(lines []string) []*html.Node {
+	bookread.PlainMath(doc, func(lines []string) []*html.Node {
 		return []*html.Node{{Type: html.TextNode, Data: mathFrom + strings.Join(lines, mathTo+mathFrom) + mathTo}}
 	})
-	raiseAll(doc)
+	bookread.RaiseAll(doc)
 	w := &wikiReader{}
 	w.walk(doc, 0)
 	w.flush("p", 0)
@@ -244,7 +245,7 @@ func dropStyles(n *html.Node) {
 			n.RemoveChild(c)
 		} else {
 			// "152 097 597 km": the gaps are drawn by a style alone
-			if t := c.FirstChild; c.DataAtom == atom.Span && t != nil && t.Type == html.TextNode && t.Data != "" && t.Data[0] >= '0' && t.Data[0] <= '9' && wikiGroupRe.MatchString(attr(c, "style")) {
+			if t := c.FirstChild; c.DataAtom == atom.Span && t != nil && t.Type == html.TextNode && t.Data != "" && t.Data[0] >= '0' && t.Data[0] <= '9' && wikiGroupRe.MatchString(bookread.Attr(c, "style")) {
 				t.Data = "\u00a0" + t.Data
 			}
 			dropStyles(c)
@@ -356,7 +357,7 @@ func (w *wikiReader) skip(n *html.Node) bool {
 		return true
 	}
 	// "🔊 listen": a sound can't be played here (its word or its phonetics are read)
-	if strings.Contains(attr(n, "class"), "ext-phonos-PhonosButton") && wikiSoundRe.MatchString(textOf(n)) {
+	if strings.Contains(bookread.Attr(n, "class"), "ext-phonos-PhonosButton") && wikiSoundRe.MatchString(bookread.TextOf(n)) {
 		return true
 	}
 	return hasClass(n, wikiJunk) || hidden(n)
@@ -396,7 +397,7 @@ func (w *wikiReader) inline(n *html.Node) {
 		w.add(" ", "")
 		return
 	}
-	if n.DataAtom == atom.Sup && strings.Contains(attr(n, "class"), "reference") {
+	if n.DataAtom == atom.Sup && strings.Contains(bookread.Attr(n, "class"), "reference") {
 		return
 	}
 	if w.skip(n) {
@@ -404,7 +405,7 @@ func (w *wikiReader) inline(n *html.Node) {
 	}
 	if n.DataAtom == atom.A {
 		if t := wikiTarget(n); t != "" {
-			w.add(mathMarkers.Replace(textOf(n)), t)
+			w.add(mathMarkers.Replace(bookread.TextOf(n)), t)
 			return
 		}
 	}
@@ -415,8 +416,8 @@ func (w *wikiReader) inline(n *html.Node) {
 
 // wikiTarget is the article a link opens ("" for red links, files, outside sites).
 func wikiTarget(a *html.Node) string {
-	href := attr(a, "href")
-	if !strings.HasPrefix(href, "/wiki/") || strings.Contains(attr(a, "class"), "new") {
+	href := bookread.Attr(a, "href")
+	if !strings.HasPrefix(href, "/wiki/") || strings.Contains(bookread.Attr(a, "class"), "new") {
 		return ""
 	}
 	p, err := url.PathUnescape(strings.TrimPrefix(href, "/wiki/"))
@@ -571,7 +572,7 @@ func (w *wikiReader) readInfobox(t *html.Node) {
 				if c.DataAtom == atom.Th || c.DataAtom == atom.Td {
 					cells = append(cells, c)
 				}
-				cls := attr(c, "class")
+				cls := bookread.Attr(c, "class")
 				if c.DataAtom == atom.Th && strings.Contains(cls, "infobox-label") {
 					label = strings.ReplaceAll(factText(c), " · ", " ") // ("Production<br>company" is one name on two lines)
 				} else if c.DataAtom == atom.Td && strings.Contains(cls, "infobox-data") {
@@ -589,9 +590,9 @@ func (w *wikiReader) readInfobox(t *html.Node) {
 			// the other languages, and English tables made by hand (animals, wars),
 			// don't say which cell is which: a row of two is a name and what it is
 			if label == "" && value == "" {
-				if len(cells) == 2 && len(find(n, atom.Table)) == 0 && widest(cells[0]) < 40 && widest(cells[1]) < 60 { // (a flag and a map with their names aren't)
+				if len(cells) == 2 && len(bookread.Find(n, atom.Table)) == 0 && widest(cells[0]) < 40 && widest(cells[1]) < 60 { // (a flag and a map with their names aren't)
 					// (and the two sides of a war, half the table each, aren't either)
-					if label = strings.ReplaceAll(factText(cells[0]), " · ", " "); utf8.RuneCountInString(label) > 45 || strings.Contains(attr(cells[0], "style"), "50%") {
+					if label = strings.ReplaceAll(factText(cells[0]), " · ", " "); utf8.RuneCountInString(label) > 45 || strings.Contains(bookread.Attr(cells[0], "style"), "50%") {
 						return
 					}
 					value = factText(cells[1])
@@ -624,8 +625,8 @@ var factColonRe = regexp.MustCompile(`(\p{L}):(\d)`)
 // widest is the width of the widest picture under n.
 func widest(n *html.Node) int {
 	most := 0
-	for _, i := range find(n, atom.Img) {
-		if w, _ := strconv.Atoi(attr(i, "width")); w > most {
+	for _, i := range bookread.Find(n, atom.Img) {
+		if w, _ := strconv.Atoi(bookread.Attr(i, "width")); w > most {
 			most = w
 		}
 	}
@@ -651,12 +652,12 @@ func factText(n *html.Node) string {
 		if x.DataAtom == atom.Li {
 			b.WriteString(" · ")
 		}
-		if x.DataAtom == atom.Sup && (strings.Contains(attr(x, "class"), "reference") || strings.Contains(attr(x, "class"), "citation")) {
+		if x.DataAtom == atom.Sup && (strings.Contains(bookread.Attr(x, "class"), "reference") || strings.Contains(bookread.Attr(x, "class"), "citation")) {
 			return // "[a]": a mark for a note that isn't here
 		}
 		// a box begins a line of its own ("Capital" and "and largest city" were
 		// one word, 24 Dec 2026), and what follows it another
-		if (x.DataAtom == atom.Div || x.DataAtom == atom.P || x.DataAtom == atom.Ul || x.DataAtom == atom.Ol) && !strings.Contains(strings.ReplaceAll(attr(x, "style"), " ", ""), "display:inline") && !hidden(x) && !hasClass(x, wikiJunk) {
+		if (x.DataAtom == atom.Div || x.DataAtom == atom.P || x.DataAtom == atom.Ul || x.DataAtom == atom.Ol) && !strings.Contains(strings.ReplaceAll(bookread.Attr(x, "style"), " ", ""), "display:inline") && !hidden(x) && !hasClass(x, wikiJunk) {
 			b.WriteString(" \x01 ")
 			defer b.WriteString(" \x01 ")
 		}

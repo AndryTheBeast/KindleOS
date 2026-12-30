@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
 )
 
 // webTo is the Browser's kernel half over a made-up site.
@@ -24,7 +26,7 @@ func webTo(t *testing.T, site http.Handler) (*Web, *httptest.Server) {
 	return w, srv
 }
 
-func webGet(t *testing.T, w *Web, addr string, reader bool) *webPage {
+func webGet(t *testing.T, w *Web, addr string, reader bool) *bookread.WebPage {
 	t.Helper()
 	u, err := webURL(addr)
 	if err != nil {
@@ -57,7 +59,7 @@ func TestWebPage(t *testing.T) {
 <table border="0"><tr><td>1.</td><td><a href="/s">A story</a></td></tr></table>
 <iframe src="https://ads.example"></iframe><button onclick="x()">Load more</button></body></html>`))
 	p := webGet(t, w, srv.URL+"/dir/index.html", false)
-	h := p.parts[0]
+	h := p.Pieces[0]
 	for _, want := range []string{
 		`<div class="fold"><p class="ft">Menu · 4 links</p><div class="fb"><ul><li><a class="ln" data-u="0">News</a></li>`,
 		`<h1><a id="b-top"></a>Harbour <i>news</i></h1>`, `<a class="ln" data-u="4">the other page</a>`, `<a class="ln" data-i="top">the top</a>`, `, this and that.`,
@@ -81,7 +83,7 @@ func TestWebPage(t *testing.T) {
 		t.Log(h)
 	}
 	r := webGet(t, w, srv.URL+"/dir/index.html", true)
-	if h := r.parts[0]; !r.Reader || strings.Contains(h, "News</a>") || strings.Contains(h, "A story") || !strings.Contains(h, "A card") {
+	if h := r.Pieces[0]; !r.Reader || strings.Contains(h, "News</a>") || strings.Contains(h, "A story") || !strings.Contains(h, "A card") {
 		t.Error("the article alone:", h)
 	}
 }
@@ -94,8 +96,8 @@ func TestWebTidy(t *testing.T) {
 	}))
 	p := webGet(t, w, srv.URL+"/", false)
 	want := `<p><a id="b-top"></a>One</p><ul><li><a class="ln" data-u="0">Notifications</a></li><li>Two</li></ul>`
-	if p.parts[0] != want {
-		t.Errorf("got  %s\nwant %s", p.parts[0], want)
+	if p.Pieces[0] != want {
+		t.Errorf("got  %s\nwant %s", p.Pieces[0], want)
 	}
 }
 
@@ -129,13 +131,13 @@ lines</textarea><select name="s"><option value="1">One</option><option selected>
 	if string(b) != want {
 		t.Errorf("fields\n%s\n%s", b, want)
 	}
-	if len(p.Forms) != 2 || p.Forms[0].Method != "get" || p.Forms[1].Method != "post" || p.Forms[1].Action != srv.URL+"/in" || strings.Count(p.parts[0], `class="wf"`) != 9 {
-		t.Errorf("%+v %s", p.Forms, p.parts[0])
+	if len(p.Forms) != 2 || p.Forms[0].Method != "get" || p.Forms[1].Method != "post" || p.Forms[1].Action != srv.URL+"/in" || strings.Count(p.Pieces[0], `class="wf"`) != 9 {
+		t.Errorf("%+v %s", p.Forms, p.Pieces[0])
 	}
 	for i, f := range p.Forms {
 		u, _ := webURL(f.Action)
 		d, err := w.send(u, f.Method, f.Enc, [][2]string{{"q", "a b&c"}, {"q", "2"}})
-		if err != nil || d.Title != "Done" || !strings.Contains(d.parts[0], "Cookie: true") || got["q"][0] != "a b&c" || len(got["q"]) != 2 {
+		if err != nil || d.Title != "Done" || !strings.Contains(d.Pieces[0], "Cookie: true") || got["q"][0] != "a b&c" || len(got["q"]) != 2 {
 			t.Errorf("form %d: %v %+v %v", i, err, d, got)
 		}
 		if i == 0 && how != "GET" || i == 1 && (how != "POST" || !strings.HasPrefix(kind, "multipart/")) {
@@ -143,7 +145,7 @@ lines</textarea><select name="s"><option value="1">One</option><option selected>
 		}
 	}
 	w.Clear()
-	if d := webGet(t, w, srv.URL+"/done", false); !strings.Contains(d.parts[0], "Cookie: false") {
+	if d := webGet(t, w, srv.URL+"/done", false); !strings.Contains(d.Pieces[0], "Cookie: false") {
 		t.Error("the cookies are still there")
 	}
 }
@@ -182,10 +184,10 @@ func TestWebHostile(t *testing.T) {
 		if d := time.Since(from); d > 5*time.Second { // under 0.2 s on a PC with nothing else to do; the Kindle needs some twenty times as long
 			t.Errorf("%s took %v", at, d)
 		}
-		if at == "/deep" && !strings.Contains(strings.Join(p.parts, ""), "end") {
+		if at == "/deep" && !strings.Contains(strings.Join(p.Pieces, ""), "end") {
 			t.Error("the deep page lost its text")
 		}
-		for _, h := range p.parts {
+		for _, h := range p.Pieces {
 			if !tag.MatchString(h) {
 				t.Errorf("%s: %s", at, h[:min(len(h), 600)])
 			}
@@ -196,17 +198,17 @@ func TestWebHostile(t *testing.T) {
 	}
 	from := time.Now()
 	defer func() { t.Log("the long page and all after it:", time.Since(from)) }()
-	if p := webGet(t, w, srv.URL+"/many", false); len(p.parts) < 20 || len(p.parts) > webMaxParts || len(p.Links) != 1 {
-		t.Error("the long page:", len(p.parts), "parts", len(p.Links), "links")
+	if p := webGet(t, w, srv.URL+"/many", false); len(p.Pieces) < 20 || len(p.Pieces) > bookread.WebMaxParts || len(p.Links) != 1 {
+		t.Error("the long page:", len(p.Pieces), "parts", len(p.Links), "links")
 	}
 	if p := webGet(t, w, srv.URL+"/bin", false); p.File == nil || strings.ContainsAny(p.File.Name, `/\`) || p.File.Book {
 		t.Errorf("the file: %+v", p.File)
 	}
-	if p := webGet(t, w, srv.URL+"/gone", false); p.Status != 404 || !strings.Contains(p.parts[0], "No such page") {
+	if p := webGet(t, w, srv.URL+"/gone", false); p.Status != 404 || !strings.Contains(p.Pieces[0], "No such page") {
 		t.Errorf("%+v", p)
 	}
-	if p := webGet(t, w, srv.URL+"/text", false); len(p.parts) != 3 || !strings.HasPrefix(p.parts[0], "<pre>&lt;b&gt;not bold") {
-		t.Error("the text:", len(p.parts), p.parts[0][:60])
+	if p := webGet(t, w, srv.URL+"/text", false); len(p.Pieces) != 3 || !strings.HasPrefix(p.Pieces[0], "<pre>&lt;b&gt;not bold") {
+		t.Error("the text:", len(p.Pieces), p.Pieces[0][:60])
 	}
 	u, _ := webURL(srv.URL + "/home")
 	if p, err := w.open(u, false, false); err == nil {

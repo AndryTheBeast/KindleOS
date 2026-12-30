@@ -329,7 +329,7 @@
   });
 
   T('In a sketch: rename, export as SVG, refresh the screen, clear, delete', function (t) {
-    var path = 'documents/Sketches/Self-test drawing.svg', before = 0, cleaned = 0;
+    var path = 'kindleos/user/Sketches/Self-test drawing.svg', before = 0, cleaned = 0;
     fresh(t);
     MF.remove(t, path);
     t.launch('sketch')
@@ -343,7 +343,7 @@
     t.until(function () { return /^Self-test drawing Blank paper$/.test(subtitle()); }, 'the new name in the title')
       .tap('More')
       .tap('Export as SVG')
-      .see('Saved to documents/Sketches on your Kindle.')
+      .see('Saved in Your files › Sketches.')
       .ok(function () { var i = ST.layer().querySelector('input'); return i && i.value === 'Self-test drawing'; }, 'named after the sketch');
     MF.markToasts(t);
     t.tap('Export');
@@ -381,7 +381,7 @@
   });
 
   T('The gallery’s ⋯: rename, export, delete; an empty drawing has nothing to export', function (t) {
-    var path = 'documents/Sketches/Self-test gallery.svg', id = null;
+    var path = 'kindleos/user/Sketches/Self-test gallery.svg', id = null;
     fresh(t);
     MF.remove(t, path);
     t.launch('sketch').tap('New sketch');
@@ -400,8 +400,8 @@
     MF.markToasts(t);
     t.tap('Export');
     MF.toast(t, 'Saved Self-test- gallery-.svg');
-    MF.exists(t, 'documents/Sketches/Self-test- gallery-.svg', true);
-    MF.remove(t, 'documents/Sketches/Self-test- gallery-.svg');
+    MF.exists(t, 'kindleos/user/Sketches/Self-test- gallery-.svg', true);
+    MF.remove(t, 'kindleos/user/Sketches/Self-test- gallery-.svg');
     // emptied: nothing to export
     t.tap('Self-test gallery')
       .tap('More').tap('Clear page')

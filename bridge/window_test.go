@@ -181,6 +181,42 @@ func TestMenuEntryAndAutostart(t *testing.T) {
 	}
 }
 
+// The page shows what became of a change before the change itself has quite ended ("Asleep" while
+// the program still goes): the next tap waits its turn, it isn't refused. (Seen in the window's
+// check, 30 Dec 2026: the switch right after "Stop it now" got "That didn't work".)
+func TestWindowNextTapWaitsItsTurn(t *testing.T) {
+	w := newWindow()
+	was := windowWait
+	defer func() { windowWait = was }()
+	begun, end, first := make(chan bool), make(chan bool), make(chan error, 1)
+	go func() { first <- w.do("", func() error { close(begun); <-end; return nil }) }()
+	<-begun
+	done, second := false, make(chan error, 1)
+	go func() { second <- w.do("", func() error { done = true; return nil }) }()
+	select {
+	case err := <-second:
+		t.Fatalf("the second one did not wait: %v", err)
+	case <-time.After(150 * time.Millisecond):
+	}
+	close(end)
+	if err := <-first; err != nil {
+		t.Error(err)
+	}
+	if err := <-second; err != nil || !done {
+		t.Errorf("the second one after the first: %v, done %v", err, done)
+	}
+	// one that lasts longer than anybody waits for a tap: then the page says so
+	windowWait = 100 * time.Millisecond
+	begun, end = make(chan bool), make(chan bool)
+	go func() { first <- w.do("", func() error { close(begun); <-end; return nil }) }()
+	<-begun
+	if err := w.do("", func() error { t.Error("two at once"); return nil }); err == nil || !strings.Contains(err.Error(), "wait until the last one is done") {
+		t.Errorf("a long one goes on: %v", err)
+	}
+	close(end)
+	<-first
+}
+
 func TestWindowState(t *testing.T) {
 	w, s := trialWindow(t)
 	code, body := call(t, "GET", s.URL+"/api/state?v=0&wait=5", w.key, "", "")

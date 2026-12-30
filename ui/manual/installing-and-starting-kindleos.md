@@ -82,10 +82,13 @@ If the screens still look old, use **KUAL → KindleOS → Reinstall shell (afte
 
 ### Removing KindleOS
 
-There is no uninstall command yet. To take KindleOS off:
+KindleOS is removed by deleting three things from the Kindle drive. Your own files lie inside one of them: the books, documents and pictures you sent to KindleOS or made in it are in `kindleos/user`. So take them out first:
 
-1. In KUAL, choose **Start with the Kindle: off** (it takes the start-up job away), then **Stop KindleOS**.
-2. Copy `kindleos/backups` to your computer if you want to keep your data.
-3. Delete `kindleos/`, `extensions/kindleos/` and `documents/KindleOS.sh` from the Kindle drive.
+1. In KindleOS, open **Settings → Your files → Before you remove KindleOS** and tap **Take my files out**. All of them go into a folder **KindleOS files** at the top of the Kindle drive, with a fresh backup of your notes, tasks and settings. The Kindle finds the books there too.
+2. On the same page, tap **Don’t start by itself**, if it is there. (Or in KUAL: **Start with the Kindle: off**.)
+3. In KUAL, choose **Stop KindleOS**.
+4. On a computer, by the cable, delete `kindleos/`, `extensions/kindleos/` and `documents/KindleOS.sh`.
+
+If KindleOS doesn’t open any more, copy `kindleos/user` and `kindleos/backups` to your computer before you delete anything. Changed your mind? **Put them back**, on the same page, brings every file to its place again.
 
 A copy of the shell stays in the Kindle’s own system storage; it does nothing once the files above are gone.

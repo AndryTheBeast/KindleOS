@@ -8,7 +8,7 @@
   if (!window.ST) return;
   var U = KOS.util, A = ST.sa, MIN = 60000;
   var KEYS = ['clock/timer', 'clock/stopwatch', 'clock/alarms', 'focus/state', 'calendar/events', 'calendar/feedEvents', 'cook/recipes'];
-  var ALL = { timer: true, cook: true, stopwatch: true, focus: true, alarm: true, event: true, download: true, battery: true, ai: true, pet: false };
+  var ALL = { timer: true, cook: true, stopwatch: true, focus: true, alarm: true, event: true, download: true, battery: true, ai: true, folder: true, pet: false };
   var T = function (name, fn, o) {
     ST.test('Top bar', name, function (t) {
       A.adult(t);
@@ -308,12 +308,12 @@
       .home();
     t.hold('$#view > .page .bar .lv').tap('What is shown here').until(function () { return KOS.shell.current === 'settings' && ST.norm(bar().querySelector('.bar-t').textContent) === 'Top bar' || KOS.shell.current; }, 'its page')
       .ok(function () { return document.querySelectorAll('#view > .page:last-child .row').length === KOS.live.kinds().length; }, 'every kind has a row');
-    U.each(['Timer', 'A cooking step\u2019s timer', 'Stopwatch', 'Focus round', 'Alarm within the hour', 'Event that begins soon', 'Downloads', 'A low battery', 'An AI\u2019s answer', 'What the Companion wants'], function (n, i) {
-      var id = ['timer', 'cook', 'stopwatch', 'focus', 'alarm', 'event', 'download', 'battery', 'ai', 'pet'][i];
+    U.each(['Timer', 'A cooking step\u2019s timer', 'Stopwatch', 'Focus round', 'Alarm within the hour', 'Event that begins soon', 'Downloads', 'A low battery', 'An AI\u2019s answer', 'Files from your computer', 'What the Companion wants'], function (n, i) {
+      var id = ['timer', 'cook', 'stopwatch', 'focus', 'alarm', 'event', 'download', 'battery', 'ai', 'folder', 'pet'][i];
       t.tap('switch ' + n).setting('live.' + id, function (v) { return v === (id === 'pet'); });
     });
     none(t, 'the timer is not said any more');
-    t.launch('settings', { section: 'home', only: true }).see('1 of 10 kinds of things shown').tap('What is going on').tap('switch Timer').setting('live.timer', function (v) { return v === true; });
+    t.launch('settings', { section: 'home', only: true }).see('1 of 11 kinds of things shown').tap('What is going on').tap('switch Timer').setting('live.timer', function (v) { return v === true; });
     shows(t, /^30 min$/, 'turned on again, at once');
   });
 

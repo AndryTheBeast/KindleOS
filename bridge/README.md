@@ -7,6 +7,9 @@ kosbridge runs on your computer and connects your Kindle to Claude Code there. I
 - answer Claude Code's permission requests while you are away from your desk,
 - hand work to a project folder ("run the tests in myapp").
 
+It also runs a small AI on your computer for the Kindle, keeps a folder of books, pictures and documents in step with it
+([below](#a-folder-for-the-kindle-kosbridge-folder)), and your notes with a Markdown folder. None of these needs Claude.
+
 It uses the `claude` command (Claude Code), signed in with your own account. You don't need an API key, and
 the bridge never contacts Anthropic itself. It only starts `claude` and receives Claude Code's hooks.
 
@@ -193,6 +196,28 @@ Only this computer can send commands (loopback and the hook secret); the Kindle'
 only lets it ask for work and answer. Over USB (USBNetwork), pair with the computer's USB
 address and everything works the same.
 
+## A folder for the Kindle: kosbridge folder
+
+```sh
+kosbridge folder path/to/a/folder    # start (remembered; it is made when it isn't there)
+kosbridge folder                     # which folder
+kosbridge folder --off               # stop; all files stay, here and on the Kindle
+```
+
+The window does the same with **Set up the folder**, and shows every file: on the Kindle, being made ready, or why not. What lies in the
+folder goes to the Kindle, each kind to the place chosen for it (KindleOS's own `kindleos/user` unless you say otherwise); what is made on
+the Kindle comes into `From the Kindle/` in it.
+
+- **Files in it are only read.** What is made of them lies in `~/.kindleos-bridge/prepared/`. The one thing that moves a file of
+  yours is **Delete it here too**, and it moves it into `.kindleos-trash/`.
+- **Books**: `prep/` takes page numbers, page headings and a conversion's broken lines out of the text, finds missing chapters, and makes a book of
+  a text, Word, RTF, FictionBook, Markdown or web page file. Lines the rules aren't sure of are asked of the local AI, if there is one, as a
+  numbered list; it answers with numbers and never writes a word. A well-made book, a PDF, a MOBI or a comic goes as it is. A locked one (DRM) stays.
+- **Pictures**: upright, the screen's size, 16 grays. Plain code; no AI is asked.
+- A folder that isn't there (a stick), or is another one of the same name, changes nothing on the Kindle.
+
+`folder.json` in `~/.kindleos-bridge/` holds the choices the window offers.
+
 ## Notes and tasks with a Markdown folder: kosbridge sync
 
 ```sh
@@ -231,6 +256,10 @@ All requests and responses are JSON. Every request needs the header `X-Bridge-To
 | `POST /sync/put` | `{"path","text"}` | 200; 400 for a path outside the folder, hidden, or not `.md` |
 | `POST /sync/delete` | `{"path"}` | 200: the file moved into `.kindleos-trash/` |
 | `POST /sync/append` | `{"path","text","head"}` | `{"ok","made"}`: the text added at the end of the file, one blank line before it; a new file starts with `head`. A highlight sent from the Kindle lands in `Highlights/<book>.md` this way |
+| `POST /folder/ask` | `{"kindle","digest","whole","files","mine","done","wait"}`: who asks, what it has, what became of the last orders | `{"on","folder","again","do":[{"i","do":"put"\|"move"\|"remove","p","s","h","n"}],"up":[path],"waiting","trouble","asks"}`. It waits up to `wait` seconds for something to do. `again`: say it whole. The header `X-Kindle-Id` tells Kindles apart |
+| `GET /folder/get?i=&h=` | with `Range` | a piece of a file, by its id and SHA-256; 410 when it has changed since |
+| `GET /folder/up?p=&s=&m=&h=` | | `{"have":n}`: how much of a file of the Kindle's is here |
+| `POST /folder/up?…&at=<n>` | the bytes from `at` on | 200, or 409 when a piece before is missing |
 | `POST /kos/answer` | `{"id","ok","text","done"}` | 200, or 404 if the call already ended. `text` goes to Claude, `done` is the line the chat shows ("Added the task “Milk”") |
 | `GET /lab/next?wait=<s>&device=` | | the next lab job `{"id","cmd","args"}`, or 204 after `wait` seconds (25, at most 50) |
 | `POST /lab/result` | `{"id","ok","error","data","file"}` | 200. `file` is base64 (a screenshot); up to 48 MB. An install reports again as `<id>.done` once the restarted kosd is up |

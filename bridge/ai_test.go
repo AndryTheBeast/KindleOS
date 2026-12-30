@@ -844,6 +844,34 @@ func TestAIStopQueueAndIdle(t *testing.T) {
 	if code, d := r.call("GET", "/ai/ask?id=nobody", ""); code != 404 {
 		t.Errorf("a question nobody asked: %d %v", code, d)
 	}
+	// one stops and the next starts, again and again: once a program is said to be over its number is gone,
+	// and the next one's stays (it went a moment later, and could take the next one's with it: 30 Dec 2026)
+	if m, exe, _, err := r.h.ready(); err != nil {
+		t.Fatal(err)
+	} else {
+		for i := 0; i < 8; i++ {
+			if _, err := r.h.eng.ensure(context.Background(), exe, m, nil); err != nil {
+				t.Fatal(err)
+			}
+			if b, _ := os.ReadFile(aiPidPath()); string(b) != strconv.Itoa(r.h.eng.pid()) {
+				t.Fatalf("round %d: the number on file is %q, the program is %d", i, b, r.h.eng.pid())
+			}
+			r.h.eng.stop("the next round")
+			if exists(aiPidPath()) {
+				t.Fatalf("round %d: it is over, and its number is there still", i)
+			}
+		}
+		if _, err := r.h.eng.ensure(context.Background(), exe, m, nil); err != nil {
+			t.Fatal(err)
+		}
+		_ = os.WriteFile(aiPidPath(), []byte("4000000001"), 0o600) // the next one's, already there
+		r.h.eng.stop("the next round")
+		time.Sleep(100 * time.Millisecond)
+		if b, _ := os.ReadFile(aiPidPath()); string(b) != "4000000001" {
+			t.Errorf("it took the next one's number with it: %q", b)
+		}
+		_ = os.Remove(aiPidPath())
+	}
 	// nobody asks for a while: the program is stopped, its memory given back
 	was, look := aiIdle, aiIdleLook
 	aiIdle, aiIdleLook = 300*time.Millisecond, 50*time.Millisecond
@@ -859,7 +887,6 @@ func TestAIStopQueueAndIdle(t *testing.T) {
 	}
 	pid = h.eng.pid()
 	r.until("stopped by itself", func() bool { return h.eng.pid() == 0 && procPath(pid) == "" })
-	// (its note goes a moment after the program itself: on a busy computer it was still seen here)
 	r.until("its note of the program gone too", func() bool { return !exists(aiPidPath()) })
 }
 

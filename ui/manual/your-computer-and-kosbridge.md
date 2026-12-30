@@ -2,6 +2,7 @@ A small program on your computer, **kosbridge**, lends the Kindle what a compute
 
 - **Claude**: chat, Claude Code sessions and approvals (see The Claude app).
 - **Local AI**: a small AI on the computer’s own processor (see Local AI). **Translate**, **Ask**, the morning brief in sentences and your pet’s voice can use it too.
+- **Your folder**: books, pictures, documents and calendars you put into a folder on the computer come to the Kindle by themselves, made ready for it, and what you make here goes back into it (see Your folder on the computer).
 - **Markdown folder**: your notes and tasks as files there (see Markdown folder sync), and **Send to the computer** for a highlight.
 - **Live from your computer** in the Store, and **Remote testing** in Self-test.
 
@@ -51,7 +52,7 @@ When the computer is only asleep or away, no code is asked for: **Your computer 
 **Settings → Your computer** shows which computer is connected and whether it answers.
 
 - **Test the line** asks it now and says in how many milliseconds it answers. If nothing answers at its address, the Kindle looks for it at another one.
-- **What it does here**: Claude, Local AI and the Markdown folder, each with how it stands. Tap one to open it.
+- **What it does here**: Claude, Local AI, your folder and the Markdown folder, each with how it stands. Tap one to open it.
 - **The connection**: its address, its kosbridge’s version, and since when the two know each other.
 - **Connect another computer**: it takes this one’s place. A Kindle uses one computer at a time. In the list the one connected now stands under its name; choose the other.
 - **Disconnect this Kindle**: you’ll need a new code to connect again.
@@ -92,6 +93,42 @@ kosbridge can also run a small AI on the computer itself, for the **Local AI** a
 - A model that is already on the computer (served by Ollama or LM Studio) can be used instead: the window lists what it finds.
 - **Use** changes the model, the bin beside one removes it, **Remove the local AI** removes all of it. The switch turns it off without removing anything.
 
+### Your folder on the computer
+
+Choose a folder on your computer, and it becomes the Kindle’s: a book, a picture or a document you put into it is on the Kindle a few minutes later, made ready for E-Ink.
+
+1. Open kosbridge’s window on the computer and choose **Set up the folder**. It suggests a new folder **My Kindle** in your own folder on the computer, beside your documents; you can take another one.
+2. Put files into it, or drop them on the window. The new folder has a place for each kind (**Books**, **Documents**, **Pictures**, **Calendars**), but a file is known by what it is, wherever it lies. Folders you make inside are kept on the Kindle.
+3. The Kindle asks for them by itself while KindleOS is open. **Settings → Your computer → Your folder** shows what comes, what came last (tap one to open it) and **Sync now**. What takes longer stands in the top bar. When something has come, one notification says what, however many files they were.
+
+**What becomes of them.** Your own file is never changed: what is made ready is a copy.
+
+- **Books (EPUB; text, Word, FictionBook, RTF, Markdown and web pages become one)**: Page numbers and page headings in the middle of the text, lines and words broken by a conversion, missing chapters, title and author. A well-made book goes as it is. **Books**
+- **MOBI, AZW3, PDF, comics**: They go as they are. A PDF or a text outside the folder **Books** counts as a document. **Books** or **Documents**
+- **Pictures**: Turned upright, made the size of the Kindle’s screen, in its 16 grays. **Pictures**
+- **Calendars (`.ics`)**: They show in the Calendar, and change there when the file does. **Calendars**
+- **Music, and files KindleOS can’t open**: They stay on the computer: KindleOS plays no music yet. You can send them all the same.
+
+A click on a file in the window says what was put right in it, line by line for a book, before and after for a picture; **Send it as it is** takes the untouched file instead. A book with a shop’s lock (DRM) can’t be read here and stays on the computer: the window says so.
+
+**Where things go, and how**, in the window:
+
+- **Where they go on the Kindle**: for each kind, a folder on the Kindle. KindleOS’s own (see Your files) unless you choose another.
+- **Put books right** and **Ask the local AI**: rules in the program do the work. Only the lines they aren’t sure of are shown to the local AI on the same computer, which answers with their numbers. It never writes a word of the book, and nothing leaves the computer. Without it, unclear lines stay as they are.
+- **Pictures for E-Ink**, **Turn wide pictures**, **Pictures lighter or darker**.
+- **A file you delete here**: **Ask me about the Kindle** (as it comes), **Delete it on the Kindle too** or **It stays on the Kindle**. A file goes from the Kindle once the deleting has come to rest, some seconds later. When it is a lot (over ten files, and over half of the folder), it always asks, also when they went one after another within ten minutes.
+- **What you make there** and **Its backups**: a copy of your notes, sketches, screenshots and articles, and the last ten backups, come into **From the Kindle** in the folder.
+
+Good to know:
+
+- A file you delete on the Kindle isn’t sent again, and yours on the computer stays.
+- A file you rename or move on one side keeps your place in it and your highlights. A book that lies open is replaced only when you close it.
+- A Kindle that sleeps or loses its Wi-Fi goes on where it stopped. When it is full, its page says how much room is missing.
+- When the folder is gone (a stick that isn’t plugged in), nothing is changed on the Kindle until it is back.
+- **Stop using a folder** in the window leaves every file where it is, on both sides.
+- Hidden files, and files that are still being copied, are left alone. Up to 5,000 files.
+- The Kids profile can’t start it by hand.
+
 ### kosbridge on the computer
 
 - `kosbridge`: Opens the window.
@@ -100,6 +137,7 @@ kosbridge can also run a small AI on the computer itself, for the **Local AI** a
 - `kosbridge pair`: Prints a new pairing code (valid 10 minutes, once).
 - `kosbridge status`: Shows what is set up and running.
 - `kosbridge dev <folder>`: Serves an app folder to the Kindle (see below).
+- `kosbridge folder <folder>`: Keeps a folder for the Kindle in step with it (see Your folder on the computer). Without a folder it says which one is set; `--off` stops, and the files stay.
 - `kosbridge sync <folder>`: Keeps a Markdown folder in step with the Kindle’s notes and tasks (see Markdown folder sync).
 - `kosbridge uninstall`: Removes its hooks and the autostart, stops the bridge. `--purge` also deletes `~/.kindleos-bridge` and the installed program.
 - `kosbridge version`: Prints the version.
@@ -121,4 +159,5 @@ Each time you save, the Kindle installs the app again and reloads it if it’s o
 - The Kindle talks to kosbridge over **plain HTTP**. On your home network, anyone who can read your Wi-Fi traffic could see the chat and the token. Use it only on networks you trust.
 - **Away from home:** install Tailscale on the computer and the Kindle (or its network) and connect to the computer’s `100.x.y.z` address. Don’t open the port to the internet.
 - The chat can’t edit files, run commands or start other agents. Work in a project goes through a separate session, whose permission requests come to you.
+- A Kindle you paired gets only what lies in the folder you chose for it, and writes only into **From the Kindle** in it.
 - To lock out every paired Kindle, delete `token` from `config.json` and restart the bridge; each Kindle then has to pair again.

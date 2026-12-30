@@ -7,6 +7,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
 )
 
 // The Browser's made-up web in the self-test (ui/js/selftest/47-web.js): a
@@ -84,7 +86,7 @@ func (f *fixtures) site(w http.ResponseWriter, r *http.Request) {
 		sort.Strings(l)
 		out("Received", "<h1>Received</h1><p>"+r.Method+": "+html.EscapeString(strings.Join(l, "; "))+`</p><p><a href="/site/">Back to the Gazette</a></p>`)
 	case "/pic.png":
-		b, _ := gray16PNG(selftestShot(1))
+		b, _ := bookread.Gray16PNG(selftestShot(1))
 		w.Header().Set("Content-Type", "image/png")
 		_, _ = w.Write(b)
 	case "/maps.zip":

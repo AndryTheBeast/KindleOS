@@ -17,10 +17,18 @@
     download: '<path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 19.5h15"/>',
     back: '<path d="M15 5l-7 7 7 7"/>',
     chat: '<path d="M4 5.5h16v11H9.5L5 20v-3.5H4z"/>',
-    stop: '<rect x="6" y="6" width="12" height="12" rx="1.5"/>'
+    stop: '<rect x="6" y="6" width="12" height="12" rx="1.5"/>',
+    folder: '<path d="M3.5 6.5a2 2 0 012-2h4l2 2.5h7a2 2 0 012 2v8.5a2 2 0 01-2 2h-13a2 2 0 01-2-2z"/>',
+    file: '<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/>',
+    image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="9.5" r="1.7"/><path d="M20.5 15.5l-5-5-10 9"/>',
+    calendar: '<rect x="3.5" y="5.25" width="17" height="15.5" rx="2.5"/><path d="M3.5 10.25h17M8 3.25v4M16 3.25v4"/>',
+    music: '<path d="M9.5 18V5.5l10-2v12"/><circle cx="7" cy="18" r="2.5"/><circle cx="17" cy="15.5" r="2.5"/>',
+    upload: '<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4.5 19.5h15"/>',
+    chevron: '<path d="M9 6l6 6-6 6"/>',
+    sliders: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'
   };
   const CLAUDE_CODE = 'https://code.claude.com/docs/en/setup';
-  let st = null, lost = false, tries = 0, skew = 0, waiting = 0, view = '';
+  let st = null, lost = false, tries = 0, skew = 0, waiting = 0, view = '', later = false;
   const want = { autostart: true, claude: true }; // the switches before the set-up
 
   // As on the Kindle (ui.dots): a number stays with its unit ("sleeps after 5" ended a line, "min" began
@@ -63,10 +71,10 @@
     over.hidden = false;
     bs[0].focus();
   }
-  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1) + (/[.!?…]$/.test(s) ? '' : '.');
+  const cap = (s) => (/^kosbridge/.test(s) ? s : s.charAt(0).toUpperCase() + s.slice(1)) + (/[.!?…]$/.test(s) ? '' : '.');
   function act(what, body) {
     return fetch('/api/' + what, { method: 'POST', headers: { 'X-Window-Key': key, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
-      .then((r) => r.json().then((d) => { if (!r.ok) throw new Error(d.error || 'it said ' + r.status); }))
+      .then((r) => r.json().then((d) => { if (!r.ok) throw new Error(d.error || 'it said ' + r.status); return true; }))
       .catch((e) => dialog('That didn’t work', cap(e.message), [{ label: 'OK', primary: true }]));
   }
 
@@ -95,7 +103,7 @@
   }
   const secs = (s) => (s < 9.95 ? s.toFixed(1) : Math.round(s)) + ' s';
   const ai = (what, id) => act('ai', { do: what, id: id || '' });
-  const go = (v) => { view = v; draw(); window.scrollTo(0, 0); };
+  const go = (v) => { const e = document.activeElement; if (e && e.blur) e.blur(); view = v; draw(); window.scrollTo(0, 0); };
   const tag = (t) => h('span', { class: 'tag', text: t });
   const small = (label, name, f) => h('button', { class: 'btn slim', text: label, 'aria-label': name, disabled: !!st.busy, on: f });
   const INTRO = 'A private AI that runs on this computer alone: no account, and nothing leaves it.';
@@ -187,6 +195,224 @@
     page.append(h('p', { class: 'small' }, ['Its files are in ', h('span', { class: 'addr wrap', text: a.dir }), '.']));
   }
 
+  // ---------------------------------------------------------- the folder for the Kindle
+
+  // What one looks at there: a file (with what the bridge says of it), a folder to choose, and how
+  // much of each list is open.
+  let one = null, dirs = null, whole = {}, drops = null;
+  const folder = (what, o) => act('folder', Object.assign({ do: what }, o || {}));
+  const get = (what, q) => fetch('/api/folder/' + what + (q ? '?' + new URLSearchParams(q) : ''), { headers: { 'X-Window-Key': key } });
+  const said = (r) => r.json().then((d) => { if (!r.ok) throw new Error(d.error || 'it said ' + r.status); return d; });
+  const failed = (e) => dialog('That didn’t work', cap(e.message), [{ label: 'OK', primary: true }]);
+  const KIND = { books: 'book', documents: 'file', pictures: 'image', calendars: 'calendar', music: 'music', other: 'info' };
+  const files = (n, w) => n + ' ' + (w || 'file') + (n === 1 ? '' : 's');
+  const place = (p) => p === '-' ? 'Not to the Kindle' : p.indexOf('kindleos/user/') === 0 ? 'KindleOS › ' + p.slice(14) : p.split('/').join(' › ');
+  const WHAT = 'Books, pictures, documents and calendars you put into it go to the Kindle, made ready for E-Ink. What you make on the Kindle comes back into it.';
+  const seen = (ms) => { const m = Math.round((Date.now() + skew - ms) / 60000); return m < 2 ? 'a moment ago' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : 'on ' + day(ms); };
+
+  function folderRow() {
+    const f = st.folder;
+    if (!st.ready) return row('folder', 'A folder for the Kindle', WHAT + ' You choose it after the set-up.');
+    if (!f) return row('folder', 'A folder for the Kindle', st.running ? 'The kosbridge that runs is an older one: use this version first.' : 'Start kosbridge to set it up.', null, 'later');
+    const c = f.counts, bits = [];
+    if (f.dir && f.on && !f.missing) {
+      if (f.nAsks) bits.push('a question for you');
+      if (c.you) bits.push(files(c.you) + ' need' + (c.you === 1 ? 's' : '') + ' you');
+      if (c.work) bits.push(c.work + ' being made ready');
+      if (c.way) bits.push(c.way + ' on the way');
+      if (c.there) bits.push(c.there + ' on the Kindle');
+    }
+    const sub = !f.dir ? WHAT : !f.on ? 'Switched off' : f.missing ? 'The folder isn’t there just now' : bits.length ? cap(bits.join(', ')) : 'Empty: put something into it';
+    return row('folder', f.dir ? 'Your folder for the Kindle' : 'A folder for the Kindle', sub, small(f.dir ? 'Open' : 'Set up', f.dir ? 'Open the folder’s page' : 'Set up the folder', () => go('folder')));
+  }
+
+  function select(label, value, choices, f) {
+    const e = h('select', { 'aria-label': label, disabled: !!st.busy }, choices.map((c) => h('option', { value: c[0], text: c[1] })));
+    e.value = value;
+    e.addEventListener('change', () => { const v = e.value; e.blur(); f(v); });
+    e.addEventListener('blur', () => { if (later) setTimeout(draw, 0); });
+    return e;
+  }
+  const chooser = (ic, title, sub, sel) => h('div', { class: 'row stack' }, [icon(ic), h('div', { class: 'words' }, [h('b', { text: title }), sub && h('span', { text: sub }), sel])]);
+  const back = (label, to) => h('button', { class: 'btn slim back', 'aria-label': 'Back', on: () => go(to) }, [icon('back'), h('span', { text: label })]);
+
+  function openDirs(at) {
+    return get('dirs', at ? { at: at } : {}).then(said).then((d) => { dirs = d; go('dirs'); }).catch(failed);
+  }
+  function takeDir(at) {
+    get('count', { at: at }).then(said).then((d) => {
+      const n = d.n, some = ['books', 'documents', 'pictures', 'calendars'].filter((k) => n[k]).map((k) => files(n[k], k.slice(0, -1))), lines = [];
+      const yes = () => folder('choose', { value: at }).then((ok) => { if (ok) { whole = {}; go('folder'); } });
+      if (!some.length && !d.cloud) return yes();
+      if (some.length) lines.push('There ' + (some.length === 1 && n[Object.keys(n)[0]] === 1 ? 'is ' : 'are ') + some.join(', ') + (d.many ? ' and more' : '') + ' in it already. ' + (d.all === 1 ? 'It is' : 'They are') + ' made ready and ' + (d.all === 1 ? 'goes' : 'go') + ' to the Kindle. The files themselves aren’t changed.');
+      if (d.cloud) lines.push(d.cloud + ' keeps this folder in its cloud. What comes from your Kindle would be there too.');
+      dialog('Use this folder?', lines, [{ label: 'Cancel' }, { label: 'Use it', primary: true, on: yes }]);
+    }).catch(failed);
+  }
+  function dirsPage() {
+    const d = dirs, join = (n) => d.at + (d.at.slice(-1) === d.sep ? '' : d.sep) + n;
+    page.append(back('Back', 'folder'), h('div', { class: 'head' }, [icon('folder'), h('h2', { text: 'Choose a folder' }), h('p', { class: 'addr wrap', text: d.at })]));
+    page.append(btn('primary', 'check', 'Use this folder', () => takeDir(d.at), !!d.why));
+    if (d.why) page.append(h('p', { class: 'small', text: cap(d.why) }));
+    const goes = (label, at, ic) => h('button', { class: 'row', on: () => openDirs(at) }, [icon(ic || 'folder'), h('div', { class: 'words' }, [h('b', { text: label })]), icon('chevron')]);
+    const top = [d.up && goes('One folder up', d.up, 'back')].concat(d.at !== d.home ? [goes('Your own files', d.home)] : [], d.disks.filter((x) => x !== d.at).map((x) => goes('Disk ' + x, x))).filter(Boolean);
+    if (top.length) page.append(caps('Elsewhere'), box(top));
+    page.append(caps('In it'), box(d.dirs.length ? d.dirs.map((n) => goes(n, join(n))) : [row('info', 'No folders in it')]));
+    const name = h('input', { type: 'text', 'aria-label': 'Name of a new folder', placeholder: 'A new folder', maxlength: 80 });
+    const make = () => { const n = name.value.trim(); if (n) folder('make', { value: d.at, id: n }).then((ok) => { if (ok) openDirs(join(n)); }); };
+    name.addEventListener('keydown', (e) => { if (e.key === 'Enter') make(); });
+    page.append(h('div', { class: 'line' }, [name, h('button', { class: 'btn slim', text: 'Make', 'aria-label': 'Make the folder', on: make })]));
+  }
+
+  function fileRow(r) {
+    return h('button', { class: 'row', 'aria-label': 'About ' + r.name, on: () => openFile(r.id) }, [icon(KIND[r.kind] || 'file'), h('div', { class: 'words' }, [h('b', { text: r.name }), h('span', { text: r.text })].concat(
+      r.done ? [h('progress', { max: r.size, value: Math.min(r.size, r.done), 'aria-label': 'How much of it is there' })] : [])), icon('chevron')]);
+  }
+  function group(id, title, most) {
+    const f = st.folder, n = f.counts[id] || 0;
+    if (!n) return;
+    const l = f.list.filter((r) => r.group === id), show = whole[id] ? l : l.slice(0, most);
+    page.append(caps(title + ' (' + n + ')'), box(show.map(fileRow)));
+    if (l.length > most) page.append(btn('', '', whole[id] ? 'Show fewer' : 'Show ' + (l.length < n ? 'the last ' + l.length : 'all ' + n), () => { whole[id] = !whole[id]; draw(); }));
+  }
+
+  const CAN = { again: ['Try again', 'refresh'], send: ['Send it again', 'upload'], anyway: ['Send it as it is', 'upload'], on: ['Send it to the Kindle', 'upload'], trash: ['Delete it here too', 'trash'] };
+  function openFile(id) {
+    return get('item', { id: id }).then(said).then((d) => { one = d; one.id = id; go('file'); }).catch(failed);
+  }
+  function picture(id, after) { // (drawn, as a picture's address can't carry the window's key)
+    const c = h('canvas', { role: 'img', 'aria-label': after ? 'As it goes to the Kindle' : 'As it is' });
+    get('pic', after ? { id: id, after: 1 } : { id: id }).then((r) => r.ok ? r.blob() : null).then((b) => b && createImageBitmap(b)).then((m) => { if (m) { c.width = m.width; c.height = m.height; c.getContext('2d').drawImage(m, 0, 0); } }).catch(() => {});
+    return h('figure', {}, [c, h('figcaption', { class: 'small', text: after ? 'On the Kindle' : 'As it is' })]);
+  }
+  function filePage() {
+    const d = one, r = d.row, does = (what, o) => folder(what, Object.assign({ id: d.id }, o || {})).then((ok) => { if (ok) { if (what === 'trash') go('folder'); else openFile(d.id); } });
+    page.append(back('Your folder', 'folder'), h('div', { class: 'head' }, [icon(KIND[r.kind] || 'file'), h('h2', { class: 'name', text: d.title || r.name }), h('p', { class: 'soft', text: r.text })]));
+    if (d.pic) page.append(h('div', { class: 'pics' }, [picture(d.id, false), picture(d.id, true)]));
+    const facts = [];
+    if (d.title) facts.push(row('book', d.title, d.author || 'No author is named'));
+    facts.push(row('file', r.name, (r.dir ? 'In ' + r.dir + ' · ' : '') + size(d.size)));
+    if (d.to) facts.push(row('upload', 'On the Kindle', d.to + (d.made ? ' · ' + size(d.osize) : '')));
+    page.append(caps('The file'), box(facts));
+    if (d.changes.length) {
+      page.append(caps('What was put right'), box(d.changes.map((c) => h('div', { class: 'row top' }, [icon('check'), h('div', { class: 'words' }, [h('b', { text: c.what })].concat((c.some && c.some.every((s) => s.length < 9) ? [c.some.join(', ') + (c.some.length > 5 ? '…' : '')] : c.some || []).map((s) => h('span', { text: s }))))]))));
+      page.append(h('p', { class: 'small', text: (d.asked ? 'The local AI was asked ' + (d.asked === 1 ? 'once' : d.asked + ' times') + ', about lines the rules weren’t sure of. ' : '') + 'Your file is as it was: this was done in a copy.' }));
+    } else if (d.made) page.append(h('p', { class: 'small', text: d.pic ? 'Turned upright, made the screen’s size, and drawn in E-Ink’s 16 grays. Your file is as it was.' : 'Made into a book for the Kindle. Your file is as it was.' }));
+    if (d.noai) page.append(h('p', { class: 'small', text: 'Some lines weren’t clear, and the local AI wasn’t there to ask: they stayed as they were. Once it is set up, try again.' }));
+    if (d.noai && r.can.indexOf('again') < 0) page.append(btn('', 'refresh', 'Try again', () => does('again')));
+    r.can.forEach((c) => {
+      if (c === 'raw') return page.append(btn('', d.raw ? 'check' : 'file', d.raw ? 'Make it ready again' : 'Send the original instead', () => does('raw', { on: !d.raw })));
+      if (c === 'off') return page.append(btn('danger', 'stop', r.group === 'there' ? 'Take it off the Kindle' : 'Don’t send it', () => does('item', { on: false })));
+      if (c === 'on') return page.append(btn('primary', 'upload', CAN.on[0], () => does('item', { on: true })));
+      if (c === 'trash') return page.append(btn('danger', 'trash', CAN.trash[0], () => dialog('Delete it here too?', r.name + ' goes into .kindleos-trash in your folder. You can take it out of there again.', [{ label: 'Cancel' }, { label: 'Delete', primary: true, on: () => does('trash') }])));
+      page.append(btn('', CAN[c][1], CAN[c][0], () => does(c)));
+    });
+  }
+
+  function folderPage() {
+    const f = st.folder;
+    page.append(back('Back', ''));
+    if (!f.dir) {
+      page.append(h('div', { class: 'head' }, [icon('folder'), h('h2', { text: 'A folder for the Kindle' }), h('p', { class: 'soft', text: WHAT })]));
+      page.append(box([row('book', 'Books are put right', 'Page numbers in the middle of the text, broken lines, missing chapters. A text or a Word file becomes a book'),
+        row('image', 'Pictures are made for E-Ink', 'Upright, the screen’s size, in its 16 grays'), row('calendar', 'Calendars show in the Calendar', 'Files that end in .ics'), row('upload', 'Yours come here', 'Notes, sketches, screenshots and backups from the Kindle')]));
+      page.append(btn('primary', '', 'Make “My Kindle”', () => takeDir(f.suggested)), btn('', 'folder', 'Choose another folder', () => openDirs('')));
+      page.append(h('p', { class: 'small' }, ['It is made as ', h('span', { class: 'addr wrap', text: f.suggested }), '. Your files in it are never changed: what goes to the Kindle is a copy.']));
+      return;
+    }
+    page.append(h('div', { class: 'head' }, [icon('folder'), h('h2', { text: 'Your folder for the Kindle' }), h('p', { class: 'addr wrap', text: f.dir })]));
+    if (f.missing) {
+      page.append(box([row('info', f.missing === 'gone' ? 'The folder isn’t there' : 'This is another folder', f.missing === 'gone' ? 'Is it on a stick or a disk that isn’t plugged in? Nothing is changed on the Kindle until it is back.'
+        : 'It has the same name, but not the files we know. Nothing is changed on the Kindle.')]));
+      if (f.missing === 'other') page.append(btn('primary', 'check', 'Use this one from now on', () => takeDir(f.dir)));
+      page.append(btn('', 'folder', 'Choose another folder', () => openDirs('')));
+    }
+    if (f.nAsks) {
+      page.append(caps('A question'), box([h('div', { class: 'say' }, [h('b', { text: files(f.nAsks) + (f.nAsks === 1 ? ' was' : ' were') + ' deleted here. Delete ' + (f.nAsks === 1 ? 'it' : 'them') + ' on the Kindle too?' })].concat(f.asks.slice(0, 5).map((a) => h('p', { class: 'small', text: a })),
+        [f.nAsks > 5 && h('p', { class: 'small', text: 'and ' + (f.nAsks - 5) + ' more' }), h('div', { class: 'two' }, [h('button', { class: 'btn', text: 'Keep', 'aria-label': 'Keep them on the Kindle', on: () => folder('gone', { value: 'keep' }) }), h('button', { class: 'btn primary', text: 'Delete', 'aria-label': 'Delete them on the Kindle', on: () => folder('gone', { value: 'remove' }) })])]))]));
+    }
+    page.append(caps(f.kindles.length > 1 ? 'Your Kindles' : 'Your Kindle'));
+    if (!f.kindles.length) page.append(box([row('info', 'No Kindle has asked yet', st.devices.length ? 'It asks by itself while KindleOS is open. On the Kindle: Settings › Your computer › Your folder › Sync now' : 'Connect one first: go back, and type the code there')]));
+    else page.append(box(f.kindles.map((k) => row(k.here ? 'check' : 'info', k.name, [k.battery ? k.battery + ' %' + (k.charging ? ', charging' : '') : '', k.totalMB ? (k.freeMB < 1024 ? k.freeMB + ' MB' : (k.freeMB / 1024).toFixed(1)) + ' of ' + (k.totalMB / 1024).toFixed(1) + ' GB free' : '', 'KindleOS ' + k.version, k.here ? 'here now' : 'last here ' + seen(k.seen)].filter(Boolean).join(' · ')))));
+    if (f.now && f.now.up) page.append(box([row('download', f.now.name, 'Is coming from the Kindle: ' + sofar(f.now.done, f.now.size))]));
+    if (!f.missing) page.append(caps('The folder'), box([row(f.on ? 'check' : 'info', f.on ? 'In step with the Kindle' : 'Switched off', f.on ? 'Put files into it, or drop them on this window' : 'Nothing goes or comes', sw('The folder', f.on, (v) => folder(v ? 'on' : 'off'))),
+      h('button', { class: 'row', 'aria-label': 'How it works', on: () => go('rules') }, [icon('sliders'), h('div', { class: 'words' }, [h('b', { text: 'Where things go, and how' }), h('span', { text: 'Places on the Kindle, books, pictures, deleted files' })]), icon('chevron')])]));
+    if (f.cloud) page.append(h('p', { class: 'small', text: f.cloud + ' keeps this folder in its cloud, and with it what comes from the Kindle.' }));
+    if (f.many) page.append(h('p', { class: 'small', text: 'There are more than 5000 files in it: the rest is left out.' }));
+    if (drops) page.append(box([row('download', 'Putting ' + files(drops.all) + ' into the folder', drops.n + ' of ' + drops.all)]));
+    group('you', 'Need you', 5); group('work', 'Being made ready', 4); group('way', 'On the way', 5); group('there', 'On the Kindle', 5); group('not', 'Stay here', 3);
+
+    page.append(caps('From the Kindle'));
+    if (f.last.length) page.append(box(f.last.map((r) => row('check', r.name, (r.dir ? r.dir + ' · ' : '') + size(r.size)))));
+    else page.append(box([row('info', 'Nothing yet', f.up || f.backups ? 'What you make there comes into “From the Kindle” in the folder' : 'Switched off')]));
+    if (f.came > f.last.length) page.append(h('p', { class: 'small', text: files(f.came) + ' came in all.' }));
+
+    if (f.log.length) {
+      const l = whole.log ? f.log : f.log.slice(0, 5);
+      page.append(caps('What happened'), box(l.map((x) => h('div', { class: 'row top' }, [h('div', { class: 'words' }, [h('b', { class: 'plain', text: x.text }), h('span', { text: seen(x.at) })])]))));
+      if (f.log.length > 5) page.append(btn('', '', whole.log ? 'Show less' : 'Show more', () => { whole.log = !whole.log; draw(); }));
+    }
+    page.append(btn('', 'folder', 'Use another folder', () => openDirs('')), btn('danger', 'stop', 'Stop using a folder', () => dialog('Stop using this folder?', 'All files stay where they are, here and on the Kindle. They are only no longer kept in step.', [{ label: 'Cancel' }, { label: 'Stop', primary: true, on: () => folder('leave').then(() => go('')) }])));
+  }
+
+  function rulesPage() {
+    const f = st.folder;
+    page.append(back('Your folder', 'folder'), h('div', { class: 'head' }, [icon('sliders'), h('h2', { text: 'Where things go, and how' })]));
+    const mine = f.choice.filter((p) => p.indexOf('kindleos/user/') === 0), other = f.choice.filter((p) => p.indexOf('kindleos/user/') !== 0);
+    page.append(caps('Where they go on the Kindle'), box(f.places.map((p) => {
+      const l = [[p.usual, place(p.usual) + ' (usual)']], add = (x) => { if (!l.some((c) => c[0] === x)) l.push([x, place(x)]); };
+      if (p.id === 'other' || p.id === 'music') mine.forEach(add);
+      other.forEach(add); add(p.to); add('-');
+      return chooser(KIND[p.id], p.name + (p.n ? ' (' + p.n + ')' : ''), '', select('Where ' + p.name.toLowerCase() + ' go', p.to, l, (v) => folder('to', { id: p.id, value: v === p.usual ? '' : v })));
+    })));
+    page.append(h('p', { class: 'small', text: 'KindleOS keeps its own folder for you, where its Library, Files and Calendar look first. Folders inside a kind’s folder are kept.' }));
+
+    const rule = (id, v) => folder('rule', { id: id, on: v });
+    page.append(caps('How they are made ready'), box([
+      row('book', 'Put books right', 'Page numbers, broken lines, chapters. A well-made book goes as it is', sw('Put books right', f.clean, (v) => rule('clean', v))),
+      row('cpu', 'Ask the local AI', !f.clean ? 'Only when books are put right' : f.aiWhy ? cap(f.aiWhy.replace(/: open kosbridge.*| in kosbridge on the computer/, '')) + ' Without it, unclear lines stay as they are' : 'Only about lines the rules aren’t sure of. It never writes a word of the book', sw('Ask the local AI', f.ai && f.clean, (v) => rule('ai', v), !f.clean)),
+      row('image', 'Pictures for E-Ink', 'Upright, the screen’s size, in its 16 grays', sw('Pictures for E-Ink', !f.picsRaw, (v) => rule('picsRaw', !v)))
+    ].concat(f.picsRaw ? [] : [
+      row('image', 'Fill the screen', 'What is too much is cut off at the edges', sw('Fill the screen', f.pics.fill, (v) => rule('fill', v))),
+      row('refresh', 'Turn wide pictures', 'So that they are larger on the Kindle', sw('Turn wide pictures', f.pics.turn, (v) => rule('turn', v))),
+      chooser('sparkle', 'Pictures lighter or darker', '', select('Pictures lighter or darker', String(f.pics.tone), [['-2', 'Much darker'], ['-1', 'Darker'], ['0', 'As they are'], ['1', 'Lighter'], ['2', 'Much lighter']], (v) => folder('rule', { id: 'tone', n: +v })))
+    ], [chooser('trash', 'A file you delete here', '', select('A file you delete here', f.gone, [['ask', 'Ask me about the Kindle'], ['remove', 'Delete it on the Kindle too'], ['keep', 'It stays on the Kindle']], (v) => folder('rule', { id: 'gone', value: v })))])));
+
+    page.append(caps('From the Kindle'), box([row('download', 'What you make there', 'Notes, sketches, screenshots, articles: a copy comes into “From the Kindle”', sw('What you make there', f.up, (v) => rule('up', v))),
+      row('file', 'Its backups', 'The last ten, with your notes, tasks and settings', sw('Its backups', f.backups, (v) => rule('backups', v)))]));
+  }
+
+  // Files that are dropped on the window go into the folder, each to its kind.
+  const takes = () => st && st.ready && st.folder && st.folder.dir && st.folder.on && !st.folder.missing;
+  document.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = takes() ? 'copy' : 'none'; document.body.classList.toggle('drop', !!takes()); });
+  document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('drop'); });
+  document.addEventListener('drop', (e) => {
+    e.preventDefault(); document.body.classList.remove('drop');
+    if (drops) return;
+    if (!takes()) {
+      if (st && st.ready) dialog('There is no folder to put it in', !st.folder || !st.folder.dir ? 'Set up a folder for the Kindle first.' : st.folder.missing ? 'The folder isn’t there just now.' : 'The folder is switched off.', [{ label: 'OK', primary: true }]);
+      return;
+    }
+    const all = [], dirsIn = [...e.dataTransfer.items || []].filter((i) => { const x = i.webkitGetAsEntry && i.webkitGetAsEntry(); return x && x.isDirectory; }).length;
+    [...e.dataTransfer.files].forEach((x) => all.push(x));
+    put(all, dirsIn);
+  });
+  async function put(all, dirsIn) {
+    const bad = []; let same = 0;
+    drops = { n: 0, all: all.length }; go('folder');
+    for (const x of all) {
+      drops.n++; draw();
+      try {
+        const d = await fetch('/api/folder/drop?' + new URLSearchParams({ name: x.name }), { method: 'POST', headers: { 'X-Window-Key': key, 'Content-Type': 'application/octet-stream' }, body: x }).then(said);
+        if (d.there) same++;
+      } catch (err) { bad.push(x.name + ': ' + (err.name === 'TypeError' ? 'it can’t be read' : err.message)); }
+    }
+    drops = null; draw();
+    if (dirsIn) dialog('Folders can’t be dropped here', 'Copy them into ' + st.folder.dir + ' instead: they keep their order there.', [{ label: 'OK', primary: true }]);
+    else if (bad.length) dialog(files(bad.length) + ' couldn’t be taken', bad.slice(0, 6).map(cap), [{ label: 'OK', primary: true }]);
+    else if (same) dialog('Already there', same === all.length ? 'The folder has ' + (same === 1 ? 'this file' : 'these files') + ' already.' : files(same) + ' of them ' + (same === 1 ? 'was' : 'were') + ' there already.', [{ label: 'OK', primary: true }]);
+  }
+
   function startRow() {
     const on = st.ready ? st.autostart : want.autostart;
     return row('power', 'Start with the computer', 'In the background, without a window', sw('Start with the computer', on, (v) => {
@@ -199,7 +425,7 @@
     page.append(
       h('div', { class: 'head' }, [icon('book'), h('h2', { text: 'Connect your Kindle' }),
         h('p', { class: 'soft', text: 'KindleOS can use what this computer has. It all stays on your own Wi‑Fi.' })]),
-      box([claudeRow(), aiRow(), startRow()]),
+      box([folderRow(), claudeRow(), aiRow(), startRow()]),
       btn('primary', '', st.busy ? st.busy + '…' : 'Set up', () => act('setup', { claude: want.claude && st.claude.there, autostart: want.autostart })),
       h('p', { class: 'small', text: 'kosbridge copies itself to ' + st.program + '.' + (want.claude && st.claude.there ? ' Claude Code’s settings get a few lines, and a backup is kept beside them.' : '') +
         (st.os === 'windows' ? ' If Windows asks about the firewall, allow private networks.' : st.os === 'darwin' ? ' If macOS asks about the local network, allow it.' : '') }));
@@ -236,21 +462,28 @@
       if (!st.code || st.devices.length) page.append(btn(st.devices.length || st.code ? '' : 'primary', st.code ? 'refresh' : 'plus', st.code || !st.devices.length ? 'New code' : 'Connect another Kindle', () => act('code')));
       else page.append(btn('', 'refresh', 'New code', () => act('code')));
     }
-    page.append(caps('For the Kindle'), box([claudeRow(), aiRow()]));
+    page.append(caps('For the Kindle'), box([folderRow(), claudeRow(), aiRow()]));
     page.append(caps('This computer'), box([startRow(),
       row('refresh', st.running ? 'Running' : 'Not running', 'Version ' + (st.old || st.version) + (st.addresses[0] ? ' · ' + st.addresses[0] : ''), sw('Running', st.running, (v) => act('run', { on: v })))]));
     if (st.devices.length) {
       page.append(btn('', '', 'Disconnect ' + (st.devices.length > 1 ? 'all Kindles' : 'this Kindle'), () => dialog('Disconnect?', 'You’ll need a new code to connect again.', [{ label: 'Cancel' }, { label: 'Disconnect', primary: true, on: () => act('forget') }])));
     }
     page.append(btn('danger', 'trash', 'Remove kosbridge', () => dialog('Remove kosbridge?', 'The program, its start with the computer, its lines in Claude Code’s settings, the Kindle’s chats on this computer' +
-      (st.ai && (st.ai.models.some((m) => m.have > 0) || st.ai.program && st.ai.program.state === 'have') ? ' and the local AI with its models' : '') + ' go. Your notes on the Kindle stay.', [{ label: 'Cancel' }, { label: 'Remove', primary: true, on: () => act('remove') }])),
+      (st.ai && (st.ai.models.some((m) => m.have > 0) || st.ai.program && st.ai.program.state === 'have') ? ' and the local AI with its models' : '') + ' go. Your notes on the Kindle stay' + (st.folder && st.folder.dir ? ', and so does your folder with all that is in it' : '') + '.', [{ label: 'Cancel' }, { label: 'Remove', primary: true, on: () => act('remove') }])),
       h('p', { class: 'small', text: 'You can close this window: kosbridge goes on in the background.' }));
   }
   function draw() {
+    const at = document.activeElement;
+    if (at && page.contains(at) && (at.tagName === 'SELECT' || at.tagName === 'INPUT') && !lost) { later = true; return; } // (a list that is open stays open; a name being typed stays)
+    later = false;
     const y = window.scrollY, f = document.activeElement && document.activeElement.getAttribute('aria-label');
     page.textContent = '';
     if (lost) page.append(h('div', { class: 'head' }, [icon('info'), h('h2', { text: 'This window has lost its program' }), h('p', { class: 'soft', text: 'Close it and open kosbridge again. What was set up goes on working.' })]));
     else if (st && st.ready && view === 'ai' && st.ai) aiPage();
+    else if (st && st.ready && view === 'folder' && st.folder) folderPage();
+    else if (st && st.ready && view === 'rules' && st.folder && st.folder.dir) rulesPage();
+    else if (st && st.ready && view === 'dirs' && st.folder && dirs) dirsPage();
+    else if (st && st.ready && view === 'file' && st.folder && st.folder.dir && one) filePage();
     else if (st && st.ready) { view = ''; second(); }
     else if (st) first();
     window.scrollTo(0, y);
@@ -266,6 +499,7 @@
           lost = false;
           if (!s.same) { st = s; skew = s.now - Date.now(); }
           draw();
+          if (view === 'file' && one) { const id = one.id; get('item', { id: id }).then(said).then((d) => { if (view === 'file' && one.id === id) { d.id = id; if (JSON.stringify(d) !== JSON.stringify(one)) { one = d; draw(); } } }).catch(() => { if (view === 'file') go('folder'); }); }
           clearTimeout(waiting); // the word about a Kindle that doesn't come
           if (st && st.code) waiting = setTimeout(draw, Math.max(1000, 46000 - (Date.now() + skew - st.since)));
         }

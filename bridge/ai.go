@@ -477,6 +477,11 @@ func (e *aiEngine) start(ctx context.Context, exe string, m *aiModel, plain bool
 	_ = os.WriteFile(aiPidPath(), []byte(strconv.Itoa(cmd.Process.Pid)), 0o600)
 	go func() {
 		_ = cmd.Wait()
+		// its number goes before it is said to be over, and only its own: the next program, started
+		// at that word, has written its number into the same file
+		if b, err := os.ReadFile(aiPidPath()); err == nil && string(b) == strconv.Itoa(cmd.Process.Pid) {
+			_ = os.Remove(aiPidPath())
+		}
 		close(done)
 		e.mu.Lock()
 		if e.cmd == cmd {
@@ -486,7 +491,6 @@ func (e *aiEngine) start(ctx context.Context, exe string, m *aiModel, plain bool
 			e.cmd, e.state, e.port = nil, "", 0
 		}
 		e.mu.Unlock()
-		_ = os.Remove(aiPidPath())
 	}()
 	base := "http://127.0.0.1:" + strconv.Itoa(port)
 	c := &http.Client{Timeout: 2 * time.Second, Transport: aiTransport}

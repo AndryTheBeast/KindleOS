@@ -20,6 +20,8 @@ for (const f of fs.readdirSync(path.join(root, 'ui/js/apps'))) {
 const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 // (the manual writes "isn't" as a keyboard does; the Kindle's pages have the sign its other words have)
+// the cells of a row as sentences: a cell that ends one already gets no second full stop, an empty one says nothing
+const sentences = (l) => l.filter(Boolean).reduce((a, b) => a + (/[.!?…]$/.test(a) ? ' ' : '. ') + b, '').replace(/^\. /, '');
 const signs = (t) => t.split('`').map((x, i) => i % 2 ? x : x.replace(/(\w)'(?=\w)/g, '$1\u2019')).join('`');
 
 function plain(text) {
@@ -38,7 +40,7 @@ function plain(text) {
       else if (head[0] === 'Group') { if (c[0] && c[0] !== group) { group = c[0]; if (last()) out.push(''); out.push('### ' + group, ''); } out.push('- ' + bold(c[1]) + ': ' + c.slice(2).join('; ')); }
       else { // a mark after the row (<!--only warm-->, ui/js/manual.js) stays the line's last
         const mark = /^<!--only \w+-->$/.test(c[c.length - 1]) ? ' ' + c.pop() : '';
-        out.push('- ' + bold(c[0]) + ': ' + c.slice(1).join('. ') + mark);
+        out.push('- ' + bold(c[0]) + ': ' + sentences(c.slice(1)) + mark);
       }
       continue;
     }

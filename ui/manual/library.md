@@ -1,6 +1,6 @@
 Your books, sorted and searchable.
 
-- **Continue reading** at the top shows the book you’re in, with its real progress (from KindleOS’s own reader, the Kindle reader’s records and KOReader) and how long it will take at your pace over the last two weeks. Tap it to open the book.
+- **Continue reading** at the top shows the book you’re in, with its real progress (from KindleOS’s own reader, the Kindle reader’s records and KOReader) and how long it will take at your pace over the last two weeks. Tap it to open the book. A book you delete is no longer offered there; put it back in its place and it is, where you stopped.
 - **Reading** opens your reading page (below).
 - **Search titles, authors** (and series), and the chips (**All**, EPUB, PDF and so on) filter the list.
 - **Sort**: **Recently added**, **Title (A–Z)**, **Author**, **Series** (in their order) or **Folder**. The last three stand under their names.

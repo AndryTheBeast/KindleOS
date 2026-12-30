@@ -61,6 +61,7 @@ func kernelChecks() []kernelCheck {
 		{"wiki-pack", "(tool) the stand-in's offline Wikipedia pack is put on (on) or taken off (off) the Kindle", nil},
 		{"dict-pack", "(tool) one of the stand-in's dictionaries {id: en, it, el, big} is put on (on) or taken off (off) the Kindle", nil},
 		{"update", "(tool) the stand-in's releases and the updater {net: none, down, unsigned, slow; prev: a version; last: failed, back}", nil},
+		{"pcfolder", "(tool) the folder on the computer: its name, the files in it, what it says and what it got", nil},
 		{"computers", "(tool) computers on the Wi-Fi with kosbridge open: n of them, slow to answer, shut (the first shows no code); the connected one: asleep, forgot (it knows this Kindle no more), old (an older kosbridge)", nil},
 		{"dict-net", "(tool) the stand-in's dictionaries and Wiktionary: down (no answer), slow (a download to stop), newer (updates in the list)", nil},
 		{"lock-pixels", "(tool) the lock screen as drawn now, measured: its grays, bands and the clock card", nil},
@@ -197,6 +198,15 @@ func (sb *sandbox) runKernelCheck(main *Kernel, id string, args map[string]any) 
 		sb.fix.pcForgot.Store(forgot)
 		sb.fix.pcOld.Store(old)
 		return checkResult{ID: id, State: "pass"}
+	case "pcfolder":
+		if none, _ := args["none"].(bool); none { // (and nothing is known here of what came before)
+			sb.k.Folder.mu.Lock()
+			sb.k.Folder.load().Files, sb.k.Folder.book.Last = map[string]*folderFile{}, nil
+			sb.k.Folder.save()
+			sb.k.Folder.mu.Unlock()
+			sb.k.Folder.Parted()
+		}
+		return checkResult{ID: id, State: "pass", Data: sb.fix.pcFolder(args)}
 	case "update":
 		if err := sb.updateTool(args); err != nil {
 			return checkResult{ID: id, State: "fail", Detail: err.Error()}
@@ -815,7 +825,7 @@ func (sb *sandbox) peerTool(args map[string]any) (any, error) {
 		}
 		pk.dropAddr, pk.shareAddr = freePort(), freePort()
 		_ = pk.Settings.Merge(map[string]any{"deviceName": "Kitchen Kindle"})
-		_ = pk.Share.putTodo([]map[string]any{{"id": "peer-eggs", "text": "Eggs", "done": false, "due": "", "priority": 0, "list": "Groceries", "created": time.Now().UnixMilli()}})
+		_ = peerWrites(pk, []map[string]any{{"id": "peer-eggs", "text": "Eggs", "done": false, "due": "", "priority": 0, "list": "Groceries", "created": time.Now().UnixMilli()}})
 		_ = pk.KV.Put("todo", "lists", json.RawMessage(`["Personal","Groceries","Chores"]`))
 		st := pk.Drop.Start()
 		if !st.On {
@@ -852,7 +862,7 @@ func (sb *sandbox) peerTool(args map[string]any) (any, error) {
 				return nil, fmt.Errorf("it has no task %q", str("text"))
 			}
 		}
-		if err := pk.Share.putTodo(items); err != nil {
+		if err := peerWrites(pk, items); err != nil {
 			return nil, err
 		}
 		return viewShares(pk.Share.Sync("")), nil
@@ -988,4 +998,13 @@ func lockPixels(k *Kernel) map[string]any {
 	_, cardWhite, cardDark := mean(W/2-int(150*u), H-int(360*u), W/2+int(150*u), H-int(150*u))
 	return map[string]any{"w": W, "h": H, "grays": len(seen), "only16": only16, "top": top, "bottom": bottom,
 		"cardWhite": cardWhite, "cardDark": cardDark, "style": k.Settings.String("lockscreen.style"), "picture": k.Lock.pictureStyle()}
+}
+
+// peerWrites: somebody changes the tasks on the other Kindle, as To-Do does it: the whole list.
+func peerWrites(pk *Kernel, items []map[string]any) error {
+	raw, err := json.Marshal(items)
+	if err != nil {
+		return err
+	}
+	return pk.KV.Put("todo", "items", raw)
 }

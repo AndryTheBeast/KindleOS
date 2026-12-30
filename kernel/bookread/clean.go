@@ -1,4 +1,4 @@
-package main
+package bookread
 
 import (
 	"bytes"
@@ -204,17 +204,17 @@ func (s *bookStyle) over(o bookStyle) {
 func (s *bookStyles) of(n *html.Node) bookStyle {
 	tag := strings.ToLower(n.Data)
 	st := s.rules[tag]
-	cl := strings.Fields(attr(n, "class"))
+	cl := strings.Fields(Attr(n, "class"))
 	for _, c := range cl {
 		st.over(s.rules["."+c])
 	}
 	for _, c := range cl {
 		st.over(s.rules[tag+"."+c])
 	}
-	if v := attr(n, "style"); v != "" {
+	if v := Attr(n, "style"); v != "" {
 		st.read(v)
 	}
-	if a := strings.ToLower(attr(n, "align")); a == "center" {
+	if a := strings.ToLower(Attr(n, "align")); a == "center" {
 		st.align = alignC
 	} else if a == "right" {
 		st.align = alignR
@@ -249,12 +249,13 @@ var bookInline = map[atom.Atom]string{
 }
 
 type bookCleaner struct {
-	b      *book
+	b      *Book
 	css    *bookStyles
-	z      bookBox
-	web    *webClean // a web page, not a book (webclean.go)
+	z      Box
+	web    *webClean // a web page, not a book (web.go)
 	name   string
 	out    strings.Builder
+	links  int // how much of out is links: they are known only once every file was laid
 	parts  []string
 	ids    map[string]int
 	wait   []string // ids for whatever comes next
@@ -325,18 +326,18 @@ func shallow(raw []byte) []byte {
 	}
 }
 
-func (b *book) clean(z bookBox, i int) ([]string, map[string]int, error) {
-	raw, err := readEntry(z, b.names[i], bookTextMax)
+func (b *Book) Clean(z Box, i int) ([]string, map[string]int, error) {
+	raw, err := ReadEntry(z, b.names[i], TextMax)
 	if err != nil {
 		return nil, nil, err
 	}
 	doc, err := html.Parse(bytes.NewReader(shallow(bookUTF8(raw))))
 	if err != nil {
-		return nil, nil, errBookBad
+		return nil, nil, ErrBad
 	}
-	plainMath(doc, mathBreaks)
+	PlainMath(doc, mathBreaks)
 	c := &bookCleaner{b: b, z: z, name: b.names[i], ids: map[string]int{}, space: true, css: b.css}
-	if own := find(doc, atom.Style); len(own) > 0 { // the file's own style, on top of the book's
+	if own := Find(doc, atom.Style); len(own) > 0 { // the file's own style, on top of the book's
 		c.css = b.css.copy()
 		for _, s := range own {
 			if s.FirstChild != nil {
@@ -479,16 +480,16 @@ func (c *bookCleaner) walk(n *html.Node, split bool) {
 	if st.hide == yes {
 		return
 	}
-	id := attr(n, "id")
+	id := Attr(n, "id")
 	if id == "" && n.DataAtom == atom.A {
-		id = attr(n, "name")
+		id = Attr(n, "name")
 	}
 	if bookIDOK.MatchString(id) {
 		c.wait = append(c.wait, id)
 	}
 	tag := bookText[n.DataAtom]
 	through := bookThrough[n.DataAtom]
-	if through && n.DataAtom != atom.Body && !hasBlock(n) && textOf(n) != "" {
+	if through && n.DataAtom != atom.Body && !hasBlock(n) && TextOf(n) != "" {
 		tag, through = "p", false // <div>one line</div>
 	}
 	switch {
@@ -524,10 +525,13 @@ func (c *bookCleaner) walk(n *html.Node, split bool) {
 	default:
 		c.inline(n, st)
 	}
-	// between two paragraphs of a long file: here it can be cut
-	if split && len(c.open) == 0 && !c.loose && c.out.Len() > bookPartMin {
+	// Between two paragraphs of a long file: here it can be cut. Where doesn't depend on its links: when
+	// the book is opened (lay) those to later files aren't known yet, and when it is read they are. Until
+	// 30 Dec 2026 that made a piece more than the book knew of, and the end of such a file never showed.
+	if split && len(c.open) == 0 && !c.loose && c.out.Len()-c.links > PartMin {
 		c.parts = append(c.parts, c.out.String())
 		c.out.Reset()
+		c.links = 0
 	}
 }
 
@@ -548,14 +552,14 @@ func (c *bookCleaner) block(n *html.Node, tag string, st bookStyle, split bool) 
 		c.kids(n, split)
 		return
 	}
-	if (tag == "p" || tag[0] == 'h') && textOf(n) == "" && len(find(n, atom.Img)) == 0 && len(findData(n, "image")) == 0 {
+	if (tag == "p" || tag[0] == 'h') && TextOf(n) == "" && len(Find(n, atom.Img)) == 0 && len(findData(n, "image")) == 0 {
 		return // an empty line is the reader's own spacing
 	}
 	fresh := ""
-	if (tag == "p" || tag == "h2") && parent == "" && bookTitle.MatchString(textOf(n)) {
+	if (tag == "p" || tag == "h2") && parent == "" && bookTitle.MatchString(TextOf(n)) {
 		linked := false // a line of the book's own contents page isn't a title
-		for _, a := range find(n, atom.A) {
-			linked = linked || attr(a, "href") != ""
+		for _, a := range Find(n, atom.A) {
+			linked = linked || Attr(a, "href") != ""
 		}
 		if !linked {
 			tag, fresh = "h2", ` data-new="1"` // reader.js begins a page with it
@@ -563,11 +567,11 @@ func (c *bookCleaner) block(n *html.Node, tag string, st bookStyle, split bool) 
 	}
 	c.out.WriteString("<" + tag + c.class(st, tag) + fresh)
 	if tag == "ol" {
-		if v, err := strconv.Atoi(attr(n, "start")); err == nil && v > 1 && v < 100000 {
+		if v, err := strconv.Atoi(Attr(n, "start")); err == nil && v > 1 && v < 100000 {
 			fmt.Fprintf(&c.out, ` start="%d"`, v)
 		}
 	}
-	if v, err := strconv.Atoi(attr(n, "colspan")); (tag == "td" || tag == "th") && err == nil && v > 1 && v <= 50 {
+	if v, err := strconv.Atoi(Attr(n, "colspan")); (tag == "td" || tag == "th") && err == nil && v > 1 && v <= 50 {
 		fmt.Fprintf(&c.out, ` colspan="%d"`, v)
 	}
 	c.out.WriteString(">")
@@ -638,7 +642,7 @@ func (c *bookCleaner) inline(n *html.Node, st bookStyle) {
 		c.kids(n, false)
 		return
 	}
-	if textOf(n) == "" && len(find(n, atom.Img)) == 0 && len(findData(n, "image")) == 0 {
+	if TextOf(n) == "" && len(Find(n, atom.Img)) == 0 && len(findData(n, "image")) == 0 {
 		if n.FirstChild != nil {
 			c.write(" ")
 		}
@@ -667,9 +671,11 @@ func (c *bookCleaner) inline(n *html.Node, st bookStyle) {
 			defer func() { c.web.inA = false }()
 		}
 	} else if n.DataAtom == atom.A {
-		name, id := bookRef(c.name, attr(n, "href"))
-		if p, ok := c.b.where(name, id); ok && attr(n, "href") != "" {
-			open += fmt.Sprintf(`<a class="ln" data-p="%d" data-i="%s">`, p, html.EscapeString(id))
+		name, id := bookRef(c.name, Attr(n, "href"))
+		if p, ok := c.b.where(name, id); ok && Attr(n, "href") != "" {
+			a := fmt.Sprintf(`<a class="ln" data-p="%d" data-i="%s">`, p, html.EscapeString(id))
+			c.links += len(a) + len("</a>")
+			open += a
 			end = "</a>" + end
 		}
 	}
@@ -726,7 +732,7 @@ func (c *bookCleaner) picture(n *html.Node) {
 		c.web.picture(c, n)
 		return
 	}
-	src := attr(n, "src")
+	src := Attr(n, "src")
 	if src == "" {
 		for _, a := range n.Attr {
 			if a.Key == "href" || a.Key == "xlink:href" {
@@ -735,7 +741,7 @@ func (c *bookCleaner) picture(n *html.Node) {
 		}
 	}
 	name, _ := bookRef(c.name, src)
-	alt := strings.Join(strings.Fields(attr(n, "alt")), " ")
+	alt := strings.Join(strings.Fields(Attr(n, "alt")), " ")
 	if name == "" || c.z.Size(name) < 0 {
 		return
 	}
@@ -753,12 +759,12 @@ func (c *bookCleaner) picture(n *html.Node) {
 	}
 	if w < 1 || h < 1 { // SVG and what can't be read: its words
 		if alt != "" {
-			c.write("[" + clip(alt, 300) + "]")
+			c.write("[" + Clip(alt, 300) + "]")
 		}
 		return
 	}
 	c.inText()
-	fmt.Fprintf(&c.out, `<img data-f="%s" data-w="%d" data-h="%d" alt="%s">`, html.EscapeString(name), w, h, html.EscapeString(clip(alt, 300)))
+	fmt.Fprintf(&c.out, `<img data-f="%s" data-w="%d" data-h="%d" alt="%s">`, html.EscapeString(name), w, h, html.EscapeString(Clip(alt, 300)))
 	c.space = false
 }
 

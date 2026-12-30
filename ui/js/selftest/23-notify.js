@@ -211,6 +211,7 @@
     U.each(['Events', 'Timers', 'Backups', 'Claude'], function (n) {
       t.tap('switch ' + n).setting('notify.' + n.toLowerCase(), function (v) { return v === false; });
     });
+    t.tap('switch Files from your computer').setting('notify.folder', function (v) { return v === false; });
     t.tap('30 min').setting('notify.lead', function (v) { return v === 30; })
       .tap('5 min').setting('notify.lead', function (v) { return v === 5; })
       .tap('10 min').setting('notify.lead', function (v) { return v === 10; })

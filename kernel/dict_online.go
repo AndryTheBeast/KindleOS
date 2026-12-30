@@ -21,6 +21,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 )
@@ -60,7 +61,7 @@ func wiktText(src string) (text, of string) {
 			case atom.Style, atom.Script, atom.Link, atom.Ul, atom.Ol, atom.Dl:
 				return
 			case atom.Sup:
-				if isNoteMark(n) {
+				if bookread.IsNoteMark(n) {
 					return
 				}
 			}
@@ -82,7 +83,7 @@ func wiktText(src string) (text, of string) {
 	for _, n := range nodes {
 		top.AppendChild(n)
 	}
-	raiseAll(top)
+	bookread.RaiseAll(top)
 	walk(top, false)
 	text = strings.Join(strings.Fields(b.String()), " ")
 	text = strings.NewReplacer("( ", "(", " )", ")", " ,", ",", " .", ".").Replace(text)

@@ -579,17 +579,17 @@
     cleanup(t);
   });
 
-  T('Save as text file writes documents/Notes/<title>.txt', function (t) {
+  T('Save as text file writes <title>.txt into Your files › Notes', function (t) {
     D.put(t, 'notes', 'items', [note('n1', 'ST File: a/b', 'line one\nline two')]);
     t.launch('notes')
       .tap(/^ST File: a\/b$/)
       .tap('More')
       .tap('Save as text file')
-      .toast('Saved to documents/Notes/ST File a b.txt')
-      .api('GET', '/api/fs/read?path=' + encodeURIComponent('documents/Notes/ST File a b.txt'), null, function (d) {
+      .toast('Saved in Your files › Notes')
+      .api('GET', '/api/fs/read?path=' + encodeURIComponent('kindleos/user/Notes/ST File a b.txt'), null, function (d) {
         return d === 'ST File: a/b\n\nline one\nline two' || JSON.stringify(d);
       }, { text: true })
-      .api('POST', '/api/fs/delete', { path: 'documents/Notes/ST File a b.txt' });
+      .api('POST', '/api/fs/delete', { path: 'kindleos/user/Notes/ST File a b.txt' });
     cleanup(t);
   });
 

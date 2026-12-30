@@ -1,10 +1,10 @@
-package main
+package bookread
 
 // Whatever a book's format, the reader sees one thing: a box of named pieces
 // (text files as HTML, pictures), each read only when it is asked for. An EPUB
 // is a zip and has them as they are; the others say what their pieces are when
-// they are opened and make each one on the way out (mobi.go, booktext.go,
-// bookpages.go). The 474 MB of the Kindle never hold a whole book.
+// they are opened and make each one on the way out (mobi.go, text.go,
+// pages.go). The 474 MB of the Kindle never hold a whole book.
 //
 // What a file is, is told by its first bytes, not by its name: an .azw can be
 // a MOBI, a KFX or a PDF. A lock (DRM) is seen here too, before the book is
@@ -25,38 +25,38 @@ import (
 	"github.com/AndryTheBeast/KindleOS/kernel/pdf"
 )
 
-type bookBox interface {
+type Box interface {
 	List() []string         // every name in it
 	Size(name string) int64 // -1: there is no such piece
 	Open(name string) (io.ReadCloser, error)
 }
 
-// bookFile is the book's file. It is open only while a request needs it, so a
+// File is the book's file. It is open only while a request needs it, so a
 // book can be moved or deleted while it is read.
-type bookFile struct {
-	path string
-	size int64
-	f    *os.File
+type File struct {
+	Path string
+	Size int64
+	R    *os.File
 }
 
-func (b *bookFile) ReadAt(p []byte, off int64) (int, error) {
-	if b.f == nil {
+func (b *File) ReadAt(p []byte, off int64) (int, error) {
+	if b.R == nil {
 		return 0, os.ErrClosed
 	}
-	return b.f.ReadAt(p, off)
+	return b.R.ReadAt(p, off)
 }
 
 // at reads n bytes, or as many as there are.
-func (b *bookFile) at(off int64, n int) []byte {
-	if off < 0 || off >= b.size || n <= 0 {
+func (b *File) at(off int64, n int) []byte {
+	if off < 0 || off >= b.Size || n <= 0 {
 		return nil
 	}
-	p := make([]byte, min(int64(n), b.size-off))
+	p := make([]byte, min(int64(n), b.Size-off))
 	m, _ := b.ReadAt(p, off)
 	return p[:m]
 }
 
-func readEntry(z bookBox, name string, max int64) ([]byte, error) {
+func ReadEntry(z Box, name string, max int64) ([]byte, error) {
 	if z.Size(name) < 0 {
 		return nil, fmt.Errorf("%s isn't in the book", path.Base(name))
 	}
@@ -113,7 +113,7 @@ func (b *zipBox) Open(name string) (io.ReadCloser, error) {
 
 const (
 	kindEPUB  = "epub"
-	kindMOBI  = "mobi"
+	KindMOBI  = "mobi"
 	kindKFX   = "kfx"
 	kindTopaz = "topaz"
 	kindPDF   = "pdf"
@@ -122,7 +122,7 @@ const (
 	kindFB2   = "fb2"
 	kindFBZ   = "fbz"
 	kindHTML  = "html"
-	kindTXT   = "txt"
+	KindTXT   = "txt"
 	kindMD    = "md"
 	kindRTF   = "rtf"
 	kindDOCX  = "docx"
@@ -130,18 +130,18 @@ const (
 )
 
 // what a name promises, for the files whose first bytes don't say
-var bookByExt = map[string]string{
-	".epub": kindEPUB, ".mobi": kindMOBI, ".azw": kindMOBI, ".azw3": kindMOBI, ".prc": kindMOBI, ".kfx": kindKFX, ".pdf": kindPDF,
+var ByExt = map[string]string{
+	".epub": kindEPUB, ".mobi": KindMOBI, ".azw": KindMOBI, ".azw3": KindMOBI, ".prc": KindMOBI, ".kfx": kindKFX, ".pdf": kindPDF,
 	".cbz": kindCBZ, ".cbr": kindCBR, ".fb2": kindFB2, ".fbz": kindFBZ, ".fb2.zip": kindFBZ,
-	".html": kindHTML, ".htm": kindHTML, ".xhtml": kindHTML, ".txt": kindTXT, ".md": kindMD, ".markdown": kindMD, ".rtf": kindRTF, ".docx": kindDOCX, ".djvu": kindDJVU, ".djv": kindDJVU,
+	".html": kindHTML, ".htm": kindHTML, ".xhtml": kindHTML, ".txt": KindTXT, ".md": kindMD, ".markdown": kindMD, ".rtf": kindRTF, ".docx": kindDOCX, ".djvu": kindDJVU, ".djv": kindDJVU,
 }
 
-// bookOpens: the kinds KindleOS's own reader opens (when there is no lock).
-var bookOpens = map[string]bool{kindEPUB: true, kindMOBI: true, kindPDF: true, kindCBZ: true,
+// Opens: the kinds KindleOS's own reader opens (when there is no lock).
+var Opens = map[string]bool{kindEPUB: true, KindMOBI: true, kindPDF: true, kindCBZ: true,
 	kindMD: true, kindHTML: true, kindRTF: true, kindDOCX: true, kindFB2: true, kindFBZ: true}
 
-// fileExt is a book's extension, small; ".fb2.zip" is one.
-func fileExt(p string) string {
+// FileExt is a book's extension, small; ".fb2.zip" is one.
+func FileExt(p string) string {
 	p = strings.ToLower(filepath.Base(p))
 	if strings.HasSuffix(p, ".fb2.zip") {
 		return ".fb2.zip"
@@ -149,7 +149,7 @@ func fileExt(p string) string {
 	return filepath.Ext(p)
 }
 
-var errBookNew = errors.New("KindleOS can't read this kind of book yet")
+var ErrNew = errors.New("KindleOS can't read this kind of book yet")
 
 // bookLook is what a file is and whether it is locked.
 func bookLook(f io.ReaderAt, size int64, ext string) (kind string, locked bool) {
@@ -157,7 +157,7 @@ func bookLook(f io.ReaderAt, size int64, ext string) (kind string, locked bool) 
 	n, _ := f.ReadAt(head, 0)
 	head = head[:n]
 	has := func(s string) bool { return bytes.HasPrefix(head, []byte(s)) }
-	guess := bookByExt[ext]
+	guess := ByExt[ext]
 	switch {
 	case has("\xeaDRMION\xee"):
 		return kindKFX, true
@@ -184,7 +184,7 @@ func bookLook(f io.ReaderAt, size int64, ext string) (kind string, locked bool) 
 		}
 		return guess, false
 	case n >= 78 && (string(head[60:68]) == "BOOKMOBI" || string(head[60:68]) == "TEXtREAd"):
-		return kindMOBI, mobiLocked(f, head)
+		return KindMOBI, mobiLocked(f, head)
 	}
 	return guess, false
 }
@@ -201,9 +201,9 @@ func mobiLocked(f io.ReaderAt, head []byte) bool {
 	return binary.BigEndian.Uint16(rec[12:]) != 0
 }
 
-// bookLookAt is bookLook for a path. An EPUB and a PDF say deeper inside
+// LookAt is bookLook for a path. An EPUB and a PDF say deeper inside
 // whether they are locked.
-func bookLookAt(p string) (kind string, locked bool) {
+func LookAt(p string) (kind string, locked bool) {
 	st, err := os.Stat(p)
 	if err != nil || !st.Mode().IsRegular() {
 		return "", false
@@ -213,10 +213,10 @@ func bookLookAt(p string) (kind string, locked bool) {
 		return "", false
 	}
 	defer f.Close()
-	kind, locked = bookLook(f, st.Size(), fileExt(p))
+	kind, locked = bookLook(f, st.Size(), FileExt(p))
 	if kind == kindEPUB && !locked {
 		if z, err := zip.NewReader(f, st.Size()); err == nil {
-			if b, err := readEntry(newZipBox(z), "META-INF/encryption.xml", 1<<20); err == nil {
+			if b, err := ReadEntry(newZipBox(z), "META-INF/encryption.xml", 1<<20); err == nil {
 				locked = bookLocked(b)
 			}
 		}
@@ -237,24 +237,24 @@ func bookLookAt(p string) (kind string, locked bool) {
 	return kind, locked
 }
 
-// openAny opens a book of any kind.
-func openAny(f *bookFile, as string) (*book, bookBox, error) {
-	kind, locked := bookLook(f, f.size, fileExt(f.path))
+// Open opens a book of any kind.
+func Open(f *File, as string) (*Book, Box, error) {
+	kind, locked := bookLook(f, f.Size, FileExt(f.Path))
 	if locked {
-		return nil, nil, errBookLocked
+		return nil, nil, ErrLocked
 	}
-	var b *book
-	var z bookBox
+	var b *Book
+	var z Box
 	var err error
 	switch kind {
 	case kindEPUB:
-		zr, e := zip.NewReader(f, f.size)
+		zr, e := zip.NewReader(f, f.Size)
 		if e != nil || len(zr.File) > bookEntries {
-			return nil, nil, errBookBad
+			return nil, nil, ErrBad
 		}
 		z = newZipBox(zr)
 		b, err = openBook(z)
-	case kindMOBI:
+	case KindMOBI:
 		b, z, err = openMobi(f)
 	case kindPDF:
 		if as == "text" {
@@ -263,17 +263,17 @@ func openAny(f *bookFile, as string) (*book, bookBox, error) {
 			b, z, err = openPDF(f)
 		}
 	case kindCBZ:
-		zr, e := zip.NewReader(f, f.size)
+		zr, e := zip.NewReader(f, f.Size)
 		if e != nil || len(zr.File) > bookEntries {
-			return nil, nil, errBookBad
+			return nil, nil, ErrBad
 		}
 		b, z, err = openComic(newZipBox(zr))
-	case kindTXT, kindMD, kindHTML, kindRTF, kindDOCX, kindFB2, kindFBZ:
+	case KindTXT, kindMD, kindHTML, kindRTF, kindDOCX, kindFB2, kindFBZ:
 		b, z, err = openTextKind(f, kind)
 	case "":
-		return nil, nil, errBookBad
+		return nil, nil, ErrBad
 	default:
-		return nil, nil, errBookNew
+		return nil, nil, ErrNew
 	}
 	if err != nil {
 		return nil, nil, err
@@ -282,13 +282,13 @@ func openAny(f *bookFile, as string) (*book, bookBox, error) {
 	return b, z, nil
 }
 
-func newBook() *book {
-	return &book{Parts: []int{}, TOC: []bookTOC{}, first: map[string]int{}, ids: map[string]map[string]int{}, css: &bookStyles{}}
+func newBook() *Book {
+	return &Book{Parts: []int{}, TOC: []TOC{}, first: map[string]int{}, ids: map[string]map[string]int{}, css: &bookStyles{}}
 }
 
 // lay lists the parts of the book's text files, in reading order; a long file
 // is cut in pieces.
-func (bk *book) lay(z bookBox, names []string) error {
+func (bk *Book) lay(z Box, names []string) error {
 	for _, name := range names {
 		size := z.Size(name)
 		if name == "" || size < 0 {
@@ -299,24 +299,34 @@ func (bk *book) lay(z bookBox, names []string) error {
 		}
 		i := len(bk.names)
 		bk.names = append(bk.names, name)
-		bk.first[name] = len(bk.parts)
+		bk.first[name] = len(bk.Cuts)
 		if size <= bookSplit {
-			bk.parts = append(bk.parts, bookPart{i, 0})
+			bk.Cuts = append(bk.Cuts, bookPart{i, 0})
 			bk.Parts = append(bk.Parts, max(1, int(size)))
 			continue
 		}
-		pieces, ids, err := bk.clean(z, i)
+		pieces, ids, err := bk.Clean(z, i)
 		if err != nil {
 			return err
 		}
 		bk.ids[name] = ids
 		for j, p := range pieces {
-			bk.parts = append(bk.parts, bookPart{i, j})
+			bk.Cuts = append(bk.Cuts, bookPart{i, j})
 			bk.Parts = append(bk.Parts, max(1, len(p)))
 		}
 	}
-	if len(bk.parts) == 0 {
-		return errBookBad
+	if len(bk.Cuts) == 0 {
+		return ErrBad
 	}
 	return nil
+}
+
+// SafeJoin joins rel onto base and refuses anything that escapes base.
+func SafeJoin(base, rel string) (string, error) {
+	p := filepath.Join(base, filepath.FromSlash("/"+rel))
+	b := filepath.Clean(base)
+	if p != b && !strings.HasPrefix(p, b+string(filepath.Separator)) {
+		return "", errors.New("path escapes its folder")
+	}
+	return p, nil
 }

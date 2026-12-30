@@ -2,7 +2,7 @@
  * KindleOS's own book reader (EPUB): pages, contents, the place kept, and how
  * the text is set. Opened by the Library and Files: KOS.reader.open(ctx, path, title, opts).
  *
- * The kernel (kernel/book.go) hands over one part of the book at a time as
+ * The kernel (kernel/bookread) hands over one part of the book at a time as
  * plain HTML. Here it is laid out once in a long column ("flow"), its lines
  * are measured as drawn, and the column is cut into pages between them: a
  * chapter begins on a fresh page, no line is ever cut, a heading never stands
@@ -215,11 +215,21 @@
       if (!scrolls) clipEl.scrollTop = 0;
       U.toggleClass(p.el, 'scrolls', scrolls);
     }
+    // While another page lies over the book (Contents, a note, the Companion's) it is off the screen:
+    // nothing there has a height, and the browser has forgotten how far it was scrolled. What was so
+    // before counts then, and what must be measured waits for the page to be back (onShow). Without it
+    // Home from Contents kept the start of the chapter before as the reading place, and a look at
+    // the chapters beside the page stacked them at 0 (30 Dec 2026).
+    var missed = false;
+    function away() { return !document.body.contains(p.el); }
+    function topNow() { return away() ? keptTop || 0 : clipEl.scrollTop; }
+    function partHigh(f) { return away() ? f.high || 1 : f.el.offsetHeight; }
     // how far the top of the screen is into this part
-    function into() { return clipEl.scrollTop - (flows[part].y || 0); }
+    function into() { return topNow() - (flows[part].y || 0); }
     // The laid-out parts beside this one, one under the other; what is on the
     // screen stays where it is.
     function stack() {
+      if (away()) { missed = true; return; }
       var n = part, y = 0, was = flows[part].y || 0, top = clipEl.scrollTop, k, f, gap = Math.round((paged() ? PGAP : GAP) * rem());
       while (n > 0 && n > part - 1 && flows[n - 1] && flows[n - 1].pages) n--;
       for (k in flows) if (flows.hasOwnProperty(k) && flows[k].el && (+k < n || +k > part + 1)) aside(flows[k]);
@@ -227,7 +237,8 @@
         f.el.style.height = f.el.style.overflow = f.el.style.visibility = '';
         f.y = y;
         f.el.style.top = y + 'px';
-        y += Math.ceil(f.el.offsetHeight) + gap;
+        f.high = f.el.offsetHeight;
+        y += Math.ceil(f.high) + gap;
       }
       if (followed()) tail.style.top = '0';
       else if (flows[part].y !== was) tail.style.top = (parseFloat(tail.style.top) || 0) + flows[part].y - was + 'px';
@@ -254,11 +265,12 @@
       for (var n = part + 1; n >= part - 1; n--) {
         var f = flows[n];
         if (!f || !f.pages || f.el.style.visibility === 'hidden') continue;
-        if (clipEl.scrollTop >= f.y - H * 0.4 || n === part - 1) { part = n; break; }
+        if (topNow() >= f.y - H * 0.4 || n === part - 1) { part = n; break; }
       }
       at = pageOfLine(flows[part], topLine(flows[part]));
       anchor = placeOf(flows[part], at);
       save();
+      if (away()) { missed = true; return; }
       tiles();
       status();
     }
@@ -349,7 +361,7 @@
           mine.build = null;
           if (closed || flows[n] !== mine) return;
           mine.el = h('div', { cls: 'rd-flow' });
-          mine.el.innerHTML = d.html; // cleaned by the kernel (bookclean.go)
+          mine.el.innerHTML = d.html; // cleaned by the kernel (bookread/clean.go)
           ui.lists(mine.el);
           mine.el.style.visibility = 'hidden';
           if (scrolls) { mine.el.style.height = '0'; mine.el.style.overflow = 'hidden'; }
@@ -405,7 +417,7 @@
       return blank;
     }
 
-    // A page as the kernel gives it (bookpages.go): its size and where its
+    // A page as the kernel gives it (bookread/pages.go): its size and where its
     // printing ends, and its words. Here it is made as wide as the screen; the
     // picture comes in one piece, or in several when it is larger than that.
     function layPage(f) {
@@ -615,8 +627,8 @@
     // skipped when the book is opened again
     function firstSeen() {
       var f = scrolls && flows[part - 1];
-      if (!f || !f.pages || f.el.style.visibility === 'hidden' || clipEl.scrollTop > flows[part].y - 3) return null;
-      var t = clipEl.scrollTop - f.y, l = f.m.lines, i = l.length;
+      if (!f || !f.pages || f.el.style.visibility === 'hidden' || topNow() > flows[part].y - 3) return null;
+      var t = topNow() - f.y, l = f.m.lines, i = l.length;
       while (i > 0 && l[i - 1].top >= t - 2) i--;
       return i < l.length ? { p: part - 1, b: l[i].block, f: Math.round(l[i].at / f.m.blocks[l[i].block].n * 1000) / 1000 } : null;
     }
@@ -636,8 +648,8 @@
     function percent() {
       var f = flows[part];
       if (!f || !f.pages) return 0; // the book is there, its first page still on its way
-      if (part === book.parts.length - 1 && (scrolls ? into() + H >= f.el.offsetHeight - 2 : at === f.pages.length - 1)) return 100;
-      return Math.min(99.9, (sums[part] + book.parts[part] * (scrolls ? Math.max(0, Math.min(1, into() / Math.max(1, f.el.offsetHeight))) : at / f.pages.length)) / total * 100);
+      if (part === book.parts.length - 1 && (scrolls ? into() + H >= partHigh(f) - 2 : at === f.pages.length - 1)) return 100;
+      return Math.min(99.9, (sums[part] + book.parts[part] * (scrolls ? Math.max(0, Math.min(1, into() / Math.max(1, partHigh(f)))) : at / f.pages.length)) / total * 100);
     }
     // the line of the contents we are under
     function entry(from) {
@@ -714,7 +726,7 @@
     // -------------------------------------------------- how long it still takes
 
     // how far into the part the page is, 0 to 1
-    function deep(f) { return scrolls ? Math.max(0, Math.min(1, into() / Math.max(1, f.el.offsetHeight))) : f.pages[at].line / Math.max(1, f.m.lines.length); }
+    function deep(f) { return scrolls ? Math.max(0, Math.min(1, into() / Math.max(1, partHigh(f)))) : f.pages[at].line / Math.max(1, f.m.lines.length); }
     // letters from here to the end of the chapter (the next line of the contents) and of the book
     function toRead(f) {
       var d = deep(f), rest = (1 - d) * f.chars, each = book.parts[part] > 0 ? f.chars / book.parts[part] : 1, next = step(1), out = { chapter: rest, book: rest };
@@ -753,7 +765,7 @@
     // read. Four seconds for a whole page is leafing.
     var step1 = null;
     function pageWalked(f, now) {
-      var sh = scrolls ? Math.max(0, Math.min(1, into() / Math.max(1, f.el.offsetHeight))) : at / Math.max(1, f.pages.length), was = step1;
+      var sh = scrolls ? Math.max(0, Math.min(1, into() / Math.max(1, partHigh(f)))) : at / Math.max(1, f.pages.length), was = step1;
       if (was && was.p === part && Math.abs(was.sh - sh) < 0.01) return;
       step1 = { p: part, sh: sh, t: now };
       if (!was) return;
@@ -955,7 +967,7 @@
     function footWord(e) {
       var g = KOS.pet && KOS.pet.here('foot'), f = flows[part];
       if (!g || !f || !f.pages || paged()) return '';
-      var lastOfPart = scrolls ? into() + H >= f.el.offsetHeight - 2 : at === f.pages.length - 1;
+      var lastOfPart = scrolls ? into() + H >= partHigh(f) - 2 : at === f.pages.length - 1;
       var end = part === book.parts.length - 1 && lastOfPart, next = step(1), over = end;
       if (!over && next && book.toc.length) {
         if (next.part === part) over = !scrolls && pageOfID(f, next.id) === at + 1;
@@ -1716,6 +1728,7 @@
       if (now !== size) { size = now; relay(); }
     };
     p.onShow = function () {
+      reading(path, p);
       p.refreshPager();
       // By finger: off the screen the browser forgets how far a page was
       // scrolled. Back from Contents, a note's page or the Companion's, the
@@ -1724,11 +1737,13 @@
       // parts that came while another page lay over the book are laid out now
       // (after the place is back: a chapter laid above this one moves the page by its own height from where it stands)
       for (var k in flows) if (flows.hasOwnProperty(k) && flows[k].build) flows[k].build();
+      if (missed) { missed = false; joined(); settled(); }
       if (marked === null && flows[part] && flows[part].pages) status(); // a bookmark was taken away in the list
       if (KOS.pet) petChanged(KOS.pet.peek()); // (back from Settings, or from its room)
     };
     p.onClose = function () {
       closed = true;
+      if (KOS.reader.by === p) reading('', null); // (not when another book is open already)
       offTheme();
       clearTimeout(ahead);
       clearTimeout(late);
@@ -1761,6 +1776,7 @@
     }
 
     ctx.show(p);
+    reading(path, p);
     if (KOS.pet) KOS.pet.watch(p.el, petChanged);
     var before = (db().peek('places', {}) || {})[path];
     if (before && before.as === 'text') as = 'text';
@@ -1803,6 +1819,22 @@
       }
     }, { timeout: 60000 });
   }
+
+  // Which book lies open: the kernel can't know (one that is read slowly asks for nothing in half an
+  // hour), and a newer one from the computer's folder must not take its place meanwhile.
+  function reading(path, by) {
+    KOS.reader.by = by;
+    if (KOS.reader.now === path) return;
+    KOS.reader.now = path;
+    KOS.post('/api/book/reading', { path: path }, function () { /* the next book says it again */ });
+  }
+  KOS.events.on('kernel', function (st) { // a kernel that began anew doesn't know it
+    var is = KOS.reader.now;
+    if (!st.online || !is) return;
+    KOS.reader.now = null;
+    reading(is, KOS.reader.by);
+  });
+  setTimeout(function () { if (KOS.reader.now === undefined) reading('', null); }, 4000); // (a page that began anew has none open)
 
   KOS.reader = {
     // a book of a list (it says itself whether it opens: kernel/bookmeta.go), or only its path

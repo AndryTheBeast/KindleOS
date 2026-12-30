@@ -85,7 +85,7 @@ func TestBeamToAnotherKindle(t *testing.T) {
 	if c, out := beam(js(map[string]string{"address": addr, "pin": pin, "kind": "book", "id": "documents/Short story.txt"})); c != 200 {
 		t.Fatalf("book: %d %v", c, out)
 	}
-	if b, err := os.ReadFile(filepath.Join(rk.userRoot(), "documents", "Short story.txt")); err != nil || string(b) != "Once upon a time." {
+	if b, err := os.ReadFile(filepath.Join(rk.userRoot(), "kindleos", "user", "Books", "Short story.txt")); err != nil || string(b) != "Once upon a time." {
 		t.Fatalf("the book there: %q %v", b, err)
 	}
 	if c, out := beam(js(map[string]string{"address": addr, "pin": pin, "kind": "book", "id": "notes.exe"})); c != 400 || !strings.Contains(mustJSON(out), "Only books") {

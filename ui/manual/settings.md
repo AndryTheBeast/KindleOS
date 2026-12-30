@@ -31,6 +31,7 @@ Open **Settings** from Home, quick settings or Find. The card at the top shows y
 
 - **Notifications**: See Notifications.
 - **Battery**: See Battery and battery saver.
+- **Your files**: The folder of what you sent here or made here, and the way out before KindleOS is removed. See Your files.
 - **Backup & restore**: See Backup, restore and Copy off the Kindle.
 - **Markdown folder**: See Markdown folder sync.
 - **Recently deleted**: See Recently deleted.

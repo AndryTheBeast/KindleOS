@@ -19,6 +19,8 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
 )
 
 // Files: a sandbox over the user storage (/mnt/us on the Kindle, ./devroot/us
@@ -44,7 +46,7 @@ type FileEntry struct {
 	Series   string   `json:"series,omitempty"` // ... the row of books it stands in,
 	No       float64  `json:"no,omitempty"`     // ... and its number there
 	Kept     bool     `json:"kept,omitempty"`   // the Kindle needs it (keptPath)
-	Kind     string   `json:"kind,omitempty"`   // a book's, by its first bytes (bookbox.go)
+	Kind     string   `json:"kind,omitempty"`   // a book's, by its first bytes (bookread/box.go)
 	Locked   bool     `json:"locked,omitempty"` // ... it has a lock (DRM) or a password
 	Opens    bool     `json:"opens,omitempty"`  // ... KindleOS's own reader opens it
 	Also     []string `json:"also,omitempty"`   // the Library's: the same book lies there too (bookfolders.go)
@@ -52,9 +54,16 @@ type FileEntry struct {
 
 // keptPath: what Files doesn't rename or delete: the folders the Kindle, the
 // jailbreak and KindleOS itself look for by name, and the start tile. Renaming
-// "documents" by a slip would empty the Kindle's library.
+// "documents" by a slip would empty the Kindle's library. KindleOS's own program
+// and data are kept as well, but not what is in the user's folder (userfiles.go), nor
+// a log or a backup.
 func keptPath(rel string) bool {
-	switch strings.ToLower(strings.Trim(path.Clean("/"+filepath.ToSlash(rel)), "/")) {
+	p := strings.ToLower(strings.Trim(path.Clean("/"+filepath.ToSlash(rel)), "/"))
+	if in, ok := strings.CutPrefix(p, "kindleos/"); ok {
+		top, rest, deeper := strings.Cut(in, "/")
+		return !(deeper && rest != "" && (top == "user" || top == "logs" || top == "backups"))
+	}
+	switch p {
 	case "", "documents", "system", "audible", "fonts", "screenshots", "extensions", "mkk", "libkh", "kindleos", "koreader", "documents/kindleos.sh":
 		return true
 	}
@@ -63,6 +72,27 @@ func keptPath(rel string) bool {
 
 // trashDir is where Files moves what is deleted, a folder for each second.
 const trashDir = ".trash"
+
+// toTrash puts a file or a folder aside: a folder for each second, and a second file of that name
+// in it gets one of its own.
+func (k *Kernel) toTrash(rel string) error {
+	p, err := bookread.SafeJoin(k.userRoot(), rel)
+	if err != nil {
+		return err
+	}
+	stamp := filepath.Join(k.userRoot(), trashDir, time.Now().Format("20060102-150405"))
+	trash := stamp
+	for i := 2; ; i++ {
+		if _, err := os.Lstat(filepath.Join(trash, filepath.Base(p))); err != nil {
+			break
+		}
+		trash = fmt.Sprintf("%s-%d", stamp, i)
+	}
+	if err := os.MkdirAll(trash, 0o755); err != nil {
+		return err
+	}
+	return os.Rename(p, filepath.Join(trash, filepath.Base(p)))
+}
 
 // trashed says where in the trash rel is ("" is all of it); false for
 // everything else, however the path is written.
@@ -127,7 +157,7 @@ var crashNote = regexp.MustCompile(`_crash_[A-Z][a-z]{2}_[ _]?\d{1,2}_\d{1,2}\.\
 func (k *Kernel) fsRoutes(mux *routeMux) {
 	mux.HandleFunc("/api/fs/list", func(w http.ResponseWriter, r *http.Request) {
 		rel := r.URL.Query().Get("path")
-		p, err := safeJoin(k.userRoot(), rel)
+		p, err := bookread.SafeJoin(k.userRoot(), rel)
 		if err != nil {
 			writeErr(w, 400, err)
 			return
@@ -161,7 +191,7 @@ func (k *Kernel) fsRoutes(mux *routeMux) {
 		writeJSON(w, out)
 	})
 	mux.HandleFunc("/api/fs/read", func(w http.ResponseWriter, r *http.Request) {
-		p, err := safeJoin(k.userRoot(), r.URL.Query().Get("path"))
+		p, err := bookread.SafeJoin(k.userRoot(), r.URL.Query().Get("path"))
 		if err != nil {
 			writeErr(w, 400, err)
 			return
@@ -207,7 +237,7 @@ func (k *Kernel) fsRoutes(mux *routeMux) {
 			writeErr(w, 405, errors.New("POST only"))
 			return
 		}
-		p, err := safeJoin(k.userRoot(), r.URL.Query().Get("path"))
+		p, err := bookread.SafeJoin(k.userRoot(), r.URL.Query().Get("path"))
 		if err != nil {
 			writeErr(w, 400, err)
 			return
@@ -238,7 +268,7 @@ func (k *Kernel) fsRoutes(mux *routeMux) {
 		writeJSON(w, map[string]bool{"ok": true})
 	})
 	mux.HandleFunc("/api/fs/mkdir", func(w http.ResponseWriter, r *http.Request) {
-		p, err := safeJoin(k.userRoot(), r.URL.Query().Get("path"))
+		p, err := bookread.SafeJoin(k.userRoot(), r.URL.Query().Get("path"))
 		if err == nil {
 			if no := wrongName(lastName(r.URL.Query().Get("path"))); no != "" {
 				err = errors.New(no)
@@ -260,8 +290,8 @@ func (k *Kernel) fsRoutes(mux *routeMux) {
 			writeErr(w, 400, err)
 			return
 		}
-		a, err1 := safeJoin(k.userRoot(), in.From)
-		b, err2 := safeJoin(k.userRoot(), in.To)
+		a, err1 := bookread.SafeJoin(k.userRoot(), in.From)
+		b, err2 := bookread.SafeJoin(k.userRoot(), in.To)
 		if err1 != nil || err2 != nil || in.From == "" || in.To == "" {
 			writeErr(w, 400, errors.New("bad path"))
 			return
@@ -289,7 +319,13 @@ func (k *Kernel) fsRoutes(mux *routeMux) {
 			writeErr(w, 409, errors.New("there is already something by that name"))
 			return
 		}
-		if err := os.Rename(a, b); err != nil {
+		if keptPath(in.To) {
+			writeErr(w, 403, errKept)
+			return
+		}
+		// (with all that is remembered by its path: userfiles.go)
+		from, to := strings.Trim(path.Clean("/"+in.From), "/"), strings.Trim(path.Clean("/"+in.To), "/")
+		if err := k.moveFile(from, to); err != nil {
 			writeErr(w, 500, err)
 			return
 		}
@@ -302,7 +338,7 @@ func (k *Kernel) fsRoutes(mux *routeMux) {
 			writeErr(w, 400, errors.New("bad path"))
 			return
 		}
-		p, err := safeJoin(k.userRoot(), in.Path)
+		p, err := bookread.SafeJoin(k.userRoot(), in.Path)
 		if err != nil {
 			writeErr(w, 400, err)
 			return
@@ -319,20 +355,7 @@ func (k *Kernel) fsRoutes(mux *routeMux) {
 			writeErr(w, 404, err)
 			return
 		}
-		// a folder for each second; a second file of that name in it gets one of its own
-		stamp := filepath.Join(k.userRoot(), trashDir, time.Now().Format("20060102-150405"))
-		trash := stamp
-		for i := 2; ; i++ {
-			if _, err := os.Lstat(filepath.Join(trash, filepath.Base(p))); err != nil {
-				break
-			}
-			trash = fmt.Sprintf("%s-%d", stamp, i)
-		}
-		if err := os.MkdirAll(trash, 0o755); err != nil {
-			writeErr(w, 500, err)
-			return
-		}
-		if err := os.Rename(p, filepath.Join(trash, filepath.Base(p))); err != nil {
+		if err := k.toTrash(in.Path); err != nil {
 			writeErr(w, 500, err)
 			return
 		}
@@ -374,7 +397,7 @@ func (k *Kernel) fsRoutes(mux *routeMux) {
 			writeErr(w, 403, errors.New("the trash isn’t a folder of its own"))
 			return
 		}
-		p, err := safeJoin(top, rel)
+		p, err := bookread.SafeJoin(top, rel)
 		if err != nil {
 			writeErr(w, 400, err)
 			return
@@ -450,6 +473,40 @@ func (k *Kernel) forgetOtherBook() {
 	_ = k.KV.Put("library", "lastBook", json.RawMessage("null"))
 }
 
+// bookGone: no file lies at this path (under the owner's folder) any more. Never said while the
+// whole storage is away (the Kindle is a drive on a computer): everything would look gone.
+func (k *Kernel) bookGone(rel string) bool {
+	p, err := bookread.SafeJoin(k.userRoot(), rel)
+	if rel == "" || err != nil || folderAway(k.Root) {
+		return false
+	}
+	_, err = os.Lstat(p)
+	return os.IsNotExist(err)
+}
+
+// forgetGoneBook: the book to go on with isn't there any more, so it isn't offered. (Its place in it
+// is kept: library/places. The file put back is a book in progress again.) It gives the path that was
+// forgotten: whoever asked hears it in the answer, before the store's own word gets there.
+func (k *Kernel) forgetGoneBook() string {
+	var last struct {
+		Path string `json:"path"`
+	}
+	if k.KV == nil {
+		return ""
+	}
+	was, err := k.KV.Get("library", "lastBook")
+	if err != nil || json.Unmarshal(was, &last) != nil || !k.bookGone(last.Path) {
+		return ""
+	}
+	if ok, err := k.KV.PutIf("library", "lastBook", was, json.RawMessage("null")); !ok || err != nil {
+		return "" // (another book was opened just now)
+	}
+	if k.Events != nil {
+		k.Events.Publish("kv", map[string]any{"app": "library", "key": "lastBook", "by": "kernel"})
+	}
+	return last.Path
+}
+
 // libraryBooks: the books that KindleOS reads itself (bookfolders.go: where it
 // looks), the newest first, each once, with their names; and the ones it leaves out (locked ones, and kinds
 // only Amazon's reader or another program opens).
@@ -475,7 +532,7 @@ func (k *Kernel) libraryBooks() (own, others []FileEntry) {
 // folder). One that isn't there any more is judged by its name.
 func (k *Kernel) readsBook(rel string) bool {
 	e := FileEntry{Name: filepath.Base(rel), Path: rel}
-	if p, err := safeJoin(k.userRoot(), rel); err == nil {
+	if p, err := bookread.SafeJoin(k.userRoot(), rel); err == nil {
 		if info, err := os.Stat(p); err == nil && k.BookMetas != nil {
 			e.Size, e.Modified = info.Size(), info.ModTime().Unix()
 			l := []FileEntry{e}
@@ -490,10 +547,10 @@ func (k *Kernel) readsBook(rel string) bool {
 // Library's text page. Without BookMetas (a test's bare kernel) by its name.
 func (e FileEntry) readable() bool {
 	if e.Kind == "" && !e.Locked {
-		k := bookByExt[fileExt(e.Name)]
-		return bookOpens[k] || k == kindTXT
+		k := bookread.ByExt[bookread.FileExt(e.Name)]
+		return bookread.Opens[k] || k == bookread.KindTXT
 	}
-	return e.Opens || e.Kind == kindTXT && !e.Locked
+	return e.Opens || e.Kind == bookread.KindTXT && !e.Locked
 }
 
 // ---- Network proxy for apps (RSS readers, APIs without CORS headers…)

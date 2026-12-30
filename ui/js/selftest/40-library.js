@@ -34,6 +34,10 @@
       var r = MF.rules[i];
       if ((r.method && r.method !== method) || !r.re.test(path)) continue;
       MF.rules.splice(i, 1);
+      if (r.slow) { // the real call, only later (the Kindle on a slow day)
+        (function (self, a) { setTimeout(function () { origApi.apply(self, a); }, r.slow); })(this, arguments);
+        return { abort: function () {} };
+      }
       answerLater(cb, r);
       return { abort: function () {} };
     }
@@ -42,6 +46,7 @@
   // the next matching call fails (as if KindleOS didn't answer) or gets data
   MF.fail = function (method, re, msg) { MF.rules.push({ method: method, re: re, error: msg || 'The KindleOS service is not running' }); };
   MF.answer = function (method, re, data) { MF.rules.push({ method: method, re: re, data: data }); };
+  MF.slow = function (method, re, ms) { MF.rules.push({ method: method, re: re, slow: ms }); };
   MF.count = function (method, re) {
     var n = 0;
     for (var i = 0; i < MF.calls.length; i++) if (MF.calls[i].method === method && re.test(MF.calls[i].path)) n++;
@@ -742,6 +747,64 @@
       .launch('library', { open: { path: 'documents/Self-test Gone.epub', title: 'Self-test Gone' } })
       .see('This book didn’t open', 10000)
       .kv('library', 'lastBook', function (v) { return !v || JSON.stringify(v); });
+  });
+
+  // The Library looks by itself when it opens; on the Kindle that takes seconds. A tap on Refresh in that
+  // time did nothing at all, not a word (30 Dec 2026).
+  T('Refresh while it still looks by itself: the look under way answers, once', function (t) {
+    freshPrefs(t);
+    t['do']('a slow look', function () { MF.slow('GET', /^\/api\/books$/, 2500); });
+    MF.markToasts(t);
+    MF.mark(t, 'looks', 'GET', /^\/api\/books$/);
+    t.launch('library')
+      .see('Self-test Book');
+    MF.more(t, 'looks', 'GET', /^\/api\/books$/, 'it looks by itself');
+    MF.mark(t, 'looks', 'GET', /^\/api\/books$/);
+    t.tap('Refresh');
+    MF.toast(t, /^\d+ books$/, 9000);
+    MF.noMore(t, 'looks', 'GET', /^\/api\/books$/, 'and nothing was asked twice');
+    // opened again and left alone it says nothing
+    t.home();
+    MF.markToasts(t);
+    t.launch('library').see('Self-test Book').wait(1500);
+    MF.noToast(t, ' books');
+    t.home();
+  });
+
+  // Deleted in Files, taken away on the computer: until 30 Dec 2026 such a book stayed what to go on
+  // with, in the Library and on Home, and counted as in progress for good.
+  T('A book that was deleted is no book to go on with; put back, it is one again', function (t) {
+    var ONE = 'documents/Self-test Going.txt', had = 0;
+    function count() { var m = /(\d+) in progress/.exec(MF.rowSub('Reading', '.list.boxed') || ''); return m ? +m[1] : -1; }
+    function card() { var c = ST.layer().querySelector('.card.action'); return c ? ST.norm(c.textContent) : ''; }
+    freshPrefs(t);
+    MF.kvDel(t, 'library', 'lastBook');
+    MF.write(t, ONE, 'A few words of a book that goes.');
+    t.step('it was being read', function (done) {
+      var v = {}; v[ONE] = { pct: 42, at: Date.now(), title: 'Self-test Going' };
+      KOS.kv('library').put('places', v, function () { KOS.kv('library').put('lastBook', { title: 'Self-test Going', path: ONE, at: Date.now() }, function () { done(); }); });
+    })
+      .launch('library')
+      .api('GET', '/api/reading', null, function (d) { had = d.books.length; return JSON.stringify(d.books).indexOf(ONE) > 0 || 'not among the ' + had; })
+      .until(function () { return /Self-test Going/.test(card()) || card(); }, 'Continue reading offers it')
+      .until(function () { return count() === had || count() + ' in progress, not ' + had; }, 'and it counts as in progress')
+      .home()
+      .api('POST', '/api/fs/delete', { path: ONE }, function (d) { return d && d.ok === true; })
+      .launch('library')
+      .until(function () { return count() === had - 1 || count() + ' in progress, there were ' + had; }, 'deleted, it isn’t in progress')
+      .until(function () { return !/Self-test Going/.test(card()) || card(); }, 'nor what to go on with')
+      .kv('library', 'lastBook', function (v) { return !v || JSON.stringify(v); })
+      .kv('library', 'places', function (v) { return v && v[ONE] && v[ONE].pct === 42 || JSON.stringify(v); })
+      .tap('Reading')
+      .until(function () { return /^Reading/.test(MF.title()) && MF.titles().length > 0; }, 'the Reading page')
+      .ok(function () { return MF.titles().join('|').indexOf('Self-test Going') < 0 || MF.titles().join(' | '); }, 'hasn’t got it either')
+      .home();
+    MF.write(t, ONE, 'A few words of a book that goes.');
+    t.launch('library')
+      .until(function () { return /Self-test Going/.test(card()) || card(); }, 'put back, it is the one to go on with')
+      .until(function () { return count() === had || count() + ' in progress'; }, 'and in progress again')
+      .home();
+    MF.kvDel(t, 'library', 'places');
   });
 
   T('The Reading hub: streaks, the last 4 weeks, books in progress and finished', function (t) {

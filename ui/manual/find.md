@@ -116,11 +116,11 @@ Neither is offered under a question about your own things (“what’s tomorrow�
 
 **Good night.** Type `good night` and tap the row. A sheet shows what the Kindle would do for the night, each line with a switch:
 
-- **Alarm at 07:00 on**: Switches on tomorrow morning’s first alarm.. You have an alarm and it is off. Starts switched off.
-- **Quiet hours on**: Switches quiet hours on, every night from now on.. They are off. Starts switched off.
-- **Pip to bed**: Tucks your pet in and turns its lamp off.. It is still up.
-- **Front light off**: Turns the front light off until you turn it up.. The light is on. <!--only light-->
-- **Lock the Kindle**: Locks it, as the power button does. Always the last thing done.. Always.
+- **Alarm at 07:00 on**: Switches on tomorrow morning’s first alarm. You have an alarm and it is off. Starts switched off.
+- **Quiet hours on**: Switches quiet hours on, every night from now on. They are off. Starts switched off.
+- **Pip to bed**: Tucks your pet in and turns its lamp off. It is still up.
+- **Front light off**: Turns the front light off until you turn it up. The light is on. <!--only light-->
+- **Lock the Kindle**: Locks it, as the power button does. Always the last thing done. Always.
 
 - Under the lines it says what stands as it is: “Your alarm rings tomorrow at 07:00; its light starts at 06:40.”, “Quiet hours are on, 22:00 to 07:00.”, and what tomorrow holds: “Tomorrow: Dentist at 10:00, and 2 tasks due.”
 - **Not now** closes the sheet and changes nothing. **Good night** does what is still switched on, in that order, and says what was done.

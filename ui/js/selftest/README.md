@@ -199,6 +199,13 @@ Kathmandu), GitHub at `/github` (token `selftest-github-token`, repos
 asked; `device-log` what the fake Kindle was asked to do (front light, Wi‑Fi,
 lock, refresh…).
 
+**The computer's folder** (`/folder/*`, `kernel/selftest_folder.go`) is filled by the tool `pcfolder` of
+`/api/selftest/check`: `{name, off, none, files: [{id, path, text, kb}], gone: [id], waiting, trouble, asks, slow, takes}`. It
+answers `{got, have, rounds}`: what came up from the Kindle, what the Kindle says it has, how often it asked. `text: "png"` is a real
+picture, an `.epub` without text a small book. `none: true` takes the folder away and empties the sandbox's list.
+A file comes a moment later, never at once: wait for its row before asking for the file (`MF.exists` looks once).
+The simulator's storage is made full with `POST /api/sim/storage {freeMB}`; put 0 back.
+
 ## Running part of it
 
 `KOS.shell.launch('selftest', {only: ['Notes', 'To-Do']})` runs only those

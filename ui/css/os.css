@@ -1327,6 +1327,9 @@ body.under-lock #os, body.under-lock .kb-caret { -webkit-transform: translate(-5
 .pc-line { margin: 0.4rem 0 1rem; }
 .pc-steps, .pc-where { margin-bottom: 1.1rem; }
 .pc-note { margin: 0.9rem 0; }
+.fm-mine { margin-bottom: 0.9rem; }
+.badge.yes, .row .r-ic .badge.yes { padding-top: 0; padding-bottom: 0; } /* (a number's own few pixels, from ui.js, are not for a tick) */
+.badge.yes .ic, .row .r-ic .badge.yes .ic { display: block; width: 0.9rem; height: 1.3rem; margin: 0 auto; stroke-width: 3; }
 .dialog .pc-all { margin-bottom: 0.8rem; }
 /* words longer than the dialog's width take a second line, as in a stack of buttons (.btn-row.stacked) */
 .dialog > .btn.block { white-space: normal; padding-left: 0.6rem; padding-right: 0.6rem; }

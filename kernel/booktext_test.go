@@ -6,14 +6,13 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"math/rand"
 	"net/url"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
-	"time"
+
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
 )
 
 const onePNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABc3UBGAAAAABJRU5ErkJggg=="
@@ -106,7 +105,7 @@ func TestTextBooks(t *testing.T) {
 		var b struct {
 			Title, Author string
 			Parts         []int
-			TOC           []bookTOC
+			TOC           []bookread.TOC
 		}
 		if _ = json.Unmarshal([]byte(s), &b); code != 200 || b.Title != w.title || b.Author != w.author {
 			t.Errorf("%s: %d %q by %q %.200s", n, code, b.Title, b.Author, s)
@@ -180,89 +179,8 @@ func TestTextBooks(t *testing.T) {
 			t.Errorf("in the list: %s %+v", n, e)
 		}
 	}
-	if e := seen["plain.txt"]; e.Kind != kindTXT || e.Opens {
+	if e := seen["plain.txt"]; e.Kind != bookread.KindTXT || e.Opens {
 		t.Errorf("a text in the list: %+v", e)
-	}
-}
-
-// Whatever is in them, they end soon, with a book or an error.
-func TestTextBooksBroken(t *testing.T) {
-	rnd := rand.New(rand.NewSource(65))
-	try := func(name string, b []byte) {
-		f, done := madeFile(t, name, b)
-		defer done()
-		from := time.Now()
-		bk, z, err := openAny(f, "")
-		if err == nil {
-			for i := range bk.names {
-				if _, _, err := bk.clean(z, i); err != nil {
-					t.Logf("%s: %v", name, err)
-				}
-			}
-			for _, n := range z.List() {
-				_ = z.Size(n)
-			}
-		}
-		if d := time.Since(from); d > 5*time.Second {
-			t.Errorf("%s took %v", name, d)
-		}
-	}
-	for n, w := range textBooks {
-		b := w.body()
-		try(n, nil)
-		for _, at := range []int{1, 7, len(b) / 3, len(b) / 2, len(b) - 3} {
-			try(n, b[:at])
-		}
-		for i := 0; i < 40; i++ {
-			c := append([]byte(nil), b...)
-			for j := 0; j < 1+i/4; j++ {
-				c[rnd.Intn(len(c))] = byte(rnd.Intn(256))
-			}
-			try(n, c)
-		}
-	}
-	try("deep.rtf", []byte(`{\rtf1 `+strings.Repeat("{", 300000)+"x"))
-	try("shut.rtf", []byte(`{\rtf1 `+strings.Repeat("}", 300000)+"x"))
-	try("num.rtf", []byte(`{\rtf1 \u99999999999999999? \bin99999999999 x \uc-5 \'zz \'`))
-	try("deep.fb2", []byte(`<FictionBook><body>`+strings.Repeat("<section>", 200000)))
-	try("deep.docx", docxFile(strings.Repeat("<w:tbl><w:tr><w:tc><w:p>", 60000)))
-	try("nest.docx", docxFile(strings.Repeat("<w:p><w:r>", 60000)))
-	try("stars.md", []byte(strings.Repeat("*", 100000)+strings.Repeat("[", 50000)+strings.Repeat("_a", 50000)))
-	try("list.md", []byte(strings.Repeat("- ", 50000)+"\n"+strings.Repeat("  - a\n", 20000)))
-	try("line.txt", []byte(strings.Repeat("word ", 1<<20)))
-	try("deep.html", []byte(strings.Repeat("<div>", 300000)+"x"))
-	try("deeper.html", []byte(strings.Repeat("<b><i><table><tr><td>", 60000)+"x"))
-	if b := shallow([]byte(strings.Repeat("<div>", 5000) + "all <b>words</b> stay" + strings.Repeat("</div>", 5000) + strings.Repeat("a<br>", 3000) + "<p>end")); !strings.Contains(string(b), "all") || !strings.Contains(string(b), "words") || strings.Count(string(b), "<div>") != 300 || strings.Count(string(b), "</div>") != 300 || strings.Count(string(b), "<br>") != 3000 {
-		t.Errorf("shallow: %d %d", strings.Count(string(b), "<div>"), strings.Count(string(b), "</div>"))
-	}
-}
-
-// A long one: how long it takes and what stays in memory.
-func TestTextBooksLong(t *testing.T) {
-	var b strings.Builder
-	for i := 0; b.Len() < 6<<20; i++ {
-		if i%200 == 0 {
-			fmt.Fprintf(&b, "\nChapter %d\n\n", i/200+1)
-		}
-		fmt.Fprintf(&b, "Paragraph %d of a very long story that somebody has written down here, and\nit goes on over a second line of %d signs or so, as they do.\n\n", i, i*7919%100)
-	}
-	f, done := madeFile(t, "long.txt", []byte(b.String()))
-	defer done()
-	var m0, m1 runtime.MemStats
-	runtime.GC()
-	runtime.ReadMemStats(&m0)
-	from := time.Now()
-	bk, z, err := openAny(f, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	took := time.Since(from)
-	runtime.GC()
-	runtime.ReadMemStats(&m1)
-	kept := int64(m1.HeapAlloc) - int64(m0.HeapAlloc)
-	t.Logf("%d KB: %v, %d parts, %d chapters, %d KB kept", b.Len()>>10, took, len(bk.parts), len(bk.TOC), kept>>10)
-	if len(bk.TOC) < 100 || kept > 3<<20 || z.Size(bk.names[1]) > 2*bookSplit {
-		t.Error("not as it should be")
 	}
 }
 

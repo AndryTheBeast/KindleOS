@@ -1,4 +1,4 @@
-/* Browser (ui/js/apps/web.js, kernel/web.go and webclean.go) over a made-up
+/* Browser (ui/js/apps/web.js, kernel/web.go and bookread/web.go) over a made-up
  * web (kernel/web_fixture.go): the start page, a search (results, none, a
  * failure), an address typed; a page (menus folded, links, a place in the
  * page, a table, pictures with and without a size, pictures off), Back through
@@ -344,7 +344,7 @@
       .until(function () { return Math.abs(parseFloat(window.getComputedStyle(pg()).fontSize) - size) < 0.5; }, 'and as it was')
       ['do']('close it', function () { ui.closeTopOverlay(); });
     t.step('take the article away again', function (done) {
-      KOS.get('/api/fs/list?path=documents/Articles', function (e, list) {
+      KOS.get('/api/fs/list?path=kindleos/user/Articles', function (e, list) {
         var l = (list || []).filter(function (f) { return /^The storm/.test(f.name); });
         (function next() { var f = l.pop(); if (!f) return done(); KOS.post('/api/fs/delete', { path: f.path }, next); })();
       });

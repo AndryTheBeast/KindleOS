@@ -270,6 +270,19 @@ for (var fi = 0; fi < fr.length; fi++) {
   var fe = drawnEnd(fp);
   if (fe && fb.top - fe > -1 && fb.top - fe < 0.35 * px(window.getComputedStyle(document.documentElement).fontSize)) gapItem(fr[fi], 'only ' + say([fb.top - fe]) + ' between this box and what stands above it');
 }
+/* 6: a plain list begins with a line of its own: it doesn't stand on the box, card or button above it
+   ("Your files" on top of Files stood on it with 0 px: seen by eye on the Kindle, 30 Dec 2026) */
+var pl = root.querySelectorAll('.list');
+for (var pi = 0; pi < pl.length; pi++) {
+  var lr = pl[pi].getBoundingClientRect(), at6 = pl[pi], up6 = null;
+  if (/\bboxed\b/.test(pl[pi].className) || !px(window.getComputedStyle(pl[pi]).borderTopWidth) || lr.height < 3 || lr.top < 0 || lr.top > out.h) continue;
+  while (at6 && at6 !== root && !up6 && !/\bbody\b/.test(at6.className)) {
+    for (var p6 = at6.previousElementSibling; p6 && !up6; p6 = p6.previousElementSibling) if (p6.getBoundingClientRect().height > 3 && drawnEnd(p6)) up6 = p6;
+    at6 = at6.parentNode;
+  }
+  while (up6 && !/\b(boxed|card|btn|btn-row|seg)\b/.test(up6.className)) up6 = up6.lastElementChild;
+  if (up6 && Math.abs(lr.top - up6.getBoundingClientRect().bottom) < 0.35 * px(window.getComputedStyle(document.documentElement).fontSize)) gapItem(pl[pi], 'only ' + say([lr.top - up6.getBoundingClientRect().bottom]) + ' between this list and the box above it');
+}
 for (var k = 0; k < KINDS.length; k++) {
   var els = document.querySelectorAll(KINDS[k][1]), n = 0;
   for (var i = 0; i < els.length && n < (KINDS[k][0] === 'box' || KINDS[k][0] === 'square' ? 300 : 40); i++) {

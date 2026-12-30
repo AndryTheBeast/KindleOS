@@ -1,4 +1,4 @@
-package main
+package bookread
 
 // Books whose pages are pictures: a PDF (drawn by package pdf) and a comic
 // (a zip or RAR of pictures). Each page is one part of the book. Its HTML is
@@ -31,7 +31,6 @@ import (
 	"image/png"
 	"io"
 	"math"
-	"net/http"
 	"os"
 	"path"
 	"path/filepath"
@@ -40,37 +39,36 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"time"
 	"unicode"
 	"unicode/utf8"
 
 	"github.com/AndryTheBeast/KindleOS/kernel/pdf"
 )
 
-// pageBox is a book of pages.
-type pageBox interface {
-	bookBox
-	pages() int
-	html(n int) string // the page
-	text(n int) string // only its words: the same letters, sooner
-	draw(n, k, x, y, w, h int) (*image.Gray, error)
-	missed() string // what the pieces drawn since couldn't show: "jbig2 1"
+// PageBox is a book of pages.
+type PageBox interface {
+	Box
+	Pages() int
+	HTML(n int) string // the page
+	Text(n int) string // only its words: the same letters, sooner
+	Draw(n, k, x, y, w, h int) (*image.Gray, error)
+	Missed() string // what the pieces drawn since couldn't show: "jbig2 1"
 	rest()          // lets go of what can be read again
 }
 
 const (
-	pageDots  = 5 << 20 // one piece of a page, at most
-	pageWide  = 5000    // the page itself, in dots
+	PageDots  = 5 << 20 // one piece of a page, at most
+	PageWide  = 5000    // the page itself, in dots
 	pageBytes = 2500    // what a page counts for, for "43%"
 )
 
-var errBookPassword = errors.New("this PDF asks for a password, which KindleOS can't give it")
+var ErrPassword = errors.New("this PDF asks for a password, which KindleOS can't give it")
 
 // ---------------------------------------------------------------- PDF
 
-type pdfBox struct {
-	d     *pdf.Doc
-	kept  []keptPage // the pages drawn last, whole
+type PdfBox struct {
+	D     *pdf.Doc
+	Kept  []keptPage // the pages drawn last, whole
 	list  []string
 	made  map[int]string
 	usual [2]pdf.Box // left pages, right pages: where their printing usually ends
@@ -82,9 +80,9 @@ type pdfBox struct {
 }
 
 type keptPage struct { // a whole page, or a band of a large one from y on
-	n, k, y int
-	g       *image.Gray
-	pics    []image.Rectangle
+	N, K, Y int
+	G       *image.Gray
+	Pics    []image.Rectangle
 }
 
 const (
@@ -92,15 +90,15 @@ const (
 	wholeDots = 6 << 20 // a page of more is drawn in bands: twice as large, all of it took the Kindle 6 s
 )
 
-func openPDF(f *bookFile) (*book, bookBox, error) {
-	d, err := pdf.Open(f, f.size, standInFont)
+func openPDF(f *File) (*Book, Box, error) {
+	d, err := pdf.Open(f, f.Size, standInFont)
 	if errors.Is(err, pdf.ErrPassword) {
-		return nil, nil, errBookPassword
+		return nil, nil, ErrPassword
 	}
 	if err != nil {
-		return nil, nil, errBookBad
+		return nil, nil, ErrBad
 	}
-	z := &pdfBox{d: d, made: map[int]string{}}
+	z := &PdfBox{D: d, made: map[int]string{}}
 	bk := newBook()
 	n := len(d.Pages())
 	bk.Pages = n
@@ -108,7 +106,7 @@ func openPDF(f *bookFile) (*book, bookBox, error) {
 		z.list = append(z.list, pageName(i))
 		bk.names = append(bk.names, pageName(i))
 		bk.first[pageName(i)] = i
-		bk.parts = append(bk.parts, bookPart{i, 0})
+		bk.Cuts = append(bk.Cuts, bookPart{i, 0})
 		bk.Parts = append(bk.Parts, pageBytes)
 	}
 	bk.TOC = pdfTOC(d, func(it pdf.Item) (int, string) { return it.Page, "" })
@@ -133,7 +131,7 @@ func openPDF(f *bookFile) (*book, bookBox, error) {
 	}
 	bk.Text = letters > 150*looked
 	if z.scan = scans*2 > looked; !z.scan {
-		z.settle(some)
+		z.Settle(some)
 	}
 	bk.Lang = d.Lang()
 	return bk, z, nil
@@ -152,28 +150,28 @@ func spread(n, some int) (out []int) {
 	return out
 }
 
-func pdfTOC(d *pdf.Doc, where func(pdf.Item) (int, string)) []bookTOC {
-	out := []bookTOC{}
+func pdfTOC(d *pdf.Doc, where func(pdf.Item) (int, string)) []TOC {
+	out := []TOC{}
 	for _, it := range d.Outline() {
 		if it.Page < 0 {
 			continue
 		}
 		p, id := where(it)
-		out = append(out, bookTOC{Title: clip(it.Title, 200), Level: it.Level, Part: p, ID: id})
+		out = append(out, TOC{Title: Clip(it.Title, 200), Level: it.Level, Part: p, ID: id})
 	}
 	// (the reader goes through them in the book's order)
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Part < out[j].Part })
 	return out
 }
 
-func (z *pdfBox) List() []string { return z.list }
-func (z *pdfBox) Size(name string) int64 {
+func (z *PdfBox) List() []string { return z.list }
+func (z *PdfBox) Size(name string) int64 {
 	if z.at(name) < 0 {
 		return -1
 	}
 	return pageBytes
 }
-func (z *pdfBox) at(name string) int { return pageAt(name, len(z.list)) }
+func (z *PdfBox) at(name string) int { return pageAt(name, len(z.list)) }
 
 func pageAt(name string, n int) int {
 	s, ok := strings.CutPrefix(name, "page/")
@@ -184,23 +182,23 @@ func pageAt(name string, n int) int {
 	return i
 }
 
-func (z *pdfBox) Open(name string) (io.ReadCloser, error) {
+func (z *PdfBox) Open(name string) (io.ReadCloser, error) {
 	n := z.at(name)
 	if n < 0 {
 		return nil, os.ErrNotExist
 	}
-	return io.NopCloser(strings.NewReader(z.html(n))), nil
+	return io.NopCloser(strings.NewReader(z.HTML(n))), nil
 }
-func (z *pdfBox) pages() int { return len(z.list) }
-func (z *pdfBox) missed() string {
+func (z *PdfBox) Pages() int { return len(z.list) }
+func (z *PdfBox) Missed() string {
 	var out []string
-	for k, n := range z.d.Missed() {
+	for k, n := range z.D.Missed() {
 		out = append(out, k+" "+strconv.Itoa(n))
 	}
 	sort.Strings(out)
 	return strings.Join(out, ", ")
 }
-func (z *pdfBox) rest() { z.d.Rest(); z.made, z.kept = map[int]string{}, nil }
+func (z *PdfBox) rest() { z.D.Rest(); z.made, z.Kept = map[int]string{}, nil }
 
 // textEnds is where the lines of a page of text end.
 func textEnds(s *pdf.Sheet) (b pdf.Box, ok bool) {
@@ -216,11 +214,11 @@ func around(a, b pdf.Box) pdf.Box {
 	return pdf.Box{X0: math.Min(a.X0, b.X0), Y0: math.Min(a.Y0, b.Y0), X1: math.Max(a.X1, b.X1), Y1: math.Max(a.Y1, b.Y1)}
 }
 
-// settle makes one inside of a few pages': all the book's pages are cut to it,
+// Settle makes one inside of a few pages': all the book's pages are cut to it,
 // so that the letters don't change their size from page to page. Left and right
 // ones stand differently on the paper, but both are made as large.
-func (z *pdfBox) settle(some [2][]pdf.Box) {
-	alone(some[0], some[1])
+func (z *PdfBox) Settle(some [2][]pdf.Box) {
+	Alone(some[0], some[1])
 	for side, l := range some {
 		if len(l) == 0 {
 			l = some[1-side]
@@ -237,9 +235,9 @@ func (z *pdfBox) settle(some [2][]pdf.Box) {
 	z.even()
 }
 
-// alone draws in the one page of a few that sticks out where the others all end
+// Alone draws in the one page of a few that sticks out where the others all end
 // alike: a drawing over the frame of one slide pushed every page off its middle.
-func alone(l ...[]pdf.Box) {
+func Alone(l ...[]pdf.Box) {
 	var all []*pdf.Box
 	for _, s := range l {
 		for i := range s {
@@ -266,7 +264,7 @@ func alone(l ...[]pdf.Box) {
 
 const inkSame = 0.012 // of the page: the same edge
 
-func (z *pdfBox) even() {
+func (z *PdfBox) even() {
 	w := math.Max(z.usual[0].X1-z.usual[0].X0, z.usual[1].X1-z.usual[1].X0)
 	h := math.Max(z.usual[0].Y1-z.usual[0].Y0, z.usual[1].Y1-z.usual[1].Y0)
 	grow := func(a, b *float64, to float64) {
@@ -286,30 +284,30 @@ func (z *pdfBox) even() {
 
 // often counts the pages that need more than is usual; true when they are no
 // exception. (An exception is shown a little smaller, and the rest stay as they are.)
-func (z *pdfBox) often() bool {
+func (z *PdfBox) often() bool {
 	z.more++
 	return z.more*2 > z.seen || z.more >= 3 && z.more*4 >= z.seen
 }
 
-// ink is what of page n is shown when its margins are cut: what is usual in
+// Ink is what of page n is shown when its margins are cut: what is usual in
 // the book, and more when the page has more.
-func (z *pdfBox) ink(n int, own pdf.Box, scan bool) pdf.Box {
+func (z *PdfBox) Ink(n int, own pdf.Box, scan bool) pdf.Box {
 	whole := pdf.Box{X1: 1, Y1: 1}
 	if n == 0 { // the cover, or the title: as it is
 		return whole
 	}
-	p := z.d.Pages()[n]
+	p := z.D.Pages()[n]
 	if !z.known && z.scan {
 		var some [2][]pdf.Box
 		for k, i := range spread(len(z.list), 4) {
 			if i%2 != k%2 && i+1 < len(z.list) {
 				i++
 			}
-			if _, b := z.d.Pages()[i].Look(); b != whole {
+			if _, b := z.D.Pages()[i].Look(); b != whole {
 				some[i%2] = append(some[i%2], b)
 			}
 		}
-		z.settle(some)
+		z.Settle(some)
 	}
 	out := own
 	if u := z.usual[n%2]; z.known {
@@ -332,29 +330,29 @@ func (z *pdfBox) ink(n int, own pdf.Box, scan bool) pdf.Box {
 	return around(pdf.Box{X0: math.Max(0, out.X0-ax), Y0: math.Max(0, out.Y0-ay), X1: math.Min(1, out.X1+ax), Y1: math.Min(1, out.Y1+ay)}, pdf.Box{X0: 1, Y0: 1})
 }
 
-func (z *pdfBox) html(n int) string {
+func (z *PdfBox) HTML(n int) string {
 	if s, ok := z.made[n]; ok {
 		return s
 	}
-	p := z.d.Pages()[n]
+	p := z.D.Pages()[n]
 	var s *pdf.Sheet
 	var own pdf.Box
-	_ = z.missed()                         // (another page's)
+	_ = z.Missed()                         // (another page's)
 	if k, _ := z.keeps(p, z.wide); k > 0 { // as wide as the last one: its picture will be asked for next
 		var g *image.Gray
 		s, own, g = p.LookAt(k)
-		if z.d.Gone == nil || !z.d.Gone() {
+		if z.D.Gone == nil || !z.D.Gone() {
 			z.keep(n, k, 0, g)
 		}
 	} else {
 		s, own = p.Look()
 	}
-	if z.d.Gone != nil && z.d.Gone() { // half a page: nobody sees it
+	if z.D.Gone != nil && z.D.Gone() { // half a page: nobody sees it
 		return ""
 	}
-	b := z.ink(n, own, s.Scan)
+	b := z.Ink(n, own, s.Scan)
 	var out strings.Builder
-	pageOpen(&out, n, p.W, p.H, b, z.missed() != "")
+	pageOpen(&out, n, p.W, p.H, b, z.Missed() != "")
 	pageWords(&out, s)
 	for _, l := range p.Links() {
 		fmt.Fprintf(&out, `<a class="ln pl" data-p="%d" data-i="" style="left:%.2f%%;top:%.2f%%;width:%.2f%%;height:%.2f%%"></a>`, l.Page, l.X0*100, l.Y0*100, (l.X1-l.X0)*100, (l.Y1-l.Y0)*100)
@@ -367,12 +365,12 @@ func (z *pdfBox) html(n int) string {
 	return z.made[n]
 }
 
-func (z *pdfBox) text(n int) string {
+func (z *PdfBox) Text(n int) string {
 	if s, ok := z.made[n]; ok {
 		return s
 	}
 	var out strings.Builder
-	pageWords(&out, z.d.Pages()[n].Text())
+	pageWords(&out, z.D.Pages()[n].Text())
 	return out.String()
 }
 
@@ -428,15 +426,15 @@ func pageOpen(out *strings.Builder, n int, w, h float64, b pdf.Box, miss bool) {
 	out.WriteByte('>')
 }
 
-func (z *pdfBox) draw(n, k, x, y, w, h int) (*image.Gray, error) {
-	p := z.d.Pages()[n]
+func (z *PdfBox) Draw(n, k, x, y, w, h int) (*image.Gray, error) {
+	p := z.D.Pages()[n]
 	z.wide = k
 	high := max(1, int(math.Ceil(p.H*float64(k)/p.W)))
 	to := min(y+h, high)
-	for i, o := range z.kept {
-		if o.n == n && o.k == k && o.y <= min(y, to) && to <= o.y+o.g.Rect.Dy() {
-			z.kept = append(append(z.kept[:i:i], z.kept[i+1:]...), o) // the last to go
-			return cutGray(o.g, x, y-o.y, w, h), nil
+	for i, o := range z.Kept {
+		if o.N == n && o.K == k && o.Y <= min(y, to) && to <= o.Y+o.G.Rect.Dy() {
+			z.Kept = append(append(z.Kept[:i:i], z.Kept[i+1:]...), o) // the last to go
+			return CutGray(o.G, x, y-o.Y, w, h), nil
 		}
 	}
 	from := 0
@@ -450,12 +448,12 @@ func (z *pdfBox) draw(n, k, x, y, w, h int) (*image.Gray, error) {
 	if all {
 		z.keep(n, k, from, g)
 	}
-	return cutGray(g, x, y-from, w, h), nil
+	return CutGray(g, x, y-from, w, h), nil
 }
 
 // keeps: how large the page is when it is k dots wide; 0 when that is too
 // large to draw whole.
-func (z *pdfBox) keeps(p *pdf.Page, k int) (int, int) {
+func (z *PdfBox) keeps(p *pdf.Page, k int) (int, int) {
 	h := math.Ceil(p.H * float64(k) / p.W)
 	if k <= 0 || h < 1 || h*float64(k) > wholeDots {
 		return 0, 0
@@ -463,20 +461,20 @@ func (z *pdfBox) keeps(p *pdf.Page, k int) (int, int) {
 	return k, int(h)
 }
 
-func (z *pdfBox) keep(n, k, y int, g *image.Gray) {
-	p := z.d.Pages()[n]
-	z.kept = append(z.kept, keptPage{n, k, y, g, z.d.Shown(k, int(math.Ceil(p.H*float64(k)/p.W)))})
+func (z *PdfBox) keep(n, k, y int, g *image.Gray) {
+	p := z.D.Pages()[n]
+	z.Kept = append(z.Kept, keptPage{n, k, y, g, z.D.Shown(k, int(math.Ceil(p.H*float64(k)/p.W)))})
 	sum := 0
-	for i := len(z.kept) - 1; i >= 0; i-- {
-		if sum += len(z.kept[i].g.Pix); sum > keptDots {
-			z.kept = append([]keptPage(nil), z.kept[i+1:]...)
+	for i := len(z.Kept) - 1; i >= 0; i-- {
+		if sum += len(z.Kept[i].G.Pix); sum > keptDots {
+			z.Kept = append([]keptPage(nil), z.Kept[i+1:]...)
 			break
 		}
 	}
 }
 
-// cutGray copies a piece out of g; beyond its edges is paper.
-func cutGray(g *image.Gray, x, y, w, h int) *image.Gray {
+// CutGray copies a piece out of g; beyond its edges is paper.
+func CutGray(g *image.Gray, x, y, w, h int) *image.Gray {
 	out := image.NewGray(image.Rect(0, 0, w, h))
 	n := min(w, g.Rect.Dx()-x)
 	for v := 0; v < h; v++ {
@@ -501,10 +499,10 @@ type pdfTextBox struct {
 	sheets map[int]*pdf.Sheet
 }
 
-func openPDFText(f *bookFile) (*book, bookBox, error) {
-	d, err := pdf.Open(f, f.size, standInFont)
+func openPDFText(f *File) (*Book, Box, error) {
+	d, err := pdf.Open(f, f.Size, standInFont)
 	if err != nil {
-		return nil, nil, errBookBad
+		return nil, nil, ErrBad
 	}
 	z := &pdfTextBox{d: d, sheets: map[int]*pdf.Sheet{}}
 	n := len(d.Pages())
@@ -611,9 +609,9 @@ func (z *pdfTextBox) picSize(name string) (w, h int) {
 // place: a figure's dots a point, and where it stands on its page.
 func (z *pdfTextBox) place(n int, b pdf.Box) (k float64, x, y, w, h int) {
 	p := z.d.Pages()[n]
-	k = math.Min(shotW/((b.X1-b.X0)*p.W), 2.2)
+	k = math.Min(ShotW/((b.X1-b.X0)*p.W), 2.2)
 	w, h = int((b.X1-b.X0)*p.W*k), int((b.Y1-b.Y0)*p.H*k)
-	if w < 1 || h < 1 || w*h > pageDots {
+	if w < 1 || h < 1 || w*h > PageDots {
 		w, h = 0, 0
 	}
 	return k, int(b.X0 * p.W * k), int(b.Y0 * p.H * k), w, h
@@ -629,10 +627,10 @@ func (z *pdfTextBox) Open(name string) (io.ReadCloser, error) {
 	}
 	k, x, y, w, h := z.place(n, b)
 	if w < 1 {
-		return nil, errBookBad
+		return nil, ErrBad
 	}
 	img, _ := z.d.Pages()[n].Draw(k, x, y, w, h)
-	out, err := fastPNG(img)
+	out, err := FastPNG(img)
 	return io.NopCloser(bytes.NewReader(out)), err
 }
 
@@ -777,7 +775,7 @@ func (z *pdfTextBox) text(from, to int) string {
 // ---------------------------------------------------------------- comics
 
 type comicBox struct {
-	bookBox  // the pictures
+	Box      // the pictures
 	names    []string
 	list     []string
 	last     int
@@ -818,8 +816,8 @@ func natural(a, b string) bool {
 	return len(a) < len(b)
 }
 
-func openComic(z bookBox) (*book, bookBox, error) {
-	c := &comicBox{bookBox: z, last: -1, sizes: map[int][2]int{}, inks: map[int]pdf.Box{}}
+func openComic(z Box) (*Book, Box, error) {
+	c := &comicBox{Box: z, last: -1, sizes: map[int][2]int{}, inks: map[int]pdf.Box{}}
 	for _, n := range z.List() {
 		base := path.Base(n)
 		if comicPic[strings.ToLower(path.Ext(n))] && !strings.HasPrefix(base, ".") && !strings.HasPrefix(n, "__MACOSX/") {
@@ -827,7 +825,7 @@ func openComic(z bookBox) (*book, bookBox, error) {
 		}
 	}
 	if len(c.names) == 0 {
-		return nil, nil, errBookBad
+		return nil, nil, ErrBad
 	}
 	sort.SliceStable(c.names, func(i, j int) bool {
 		return natural(strings.ToLower(c.names[i]), strings.ToLower(c.names[j]))
@@ -839,29 +837,29 @@ func openComic(z bookBox) (*book, bookBox, error) {
 		c.list = append(c.list, pageName(i))
 		bk.names = append(bk.names, pageName(i))
 		bk.first[pageName(i)] = i
-		bk.parts = append(bk.parts, bookPart{i, 0})
+		bk.Cuts = append(bk.Cuts, bookPart{i, 0})
 		bk.Parts = append(bk.Parts, pageBytes)
 		if d := path.Dir(n); d != dir { // a folder is a chapter
 			dir = d
 			if d != "." {
-				bk.TOC = append(bk.TOC, bookTOC{Title: clip(path.Base(d), 200), Part: i})
+				bk.TOC = append(bk.TOC, TOC{Title: Clip(path.Base(d), 200), Part: i})
 			}
 		}
 	}
 	if len(bk.TOC) == 1 {
-		bk.TOC = []bookTOC{}
+		bk.TOC = []TOC{}
 	}
-	if b, err := readEntry(z, "ComicInfo.xml", 1<<20); err == nil {
+	if b, err := ReadEntry(z, "ComicInfo.xml", 1<<20); err == nil {
 		var info struct{ Series, Number, Title, Writer, LanguageISO string }
 		if bookXML(b, &info) == nil {
-			bk.Author, bk.Lang = clip(info.Writer, 200), info.LanguageISO
+			bk.Author, bk.Lang = Clip(info.Writer, 200), info.LanguageISO
 			switch {
 			case info.Series != "" && info.Number != "":
-				bk.Title = clip(info.Series, 150) + " " + clip(info.Number, 20)
+				bk.Title = Clip(info.Series, 150) + " " + Clip(info.Number, 20)
 			case info.Series != "":
-				bk.Title = clip(info.Series, 150)
+				bk.Title = Clip(info.Series, 150)
 			default:
-				bk.Title = clip(info.Title, 150)
+				bk.Title = Clip(info.Title, 150)
 			}
 		}
 	}
@@ -869,8 +867,8 @@ func openComic(z bookBox) (*book, bookBox, error) {
 }
 
 func (c *comicBox) List() []string { return c.list }
-func (c *comicBox) pages() int     { return len(c.names) }
-func (c *comicBox) missed() string { return "" }
+func (c *comicBox) Pages() int     { return len(c.names) }
+func (c *comicBox) Missed() string { return "" }
 func (c *comicBox) rest()          { c.pic, c.last = nil, -1 }
 func (c *comicBox) Size(name string) int64 {
 	if pageAt(name, len(c.names)) < 0 {
@@ -883,7 +881,7 @@ func (c *comicBox) Open(name string) (io.ReadCloser, error) {
 	if n < 0 {
 		return nil, os.ErrNotExist
 	}
-	return io.NopCloser(strings.NewReader(c.html(n))), nil
+	return io.NopCloser(strings.NewReader(c.HTML(n))), nil
 }
 
 func (c *comicBox) load(n int) (*image.Gray, error) {
@@ -891,28 +889,28 @@ func (c *comicBox) load(n int) (*image.Gray, error) {
 		return c.pic, nil
 	}
 	c.pic, c.last = nil, -1
-	b, err := readEntry(c.bookBox, c.names[n], bookPicMax)
+	b, err := ReadEntry(c.Box, c.names[n], PicMax)
 	if err != nil {
 		return nil, err
 	}
 	cfg, _, err := image.DecodeConfig(bytes.NewReader(b))
-	if err != nil || cfg.Width < 1 || cfg.Height < 1 || float64(cfg.Width)*float64(cfg.Height) > bookPicDots {
+	if err != nil || cfg.Width < 1 || cfg.Height < 1 || float64(cfg.Width)*float64(cfg.Height) > PicDots {
 		return nil, errors.New("this picture can't be shown")
 	}
 	img, _, err := image.Decode(bytes.NewReader(b))
 	if err != nil {
 		return nil, errors.New("this picture can't be shown")
 	}
-	g := onPaper(img)
-	if w := g.Rect.Dx(); w > 2*shotW { // twice the screen is all a zoom shows
-		g = shrinkGray(g, 2*shotW, max(1, g.Rect.Dy()*2*shotW/w))
+	g := OnPaper(img)
+	if w := g.Rect.Dx(); w > 2*ShotW { // twice the screen is all a zoom shows
+		g = ShrinkGray(g, 2*ShotW, max(1, g.Rect.Dy()*2*ShotW/w))
 	}
 	c.pic, c.last = g, n
 	c.sizes[n] = [2]int{g.Rect.Dx(), g.Rect.Dy()}
 	return g, nil
 }
 
-func (c *comicBox) html(n int) string {
+func (c *comicBox) HTML(n int) string {
 	var out strings.Builder
 	w, h := 600.0, 800.0
 	ink := pdf.Box{X1: 1, Y1: 1}
@@ -923,7 +921,7 @@ func (c *comicBox) html(n int) string {
 			ink = b
 		} else {
 			sw := min(240, g.Rect.Dx())
-			s := shrinkGray(g, sw, max(1, g.Rect.Dy()*sw/g.Rect.Dx()))
+			s := ShrinkGray(g, sw, max(1, g.Rect.Dy()*sw/g.Rect.Dx()))
 			if n > 0 {
 				ink = pdf.InkOf(s)
 			}
@@ -935,9 +933,9 @@ func (c *comicBox) html(n int) string {
 	return out.String()
 }
 
-func (c *comicBox) text(int) string { return "" }
+func (c *comicBox) Text(int) string { return "" }
 
-func (c *comicBox) draw(n, k, x, y, w, h int) (*image.Gray, error) {
+func (c *comicBox) Draw(n, k, x, y, w, h int) (*image.Gray, error) {
 	g, err := c.load(n)
 	if err != nil {
 		return nil, err
@@ -947,7 +945,7 @@ func (c *comicBox) draw(n, k, x, y, w, h int) (*image.Gray, error) {
 
 // ---------------------------------------------------------------- the pieces
 
-func fastPNG(g *image.Gray) ([]byte, error) {
+func FastPNG(g *image.Gray) ([]byte, error) {
 	w, h := g.Rect.Dx(), g.Rect.Dy()
 	p := image.NewPaletted(image.Rect(0, 0, w, h), grays16)
 	for y := 0; y < h; y++ {
@@ -969,7 +967,7 @@ func fastPNG(g *image.Gray) ([]byte, error) {
 // white goes no further than in Darker: the light edge of a thin letter would be lost.)
 var pageStrength = [6]float64{0, 0, 0, 0.5, 1, 1.6}
 
-func pageCurve(step int, dark bool) *[256]uint8 {
+func PageCurve(step int, dark bool) *[256]uint8 {
 	if step < 1 || step > 5 {
 		step = 2
 	}
@@ -994,51 +992,9 @@ func pageCurve(step int, dark bool) *[256]uint8 {
 	return &l
 }
 
-// page: gone says that nobody waits for it any more (the reader has gone on,
-// and the page before was still in line).
-func (s *Books) page(gone func() bool, rel string, n, k, x, y, w, h, step int, dark, turn bool) (out []byte, missed string, err error) {
-	if k < 16 || k > pageWide || w < 1 || h < 1 || w > pageWide || h > pageWide || w*h > pageDots || x < 0 || y < 0 || x > pageWide || y > 1<<17 {
-		return nil, "", errBookPart
-	}
-	err = s.with(rel, "", func(z bookBox, _ *book) error {
-		p, ok := z.(pageBox)
-		if !ok || n < 0 || n >= p.pages() {
-			return errBookPart
-		}
-		if gone() {
-			return errBookPart
-		}
-		if z, ok := z.(*pdfBox); ok {
-			z.d.Gone = gone
-			defer func() { z.d.Gone = nil }()
-		}
-		g, err := p.draw(n, k, x, y, w, h)
-		if err != nil {
-			return err
-		}
-		if l := pageCurve(step, dark); l != nil {
-			for i, v := range g.Pix {
-				g.Pix[i] = l[v]
-			}
-		}
-		if z, ok := p.(*pdfBox); ok && turn { // white on black, as the rest of the screen; pictures stay as they are
-			for i, v := range g.Pix {
-				g.Pix[i] = 255 - v
-			}
-			if l := len(z.kept); l > 0 && z.kept[l-1].n == n && z.kept[l-1].k == k { // (the one it was cut from)
-				turnBack(g, z.kept[l-1].pics, x, y-z.kept[l-1].y)
-			}
-		}
-		missed = p.missed()
-		out, err = fastPNG(g)
-		return err
-	})
-	return out, missed, err
-}
-
-// turnBack turns the pictures in g once more, each dot only once; g begins at
+// TurnBack turns the pictures in g once more, each dot only once; g begins at
 // x, y of the page they are told for.
-func turnBack(g *image.Gray, pics []image.Rectangle, x, y int) {
+func TurnBack(g *image.Gray, pics []image.Rectangle, x, y int) {
 	for i, r := range pics {
 		r = r.Sub(image.Pt(x, y)).Intersect(g.Rect)
 		for v := r.Min.Y; v < r.Max.Y; v++ {
@@ -1053,32 +1009,6 @@ func turnBack(g *image.Gray, pics []image.Rectangle, x, y int) {
 			}
 		}
 	}
-}
-
-func (s *Books) pageRoutes(mux *routeMux, fail func(http.ResponseWriter, error)) {
-	mux.HandleFunc("/api/book/page", func(w http.ResponseWriter, r *http.Request) {
-		q := r.URL.Query()
-		num := func(k string) int {
-			v, err := strconv.Atoi(q.Get(k))
-			if err != nil {
-				return -1
-			}
-			return v
-		}
-		from := time.Now()
-		b, missed, err := s.page(func() bool { return r.Context().Err() != nil }, q.Get("path"), num("n"), num("k"), num("x"), num("y"), num("w"), num("h"), num("tone"), q.Get("dark") == "1", q.Get("turn") == "1")
-		if err != nil {
-			fail(w, err)
-			return
-		}
-		w.Header().Set("X-Page-Ms", strconv.FormatInt(time.Since(from).Milliseconds(), 10))
-		if missed != "" {
-			w.Header().Set("X-Page-Missed", missed)
-		}
-		w.Header().Set("Content-Type", "image/png")
-		w.Header().Set("Cache-Control", "private, max-age=3600")
-		_, _ = w.Write(b)
-	})
 }
 
 // ---------------------------------------------------------------- fonts a PDF names without carrying them

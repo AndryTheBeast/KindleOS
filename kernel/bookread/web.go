@@ -1,4 +1,4 @@
-package main
+package bookread
 
 import (
 	"bytes"
@@ -8,13 +8,14 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 	"golang.org/x/net/html/charset"
 )
 
-// A web page, cleaned by the same hands as a book's (bookclean.go), with what
+// A web page, cleaned by the same hands as a book's (clean.go), with what
 // only a page has: links and pictures anywhere (by number, in Links and Pics),
 // forms, menus folded away, and tables that are only there to place things.
 //
@@ -48,7 +49,7 @@ type webField struct {
 }
 
 type webClean struct {
-	page   *webPage
+	page   *WebPage
 	base   *url.URL
 	links  map[string]int
 	pics   map[string]int
@@ -73,15 +74,15 @@ var (
 )
 
 const (
-	webMaxParts = 60
+	WebMaxParts = 60
 	webMaxLinks = 5000
 )
 
-func webRead(a *webAnswer, reader bool) *webPage {
-	p := webEmpty(a)
-	p.raw, p.Reader = a, reader
-	b := a.body
-	if r, err := charset.NewReader(bytes.NewReader(b), a.ct); err == nil {
+func WebRead(a *WebAnswer, reader bool) *WebPage {
+	p := WebEmpty(a)
+	p.Raw, p.Reader = a, reader
+	b := a.Body
+	if r, err := charset.NewReader(bytes.NewReader(b), a.Type); err == nil {
 		var u bytes.Buffer
 		if _, err := u.ReadFrom(r); err == nil {
 			b = u.Bytes()
@@ -90,41 +91,41 @@ func webRead(a *webAnswer, reader bool) *webPage {
 	// without scripts, so what a page says to those who have none is part of it
 	doc, err := html.ParseWithOptions(bytes.NewReader(b), html.ParseOptionEnableScripting(false))
 	if err != nil {
-		p.parts = []string{""}
+		p.Pieces = []string{""}
 		return p
 	}
-	plainMath(doc, mathBreaks)
-	w := &webClean{page: p, base: a.url, links: map[string]int{}, pics: map[string]int{}, form: -1}
-	if l := find(doc, atom.Base); len(l) > 0 {
-		if u, err := a.url.Parse(attr(l[0], "href")); err == nil && (u.Scheme == "http" || u.Scheme == "https") {
+	PlainMath(doc, mathBreaks)
+	w := &webClean{page: p, base: a.URL, links: map[string]int{}, pics: map[string]int{}, form: -1}
+	if l := Find(doc, atom.Base); len(l) > 0 {
+		if u, err := a.URL.Parse(Attr(l[0], "href")); err == nil && (u.Scheme == "http" || u.Scheme == "https") {
 			w.base = u
 		}
 	}
-	if l := find(doc, atom.Title); len(l) > 0 && textOf(l[0]) != "" {
-		p.Title = clip(textOf(l[0]), 300)
-	} else if l := find(doc, atom.H1); len(l) > 0 && textOf(l[0]) != "" {
-		p.Title = clip(textOf(l[0]), 300)
+	if l := Find(doc, atom.Title); len(l) > 0 && TextOf(l[0]) != "" {
+		p.Title = Clip(TextOf(l[0]), 300)
+	} else if l := Find(doc, atom.H1); len(l) > 0 && TextOf(l[0]) != "" {
+		p.Title = Clip(TextOf(l[0]), 300)
 	}
-	if l := find(doc, atom.Html); len(l) > 0 {
-		if m := webLangRe.FindString(attr(l[0], "lang")); m != "" {
+	if l := Find(doc, atom.Html); len(l) > 0 {
+		if m := webLangRe.FindString(Attr(l[0], "lang")); m != "" {
 			p.Lang = strings.ToLower(m)
 		}
 	}
 	webShallow(doc, webMaxDeep)
 	webIconNames(doc)
 	from := doc
-	if m := mainNode(doc); m != nil && m.DataAtom != atom.Body && m.DataAtom != atom.Html && len(textOf(m)) >= 800 {
+	if m := mainNode(doc); m != nil && m.DataAtom != atom.Body && m.DataAtom != atom.Html && len(TextOf(m)) >= 800 {
 		p.Article = true
 		if reader {
 			from = m
 		}
 	}
-	c := &bookCleaner{b: &book{}, css: &bookStyles{}, ids: map[string]int{}, space: true, web: w}
+	c := &bookCleaner{b: &Book{}, css: &bookStyles{}, ids: map[string]int{}, space: true, web: w}
 	if reader && from != doc {
-		if t := find(from, atom.H1); len(t) == 0 {
+		if t := Find(from, atom.H1); len(t) == 0 {
 			name := cleanTitle(p.Title, p.Site)
-			if l := find(doc, atom.H1); len(l) > 0 && textOf(l[0]) != "" {
-				name = clip(textOf(l[0]), 300) // the page's own, outside the article
+			if l := Find(doc, atom.H1); len(l) > 0 && TextOf(l[0]) != "" {
+				name = Clip(TextOf(l[0]), 300) // the page's own, outside the article
 			}
 			c.out.WriteString("<h1>" + html.EscapeString(name) + "</h1>")
 		}
@@ -134,12 +135,12 @@ func webRead(a *webAnswer, reader bool) *webPage {
 	if c.out.Len() > 0 || len(c.parts) == 0 {
 		c.parts = append(c.parts, c.out.String())
 	}
-	if len(c.parts) > webMaxParts {
-		c.parts = c.parts[:webMaxParts]
+	if len(c.parts) > WebMaxParts {
+		c.parts = c.parts[:WebMaxParts]
 	}
-	p.parts = c.parts
-	for i := range p.parts {
-		p.parts[i] = webTidy(p.parts[i])
+	p.Pieces = c.parts
+	for i := range p.Pieces {
+		p.Pieces[i] = webTidy(p.Pieces[i])
 	}
 	return p
 }
@@ -162,7 +163,7 @@ func webShallow(n *html.Node, deep int) {
 	if n.Type != html.ElementNode {
 		return
 	}
-	t := textOf(n)
+	t := TextOf(n)
 	for n.FirstChild != nil {
 		n.RemoveChild(n.FirstChild)
 	}
@@ -172,16 +173,16 @@ func webShallow(n *html.Node, deep int) {
 // webIconNames: a link that is only a drawing (an svg, a background) says what
 // the site calls it for those who can't see it.
 func webIconNames(doc *html.Node) {
-	for _, a := range find(doc, atom.A) {
-		if attr(a, "href") == "" || attr(a, "aria-hidden") == "true" || webAny(a) {
+	for _, a := range Find(doc, atom.A) {
+		if Attr(a, "href") == "" || Attr(a, "aria-hidden") == "true" || webAny(a) {
 			continue
 		}
-		name := strings.Join(strings.Fields(attr(a, "aria-label")), " ")
+		name := strings.Join(strings.Fields(Attr(a, "aria-label")), " ")
 		if name == "" {
-			name = strings.Join(strings.Fields(attr(a, "title")), " ")
+			name = strings.Join(strings.Fields(Attr(a, "title")), " ")
 		}
 		if name != "" {
-			a.AppendChild(&html.Node{Type: html.TextNode, Data: clip(name, 80)})
+			a.AppendChild(&html.Node{Type: html.TextNode, Data: Clip(name, 80)})
 		}
 	}
 }
@@ -202,22 +203,22 @@ func webTidy(s string) string {
 	return s
 }
 
-// webRefresh is where a page sends its reader by itself, or nil.
-func webRefresh(p *webPage) *url.URL {
-	if p.raw == nil || len(p.raw.body) > 64<<10 || !bytes.Contains(bytes.ToLower(p.raw.body), []byte("http-equiv")) {
+// WebRefresh is where a page sends its reader by itself, or nil.
+func WebRefresh(p *WebPage) *url.URL {
+	if p.Raw == nil || len(p.Raw.Body) > 64<<10 || !bytes.Contains(bytes.ToLower(p.Raw.Body), []byte("http-equiv")) {
 		return nil
 	}
-	doc, err := html.ParseWithOptions(bytes.NewReader(p.raw.body), html.ParseOptionEnableScripting(false))
+	doc, err := html.ParseWithOptions(bytes.NewReader(p.Raw.Body), html.ParseOptionEnableScripting(false))
 	if err != nil {
 		return nil
 	}
-	for _, m := range find(doc, atom.Meta) {
-		if !strings.EqualFold(attr(m, "http-equiv"), "refresh") {
+	for _, m := range Find(doc, atom.Meta) {
+		if !strings.EqualFold(Attr(m, "http-equiv"), "refresh") {
 			continue
 		}
-		if f := webRefreRe.FindStringSubmatch(attr(m, "content")); f != nil {
+		if f := webRefreRe.FindStringSubmatch(Attr(m, "content")); f != nil {
 			if s, err := strconv.ParseFloat(f[1], 64); err == nil && s <= 5 {
-				if u, err := p.raw.url.Parse(strings.TrimSpace(f[2])); err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.String() != p.URL {
+				if u, err := p.Raw.URL.Parse(strings.TrimSpace(f[2])); err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.String() != p.URL {
 					return u
 				}
 			}
@@ -240,13 +241,13 @@ func (w *webClean) abs(ref string) *url.URL {
 
 // link is the opening tag of a link, or "" when it leads nowhere we can go.
 func (w *webClean) link(n *html.Node) string {
-	href := strings.TrimSpace(attr(n, "href"))
+	href := strings.TrimSpace(Attr(n, "href"))
 	u := w.abs(href)
 	if u == nil {
 		return ""
 	}
 	if u.Fragment != "" {
-		here, there := *w.page.raw.url, *u
+		here, there := *w.page.Raw.URL, *u
 		here.Fragment, there.Fragment = "", ""
 		if here.String() == there.String() {
 			return `<a class="ln" data-i="` + html.EscapeString(u.Fragment) + `">`
@@ -273,7 +274,7 @@ func countLinks(n *html.Node) (links, chars int) {
 		if n.Type == html.TextNode && in {
 			chars += len(strings.TrimSpace(n.Data))
 		}
-		if n.DataAtom == atom.A && attr(n, "href") != "" {
+		if n.DataAtom == atom.A && Attr(n, "href") != "" {
 			links, in = links+1, true
 		}
 		for k := n.FirstChild; k != nil; k = k.NextSibling {
@@ -289,18 +290,18 @@ func (w *webClean) take(c *bookCleaner, n *html.Node, split bool) bool {
 	if n.DataAtom == atom.Body || n.DataAtom == atom.Html {
 		return false
 	}
-	names := attr(n, "class") + " " + attr(n, "id")
+	names := Attr(n, "class") + " " + Attr(n, "id")
 	for _, a := range n.Attr {
 		if a.Key == "hidden" || a.Key == "aria-hidden" && a.Val == "true" {
 			return true
 		}
 	}
-	if webGone.MatchString(names) && len(textOf(n)) < 4000 {
+	if webGone.MatchString(names) && len(TextOf(n)) < 4000 {
 		return true
 	}
 	switch n.DataAtom {
 	case atom.Noscript: // for those without scripts: us
-		if len(textOf(n)) > 0 || len(find(n, atom.Img)) > 0 {
+		if len(TextOf(n)) > 0 || len(Find(n, atom.Img)) > 0 {
 			c.kids(n, false)
 		}
 		return true
@@ -335,18 +336,18 @@ func (w *webClean) take(c *bookCleaner, n *html.Node, split bool) bool {
 		if w.form >= 0 {
 			return false
 		}
-		u := w.abs(attr(n, "action"))
+		u := w.abs(Attr(n, "action"))
 		if u == nil {
 			u = w.base
-			if attr(n, "action") == "" {
-				u = w.page.raw.url
+			if Attr(n, "action") == "" {
+				u = w.page.Raw.URL
 			}
 		}
-		m := strings.ToLower(attr(n, "method"))
+		m := strings.ToLower(Attr(n, "method"))
 		if m != "post" {
 			m = "get"
 		}
-		w.page.Forms = append(w.page.Forms, webForm{Action: u.String(), Method: m, Enc: strings.ToLower(attr(n, "enctype"))})
+		w.page.Forms = append(w.page.Forms, webForm{Action: u.String(), Method: m, Enc: strings.ToLower(Attr(n, "enctype"))})
 		w.form = len(w.page.Forms) - 1
 		c.endLoose()
 		c.kids(n, false)
@@ -359,7 +360,7 @@ func (w *webClean) take(c *bookCleaner, n *html.Node, split bool) bool {
 	case atom.H1, atom.H2, atom.Article, atom.Main:
 		w.began = true
 	case atom.P:
-		w.began = w.began || len(textOf(n)) > 120
+		w.began = w.began || len(TextOf(n)) > 120
 	case atom.Nav, atom.Footer, atom.Aside, atom.Ul, atom.Ol, atom.Div, atom.Section:
 		return w.menu(c, n, names)
 	}
@@ -371,14 +372,14 @@ func (w *webClean) menu(c *bookCleaner, n *html.Node, names string) bool {
 	if w.fold || len(c.open) > 0 || w.form >= 0 {
 		return false
 	}
-	role, title := attr(n, "role"), ""
+	role, title := Attr(n, "role"), ""
 	if w.page.Reader { // the article alone goes without them
 		named := n.DataAtom == atom.Nav || n.DataAtom == atom.Aside || role == "navigation" || role == "complementary" || webMenu.MatchString(names)
-		if !named || len(textOf(n)) > 4000 {
+		if !named || len(TextOf(n)) > 4000 {
 			return false
 		}
 		links, chars := countLinks(n)
-		return links > 0 && chars*10 >= len(textOf(n))*4
+		return links > 0 && chars*10 >= len(TextOf(n))*4
 	}
 	switch {
 	case n.DataAtom == atom.Nav || role == "navigation":
@@ -394,7 +395,7 @@ func (w *webClean) menu(c *bookCleaner, n *html.Node, names string) bool {
 		if textUpTo(n, 6000) >= 6000 { // the page itself
 			return false
 		}
-		if l, ch := countLinks(n); l < 6 || ch > l*24 || ch*20 < len(textOf(n))*17 {
+		if l, ch := countLinks(n); l < 6 || ch > l*24 || ch*20 < len(TextOf(n))*17 {
 			return false
 		}
 		title = "Menu"
@@ -402,7 +403,7 @@ func (w *webClean) menu(c *bookCleaner, n *html.Node, names string) bool {
 		return false
 	}
 	links, chars := countLinks(n)
-	all, from := len(textOf(n)), 0
+	all, from := len(TextOf(n)), 0
 	if links < 4 || title == "Menu" && chars*10 < all*7 { // a few links, or text that isn't links: shown
 		return false
 	}
@@ -459,16 +460,16 @@ func textUpTo(n *html.Node, most int) int {
 
 // webTable: does this table hold facts, or does it only place things?
 func webTable(n *html.Node) bool {
-	if attr(n, "role") == "presentation" || len(find(n, atom.Table)) > 1 {
+	if Attr(n, "role") == "presentation" || len(Find(n, atom.Table)) > 1 {
 		return false
 	}
 	rows, cells, long := 0, 0, 0
-	for _, r := range find(n, atom.Tr) {
+	for _, r := range Find(n, atom.Tr) {
 		k := 0
 		for c := r.FirstChild; c != nil; c = c.NextSibling {
 			if c.DataAtom == atom.Td || c.DataAtom == atom.Th {
 				k++
-				if len(textOf(c)) > 300 || len(find(c, atom.Form)) > 0 {
+				if len(TextOf(c)) > 300 || len(Find(c, atom.Form)) > 0 {
 					long++
 				}
 			}
@@ -478,10 +479,10 @@ func webTable(n *html.Node) bool {
 		}
 		cells = max(cells, k)
 	}
-	if len(find(n, atom.Th)) > 0 {
+	if len(Find(n, atom.Th)) > 0 {
 		return rows > 0 && long == 0
 	}
-	return rows > 1 && cells > 1 && long == 0 && attr(n, "border") != "0" && attr(n, "cellpadding") != "0"
+	return rows > 1 && cells > 1 && long == 0 && Attr(n, "border") != "0" && Attr(n, "cellpadding") != "0"
 }
 
 // row is a row of a table that only places things: one line when its cells are.
@@ -489,7 +490,7 @@ func (w *webClean) row(c *bookCleaner, n *html.Node, split bool) bool {
 	c.endLoose()
 	line := true
 	for k := n.FirstChild; k != nil; k = k.NextSibling {
-		line = line && (k.Type != html.ElementNode || textOf(k) == "" || !hasBlock(k) && len(textOf(k)) < 300)
+		line = line && (k.Type != html.ElementNode || TextOf(k) == "" || !hasBlock(k) && len(TextOf(k)) < 300)
 	}
 	for k := n.FirstChild; k != nil; k = k.NextSibling {
 		if k.Type == html.ElementNode && (!line || webAny(k)) {
@@ -514,10 +515,10 @@ func (w *webClean) field(c *bookCleaner, n *html.Node) {
 			return
 		}
 	}
-	f := webField{Form: w.form, Name: clip(attr(n, "name"), 300), Value: attr(n, "value")}
+	f := webField{Form: w.form, Name: Clip(Attr(n, "name"), 300), Value: Attr(n, "value")}
 	for _, k := range []string{"placeholder", "aria-label", "title"} {
 		if f.Hint == "" {
-			f.Hint = clip(strings.Join(strings.Fields(attr(n, k)), " "), 80)
+			f.Hint = Clip(strings.Join(strings.Fields(Attr(n, k)), " "), 80)
 		}
 	}
 	has := func(n *html.Node, k string) bool {
@@ -533,13 +534,13 @@ func (w *webClean) field(c *bookCleaner, n *html.Node) {
 		f.Kind, f.Value = "area", strings.TrimPrefix(rawText(n), "\n")
 	case atom.Select:
 		f.Kind = "select"
-		for i, o := range find(n, atom.Option) {
+		for i, o := range Find(n, atom.Option) {
 			if i >= 500 || has(o, "disabled") {
 				continue
 			}
-			v := webOption{Value: attr(o, "value"), Text: clip(textOf(o), 120)}
+			v := webOption{Value: Attr(o, "value"), Text: Clip(TextOf(o), 120)}
 			if !has(o, "value") {
-				v.Value = textOf(o)
+				v.Value = TextOf(o)
 			}
 			if has(o, "selected") || len(f.Options) == 0 {
 				f.Value = v.Value
@@ -550,15 +551,15 @@ func (w *webClean) field(c *bookCleaner, n *html.Node) {
 			return
 		}
 	case atom.Button:
-		if t := strings.ToLower(attr(n, "type")); t != "" && t != "submit" {
+		if t := strings.ToLower(Attr(n, "type")); t != "" && t != "submit" {
 			return
 		}
 		f.Kind = "button"
-		if t := textOf(n); t != "" {
-			f.Hint = clip(t, 60)
+		if t := TextOf(n); t != "" {
+			f.Hint = Clip(t, 60)
 		}
 	default:
-		switch t := strings.ToLower(attr(n, "type")); t {
+		switch t := strings.ToLower(Attr(n, "type")); t {
 		case "hidden", "password":
 			f.Kind = t
 		case "checkbox", "radio":
@@ -569,9 +570,9 @@ func (w *webClean) field(c *bookCleaner, n *html.Node) {
 		case "submit", "image":
 			f.Kind = "button"
 			if f.Value != "" {
-				f.Hint = clip(f.Value, 60)
-			} else if a := attr(n, "alt"); a != "" {
-				f.Hint = clip(a, 60)
+				f.Hint = Clip(f.Value, 60)
+			} else if a := Attr(n, "alt"); a != "" {
+				f.Hint = Clip(a, 60)
 			}
 		case "button", "reset", "file", "range", "color":
 			return
@@ -606,13 +607,13 @@ func rawText(n *html.Node) string {
 func (w *webClean) picture(c *bookCleaner, n *html.Node) {
 	src := ""
 	for _, k := range []string{"data-src", "data-original", "data-lazy-src", "src"} {
-		if v := attr(n, k); v != "" && !strings.HasPrefix(v, "data:") {
+		if v := Attr(n, k); v != "" && !strings.HasPrefix(v, "data:") {
 			src = v
 			break
 		}
 	}
-	if set := attr(n, "srcset"); src == "" && set == "" {
-		set = attr(n, "data-srcset")
+	if set := Attr(n, "srcset"); src == "" && set == "" {
+		set = Attr(n, "data-srcset")
 		if f := strings.Fields(set); len(f) > 0 {
 			src = f[0]
 		}
@@ -621,11 +622,11 @@ func (w *webClean) picture(c *bookCleaner, n *html.Node) {
 	}
 	u := w.abs(src)
 	size := func(k string) int {
-		v, _ := strconv.Atoi(strings.TrimSuffix(attr(n, k), "px"))
+		v, _ := strconv.Atoi(strings.TrimSuffix(Attr(n, k), "px"))
 		return min(max(v, 0), 20000)
 	}
 	wd, ht := size("width"), size("height")
-	alt := clip(strings.Join(strings.Fields(attr(n, "alt")), " "), 200)
+	alt := Clip(strings.Join(strings.Fields(Attr(n, "alt")), " "), 200)
 	if u == nil || wd > 0 && ht > 0 && (wd <= 32 && ht <= 32 || wd < 4 || ht < 4) {
 		return
 	}
@@ -647,4 +648,49 @@ func (w *webClean) picture(c *bookCleaner, n *html.Node) {
 	c.inText()
 	fmt.Fprintf(&c.out, `<img data-f="%d" data-w="%d" data-h="%d" alt="%s">`, len(w.page.Pics)-1, wd, ht, html.EscapeString(alt))
 	c.space = false
+}
+
+type WebFile struct {
+	Name string `json:"name"`
+	Type string `json:"type"`
+	Size int64  `json:"size,omitempty"`
+	Book bool   `json:"book"` // the Library can have it
+}
+
+type WebPage struct {
+	URL     string     `json:"url"`
+	Title   string     `json:"title"`
+	Lang    string     `json:"lang"` // "it", when the page says so: for looking its words up
+	Site    string     `json:"site"`
+	Status  int        `json:"status"`
+	Part    int        `json:"part"`
+	Parts   int        `json:"parts"`
+	HTML    string     `json:"html"`
+	Links   []string   `json:"links"`
+	Pics    []string   `json:"pics"`
+	Forms   []webForm  `json:"forms"`
+	Fields  []webField `json:"fields"`
+	Article bool       `json:"article"` // there is one article to show alone (reader=1)
+	Reader  bool       `json:"reader"`
+	File    *WebFile   `json:"file,omitempty"`
+	Pieces  []string   `json:"-"` // HTML is one of these
+	Raw     *WebAnswer `json:"-"` // as it came, for the reader view
+	At      time.Time  `json:"-"` // when it came
+	Cut     bool       `json:"-"` // only a part of it came
+}
+
+type WebAnswer struct {
+	URL    *url.URL
+	Status int
+	Type   string
+	Body   []byte
+	Cut    bool // the connection was lost before all of it had come
+}
+
+func WebEmpty(a *WebAnswer) *WebPage {
+	p := &WebPage{Cut: a.Cut, URL: a.URL.String(), Status: a.Status, Site: strings.TrimPrefix(a.URL.Hostname(), "www."), Links: []string{}, Pics: []string{}, Forms: []webForm{}, Fields: []webField{}}
+	if p.Title, _ = url.PathUnescape(path.Base(a.URL.Path)); p.Title == "/" || p.Title == "." || p.Title == "" {
+		p.Title = p.Site
+	}
+	return p
 }

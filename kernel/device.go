@@ -622,7 +622,7 @@ type SimDevice struct {
 func NewSimDevice() *SimDevice {
 	d := &SimDevice{
 		st: Status{Battery: 87, WifiOn: true, Online: true, SSID: "Simulator", Frontlight: 12, FrontMax: 24,
-			FreeMB: 9800, TotalMB: 13000, Firmware: "5.17.1.0.3"},
+			FreeMB: simFreeMB, TotalMB: 13000, Firmware: "5.17.1.0.3"},
 		lock:  make(chan string, 4),
 		start: time.Now(),
 	}

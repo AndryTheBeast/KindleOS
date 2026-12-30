@@ -6,28 +6,21 @@ package main
 // KFX has no such header to read simply; its title comes from the Kindle's
 // own list of books, where there is one.
 //
-// Its kind and its lock are told with it (bookbox.go), for the row that says
+// Its kind and its lock are told with it (bookread/box.go), for the row that says
 // "Locked" before the book is tapped.
 //
 // Each is read once: the answers are kept by path, size and date in
 // cache/books.json.
 
 import (
-	"archive/zip"
-	"encoding/binary"
 	"encoding/json"
-	"errors"
-	"html"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"sync"
-	"unicode/utf8"
 
-	"golang.org/x/text/encoding/charmap"
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
 )
 
 type bookMeta struct {
@@ -73,14 +66,14 @@ func (m *BookMetas) Name(l []FileEntry) {
 		got, ok := m.byP[e.Path]
 		if !ok || got.Size != e.Size || got.Mod != e.Modified || got.V != bookMetaV {
 			got = bookMeta{Size: e.Size, Mod: e.Modified, V: bookMetaV}
-			if p, err := safeJoin(m.k.userRoot(), e.Path); err == nil {
+			if p, err := bookread.SafeJoin(m.k.userRoot(), e.Path); err == nil {
 				got.read(p)
-				got.Kind, got.Locked = bookLookAt(p)
+				got.Kind, got.Locked = bookread.LookAt(p)
 			}
 			m.byP[e.Path] = got
 			changed = true
 		}
-		e.Title, e.Author, e.Series, e.No = got.Title, namesApart(got.Author), got.Series, got.No
+		e.Title, e.Author, e.Series, e.No = got.Title, bookread.NamesApart(got.Author), got.Series, got.No
 		e.told(got.Kind, got.Locked)
 		if e.Title == "" && strings.EqualFold(filepath.Ext(e.Path), ".kfx") {
 			e.Title = m.kindleTitles()[e.Path]
@@ -100,11 +93,6 @@ func (m *BookMetas) Name(l []FileEntry) {
 	}
 }
 
-var tightComma = regexp.MustCompile(`([,;])([^\s\d])`)
-
-// namesApart: "Ann Lee,Ben Cole" as many programs write several authors, with room between.
-func namesApart(s string) string { return tightComma.ReplaceAllString(s, "$1 $2") }
-
 // Mark says of the books in a folder's list what they are and whether they are
 // locked, not their titles.
 func (m *BookMetas) Mark(l []FileEntry) {
@@ -112,24 +100,24 @@ func (m *BookMetas) Mark(l []FileEntry) {
 	defer m.mu.Unlock()
 	for i := range l {
 		e := &l[i]
-		if e.Dir || bookByExt[fileExt(e.Name)] == "" {
+		if e.Dir || bookread.ByExt[bookread.FileExt(e.Name)] == "" {
 			continue
 		}
 		if got, ok := m.byP[e.Path]; ok && got.Size == e.Size && got.Mod == e.Modified && got.V == bookMetaV {
 			e.told(got.Kind, got.Locked)
-		} else if p, err := safeJoin(m.k.userRoot(), e.Path); err == nil {
-			e.told(bookLookAt(p))
+		} else if p, err := bookread.SafeJoin(m.k.userRoot(), e.Path); err == nil {
+			e.told(bookread.LookAt(p))
 		}
 	}
 }
 
 func (e *FileEntry) told(kind string, locked bool) {
-	e.Kind, e.Locked, e.Opens = kind, locked, bookOpens[kind] && !locked
+	e.Kind, e.Locked, e.Opens = kind, locked, bookread.Opens[kind] && !locked
 	// a text as long as a book is read as one, in parts (whole in one page 3 MB
 	// took the Kindle over a minute); a short one, or an article saved by
 	// Receive, stays in the Library's simple text page
-	if kind == kindTXT {
-		e.Opens = e.Size > longText && !strings.HasPrefix(e.Path, "documents/Articles/")
+	if kind == bookread.KindTXT {
+		e.Opens = e.Size > longText && !strings.HasPrefix(e.Path, "documents/Articles/") && !strings.HasPrefix(e.Path, userPath("Articles")+"/")
 	}
 }
 
@@ -165,100 +153,5 @@ func (m *BookMetas) kindleTitles() map[string]string {
 
 // read fills in what the book says of itself; what it doesn't say stays "".
 func (m *bookMeta) read(p string) {
-	m.Title, m.Author, m.Series, m.No = readBookMeta(p)
-}
-
-func readBookMeta(p string) (title, author, series string, no float64) {
-	switch strings.ToLower(filepath.Ext(p)) {
-	case ".epub":
-		z, err := zip.OpenReader(p)
-		if err != nil {
-			return
-		}
-		defer z.Close()
-		opf, _, err := readOPF(newZipBox(&z.Reader))
-		if err != nil {
-			return
-		}
-		title, author = opf.names()
-		series, no = opf.series()
-	case ".mobi", ".azw", ".azw3", ".prc":
-		f, err := os.Open(p)
-		if err != nil {
-			return
-		}
-		defer f.Close()
-		if t, a, err := mobiMeta(f); err == nil {
-			title, author = t, a
-		}
-	case ".docx", ".fb2", ".rtf", ".html", ".htm", ".xhtml":
-		title, author, series, no = textMeta(p, bookByExt[fileExt(p)])
-	case ".fbz", ".zip":
-		title, author, series, no = textMeta(p, kindFBZ)
-	}
-	return
-}
-
-// mobiMeta reads a Palm database's first record: the MOBI header, with the
-// book's name, and behind it the EXTH records (100 its authors, 503 its
-// title as it was put right later).
-func mobiMeta(f io.ReaderAt) (title, author string, err error) {
-	bad := errors.New("no MOBI header")
-	head := make([]byte, 86)
-	if _, err = f.ReadAt(head, 0); err != nil {
-		return "", "", err
-	}
-	if n := binary.BigEndian.Uint16(head[76:]); n == 0 {
-		return "", "", bad
-	}
-	at := int64(binary.BigEndian.Uint32(head[78:]))
-	rec := make([]byte, 64<<10)
-	n, err := f.ReadAt(rec, at)
-	if n < 132 || err != nil && err != io.EOF {
-		return "", "", bad
-	}
-	rec = rec[:n]
-	if string(rec[16:20]) != "MOBI" {
-		return "", "", bad
-	}
-	u32 := func(i int) int {
-		if i < 0 || i+4 > len(rec) {
-			return 0
-		}
-		return int(binary.BigEndian.Uint32(rec[i:]))
-	}
-	latin := u32(28) == 1252
-	text := func(b []byte) string {
-		s := string(b)
-		if latin || !utf8.Valid(b) {
-			if d, err := charmap.Windows1252.NewDecoder().Bytes(b); err == nil {
-				s = string(d)
-			}
-		}
-		return strings.Join(strings.Fields(html.UnescapeString(strings.ReplaceAll(s, "\x00", ""))), " ")
-	}
-	if from, l := u32(84), u32(88); from > 0 && l > 0 && l < 2000 && from+l <= len(rec) {
-		title = text(rec[from : from+l])
-	}
-	x := 16 + u32(20)
-	if u32(128)&0x40 != 0 && x+12 <= len(rec) && string(rec[x:x+4]) == "EXTH" {
-		var who []string
-		i := x + 12
-		for k := u32(x + 8); k > 0 && i+8 <= len(rec); k-- {
-			kind, l := u32(i), u32(i+4)
-			if l < 8 || i+l > len(rec) {
-				break
-			}
-			switch v := text(rec[i+8 : i+l]); {
-			case v == "":
-			case kind == 100 && len(who) < 4:
-				who = append(who, v)
-			case kind == 503:
-				title = v
-			}
-			i += l
-		}
-		author = strings.Join(who, ", ")
-	}
-	return title, author, nil
+	m.Title, m.Author, m.Series, m.No = bookread.ReadBookMeta(p)
 }

@@ -32,6 +32,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/AndryTheBeast/KindleOS/kernel/bookread"
 )
 
 // beamAddr turns "192.168.1.20", "192.168.1.20:8017" or the full address
@@ -268,11 +270,11 @@ func (k *Kernel) BeamTo(address, pin, kind, id string, remember bool, to string)
 			return b.do("/drop/recipe", "application/json", bytes.NewReader(raw), nil)
 		}
 	case "book":
-		p, err := safeJoin(k.userRoot(), filepath.ToSlash(id))
+		p, err := bookread.SafeJoin(k.userRoot(), filepath.ToSlash(id))
 		if err != nil {
 			return "", errors.New("That book isn’t on this Kindle’s storage")
 		}
-		if !bookExt[fileExt(p)] {
+		if !bookExt[bookread.FileExt(p)] {
 			return "", errors.New("Only books can be beamed: " + bookTypes)
 		}
 		fi, err := os.Stat(p)
