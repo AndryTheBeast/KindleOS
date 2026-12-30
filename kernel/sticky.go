@@ -62,6 +62,7 @@ func (k *Kernel) stickyRoutes(mux *routeMux) {
 		k.selftestOnHello()
 		k.Lock.hello()
 		k.popupsHello()
+		k.Finger.hello()
 		writeJSON(w, map[string]any{"ok": true, "version": Version, "sim": k.Sim, "open": k.mem.again(wall())})
 	})
 	// Leave to the stock Kindle UI without being pulled back.

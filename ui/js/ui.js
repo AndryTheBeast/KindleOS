@@ -2281,11 +2281,11 @@
     ui.fitDialog(box);
   };
 
-  ui.confirm = function (title, msg, okLabel, cb, danger) {
+  ui.confirm = function (title, msg, okLabel, cb, danger, no) {
     var box = h('div', { cls: 'dialog' }, [h('h2', { text: titled(title) }), h('p', { text: ui.said(msg) })]);
     var close = ui.overlay(box);
     box.appendChild(h('div', { cls: 'btn-row' }, [
-      h('button', { cls: 'btn', text: 'Cancel', onclick: function () { close(); } }),
+      h('button', { cls: 'btn', text: no || 'Cancel', onclick: function () { close(); } }),
       h('button', { cls: 'btn primary' + (danger ? ' danger' : ''), text: okLabel || 'OK', onclick: function () { close(); cb(); } })
     ]));
     ui.fitButtons(box.lastChild);

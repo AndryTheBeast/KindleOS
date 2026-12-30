@@ -119,7 +119,10 @@
     var e = document.createEvent('MouseEvents');
     var cx = x === undefined ? r.left + r.width / 2 : x, cy = y === undefined ? r.top + r.height / 2 : y;
     e.initMouseEvent(type, true, true, window, 1, cx, cy, cx, cy, false, false, false, false, 0, null);
-    el.dispatchEvent(e);
+    // (finger.js: a press of ours is none of the Kindle's)
+    var was = KOS.drive.playing;
+    KOS.drive.playing = true;
+    try { return el.dispatchEvent(e); } finally { KOS.drive.playing = was; }
   }
   function key(el, type, code, ch) {
     var e = document.createEvent('Events');

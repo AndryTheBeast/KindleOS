@@ -747,7 +747,7 @@ func (l *Lab) facts() map[string]any {
 		"theme": k.Settings.String("theme"), "contrast": k.Settings.Float("contrast"), "textScale": k.Settings.Float("textScale"), "kids": k.kidsOn(),
 		"awake": k.awakeBy(), "until": l.until(), "device": k.Settings.String("deviceName"),
 		"screen": k.screenSize(), "time": k.now().Format(time.RFC3339), "memory": memFacts(), "powerSupply": powerSupplyFacts(),
-		"screenCrashes": screenCrashes()}
+		"screenCrashes": screenCrashes(), "finger": k.Finger.state()}
 }
 
 // screenSize is the panel's size in pixels (FBInk's view, or the framebuffer).

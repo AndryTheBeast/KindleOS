@@ -1082,7 +1082,8 @@
         tile('settings', 'Settings', false, function () { close(); shell.launch('settings'); });
         tile('exit', 'Kindle UI', false, function () {
           close();
-          ui.confirm('Leave KindleOS?', 'Go to the stock Kindle home screen. Open KindleOS again from your Library or KUAL.', 'Leave', function () {
+          var deaf = KOS.finger && KOS.finger.deaf; // (finger.js: nobody there would hear a tap)
+          ui.confirm('Leave KindleOS?', deaf ? 'The Kindle’s own Home feels no touches now: its screen program has stopped taking them. Restart it first: Settings › Advanced.' : 'Go to the stock Kindle home screen. Open KindleOS again from your Library or KUAL.', 'Leave', function () {
             KOS.post('/api/system/home', {}, function (err, res) {
               if (!err && res && res.starting) shell.waitStock('Starting the Kindle’s Home');
             });

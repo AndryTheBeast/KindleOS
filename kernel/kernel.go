@@ -75,6 +75,7 @@ type Kernel struct {
 	Power        *Power                                                           // battery history and battery saver
 	Notify       *Notify                                                          // the notifications list (notify.go)
 	Alarms       *Alarms                                                          // Clock's alarms and their sunrise (alarm.go)
+	Finger       *fingerWatch                                                     // the touch panel, for when the Kindle's own screen server goes deaf (finger.go)
 	Night        *NightLight                                                      // night light and wind-down (nightlight.go)
 	Lab          *Lab                                                             // remote testing from the paired computer (lab.go)
 	Update       *Updater                                                         // KindleOS updates itself (update.go)
@@ -131,6 +132,7 @@ func NewKernel(root string, sim bool) (*Kernel, error) {
 	k.Pet = newPet(k)
 	k.AI.modernise()
 	k.Lock = NewLockscreen(k)
+	k.Finger = newFingerWatch(k)
 	k.Pusher = newBackupPusher(k)
 	k.Reading = NewReading(k)
 	k.Highlights = NewHighlights(k)
@@ -239,6 +241,7 @@ func (k *Kernel) Start() {
 		go keep("crash watch", k.runCrashWatch) // KindleOS back after its browser crashes
 		go keep("hang watch", k.runHangWatch)   // ...and after it hangs
 		go keep("page memory", k.runMemWatch)   // ...and before it fills the Kindle's memory
+		go keep("the glass", k.Finger.Run)      // ...and touches, when the screen server takes none
 	}
 	go keep("standby", func() { k.runStandby(context.Background()) })
 }
@@ -384,6 +387,7 @@ func (k *Kernel) Routes() http.Handler {
 	k.feedRoutes(mux)
 	k.chessRoutes(mux)
 	k.stickyRoutes(mux)
+	k.fingerRoutes(mux)
 	k.reloadRoutes(mux)
 	k.memRoutes(mux)
 	k.stockRoutes(mux)

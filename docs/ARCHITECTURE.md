@@ -1444,6 +1444,29 @@ Quick settings, in from the left 1.1rem gutter is Back. Nothing while a dialog
 is open, nor from a field, a canvas, a frame (a Store app) or the keyboard; the
 tap a swipe ends with is swallowed. Setting `gestures` (default on).
 
+## A screen that takes no touches
+
+`kernel/finger.go`, `finger_linux.go`, `ui/js/finger.js`. On 30 December 2026 the Kindle's screen
+server (Amazon's Xorg) stopped taking touches while everything else went on: the panel sent 42
+taps, its log names none of them, no page got one, and KindleOS looked frozen. Locking and waking
+didn't cure it. Why it happens isn't known; only a restart of the server or of the Kindle ends it.
+
+- **kosd listens to the panel as well** (`/dev/input/event1`, read only, never grabbed: the server
+  gets the same events). `glass` turns them into "d" (down), "m" (move), "u" (up) of one finger.
+- **Is a press heard?** 1.2 s after a press the server's own log is asked (`serverHeard`: its line
+  "Touch down" with the panel's time, ±40 ms). Two presses that it doesn't name, with KindleOS in
+  front (not locked, KOReader not open), are a question to the page: the event `fingerAsk`. The page
+  answers when its last real press was (`POST /api/system/finger {heard}`). Only a page that says
+  "none" makes the screen deaf; one that says nothing is asked again later.
+- **Deaf:** the event `finger {deaf: true}`. The page then waits at `GET /api/system/finger?after=N`
+  (up to 25 s) and plays what comes as mouse events (`KOS.drive.mouse`), the ones the Kindle's
+  browser makes of a finger; a press older than 1.5 s is dropped. It is said once (`ui.confirm`,
+  Restart or Later), and *Leave KindleOS* says that the Kindle's Home wouldn't hear.
+- **The end of it:** the first press that comes the ordinary way (`{again: true}`), or one that the
+  server's log names. A press that both brought within 700 ms counts once.
+- In the simulator the panel is played: `POST /api/system/finger {glass: [["d", x, y], …]}`; on a
+  Kindle that answers 403. Tests: `finger_test.go`, the suite "Gestures".
+
 ## Maths and graphs
 
 `ui/js/maths.js` (`KOS.maths`) is the one parser for everything that

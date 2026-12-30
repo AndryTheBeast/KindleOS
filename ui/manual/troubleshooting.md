@@ -3,6 +3,7 @@
 - **"KindleOS service not running: start it from KUAL" or "The KindleOS service did not answer"**: The kernel isn’t running. Open **KUAL → KindleOS → Open KindleOS**. If it keeps happening, check `kosd.log`.
 - **The screens look like the old version after an update**: **KUAL → KindleOS → Reinstall shell (after an update)**.
 - **Something looks wrong or crashed**: **Settings → Advanced → Reload KindleOS**.
+- **"The Kindle stopped feeling touches"**: The Kindle’s own screen program sometimes stops taking touches while the clock goes on, and everything looks frozen. After two taps that reached nobody KindleOS notices, reads the glass itself and says so once: everything in KindleOS works as before. The Kindle’s own pages and other programs would not hear you, so tap **Restart** when it suits you (or **Settings → Advanced → Restart Kindle**); that mends it.
 - **Ghosting (faint old images)**: Tap **Refresh** in quick settings, or lower **Clean the screen after** in Settings → Display & refresh.
 - **"FBInk isn’t installed" / the lock screen doesn’t appear**: Copy FBInk to `kindleos/bin/fbink` (or install KOReader or libkh, which include it). Check that **Settings → Lock screen → KindleOS lock screen** is on.
 - **The lock screen clock doesn’t update**: Check **Live clock** is on and the Kindle is locked, not switched off. On the charger the Kindle stays awake and KindleOS redraws each minute; asleep, the Kindle’s own timer wakes it for each new time.
