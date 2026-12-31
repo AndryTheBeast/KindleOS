@@ -17,6 +17,7 @@ and say what changes for the person who uses it. `kernel/cmd/release` takes them
 - Contrast in five steps under the light, and a page that says what used the battery
 - The Library lists the books KindleOS opens itself, wherever they lie. Amazon’s own books stay in the Kindle’s Library, and KindleOS no longer starts Amazon’s reader
 - If the screen ever stops taking touches, KindleOS notices, reads the glass itself and tells you
+- A new icon: a Kindle with a K. You find it on the book in your Kindle’s Library, in Settings › About and on your computer
 - Bluetooth, experimental: it turns on and off. Headphones come in a later version
 - Many faults found and mended: in the reader, the keyboard, News, PDFs, long lists and the lock screen
 - Chess, 2048 and Sudoku have new versions in the Store

@@ -42,6 +42,9 @@
     graph: '<path d="M3.75 3.75v16.5h16.5"/><path d="M7 16.5c3 0 3.5-9.5 6.5-9.5s3 5.5 6.5 5.5"/>',
     calculator: '<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><rect x="8" y="5.5" width="8" height="4" rx="1"/><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01" stroke-width="2.6"/>',
     koreader: '<path d="M5 3.5h12.5A1.5 1.5 0 0119 5v15.5H6.5A1.5 1.5 0 015 19z"/><path d="M5 19a1.7 1.7 0 011.7-1.7H19"/><path d="M9.6 6.8v7M14.4 6.8L9.8 10.6l4.6 3.2"/>',
+    // KindleOS's own mark: a Kindle with a K: 2 above the K, under it and under the bar, 3 left and right of it.
+    // Drawn anew? node tools/os-icon.js puts it into the cover, the logo and the computer's icon
+    kindleos: '<g stroke-width="2"><rect x="4.5" y="2" width="15" height="20" rx="2.5"/><path d="M9.5 6v8.5M14.5 6l-4.25 4.25 4.25 4.25"/></g><path d="M10.75 18.25h2.5" stroke-width="1.5"/>',
     book: '<path d="M4 4.5h6a2 2 0 012 2v13a1.5 1.5 0 00-1.5-1.5H4z"/><path d="M20 4.5h-6a2 2 0 00-2 2v13a1.5 1.5 0 011.5-1.5H20z"/>',
     folder: '<path d="M3.5 6.5a2 2 0 012-2h4l2 2.5h7a2 2 0 012 2v8.5a2 2 0 01-2 2h-13a2 2 0 01-2-2z"/>',
     file: '<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/>',

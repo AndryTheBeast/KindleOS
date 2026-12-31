@@ -14,6 +14,8 @@ import (
 	"golang.org/x/image/font/gofont/goregular"
 	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/math/fixed"
+
+	"github.com/AndryTheBeast/KindleOS/kernel/cmd/osmark"
 )
 
 func face(ttf []byte, size float64) font.Face {
@@ -37,13 +39,9 @@ func main() {
 	img := image.NewGray(image.Rect(0, 0, W, H))
 	black, white, gray := color.Gray{0}, color.Gray{255}, color.Gray{170}
 	rect(img, 0, 0, W, H, black)
-	// open book mark
-	cx, top := W/2, 150
-	for i := 0; i < 6; i++ {
-		rect(img, cx-110, top+i*20, 98, 8, white)
-		rect(img, cx+12, top+i*20, 98, 8, white)
-	}
-	rect(img, cx-4, top-10, 8, 120, white)
+	// the mark, as far above the title as the picture lets it breathe
+	const high = 176
+	osmark.Draw(img, (W-osmark.Width(high))/2, 104, high, white)
 	text(img, "KindleOS", face(gobold.TTF, 70), 380, white)
 	text(img, "your Kindle, reimagined", face(goregular.TTF, 25), 425, gray)
 	text(img, "AndryTheBeast", face(gobold.TTF, 24), 555, white)

@@ -495,7 +495,7 @@ body.t-ink .action.fill .caps { color: #444; }
 .qr-code i { position: absolute; background: #000; }
 .qr-cap { margin: 1rem 0 0; line-height: 1.35; word-wrap: break-word; }
 .ab-top { padding: 1rem 0 1.2rem; } /* Settings > About */
-.ab-top .ic { width: 3.6rem; height: 3.6rem; stroke-width: 1.6; }
+.ab-top .ic { width: 3.6rem; height: 3.6rem; margin-bottom: 0.4rem; }
 /* Settings > About > Update KindleOS (update.js) */
 .upd-head { padding: 0.4rem 0 0.2rem; }
 .upd-head h2 { margin: 0 0 0.2rem; }

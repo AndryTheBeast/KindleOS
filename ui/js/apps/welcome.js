@@ -60,7 +60,7 @@
       p.refreshPager = function () { fitNav(); again(); };
 
       function intro(b) {
-        b.appendChild(h('div', { style: 'font-size:4.5rem;margin-left:-0.55rem', html: KOS.icon('book') }));
+        b.appendChild(h('div', { style: 'font-size:4.5rem;margin:0 0 0.6rem -0.82rem', html: KOS.icon('kindleos') }));
         b.appendChild(h('h1', { text: 'Welcome to KindleOS' }));
         b.appendChild(h('p', { cls: 'big muted', style: 'margin-top:0.8rem', text: 'A calm, fast home for your Kindle: apps, widgets, a live lock screen, an app store and AI assistants. Let’s set it up in a minute.' }));
         b.appendChild(nav('Get started'));

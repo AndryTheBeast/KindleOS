@@ -1792,7 +1792,7 @@
       var p = ui.page({ title: 'About' });
       var b = p.body;
       b.appendChild(h('div', { cls: 'center ab-top' }, [
-        h('div', { html: KOS.icon('book') }),
+        h('div', { html: KOS.icon('kindleos') }),
         h('h1', { text: 'KindleOS' }),
         h('div', { cls: 'muted', text: 'Version ' + KOS.version + ' · by AndryTheBeast' })
       ]));

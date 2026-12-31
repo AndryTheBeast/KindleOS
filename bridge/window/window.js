@@ -5,6 +5,7 @@
   const key = new URLSearchParams(location.search).get('k') || '';
   const page = document.getElementById('page'), over = document.getElementById('over');
   const I = { // from ui/js/icons.js
+    kindleos: '<g stroke-width="2"><rect x="4.5" y="2" width="15" height="20" rx="2.5"/><path d="M9.5 6v8.5M14.5 6l-4.25 4.25 4.25 4.25"/></g><path d="M10.75 18.25h2.5" stroke-width="1.5"/>', // (KindleOS's own mark: ui/js/icons.js)
     book: '<path d="M4 4.5h6a2 2 0 012 2v13a1.5 1.5 0 00-1.5-1.5H4z"/><path d="M20 4.5h-6a2 2 0 00-2 2v13a1.5 1.5 0 011.5-1.5H20z"/>',
     sparkle: '<path d="M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21M5.6 5.6l3.2 3.2M15.2 15.2l3.2 3.2M5.6 18.4l3.2-3.2M15.2 8.8l3.2-3.2"/>',
     cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3"/>',
@@ -423,7 +424,7 @@
 
   function first() {
     page.append(
-      h('div', { class: 'head' }, [icon('book'), h('h2', { text: 'Connect your Kindle' }),
+      h('div', { class: 'head' }, [icon('kindleos'), h('h2', { text: 'Connect your Kindle' }),
         h('p', { class: 'soft', text: 'KindleOS can use what this computer has. It all stays on your own Wi‑Fi.' })]),
       box([folderRow(), claudeRow(), aiRow(), startRow()]),
       btn('primary', '', st.busy ? st.busy + '…' : 'Set up', () => act('setup', { claude: want.claude && st.claude.there, autostart: want.autostart })),
