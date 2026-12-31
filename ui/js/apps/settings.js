@@ -1835,7 +1835,7 @@
         r('Light sensor', c.sensor, 'Not used by KindleOS');
         r('Pen', c.pen, 'Works as a finger does');
         r('Page buttons', c.buttons, 'Not used by KindleOS yet');
-        r('Bluetooth', c.bluetooth, KOS.bluetooth.can() ? 'Headphones and speakers' : 'Not used by KindleOS yet');
+        r('Bluetooth', c.bluetooth, KOS.bluetooth.can() ? KOS.bluetooth.known().step < 5 ? 'Experimental: on and off' : 'Headphones and speakers' : 'Not used by KindleOS yet');
         r('Mobile network', c.cellular, 'Not used by KindleOS');
         r('Speaker', false);
         p.refreshPager();

@@ -247,8 +247,13 @@ func TestBluetoothKindle(t *testing.T) {
 	step := func(n float64) { _ = k.Settings.Merge(map[string]any{"bluetooth": map[string]any{"step": n}}) }
 	k.Dev = NewKindleDevice(k.Root)
 	s.calls()
-	if st := k.Bluetooth.State(); st.Can || st.Step != btLook {
+	// as it comes on a Kindle: on and off, marked "Experimental" (0.5.0), and off until somebody turns it on
+	if st := k.Bluetooth.State(); !st.Can || st.Step != btSwitch || st.On {
 		t.Fatalf("as it comes on a Kindle: %+v", st)
+	}
+	step(1)
+	if st := k.Bluetooth.State(); st.Can || st.Step != btLook {
+		t.Fatalf("looking alone: %+v", st)
 	}
 	if c, _, _ := btAsk(t, k, "POST", `{"on":true}`); c != 409 {
 		t.Errorf("switched on without a word: %d", c)

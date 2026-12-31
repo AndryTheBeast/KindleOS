@@ -37,7 +37,7 @@ Tap the clock area of the bottom bar, or swipe down from the top edge. A sheet o
 The tiles:
 
 - **Wi-Fi**: Turns Wi-Fi on or off.
-- **Bluetooth**: Turns Bluetooth on or off; its name under it says what is connected. <!--only bluetooth-->
+- **Bluetooth**: Turns Bluetooth on or off (experimental). <!--only bluetooth-->
 - **Wi-Fi saver**: Turns the battery saver on or off (Wi-Fi turns off after some idle minutes). See Battery and battery saver.
 - **Dark**: Switches between the Ink (dark) and Paper themes.
 - **Night light**: Turns the Night light on or off: from sunset to sunrise where the Kindle knows your place, else by the hours in Settings. (Not there beside a Bluetooth tile: then in **Settings → Night light**.)

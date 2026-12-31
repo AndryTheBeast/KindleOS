@@ -15,6 +15,8 @@ package main
 //     every start of the Kindle. Then nothing here is done with Bluetooth, and it says why.
 //   - Step by step, each with the owner's yes (setting bluetooth.step): 1 look, 2 on and off, 3 what is
 //     near, 4 pair, 5 use. On a Kindle nothing of it is shown or done past the step that was allowed.
+//     As it comes it is 2 since 0.5.0, marked "Experimental" (the owner, 31 December 2026: "You can put it as
+//     experimental yes"): on and off were seen on a real Kindle, what comes after them never was.
 //     The simulator has a stand-in (btPretend) and all five.
 //   - What is near is a list to choose from and is not kept. Kept are the owner's own things: name, kind, when last.
 //   - It is off as it comes, and goes off by itself with nothing connected (setting bluetooth.idleMinutes).
@@ -137,7 +139,7 @@ func newBluetooth(k *Kernel) *Bluetooth {
 
 // step is how far it may go here.
 func (b *Bluetooth) step() int {
-	return b.number("bluetooth.step", map[bool]int{true: btUse, false: btLook}[b.k.Sim], btLook, btUse)
+	return b.number("bluetooth.step", map[bool]int{true: btUse, false: btSwitch}[b.k.Sim], btLook, btUse)
 }
 
 // State is what is known, asked anew.

@@ -16,7 +16,7 @@ Open **Settings** from Home, quick settings or Find. The card at the top shows y
 - **Date & time**: **24-hour clock**, **Week starts on** (Monday or Sunday), **Time zone** (tap it and choose from the list, or **The Kindle’s own**; choosing your city in Weather sets it too).
 - **Weather & location**: **Current location**, **City name** with **Search** (tap your city in the list; your time zone follows it), **Units** (°C, km/h or °F, mph).
 - **Wi-Fi**: Turn Wi-Fi on or off. To join a new network, use the Kindle’s own Wi-Fi settings (Leave KindleOS › Settings › Wi-Fi); KindleOS uses it automatically. **Stay online while locked** (off at first) brings new weather, news and calendars to the locked Kindle, see Fresh data while locked. **Share this Wi-Fi** shows a QR code a phone scans to join the network (see below).
-- **Bluetooth**: On or off, your headphones and speakers, what is near, when it goes off by itself. See Bluetooth.; <!--only bluetooth-->
+- **Bluetooth**: Experimental: on or off, and when it goes off by itself. See Bluetooth.; <!--only bluetooth-->
 - **Your computer**: The computer connected through kosbridge: whether it answers, what it does here, **Test the line**, another one, **Disconnect this Kindle**. See Your computer in Settings.
 
 ### Apps

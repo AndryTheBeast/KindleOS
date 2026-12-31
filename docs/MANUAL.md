@@ -2,7 +2,7 @@
 
 KindleOS turns a jailbroken Kindle into a calm little computer for your day: a Home screen with widgets, a live lock screen, notes, tasks, a calendar, a sunrise alarm, a reader's corner for your books and highlights, an app Store with games, and Claude on your computer within reach. It runs on top of the Kindle's own software and never replaces it, so you can go back to the normal Kindle screens at any time. This manual explains how to install it, how to find your way around, and how to use every app and setting, in plain words.
 
-> **Status: early release.** This manual describes KindleOS **0.2.0** (a build made from the source calls itself `0.2.0-dev`). KindleOS is built in a simulator and used and tested on one real Kindle since December 2026: the touchscreen, full screen, every app and theme, the lock screen and its clock while the Kindle sleeps, updates over Wi-Fi and the online services work there. Not yet seen on the device: alarms and alerts waking a sleeping Kindle, the light changing over time, and features that need a phone or a second Kindle. If something misbehaves, see [Troubleshooting](#troubleshooting).
+> **Status: early release.** This manual describes KindleOS **0.5.0** (a build made from the source calls itself `0.5.0-dev`). KindleOS is built in a simulator and used and tested on one real Kindle since December 2026: the touchscreen, full screen, every app and theme, the lock screen and its clock while the Kindle sleeps, updates over Wi-Fi and the online services work there. Not yet seen on the device: alarms and alerts waking a sleeping Kindle, the light changing over time, and features that need a phone or a second Kindle. If something misbehaves, see [Troubleshooting](#troubleshooting).
 
 ## Contents
 
@@ -115,7 +115,7 @@ With **Stay on top** on, KindleOS reopens itself whenever the Kindle's own Home 
 
 **Settings → About → Update KindleOS.** KindleOS looks once a day whether a new version is out, when the Wi-Fi is on anyway, and tells you with a notification. It never installs by itself. The page shows what's new and how large it is; tap **Update now**.
 
-1. The new version is downloaded, 5 to 10 MB. You can go on using the Kindle, and **Stop** ends it: nothing has changed yet.
+1. The new version is downloaded, about 12 MB. You can go on using the Kindle, and **Stop** ends it: nothing has changed yet.
 2. Each file is checked against a list that KindleOS's maker has signed. Without the right signature nothing is installed.
 3. If a page has something unsaved in it, the update waits until you close that page.
 4. A backup is made, then KindleOS starts again by itself: about a minute. Your notes, settings and apps stay as they are.
@@ -196,7 +196,7 @@ The tiles:
 | Tile | What it does |
 |---|---|
 | **Wi-Fi** | Turns Wi-Fi on or off. |
-| **Bluetooth** | Turns [Bluetooth](#bluetooth) on or off; its name under it says what is connected. | <!--only bluetooth-->
+| **Bluetooth** | Turns [Bluetooth](#bluetooth) on or off (experimental). | <!--only bluetooth-->
 | **Wi-Fi saver** | Turns the battery saver on or off (Wi-Fi turns off after some idle minutes). See [Battery and battery saver](#battery-and-battery-saver). |
 | **Dark** | Switches between the Ink (dark) and Paper themes. |
 | **Night light** | Turns the [Night light](#night-light-and-wind-down) on or off: from sunset to sunrise where the Kindle knows your place, else by the hours in Settings. (Not there beside a Bluetooth tile: then in **Settings → Night light**.) |
@@ -1615,7 +1615,7 @@ Open **Settings** from Home, quick settings or Find. The card at the top shows y
 | | **Date & time** | **24-hour clock**, **Week starts on** (Monday or Sunday), **Time zone** (tap it and choose from the list, or **The Kindle's own**; choosing your city in Weather sets it too). |
 | | **Weather & location** | **Current location**, **City name** with **Search** (tap your city in the list; your time zone follows it), **Units** (°C, km/h or °F, mph). |
 | | **Wi-Fi** | Turn Wi-Fi on or off. To join a new network, use the Kindle's own Wi-Fi settings (Leave KindleOS › Settings › Wi-Fi); KindleOS uses it automatically. **Stay online while locked** (off at first) brings new weather, news and calendars to the locked Kindle, see [Fresh data while locked](#fresh-data-while-locked). **Share this Wi-Fi** shows a QR code a phone scans to join the network (see below). |
-| | **Bluetooth** | On or off, your headphones and speakers, what is near, when it goes off by itself. See [Bluetooth](#bluetooth). | <!--only bluetooth-->
+| | **Bluetooth** | Experimental: on or off, and when it goes off by itself. See [Bluetooth](#bluetooth). | <!--only bluetooth-->
 | | **Your computer** | The computer connected through kosbridge: whether it answers, what it does here, **Test the line**, another one, **Disconnect this Kindle**. See [Your computer in Settings](#your-computer-in-settings). |
 | Apps | **AI assistants** | **Local AI** (your computer's own AI: the model and whether it is awake), Claude (its computer connected or not) and Gemini (key set or not). Tap one to open it. **Your computer** leads to its own page. **This Kindle**: [its own small AI](#this-kindles-own-ai), with what it understands, its models and **Get a model**. **Only my computer**: Gemini and Claude are never asked, anywhere in KindleOS. **Translate and Ask**: the language for [words you hold](#hold-a-word), and who is asked first. **Ask it a test question** shows the answer and the time it took (**Stop** ends it); **Asked this week** counts the questions and the words, never what was asked. **The morning brief → In sentences**: see [Morning brief](#morning-brief). |
 | | **Companion** | Where your pet shows itself outside its room (the bar at the top, Home, the lock screen's clock, its notes in the Journal), its question of the day, what it looks at, and in your apps: **Today**, **Focus**, **Habits**, **Journal**, **Weather**, and whether it is on **Home** and the **Lock screen**. **Quiet** keeps it to its room. See [Companion](#companion). |
@@ -1745,21 +1745,14 @@ Standby is not used in the Kids profile.
 
 ## Bluetooth
 
-<!--if bluetooth-->With headphones or a speaker connected, a timer, an alarm and Focus ring there too. The screen shows them as ever, so nothing depends on the sound.
+**Experimental**: so far KindleOS turns the Kindle's Bluetooth on and off, and no more. Finding headphones or a speaker, pairing them and letting a timer ring in them is written, but it has never been tried on a real Kindle, so a Kindle doesn't show it yet. It comes with a later version.
 
-**The first time:**
+<!--if bluetooth-->- **On and off:** the **Bluetooth** tile in quick settings, or **Settings → Bluetooth** (hold the tile and it opens).
+- **Off by itself** turns it off after 5, 10 or 30 minutes with nothing connected, or never. While it is on, it uses some battery; how much hasn't been measured.
+- After a sleep it is off. The Kindle itself turns it off when it sleeps, and KindleOS leaves it so until you turn it on.
+- If the Kindle's own screen reader, VoiceView, is on, Bluetooth belongs to it. KindleOS leaves it alone and says so.<!--end-->
 
-1. Open **Settings → Bluetooth** (or hold the **Bluetooth** tile in quick settings) and turn it on.
-2. Put your headphones or your speaker into pairing. Most have a button to hold for some seconds.
-3. KindleOS looks for about 15 seconds. Tap yours under **Near you**.
-
-After that it stands under **My devices**. Tap it to **Connect** or **Disconnect**, to **Play a sound there**, or to **Forget** it. With Bluetooth off, **Turn on and connect** does both.
-
-**Ring there too** switches the bell off and on. **Off by itself** turns Bluetooth off after 5, 10 or 30 minutes with nothing connected, or never: while it is on, it uses some battery.
-
-Only headphones and speakers are listed, for KindleOS can't use anything else yet. If the Kindle's own screen reader, VoiceView, is on, Bluetooth belongs to it, and KindleOS leaves it alone and says so.<!--end-->
-
-KindleOS uses only the Kindle's own Bluetooth, and only on a Kindle where that was tried step by step. Where it wasn't, no Bluetooth is shown in quick settings or in Settings. It isn't there in the [Kids profile](#kids-profile) either.
+KindleOS uses only the Kindle's own Bluetooth. On a Kindle without it, none is shown in quick settings or in Settings. It isn't there in the [Kids profile](#kids-profile) either.
 
 ---
 

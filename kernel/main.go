@@ -39,7 +39,7 @@ import (
 // Version is set at build time with -ldflags "-X main.Version=..."; a kernel
 // built by hand (the simulator's) says this one, which cmd/release keeps the
 // same as ui/VERSION.
-var Version = "0.3.0-dev"
+var Version = "0.5.0"
 
 func main() {
 	// `kosd wikipack …` makes an offline Wikipedia pack on a computer

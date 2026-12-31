@@ -6,6 +6,7 @@
  *
  *   Steps (known().step): 2 on and off, 3 what is near, 4 pair, 5 use. The page offers what its
  *   step allows and no more: at 2 it began to look by itself and showed the kernel's No (31 Dec 2026).
+ *   Short of 5 it says "Experimental". A Kindle has 2 as it comes, the simulator 5.
  *
  *   can()        there is something to show: the Kindle has it, and its owner has let
  *                KindleOS go that far (setting bluetooth.step; in the simulator always)
@@ -88,6 +89,7 @@
     var t = make('bluetooth', word(), on(), function () {
       if (st.why) { close(); return B.open(); } // (its page says why)
       if (st.busy) return ui.toast('One moment\u2026');
+      if (st.step < 5 && !st.on) ui.toast('Experimental: Bluetooth only turns on and off so far', 5000);
       give({ on: !st.on });
     });
     var w = t.firstChild.lastChild, said = '';
@@ -121,7 +123,7 @@
     var head = ui.row({ icon: 'bluetooth', title: 'Bluetooth', sub: '\u2026', wrap: true, end: sw, endCls: 'narrow' });
     b.appendChild(h('div', { cls: 'list boxed' }, head));
     function box() { return b.appendChild(h('div', { cls: 'part' })); }
-    var hisBox = box(), nearBox = box(), setBox = box();
+    var newBox = box(), hisBox = box(), nearBox = box(), setBox = box();
 
     function line() {
       return !st ? (deaf ? 'KindleOS didn\u2019t answer. Try again in a moment.' : 'Asking\u2026') : !st.can ? 'KindleOS doesn\u2019t use it on this Kindle yet' : st.why ? st.why : st.busy === 'on' ? 'Turning on\u2026' : st.busy === 'off' ? 'Turning off\u2026' : st.wrong ? st.wrong
@@ -216,6 +218,11 @@
       if (!st || !st.can) return p.refreshPager();
       sw.setOn(on());
       next();
+      part('new', newBox, st.step < 5, function () {
+        if (st.step >= 5) return;
+        heading(newBox, 'Experimental');
+        newBox.appendChild(h('p', { cls: 'small muted', text: st.step < 3 ? 'So far it only turns on and off. Finding your headphones, pairing them and ringing in them comes when it has been tried on a real Kindle.' : 'Still being tried on a real Kindle, one step after the other.' }));
+      });
       part('mine', hisBox, [st.step, st.mine, st.on, !!st.why, st.about, st.about && st.busy], mineList);
       part('near', nearBox, [st.step, st.on && !st.why, st.near, st.busy === 'look', !!st.looked, st.about, st.about && st.busy], function () { if (!st.why) nearList(); });
       part('ways', setBox, st.step, ways);

@@ -273,7 +273,17 @@
       t.tap('Earlier days').until(function () { return cards().length === 60 || cards().length + ' cards'; }, what + ': sixty', 9000)
         .tap('Earlier days').until(function () { return cards().length === 72 && !ST.find('Earlier days') || cards().length + ' cards of ' + different() + ' days' + (ST.find('Earlier days') ? ', and still a button' : ''); }, what + ': all seventy-two, and no button under the oldest', 9000)
         .ok(function () { var c = cards(); return /^Day 1 of seventy/.test(text(c[70])) && c[70].getAttribute('data-day') === days[0] && /first cap/.test(text(c[71])) || text(c[70]) + ' / ' + text(c[71]); }, what + ': the first of the seventy, and under it the page of a year ago, with its year')
-        .ok(function () { return /\d{4}/.test(head(oldest())) && !/\d{4}/.test(head(cards()[1])) || head(oldest()) + ' / ' + head(cards()[1]); }, what + ': a day of another year says its year, one of this year does not')
+        // (by the page's own year: the pet's clock stands a day ahead here, so on 31 December its today is of
+        // the next year, and on 1 January yesterday is of the last: this fell on 31 Dec 2026)
+        .ok(function () {
+          var l = cards(), y = KOS.time.now().getFullYear(), n = 0;
+          for (var i = 0; i < l.length; i++) {
+            var other = +l[i].getAttribute('data-day').slice(0, 4) !== y;
+            if (/\d{4}/.test(head(l[i])) !== other) return head(l[i]) + ' is ' + l[i].getAttribute('data-day');
+            if (other) n++;
+          }
+          return n > 0 && n < l.length || n + ' of another year';
+        }, what + ': a day of another year says its year, one of this year does not')
         .ok(whole, what + ': still nothing cut');
       toEnd(t, set.scrollMode, oldest).back();
       there(t, 'baby');

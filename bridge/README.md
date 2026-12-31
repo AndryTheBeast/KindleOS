@@ -1,6 +1,6 @@
-# kosbridge: the KindleOS Claude bridge
+# kosbridge: KindleOS on your computer
 
-kosbridge runs on your computer and connects your Kindle to Claude Code there. It lets the Kindle:
+kosbridge runs on your computer and connects your Kindle to it. With Claude Code there, the Kindle can:
 
 - chat with Claude,
 - watch your Claude Code sessions (working, waiting for you, finished, and the last step),
@@ -18,7 +18,7 @@ kosbridge is a separate implementation in Go, a single file with nothing else to
 
 ## Requirements
 
-- Claude Code installed and signed in on the computer: running `claude` in a terminal works.
+- Only for Claude: Claude Code installed and signed in on the computer, so that running `claude` in a terminal works.
 - The Kindle and the computer are on the same network, or both are on [Tailscale](https://tailscale.com).
 
 ## Install
@@ -166,7 +166,7 @@ Hidden files and `node_modules` are left out; at most 400 files, 4 MB each, 16 M
 kosbridge lab status
 kosbridge lab screenshot name=home-paper note="Home, first page"
 kosbridge lab selftest suites=Notes,To-Do
-kosbridge lab install dist/KindleOS-0.2.0.zip
+kosbridge lab install dist/KindleOS-0.5.0.zip
 kosbridge lab sheet
 ```
 

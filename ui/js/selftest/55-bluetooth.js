@@ -255,9 +255,17 @@
     page(t);
     flip(t);
     state(t, 'on', function (s) { return s.on && quiet(s) && s.step === 2; });
-    shows(2, [true, false, false, false, true]).ok(function () { return !B.known().looked; }, 'it doesn\u2019t look by itself');
+    shows(2, [true, false, false, false, true]).ok(function () { return !B.known().looked; }, 'it doesn\u2019t look by itself')
+      .ok(function () { return /Experimental/i.test(ST.textIn()) && /it only turns on and off/.test(ST.textIn()); }, 'as it comes on a Kindle: marked, and said what it does so far');
+    flip(t);
+    state(t, 'off again', function (s) { return !s.on && quiet(s); });
+    t.home();
+    quick(t).step('the tile, tapped', function (done) { tile().click(); done(); }).toast('Experimental: Bluetooth only turns on and off so far').until(function () { return black() && B.known().on; }, 'on, and said that it is experimental');
+    t.wait(5200).step('and off', function (done) { tile().click(); done(); }).until(function () { return !black() && !B.known().on && !document.querySelector('.toast') || word(); }, 'off, without a word');
+    shut(t);
     K.set(t, { bluetooth: { step: 3 } });
     page(t);
+    flip(t);
     state(t, 'it has looked', function (s) { return s.looked > 0 && quiet(s) && s.step === 3; });
     shows(3, [true, false, true, false, true]).ok(function () { return sub('Kitchen speaker') === 'Not paired from here yet' || sub('Kitchen speaker'); }, 'to see, not to tap');
     pick(t, 'Kitchen speaker').wait(500).ok(function () { return !B.known().busy && !B.known().mine.length; }, 'a tap does nothing');
@@ -270,7 +278,7 @@
     pick(t, 'Ada\u2019s headphones').ok(function () { return /Disconnect/.test(ST.textIn()) && !/Play a sound/.test(ST.textIn()); }, 'no sound at this step').back();
     K.set(t, { bluetooth: { step: 5 } });
     page(t).until(function () { return !!row('Ring there too'); }, 'the page has heard of the last step');
-    shows(5, [true, true, true, true, true]);
+    shows(5, [true, true, true, true, true]).ok(function () { return !/Experimental/i.test(ST.textIn()); }, 'whole: no mark');
     U.each(['sans', 'serif', 'mono'], function (f) {
       K.set(t, { font: f, textScale: 1.4, bigTargets: true });
       t.launch('settings').ok(function () {

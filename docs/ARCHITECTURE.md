@@ -765,8 +765,8 @@ by sums and written once to `cache/bell.wav`).
   `btPretend` (`kernel/btpretend.go`), the simulator's stand-in with a few made-up things near it.
   The Self-test's kernel is a simulator too, also on a real Kindle: its tests never reach the
   Kindle's Bluetooth.
-- **Step by step:** the setting `bluetooth.step` says how far it may go on a Kindle: 1 (as it comes)
-  nothing, 2 on and off, 3 what is near, 4 pair, 5 use. Below 2 the service isn't even asked, the tile
+- **Step by step:** the setting `bluetooth.step` says how far it may go on a Kindle: 1 nothing, 2 on
+  and off (as it comes since 0.5.0, marked "Experimental" on its page and by its tile), 3 what is near, 4 pair, 5 use. Below 2 the service isn't even asked, the tile
   and the page are not shown (`KOS.bluetooth.can()`), and Night light keeps its tile. In the
   simulator it is 5.
 - **Never:** a system file, a driver, Amazon's programs stopped (`stockKeep` in `stock.go` has them), and

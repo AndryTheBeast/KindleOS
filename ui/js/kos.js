@@ -15,7 +15,7 @@
   'use strict';
 
   var KOS = window.KOS = window.KOS || {};
-  KOS.version = '0.3.0-dev';
+  KOS.version = '0.5.0';
 
   // A stretch of text that has no box (a space where a line ends, a text
   // between two paragraphs, a range of nothing) measures as null in the

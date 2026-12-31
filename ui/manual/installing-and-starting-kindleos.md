@@ -59,7 +59,7 @@ With **Stay on top** on, KindleOS reopens itself whenever the Kindle’s own Hom
 
 **Settings → About → Update KindleOS.** KindleOS looks once a day whether a new version is out, when the Wi-Fi is on anyway, and tells you with a notification. It never installs by itself. The page shows what’s new and how large it is; tap **Update now**.
 
-1. The new version is downloaded, 5 to 10 MB. You can go on using the Kindle, and **Stop** ends it: nothing has changed yet.
+1. The new version is downloaded, about 12 MB. You can go on using the Kindle, and **Stop** ends it: nothing has changed yet.
 2. Each file is checked against a list that KindleOS’s maker has signed. Without the right signature nothing is installed.
 3. If a page has something unsaved in it, the update waits until you close that page.
 4. A backup is made, then KindleOS starts again by itself: about a minute. Your notes, settings and apps stay as they are.

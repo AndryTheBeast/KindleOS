@@ -1,15 +1,8 @@
-<!--if bluetooth-->With headphones or a speaker connected, a timer, an alarm and Focus ring there too. The screen shows them as ever, so nothing depends on the sound.
+**Experimental**: so far KindleOS turns the Kindle’s Bluetooth on and off, and no more. Finding headphones or a speaker, pairing them and letting a timer ring in them is written, but it has never been tried on a real Kindle, so a Kindle doesn’t show it yet. It comes with a later version.
 
-**The first time:**
+<!--if bluetooth-->- **On and off:** the **Bluetooth** tile in quick settings, or **Settings → Bluetooth** (hold the tile and it opens).
+- **Off by itself** turns it off after 5, 10 or 30 minutes with nothing connected, or never. While it is on, it uses some battery; how much hasn’t been measured.
+- After a sleep it is off. The Kindle itself turns it off when it sleeps, and KindleOS leaves it so until you turn it on.
+- If the Kindle’s own screen reader, VoiceView, is on, Bluetooth belongs to it. KindleOS leaves it alone and says so.<!--end-->
 
-1. Open **Settings → Bluetooth** (or hold the **Bluetooth** tile in quick settings) and turn it on.
-2. Put your headphones or your speaker into pairing. Most have a button to hold for some seconds.
-3. KindleOS looks for about 15 seconds. Tap yours under **Near you**.
-
-After that it stands under **My devices**. Tap it to **Connect** or **Disconnect**, to **Play a sound there**, or to **Forget** it. With Bluetooth off, **Turn on and connect** does both.
-
-**Ring there too** switches the bell off and on. **Off by itself** turns Bluetooth off after 5, 10 or 30 minutes with nothing connected, or never: while it is on, it uses some battery.
-
-Only headphones and speakers are listed, for KindleOS can’t use anything else yet. If the Kindle’s own screen reader, VoiceView, is on, Bluetooth belongs to it, and KindleOS leaves it alone and says so.<!--end-->
-
-KindleOS uses only the Kindle’s own Bluetooth, and only on a Kindle where that was tried step by step. Where it wasn’t, no Bluetooth is shown in quick settings or in Settings. It isn’t there in the Kids profile either.
+KindleOS uses only the Kindle’s own Bluetooth. On a Kindle without it, none is shown in quick settings or in Settings. It isn’t there in the Kids profile either.
