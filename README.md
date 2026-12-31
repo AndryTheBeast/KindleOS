@@ -1,7 +1,7 @@
 # KindleOS models
 
 The language models that [KindleOS](https://github.com/AndryTheBeast/KindleOS) can download to run **on the Kindle itself**, on a branch of their own.
-On the Kindle: **Settings › AI assistants › This Kindle › Get a model**. `models.json` is the list it reads. This comes with KindleOS 0.3.0, which is not released yet.
+On the Kindle: **Settings › AI assistants › This Kindle › Get a model**. `models.json` is the list it reads. It needs KindleOS 0.5.0 or newer.
 
 | Model | What for | Size | Made from | Licence |
 |---|---|---|---|---|
