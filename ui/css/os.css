@@ -376,7 +376,7 @@ body.t-ink .chip.ghost { border-color: #777; color: #bbb; }
 
 /* ------------------------------------------------------------ lists & cards */
 .long-b { overflow: hidden; } /* its height is its own: no margin reaches out of it */
-.long-b > .section-title:first-child { margin-top: 1.4rem; }
+.long-b > .section-title:first-child, .part > .section-title:first-child { margin-top: 1.4rem; } /* .part: a part of a page that is drawn again by itself */
 .list.goes-on { border-top: 0; } /* a long list's next block (ui.longList) */
 .list:empty, .list.boxed:empty { border: 0; } /* results that aren't there yet: no line of their own */
 .list { border-top: 1px solid #000; }

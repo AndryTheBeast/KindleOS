@@ -63,6 +63,7 @@
             ['time', 'clock', 'Date & time', S.get('clock24h', true) ? '24-hour' : '12-hour'],
             ['weather', 'cloud-sun', 'Weather & location', S.get('location.name') || 'Not set'],
             ['network', 'wifi', 'Wi-Fi', status.online ? (status.ssid || 'Connected') : 'Offline'],
+            ['bluetooth', 'bluetooth', 'Bluetooth', KOS.bluetooth.summary()],
             ['computer', 'laptop', 'Your computer', KOS.computer.summary()]
           ]],
           ['Apps', [
@@ -91,6 +92,7 @@
           b.appendChild(h('div', { cls: 'caps section-title', text: g[0] }));
           var list = h('div', { cls: 'list boxed' });
           U.each(g[1], function (it) {
+            if (it[0] === 'bluetooth' && !KOS.bluetooth.can()) return;
             list.appendChild(ui.row({ icon: it[1], title: it[2], end: it[3] || '', chevron: true, onclick: function () { section(ctx, it[0]); } }));
           });
           b.appendChild(list);
@@ -115,6 +117,7 @@
     ['time', 'clock', 'Date & time', '24-hour 12-hour clock week starts monday sunday time zone'],
     ['weather', 'cloud-sun', 'Weather & location', 'city location place units celsius fahrenheit metric imperial'],
     ['network', 'wifi', 'Wi-Fi', 'wifi wireless network internet online offline stay connected while locked lock screen fresh weather background refresh'],
+    ['bluetooth', 'bluetooth', 'Bluetooth', 'headphones speaker earbuds sound pair pairing connect wireless audio bell'],
     ['computer', 'laptop', 'Your computer', 'kosbridge bridge connect connection disconnect pair pairing code pc laptop desktop address claude local ai test the line last seen'],
     ['ai', 'sparkle', 'AI assistants', 'claude gemini api key kosbridge translate translation language ask question'],
     ['aikindle', 'kindleai', 'This Kindle’s own AI', 'local offline model understand request sentence find by meaning speaking small tiny download remove memory'],
@@ -146,6 +149,7 @@
   }
   KOS.find.register(function (term, add) {
     U.each(FIND, function (f) {
+      if (f[0] === 'bluetooth' && !KOS.bluetooth.can()) return;
       if (words(f).indexOf(term) > -1) {
         add({ group: 'Settings', icon: f[1], title: f[2], sub: 'Settings', app: 'settings', params: { section: f[0], only: true } });
       }
@@ -471,6 +475,8 @@
   var sections = {
     // Your computer: connected or not, what it does here, the line to it (js/pc.js)
     computer: function (ctx) { KOS.computer.about(ctx); },
+    // Headphones and speakers, through Amazon's own service (js/bluetooth.js)
+    bluetooth: function (ctx) { KOS.bluetooth.about(ctx); },
     // The folder on the computer whose files come here, and the user's own files (js/yours.js)
     folder: function (ctx) { KOS.yours.folder(ctx); },
     files: function (ctx) { KOS.yours.files(ctx); },
@@ -1829,7 +1835,7 @@
         r('Light sensor', c.sensor, 'Not used by KindleOS');
         r('Pen', c.pen, 'Works as a finger does');
         r('Page buttons', c.buttons, 'Not used by KindleOS yet');
-        r('Bluetooth', c.bluetooth, 'Not used by KindleOS');
+        r('Bluetooth', c.bluetooth, KOS.bluetooth.can() ? 'Headphones and speakers' : 'Not used by KindleOS yet');
         r('Mobile network', c.cellular, 'Not used by KindleOS');
         r('Speaker', false);
         p.refreshPager();

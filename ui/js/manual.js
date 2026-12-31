@@ -14,11 +14,13 @@
   // GitHub, in the words of KOS.can: <!--if warm-->…<!--end--> (they may lie in
   // one another), and a whole line, a table's row too, that ends with
   // <!--only warm-->.
+  // ('bluetooth': not only that the Kindle has it, but that KindleOS may use it there)
+  function can(what) { return what === 'bluetooth' ? KOS.bluetooth.can() : KOS.can(what); }
   function forThis(text) {
-    var out = text.replace(/^(.*?) *<!--only (\w+)-->\n?/gm, function (all, line, what) { return KOS.can(what) ? line + '\n' : ''; }), was;
+    var out = text.replace(/^(.*?) *<!--only (\w+)-->\n?/gm, function (all, line, what) { return can(what) ? line + '\n' : ''; }), was;
     do { // the inner ones first
       was = out;
-      out = out.replace(/<!--if (\w+)-->((?:(?!<!--)[\s\S])*)<!--end-->/g, function (all, what, t) { return KOS.can(what) ? t : ''; });
+      out = out.replace(/<!--if (\w+)-->((?:(?!<!--)[\s\S])*)<!--end-->/g, function (all, what, t) { return can(what) ? t : ''; });
     } while (out !== was);
     return out;
   }

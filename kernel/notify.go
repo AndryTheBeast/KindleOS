@@ -82,6 +82,7 @@ type Notify struct {
 	poke chan struct{}
 	now  func() time.Time // tests set the clock
 	sig  string           // the last published list
+	rung string           // the timer that was rung last (ring)
 
 	cw claudeWatch
 }
@@ -539,7 +540,24 @@ func (n *Notify) check() time.Time {
 	if changed {
 		n.k.Events.Publish("notify", map[string]any{"unread": unread, "count": len(items)})
 	}
+	n.ring(items)
 	return next
+}
+
+// ring rings a timer that has just ended through what is connected by Bluetooth, once (bluetooth.go).
+func (n *Notify) ring(items []notice) {
+	for _, it := range items {
+		if it.Kind != "timer" {
+			continue
+		}
+		n.mu.Lock()
+		first := n.rung != it.ID
+		n.rung = it.ID
+		n.mu.Unlock()
+		if first && n.clock().Sub(time.UnixMilli(it.When)) < time.Minute {
+			go n.k.Bluetooth.Ring()
+		}
+	}
 }
 
 // Run keeps the list current: at the next moment it changes by the clock

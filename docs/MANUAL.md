@@ -20,6 +20,7 @@ KindleOS turns a jailbroken Kindle into a calm little computer for your day: a H
 - [Recently deleted](#recently-deleted)
 - [Night light and wind-down](#night-light-and-wind-down)
 - [Standby while charging](#standby-while-charging)
+- [Bluetooth](#bluetooth)
 - [Battery and battery saver](#battery-and-battery-saver)
 - [Accessibility](#accessibility)
 - [Backup, restore and Copy off the Kindle](#backup-restore-and-copy-off-the-kindle)
@@ -195,9 +196,10 @@ The tiles:
 | Tile | What it does |
 |---|---|
 | **Wi-Fi** | Turns Wi-Fi on or off. |
+| **Bluetooth** | Turns [Bluetooth](#bluetooth) on or off; its name under it says what is connected. | <!--only bluetooth-->
 | **Wi-Fi saver** | Turns the battery saver on or off (Wi-Fi turns off after some idle minutes). See [Battery and battery saver](#battery-and-battery-saver). |
 | **Dark** | Switches between the Ink (dark) and Paper themes. |
-| **Night light** | Turns the [Night light](#night-light-and-wind-down) on or off: from sunset to sunrise where the Kindle knows your place, else by the hours in Settings. |
+| **Night light** | Turns the [Night light](#night-light-and-wind-down) on or off: from sunset to sunrise where the Kindle knows your place, else by the hours in Settings. (Not there beside a Bluetooth tile: then in **Settings → Night light**.) |
 | **Refresh** | A full E-Ink refresh to clear ghosting. |
 | **Lock** | Locks the Kindle and shows the lock screen. |
 | **Screenshot** | Saves the screen as a PNG in [Your files](#your-files), under **Screenshots**. |
@@ -206,6 +208,8 @@ The tiles:
 | **Battery** | Opens **Settings → Battery**. |
 | **Settings** | Opens [Settings](#settings). |
 | **Kindle UI** | Leaves KindleOS for the Kindle's own home screen. |
+
+Hold the first tiles (Wi-Fi<!--if bluetooth-->, Bluetooth<!--end-->, Wi-Fi saver, Dark, Night light) and their place in Settings opens.
 
 <!--if light-->Below the tiles: **Front light**<!--if warm--> and, on a Kindle with warm light, **Warmth**, each<!--end-->: a slider, a wide bar, black as far as the light goes. Tap anywhere on it, or draw your finger along it; all the way to the left is Off. The same slider sets the light in Settings, in Night light and for an alarm.<!--end-->
 
@@ -1611,6 +1615,7 @@ Open **Settings** from Home, quick settings or Find. The card at the top shows y
 | | **Date & time** | **24-hour clock**, **Week starts on** (Monday or Sunday), **Time zone** (tap it and choose from the list, or **The Kindle's own**; choosing your city in Weather sets it too). |
 | | **Weather & location** | **Current location**, **City name** with **Search** (tap your city in the list; your time zone follows it), **Units** (°C, km/h or °F, mph). |
 | | **Wi-Fi** | Turn Wi-Fi on or off. To join a new network, use the Kindle's own Wi-Fi settings (Leave KindleOS › Settings › Wi-Fi); KindleOS uses it automatically. **Stay online while locked** (off at first) brings new weather, news and calendars to the locked Kindle, see [Fresh data while locked](#fresh-data-while-locked). **Share this Wi-Fi** shows a QR code a phone scans to join the network (see below). |
+| | **Bluetooth** | On or off, your headphones and speakers, what is near, when it goes off by itself. See [Bluetooth](#bluetooth). | <!--only bluetooth-->
 | | **Your computer** | The computer connected through kosbridge: whether it answers, what it does here, **Test the line**, another one, **Disconnect this Kindle**. See [Your computer in Settings](#your-computer-in-settings). |
 | Apps | **AI assistants** | **Local AI** (your computer's own AI: the model and whether it is awake), Claude (its computer connected or not) and Gemini (key set or not). Tap one to open it. **Your computer** leads to its own page. **This Kindle**: [its own small AI](#this-kindles-own-ai), with what it understands, its models and **Get a model**. **Only my computer**: Gemini and Claude are never asked, anywhere in KindleOS. **Translate and Ask**: the language for [words you hold](#hold-a-word), and who is asked first. **Ask it a test question** shows the answer and the time it took (**Stop** ends it); **Asked this week** counts the questions and the words, never what was asked. **The morning brief → In sentences**: see [Morning brief](#morning-brief). |
 | | **Companion** | Where your pet shows itself outside its room (the bar at the top, Home, the lock screen's clock, its notes in the Journal), its question of the day, what it looks at, and in your apps: **Today**, **Focus**, **Habits**, **Journal**, **Weather**, and whether it is on **Home** and the **Lock screen**. **Quiet** keeps it to its room. See [Companion](#companion). |
@@ -1735,6 +1740,26 @@ The desk clock: a tap leaves it ("Tap to leave"); unplugging closes it. A full b
 **The Wall** shows your Wall (set it up in the Wall app: its tiles, the weather, events and tasks) instead, on top of whatever was open. Taps work its tiles; **⋯ → Leave the wall** leaves it, and unplugging goes back to where you were. If the Wall is locked with App lock, the desk clock shows instead. A Wall you opened yourself is never covered by the desk clock.
 
 Standby is not used in the Kids profile.
+
+---
+
+## Bluetooth
+
+<!--if bluetooth-->With headphones or a speaker connected, a timer, an alarm and Focus ring there too. The screen shows them as ever, so nothing depends on the sound.
+
+**The first time:**
+
+1. Open **Settings → Bluetooth** (or hold the **Bluetooth** tile in quick settings) and turn it on.
+2. Put your headphones or your speaker into pairing. Most have a button to hold for some seconds.
+3. KindleOS looks for about 15 seconds. Tap yours under **Near you**.
+
+After that it stands under **My devices**. Tap it to **Connect** or **Disconnect**, to **Play a sound there**, or to **Forget** it. With Bluetooth off, **Turn on and connect** does both.
+
+**Ring there too** switches the bell off and on. **Off by itself** turns Bluetooth off after 5, 10 or 30 minutes with nothing connected, or never: while it is on, it uses some battery.
+
+Only headphones and speakers are listed, for KindleOS can't use anything else yet. If the Kindle's own screen reader, VoiceView, is on, Bluetooth belongs to it, and KindleOS leaves it alone and says so.<!--end-->
+
+KindleOS uses only the Kindle's own Bluetooth, and only on a Kindle where that was tried step by step. Where it wasn't, no Bluetooth is shown in quick settings or in Settings. It isn't there in the [Kids profile](#kids-profile) either.
 
 ---
 

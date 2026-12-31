@@ -332,11 +332,18 @@ async function worker(n) {
     };
     // of a long list, three rows that differ only by their number
     const alike = {}, enough = (steps, t) => { const m = steps.map((x) => x.n).join('>') + '>' + t.c + '>' + String(t.n).replace(/\d+/g, '#'); return /\d/.test(t.n) && (alike[m] = (alike[m] || 0) + 1) > 3; };
+    const BLUE = (wishes, then) => `new Promise(function (r) { var l = ${JSON.stringify(wishes)}, n = 0;
+      function rest(cb) { KOS.bluetooth.ask(function (s) { if (s && s.busy && n++ < 200) setTimeout(function () { rest(cb); }, 60); else cb(); }); }
+      function next() { var w = l.shift(); if (!w) { ${then}; return setTimeout(function () { r(1); }, 300); } KOS.post('/api/bluetooth', w, function () { rest(next); }); }
+      KOS.post('/api/sim/bluetooth', { how: '', factor: 0.02 }, function () { rest(next); }); })`;
     // (aikindle: the page of the Kindle's own AI lies three taps deep in Settings: it gets a start of its own)
     const OPEN = { backgrounds: "KOS.apps.register({ id: 'bgpage', name: 'Backgrounds', icon: 'image', hidden: true, open: function (ctx) { KOS.backgrounds.page(ctx); } }); KOS.shell.launch('bgpage'); 1", home: '1', quick: 'KOS.shell.quickSettings(); 1', find: 'KOS.shell.openFind(); 1', aikindle: "KOS.shell.launch('settings', { section: 'aikindle', only: true }); 1", aiset: "KOS.shell.launch('settings', { section: 'ai', only: true }); 1",
       // (the Companion's new pages lie behind its picture and its line: each a start of its own)
       pettalk: "KOS.shell.launch('pet', { page: 'talk' }); 1", petknows: "KOS.shell.launch('pet', { page: 'knows' }); 1", petstory: "KOS.shell.launch('pet', { page: 'story' }); 1",
-      petset: "KOS.shell.launch('settings', { section: 'companion', only: true }); 1", petbeside: "KOS.standby.show('pet'); 1" };
+      petset: "KOS.shell.launch('settings', { section: 'companion', only: true }); 1", petbeside: "KOS.standby.show('pet'); 1",
+      // (Bluetooth's page off, and on with something near and the headphones connected; the tile alike)
+      btoff: BLUE([{ on: false }], 'KOS.bluetooth.open()'), bton: BLUE([{ on: true }, { look: true }, { connect: '02:00:5E:10:00:01' }], 'KOS.bluetooth.open()'),
+      btquick: BLUE([{ on: true }, { connect: '02:00:5E:10:00:01' }], 'KOS.shell.quickSettings()') };
     while (true) {
       const job = queue.shift();
       if (!job) { if (!busy) break; await sleep(100); continue; } // the others may still find more

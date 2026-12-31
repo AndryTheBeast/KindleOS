@@ -203,6 +203,10 @@ func kidsBlocked(r *http.Request) bool {
 	if strings.HasPrefix(p, "/api/wifi/") {
 		return true
 	}
+	// nor pair or forget the owner's headphones (Focus may ring there)
+	if p == "/api/bluetooth" && r.Method != http.MethodGet {
+		return true
+	}
 	return strings.HasPrefix(p, "/api/secrets/") || strings.HasPrefix(p, "/api/selftest/")
 }
 

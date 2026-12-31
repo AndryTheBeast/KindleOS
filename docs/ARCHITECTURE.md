@@ -755,6 +755,39 @@ drawn background) gets it through one part, so that it is connected once and in 
   `tools/scenes/connect.js` for the pictures; `tools/scenes/connect-memory.js` weighs the
   pages after 60, 120 and 180 openings, and one open page whose list is drawn anew.
 
+## Bluetooth, through Amazon's own service
+
+Headphones and speakers: `kernel/bluetooth.go` (its head holds the rules), `ui/js/bluetooth.js`
+(`KOS.bluetooth`: the tile right of Wi-Fi, Settings › Bluetooth), `kernel/bell.go` (the bell, made
+by sums and written once to `cache/bell.wav`).
+
+- **The door** (`btDoor`) has two sides: `btLipc`, Amazon's `com.lab126.btfd` over lipc, and
+  `btPretend` (`kernel/btpretend.go`), the simulator's stand-in with a few made-up things near it.
+  The Self-test's kernel is a simulator too, also on a real Kindle: its tests never reach the
+  Kindle's Bluetooth.
+- **Step by step:** the setting `bluetooth.step` says how far it may go on a Kindle: 1 (as it comes)
+  nothing, 2 on and off, 3 what is near, 4 pair, 5 use. Below 2 the service isn't even asked, the tile
+  and the page are not shown (`KOS.bluetooth.can()`), and Night light keeps its tile. In the
+  simulator it is 5.
+- **Never:** a system file, a driver, Amazon's programs stopped (`stockKeep` in `stock.go` has them), and
+  never `startVoiceView`. While `/var/local/IN_ASR_MODE` or `/var/local/ASR_ON` is there, Bluetooth is the
+  screen reader's: `Shut()` says so and nothing is asked.
+- **One thing at a time:** `POST /api/bluetooth` with one of `{on}`, `{look}`, `{pair|connect|disconnect|forget|test: address}`
+  answers at once with the state and `busy`; every change comes as the event `bluetooth` with the whole
+  state, `at` telling the later of two. What went wrong is a sentence in `wrong`, for a minute.
+- **The page offers what its step allows** and no more (`known().step`), and shows what was asked for at once,
+  before the kernel has answered; refused, it goes back.
+- **After a sleep** Amazon's service has it off and tells nobody. The kernel asks when the Kindle is unlocked, and
+  waits until the service answers (`Woke`), not at each wake-up of the locked Kindle.
+- **"on:mode"** is what `BTenable` takes; mode 1 is the screen reader's (see the note at `Switch`).
+- **Kept** are the owner's things (kv `bluetooth/things`: address, name, kind, when last), never what was near.
+- **Off by itself** after `bluetooth.idleMinutes` (10) with nothing connected.
+- **The bell** (`Ring`): a timer that has ended (`notify.go`, once), an alarm while it rings (`alarm.go`), Focus
+  (`{bell: true}` from its page). With nothing connected it does nothing.
+- **Tests:** `bluetooth_test.go` (with the pretend service, and with the stand-in Kindle, where each order is
+  the one word meant for it), `55-bluetooth.js`; `/api/sim/bluetooth` makes the service refuse, be silent, stand
+  still, lose what was connected. What the real service answers is learnt step by step: `docs/DEVICE-REPORT.md`.
+
 ## Claude bridge
 
 ```

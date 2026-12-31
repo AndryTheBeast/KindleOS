@@ -37,9 +37,10 @@ Tap the clock area of the bottom bar, or swipe down from the top edge. A sheet o
 The tiles:
 
 - **Wi-Fi**: Turns Wi-Fi on or off.
+- **Bluetooth**: Turns Bluetooth on or off; its name under it says what is connected. <!--only bluetooth-->
 - **Wi-Fi saver**: Turns the battery saver on or off (Wi-Fi turns off after some idle minutes). See Battery and battery saver.
 - **Dark**: Switches between the Ink (dark) and Paper themes.
-- **Night light**: Turns the Night light on or off: from sunset to sunrise where the Kindle knows your place, else by the hours in Settings.
+- **Night light**: Turns the Night light on or off: from sunset to sunrise where the Kindle knows your place, else by the hours in Settings. (Not there beside a Bluetooth tile: then in **Settings → Night light**.)
 - **Refresh**: A full E-Ink refresh to clear ghosting.
 - **Lock**: Locks the Kindle and shows the lock screen.
 - **Screenshot**: Saves the screen as a PNG in Your files, under **Screenshots**.
@@ -48,6 +49,8 @@ The tiles:
 - **Battery**: Opens **Settings → Battery**.
 - **Settings**: Opens Settings.
 - **Kindle UI**: Leaves KindleOS for the Kindle’s own home screen.
+
+Hold the first tiles (Wi-Fi<!--if bluetooth-->, Bluetooth<!--end-->, Wi-Fi saver, Dark, Night light) and their place in Settings opens.
 
 <!--if light-->Below the tiles: **Front light**<!--if warm--> and, on a Kindle with warm light, **Warmth**, each<!--end-->: a slider, a wide bar, black as far as the light goes. Tap anywhere on it, or draw your finger along it; all the way to the left is Off. The same slider sets the light in Settings, in Night light and for an alarm.<!--end-->
 

@@ -263,6 +263,7 @@
           ui.toast(wasWork ? 'A focus session finished while you were away' : 'Your break ended while you were away', 4000);
           return;
         }
+        KOS.bluetooth.bell(); // (through headphones, when some are connected)
         if (calm) calm.close(); // closing the calm view flashes the screen
         else KOS.screen.clean();
         var title = wasWork ? 'Focus session done' : 'Break is over';

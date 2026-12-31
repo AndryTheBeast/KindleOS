@@ -104,6 +104,8 @@ var stockKeep = map[string]bool{
 	"wifid": true, "wifi": true, "cmd": true, "dbus": true, "blanket": true, "pillow": true, "tmd": true, "kb": true,
 	"lipcd": true, "volumd": true, "deviced": true, "hald": true, "udev": true, "syslog": true, "mesquite": true,
 	"contentpackd": true, "system": true, "eink": true, "kindleos": true,
+	// Bluetooth's (its job, as it ends, lets the Kindle go to sleep under whoever holds it awake: read in its own file, 31 Dec 2026)
+	"btmanagerd": true, "acsbtfd": true, "btfd": true, "audiomgrd": true,
 }
 
 // stockIgnore stop and start for reasons of their own (Full screen pauses the bar).

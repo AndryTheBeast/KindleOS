@@ -244,6 +244,7 @@ func (a *Alarms) step() time.Duration {
 		case r.State == "sunrise" && !now.Before(r.At):
 			r.State = "ring"
 			a.light(r, 1)
+			a.bell(r)
 			a.publish()
 		case r.State == "sunrise":
 			a.light(r, float64(now.Sub(r.Start))/float64(r.At.Sub(r.Start)))
@@ -313,11 +314,27 @@ func (a *Alarms) start(r *alarmRun, now time.Time) {
 	if !now.Before(r.At) {
 		r.State = "ring"
 		a.light(r, 1)
+		a.bell(r)
 	} else {
 		a.light(r, float64(now.Sub(r.Start))/float64(r.At.Sub(r.Start)))
 	}
 	a.publish()
 }
+
+// bell rings an alarm through what is connected by Bluetooth, over and over until it stops (bluetooth.go).
+// With nothing connected it does nothing: the light and the screen are the alarm.
+func (a *Alarms) bell(r *alarmRun) {
+	go func() {
+		for on := true; on && a.k.Bluetooth.Ring(); {
+			time.Sleep(alarmBellRest)
+			a.mu.Lock()
+			on = a.active == r && r.State == "ring"
+			a.mu.Unlock()
+		}
+	}()
+}
+
+var alarmBellRest = 1500 * time.Millisecond
 
 // light sets the front light (and warmth) for a sunrise this far along (0..1).
 // Dawn starts slowly: the level follows the square of the time.

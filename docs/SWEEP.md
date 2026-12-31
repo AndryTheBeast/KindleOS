@@ -2,9 +2,9 @@
 
 Every screen of KindleOS that the machine could reach, looked at and measured on its drawn ink (item 64). Made by `node tools/sweep-table.js write` from the runs of `tools/page-sweep.js`; a screen without a line here was **not** checked.
 
-3134 screens, 30597 pictures, 517977 controls measured, 6 faults open.
+3174 screens, 31171 pictures, 526654 controls measured, 6 faults open.
 
-**Looks:** A = 100%; B = 140%; C = 100%, ink; D = 100%, mono; E = 100%, serif; F = 100%, no data; G = 100%, offline; H = 140%, no data; I = 100%, contrast; J = 100%, one hand; K = 100%, long names; L = 100%, contrast 5; M = 100%, page by page; N = 140% large targets; O = 100%, lots of data; P = 100%, ink, no data; Q = 100% large targets; R = 100%, no data, mono; S = 100%, serif, no data; T = 100%, ink, contrast 5; U = 140% large targets, ink; V = 100%, contrast, no data; W = 140% large targets, mono; X = 140% large targets, serif; Y = 100%, no data, page by page; Z = 140% large targets, no data; [ = 140% large targets, contrast; \ = 140% large targets, contrast 5; ] = 140% large targets, long names; ^ = 140% large targets, lots of data; _ = 140% large targets, page by page; ` = 140% large targets, serif, offline; a = 140% large targets, serif, no data; b = 140% large targets, serif, long names; c = 140% large targets, serif, page by page; d = 140% large targets, serif, lots of data; e = 140% large targets, contrast, lots of data.
+**Looks:** A = 100%; B = 140%; C = 100%, ink; D = 100%, mono; E = 100%, serif; F = 100%, no data; G = 100%, offline; H = 140%, no data; I = 100%, contrast; J = 100%, one hand; K = 100%, contrast 5; L = 100%, long names; M = 100%, page by page; N = 140% large targets; O = 100%, lots of data; P = 100%, ink, no data; Q = 100% large targets; R = 100%, no data, mono; S = 100%, serif, no data; T = 100%, ink, contrast 5; U = 140% large targets, ink; V = 100%, contrast, no data; W = 140% large targets, mono; X = 140% large targets, serif; Y = 100%, no data, page by page; Z = 140% large targets, no data; [ = 140% large targets, contrast; \ = 140% large targets, contrast 5; ] = 140% large targets, long names; ^ = 140% large targets, lots of data; _ = 140% large targets, page by page; ` = 140% large targets, serif, offline; a = 140% large targets, serif, no data; b = 140% large targets, serif, long names; c = 140% large targets, serif, page by page; d = 140% large targets, serif, lots of data; e = 140% large targets, contrast, lots of data.
 
 **On the Kindle** is empty where a screen was seen in the simulator only.
 
@@ -131,6 +131,67 @@ Last swept 2026-12-30 14:18 (UTC).
 | backgrounds › Make one from wordsSay what it should show › Set up Gemini | AX | 3 | 46 |  |  |  |
 | backgrounds › Make one from wordsSay what it should show › What the picture shows | AX | 7 | 359 |  |  |  |
 
+## btoff
+
+Last swept 2026-12-31 10:41 (UTC).
+
+| Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
+|---|---|---|---|---|---|---|
+| btoff | ABCDEKLMNUWX | 18 | 289 |  |  |  |
+| btoff › Ada’s headphones that goes on for much longer than | L | 1 | 3 |  |  |  |
+| btoff › Ada’s headphonesNot connected · last used Tue 29 D | ABCDEKMNUWX | 11 | 42 |  |  |  |
+| btoff › Pip that goes on for muc: A question | L | 1 | 19 |  |  |  |
+| btoff › Pip: A question | ABCDEKMNUWX | 11 | 187 |  |  |  |
+| btoff › Team standup, 2 min | A | 2 | 45 |  |  |  |
+| btoff › hold Team standup, 2 min | A | 1 | 6 |  |  |  |
+
+## bton
+
+Last swept 2026-12-31 10:41 (UTC).
+
+| Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
+|---|---|---|---|---|---|---|
+| bton | ABCDEKLMNUWX | 29 | 445 |  |  |  |
+| bton › 30 min | A | 1 | 23 |  |  |  |
+| bton › 5 min | DM | 2 | 41 |  |  |  |
+| bton › Ada’s headphones that goes on for much longer than | L | 1 | 9 |  |  |  |
+| bton › Ada’s headphonesConnected | ABCDEKMNUWX | 11 | 104 |  |  |  |
+| bton › BluetoothConnected to Ada’s headphones | ABW | 8 | 115 |  |  |  |
+| bton › Kitchen speakerTap to pair | ABCDEKLMNUWX | 33 | 517 |  |  |  |
+| bton › Look again | ABCDEKLMNUWX | 24 | 379 |  |  |  |
+| bton › Next page | M | 1 | 22 |  |  |  |
+| bton › Pip that goes on for muc: A question | L | 1 | 19 |  |  |  |
+| bton › Pip: A question | ABCDEKMNUWX | 11 | 187 |  |  |  |
+| bton › Previous page | M | 2 | 42 |  |  |  |
+| bton › Ring there tooA timer, an alarm and Focus, when he | CLX | 4 | 63 |  |  |  |
+
+## btquick
+
+Last swept 2026-12-31 10:41 (UTC).
+
+| Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
+|---|---|---|---|---|---|---|
+| btquick | ABCDEKLMNUWX | 17 | 252 |  |  |  |
+| btquick › 2 notifications, 2 new | CEMNU | 5 | 68 |  |  |  |
+| btquick › 3 notifications, 3 new | ABDKLWX | 7 | 107 |  |  |  |
+| btquick › Ada’s headphones | ABCDEKMNUWX | 16 | 231 |  |  |  |
+| btquick › Ada’s headphones that goes on for much longer than | L | 1 | 21 |  |  |  |
+| btquick › Battery | ADK | 6 | 117 |  |  |  |
+| btquick › Dark | ADEN | 5 | 79 |  |  |  |
+| btquick › Kindle UI | ABCDEKLMNUWX | 12 | 36 |  |  |  |
+| btquick › Lock | ABCDEKLMNUWX | 12 | 0 |  |  |  |
+| btquick › Refresh | ABCDEKLMNUWX | 51 | 715 |  |  |  |
+| btquick › Screenshot | ABCDKLMNUWX | 48 | 641 |  |  |  |
+| btquick › Settings | ABCDEKLMNUWX | 62 | 1360 |  |  |  |
+| btquick › Stay on top | ABCDEKLMNUWX | 17 | 202 | measured off, but right: the word of what was just done ("toast") stands over the sheet for two seconds, also over this button (picture read 30 Dec); measured off, but right: the word of what was just done ("toast") stands over the sheet for two seconds, also over the contrast's step (picture read 3 |  |  |
+| btquick › Team standup, 2 min | A | 2 | 45 |  |  |  |
+| btquick › Today | ABCDEKLMNUWX | 58 | 1088 | measured off, but right: a fact of its own, whole on its line; the dot stays with the one before it (ui.line) |  |  |
+| btquick › Wi-Fi | ABCDEKLMNUWX | 17 | 252 |  |  |  |
+| btquick › Wi-Fi saver | ABCDEKLMNUWX | 17 | 217 | measured off, but right: the word of what was just done ("toast") stands over the sheet for two seconds, also over this button (picture read 30 Dec); measured off, but right: the word of what was just done ("toast") stands over the sheet for two seconds, also over the contrast's step (picture read 3 |  |  |
+| btquick › hold Team standup, 2 min | A | 1 | 6 |  |  |  |
+| btquick › hold Wi-Fi | ABCDEKLMNUWX | 17 | 226 |  |  |  |
+| btquick › hold Wi-Fi saver | ABCDEKLMNUWX | 30 | 457 |  |  |  |
+
 ## calculator
 
 Last swept 2026-12-30 06:04 (UTC). 61 more taps were left out (the limit of taps for one app). Raised signs in another font; unit names cut at the largest text.
@@ -210,8 +271,8 @@ Last swept 2026-12-30 06:04 (UTC). 67 more taps were left out (the limit of taps
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| calendar | ACDEFGIJKMNOWX`abcd | 51 | 807 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| calendar › Agenda | ACDEFGIJKMNOWX`abcd | 57 | 742 |  |  |  |
+| calendar | ACDEFGIJLMNOWX`abcd | 51 | 807 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| calendar › Agenda | ACDEFGIJLMNOWX`abcd | 57 | 742 |  |  |  |
 | calendar › Agenda › Agenda | N | 4 | 42 |  |  |  |
 | calendar › Agenda › Dentist that goes on for much longer than anybody | b | 1 | 7 |  |  |  |
 | calendar › Agenda › Dentist10:00 – 10:45 | ACDEGINWX`c | 11 | 101 |  |  |  |
@@ -227,11 +288,11 @@ Last swept 2026-12-30 06:04 (UTC). 67 more taps were left out (the limit of taps
 | calendar › Dinner with Maria 1820:00 – 22:00 · The old harbou | Od | 2 | 20 |  |  |  |
 | calendar › Dinner with Maria 220:00 – 22:00 · The old harbour | Od | 2 | 20 |  |  |  |
 | calendar › Dinner with Maria 620:00 – 22:00 · The old harbour | O | 1 | 12 |  |  |  |
-| calendar › Dinner with Maria that goes on for much longer tha | Kb | 3 | 26 |  |  |  |
+| calendar › Dinner with Maria that goes on for much longer tha | Lb | 3 | 26 |  |  |  |
 | calendar › Dinner with Maria that goes on for much longer tha › Delete | b | 1 | 3 |  |  |  |
 | calendar › Dinner with Maria20:00 – 22:00 · The old harbour | ACDEGIJMNWX`c | 13 | 135 |  |  |  |
 | calendar › Dinner with Maria20:00 – 22:00 · The old harbour › Delete | CDEGINWX`c | 10 | 30 |  |  |  |
-| calendar › Go to a date | ACDEFGIJKMNOWX`abcd | 19 | 1024 |  |  |  |
+| calendar › Go to a date | ACDEFGIJLMNOWX`abcd | 19 | 1024 |  |  |  |
 | calendar › Go to a date › December 2026 | CDEGINWX`abcd | 13 | 223 |  |  |  |
 | calendar › Go to a date › Earlier | CDEGINWX`abcd | 13 | 702 |  |  |  |
 | calendar › Go to a date › Later | CDEGINWX`abcd | 13 | 702 |  |  |  |
@@ -244,11 +305,11 @@ Last swept 2026-12-30 06:04 (UTC). 67 more taps were left out (the limit of taps
 | calendar › More | NWX`abcd | 8 | 47 |  |  |  |
 | calendar › More › Next month | NWX`abcd | 17 | 232 |  |  |  |
 | calendar › More › Previous month | NWX`abcd | 17 | 237 |  |  |  |
-| calendar › New event | ACDEFGIJKMNOWX`abcd | 74 | 3746 |  |  |  |
+| calendar › New event | ACDEFGIJLMNOWX`abcd | 74 | 3746 |  |  |  |
 | calendar › New event › Add event | ACDEGINWX`abd | 33 | 394 |  |  |  |
 | calendar › New event › All day | ACDEGINWX`abd | 33 | 415 |  |  |  |
 | calendar › New event › Date: Fri 25 Dec | DWX | 3 | 165 |  |  |  |
-| calendar › New event › Date: Thu 24 Dec | CEGIK`abcd | 10 | 536 |  |  |  |
+| calendar › New event › Date: Thu 24 Dec | CEGIL`abcd | 10 | 536 |  |  |  |
 | calendar › New event › Date: Wed 30 Dec | AN | 2 | 110 |  |  |  |
 | calendar › New event › Ends: 03:00 | DW | 2 | 84 |  |  |  |
 | calendar › New event › Ends: 06:00 | AX | 2 | 84 |  |  |  |
@@ -272,26 +333,26 @@ Last swept 2026-12-30 06:04 (UTC). 67 more taps were left out (the limit of taps
 | calendar › New event › Starts: 22:00 | E | 1 | 41 |  |  |  |
 | calendar › New event › Weekly | A | 1 | 18 |  |  |  |
 | calendar › New event › Where? (optional) | c | 4 | 204 |  |  |  |
-| calendar › Next month | ACDEFGIJKMO | 22 | 513 |  |  |  |
+| calendar › Next month | ACDEFGIJLMO | 22 | 513 |  |  |  |
 | calendar › Next month › Agenda | A | 2 | 38 |  |  |  |
 | calendar › Next month › Dentist10:00 – 10:45 | A | 1 | 11 |  |  |  |
-| calendar › Next month › Go to a date | ACDEFGIKMO | 10 | 540 |  |  |  |
+| calendar › Next month › Go to a date | ACDEFGILMO | 10 | 540 |  |  |  |
 | calendar › Next month › Month | A | 2 | 48 |  |  |  |
-| calendar › Next month › New event | ACDEFGIKMO | 30 | 1563 |  |  |  |
+| calendar › Next month › New event | ACDEFGILMO | 30 | 1563 |  |  |  |
 | calendar › Next month › Previous month | A | 2 | 41 |  |  |  |
 | calendar › Next month › Team standup09:30 – 10:00 · Every week | D | 1 | 12 |  |  |  |
 | calendar › Next page | Mc | 3 | 41 |  |  |  |
 | calendar › Next page › More | c | 1 | 2 |  |  |  |
-| calendar › Previous month | ACDEFGIJKMO | 22 | 487 |  |  |  |
+| calendar › Previous month | ACDEFGIJLMO | 22 | 487 |  |  |  |
 | calendar › Previous month › Agenda | A | 2 | 38 |  |  |  |
-| calendar › Previous month › Go to a date | ACDEFGIJKMO | 11 | 594 |  |  |  |
+| calendar › Previous month › Go to a date | ACDEFGIJLMO | 11 | 594 |  |  |  |
 | calendar › Previous month › Month | A | 2 | 46 |  |  |  |
-| calendar › Previous month › New event | ACDEFGIJKMO | 33 | 1718 |  |  |  |
+| calendar › Previous month › New event | ACDEFGIJLMO | 33 | 1718 |  |  |  |
 | calendar › Previous month › Next month | A | 2 | 41 |  |  |  |
 | calendar › Previous month › Next page | M | 1 | 19 |  |  |  |
 | calendar › Previous month › Subscribed calendars | A | 1 | 15 |  |  |  |
-| calendar › Subscribed calendars | ACDEFGIJKMNOWX`abcd | 27 | 317 |  |  |  |
-| calendar › Subscribed calendars › Add calendar | ACDEFGIJKMNWX`abcd | 18 | 855 |  |  |  |
+| calendar › Subscribed calendars | ACDEFGIJLMNOWX`abcd | 27 | 317 |  |  |  |
+| calendar › Subscribed calendars › Add calendar | ACDEFGIJLMNWX`abcd | 18 | 855 |  |  |  |
 | calendar › Subscribed calendars › Next page | c | 1 | 12 |  |  |  |
 | calendar › Team standup 109:30 – 10:00 · Every week | Od | 2 | 20 |  |  |  |
 | calendar › Team standup 109:30 – 10:00 · Every week › Delete | d | 1 | 3 |  |  |  |
@@ -300,7 +361,7 @@ Last swept 2026-12-30 06:04 (UTC). 67 more taps were left out (the limit of taps
 | calendar › Team standup 1309:30 – 10:00 · Every week › Delete | d | 1 | 3 |  |  |  |
 | calendar › Team standup 1709:30 – 10:00 · Every week | Od | 2 | 20 |  |  |  |
 | calendar › Team standup 1709:30 – 10:00 · Every week › Delete | d | 1 | 3 |  |  |  |
-| calendar › Team standup that goes on for much longer than any | Kb | 3 | 28 |  |  |  |
+| calendar › Team standup that goes on for much longer than any | Lb | 3 | 28 |  |  |  |
 | calendar › Team standup that goes on for much longer than any › Delete | b | 1 | 3 |  |  |  |
 | calendar › Team standup that goes on for much longer than any › Edit | b | 3 | 22 |  |  |  |
 | calendar › Team standup09:30 – 10:00 · Every week | ACDEGIJMNWX`c | 13 | 135 |  |  |  |
@@ -313,7 +374,7 @@ Last swept 2026-12-30 06:04 (UTC). 39 more taps were left out (the limit of taps
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| cards | ACDEFIJKMNOWXabcd | 42 | 558 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| cards | ACDEFIJLMNOWXabcd | 42 | 558 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | cards › An empty deck 30 cards | Od | 3 | 39 |  |  |  |
 | cards › An empty deck 30 cards › Add a card | d | 2 | 9 |  |  |  |
 | cards › An empty deck 30 cards › More | d | 1 | 9 |  |  |  |
@@ -321,9 +382,9 @@ Last swept 2026-12-30 06:04 (UTC). 39 more taps were left out (the limit of taps
 | cards › An empty deck 60 cards › Add a card | d | 2 | 9 |  |  |  |
 | cards › An empty deck 60 cards › More | d | 1 | 9 |  |  |  |
 | cards › An empty deck 90 cards | Od | 3 | 39 |  |  |  |
-| cards › An empty deck that goes on for much longer than an | Kb | 3 | 35 |  |  |  |
-| cards › An empty deck that goes on for much longer than an › Add a card | Kb | 3 | 18 |  |  |  |
-| cards › An empty deck that goes on for much longer than an › More | Kb | 2 | 18 |  |  |  |
+| cards › An empty deck that goes on for much longer than an | Lb | 3 | 35 |  |  |  |
+| cards › An empty deck that goes on for much longer than an › Add a card | Lb | 3 | 18 |  |  |  |
+| cards › An empty deck that goes on for much longer than an › More | Lb | 2 | 18 |  |  |  |
 | cards › An empty deck0 cards | ACDEIJMNWXc | 15 | 205 | measured off, but right: the widest line ends in a comma or a thin letter; the text block itself is centred |  |  |
 | cards › An empty deck0 cards › Add a card | AACDEIMNWXc | 15 | 105 |  |  |  |
 | cards › An empty deck0 cards › More | ACDEIMNWXc | 10 | 92 |  |  |  |
@@ -342,12 +403,12 @@ Last swept 2026-12-30 06:04 (UTC). 39 more taps were left out (the limit of taps
 | cards › Capitals of Europe 76 cards · 6 new › Add a card | d | 2 | 9 |  |  |  |
 | cards › Capitals of Europe 76 cards · 6 new › FranceParis | d | 2 | 11 |  |  |  |
 | cards › Capitals of Europe 76 cards · 6 new › More | d | 1 | 12 |  |  |  |
-| cards › Capitals of Europe that goes on for much longer th | Kb | 5 | 38 |  |  |  |
-| cards › Capitals of Europe that goes on for much longer th › Add a card | Kb | 3 | 18 |  |  |  |
-| cards › Capitals of Europe that goes on for much longer th › France that goes on for much longer than anybody  | K | 1 | 10 |  |  |  |
-| cards › Capitals of Europe that goes on for much longer th › More | Kb | 2 | 24 |  |  |  |
+| cards › Capitals of Europe that goes on for much longer th | Lb | 5 | 38 |  |  |  |
+| cards › Capitals of Europe that goes on for much longer th › Add a card | Lb | 3 | 18 |  |  |  |
+| cards › Capitals of Europe that goes on for much longer th › France that goes on for much longer than anybody  | L | 1 | 10 |  |  |  |
+| cards › Capitals of Europe that goes on for much longer th › More | Lb | 2 | 24 |  |  |  |
 | cards › Capitals of Europe that goes on for much longer th › Portugal that goes on for much longer than anybod | b | 2 | 11 |  |  |  |
-| cards › Capitals of Europe that goes on for much longer th › Review6 cards6 new · about 1 minute | Kb | 3 | 19 |  |  |  |
+| cards › Capitals of Europe that goes on for much longer th › Review6 cards6 new · about 1 minute | Lb | 3 | 19 |  |  |  |
 | cards › Capitals of Europe6 cards · 6 new | ACDEIJMNWXc | 25 | 224 |  |  |  |
 | cards › Capitals of Europe6 cards · 6 new › Add a card | ACDEIJMNWXc | 15 | 104 |  |  |  |
 | cards › Capitals of Europe6 cards · 6 new › FranceParis | ACDEIJMNWXc | 15 | 119 |  |  |  |
@@ -365,11 +426,11 @@ Last swept 2026-12-30 06:04 (UTC). 39 more taps were left out (the limit of taps
 | cards › Italian verbs 53 cards · 3 new › More | d | 1 | 12 |  |  |  |
 | cards › Italian verbs 53 cards · 3 new › to eatmangiare | d | 2 | 11 |  |  |  |
 | cards › Italian verbs 83 cards · 3 new | Od | 3 | 22 |  |  |  |
-| cards › Italian verbs that goes on for much longer than an | Kb | 3 | 22 |  |  |  |
-| cards › Italian verbs that goes on for much longer than an › Add a card | Kb | 3 | 18 |  |  |  |
-| cards › Italian verbs that goes on for much longer than an › More | Kb | 2 | 24 |  |  |  |
-| cards › Italian verbs that goes on for much longer than an › Review3 cards3 new · about 1 minute | Kb | 3 | 19 |  |  |  |
-| cards › Italian verbs that goes on for much longer than an › to eat that goes on for much longer than anybody  | Kb | 3 | 21 |  |  |  |
+| cards › Italian verbs that goes on for much longer than an | Lb | 3 | 22 |  |  |  |
+| cards › Italian verbs that goes on for much longer than an › Add a card | Lb | 3 | 18 |  |  |  |
+| cards › Italian verbs that goes on for much longer than an › More | Lb | 2 | 24 |  |  |  |
+| cards › Italian verbs that goes on for much longer than an › Review3 cards3 new · about 1 minute | Lb | 3 | 19 |  |  |  |
+| cards › Italian verbs that goes on for much longer than an › to eat that goes on for much longer than anybody  | Lb | 3 | 21 |  |  |  |
 | cards › Italian verbs3 cards · 3 new | ACDEIJMNWXc | 15 | 129 |  |  |  |
 | cards › Italian verbs3 cards · 3 new › Add a card | ACDEIMNWXc | 14 | 96 |  |  |  |
 | cards › Italian verbs3 cards · 3 new › More | ACDEIMNWXc | 10 | 122 |  |  |  |
@@ -377,31 +438,31 @@ Last swept 2026-12-30 06:04 (UTC). 39 more taps were left out (the limit of taps
 | cards › Italian verbs3 cards · 3 new › Review3 cards3 new · about 1 minute | ACDEIMNWXc | 10 | 74 |  |  |  |
 | cards › Italian verbs3 cards · 3 new › to eatmangiare | ACDEIMNWXc | 14 | 110 |  |  |  |
 | cards › Italian verbs3 cards · 3 new › to readleggere | A | 1 | 10 |  |  |  |
-| cards › Less | ACDEIJKMNWXbc | 22 | 330 |  |  |  |
+| cards › Less | ACDEIJLMNWXbc | 22 | 330 |  |  |  |
 | cards › Less › An empty deck0 cards | AN | 3 | 39 |  |  |  |
 | cards › Less › Capitals of Europe6 cards · 6 new | A | 2 | 21 |  |  |  |
 | cards › Less › Italian verbs3 cards · 3 new | A | 1 | 11 |  |  |  |
 | cards › Less › More | AN | 3 | 48 |  |  |  |
-| cards › Less › New deck | ACDEIKNWXbc | 11 | 68 |  |  |  |
+| cards › Less › New deck | ACDEILNWXbc | 11 | 68 |  |  |  |
 | cards › Less › Next page | c | 1 | 12 |  |  |  |
 | cards › Less › Previous page | c | 3 | 33 |  |  |  |
 | cards › Less › Review9 cards9 new · about 2 minutes | A | 1 | 9 |  |  |  |
-| cards › More | ACDEIJKMNWXbc | 22 | 330 |  |  |  |
+| cards › More | ACDEIJLMNWXbc | 22 | 330 |  |  |  |
 | cards › More › Capitals of Europe6 cards · 6 new | A | 2 | 21 |  |  |  |
 | cards › More › Italian verbs3 cards · 3 new | A | 1 | 11 |  |  |  |
 | cards › More › New deck | ACDEINWXbc | 10 | 62 |  |  |  |
 | cards › More › Next page | c | 1 | 12 |  |  |  |
 | cards › More › Previous page | c | 3 | 33 |  |  |  |
 | cards › More › Review9 cards9 new · about 2 minutes | A | 1 | 9 |  |  |  |
-| cards › New deck | ACDEFIJKMNOWXabcd | 17 | 100 |  |  |  |
-| cards › New deck › Make one card by card | ACDEFIJKMNOWXabcd | 17 | 815 |  |  |  |
-| cards › New deck › Paste a list of cards | ACDEFIJKMNOWXabcd | 25 | 165 |  |  |  |
+| cards › New deck | ACDEFIJLMNOWXabcd | 17 | 100 |  |  |  |
+| cards › New deck › Make one card by card | ACDEFIJLMNOWXabcd | 17 | 815 |  |  |  |
+| cards › New deck › Paste a list of cards | ACDEFIJLMNOWXabcd | 25 | 165 |  |  |  |
 | cards › Next page | Mc | 3 | 43 |  |  |  |
 | cards › Next page › New deck | c | 1 | 2 |  |  |  |
 | cards › Review10 cards10 new · about 2 minutes | Od | 2 | 14 |  |  |  |
 | cards › Review10 cards10 new · about 2 minutes › Show the answer | Od | 2 | 18 |  |  |  |
-| cards › Review9 cards9 new · about 2 minutes | ACDEIJKMNWXbc | 14 | 101 |  |  |  |
-| cards › Review9 cards9 new · about 2 minutes › Show the answer | ACDEIJKMNWXbc | 15 | 136 |  |  |  |
+| cards › Review9 cards9 new · about 2 minutes | ACDEIJLMNWXbc | 14 | 101 |  |  |  |
+| cards › Review9 cards9 new · about 2 minutes › Show the answer | ACDEIJLMNWXbc | 15 | 136 |  |  |  |
 
 ## claude
 
@@ -445,41 +506,41 @@ Last swept 2026-12-30 06:04 (UTC). 27 more taps were left out (the limit of taps
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| clock | ACDEFGIJKMNOWXabcd | 25 | 347 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| clock › Alarm | ACDEFGIJKMNOWXabcd | 34 | 550 |  |  |  |
-| clock › Alarm › 07:00Work that goes on for much longer than anybod | Kb | 5 | 103 |  |  |  |
+| clock | ACDEFGIJLMNOWXabcd | 25 | 347 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| clock › Alarm | ACDEFGIJLMNOWXabcd | 34 | 550 |  |  |  |
+| clock › Alarm › 07:00Work that goes on for much longer than anybod | Lb | 5 | 103 |  |  |  |
 | clock › Alarm › 07:00Work · Weekdays · Sunrise 20 min | CDEGIJMWXcd | 27 | 603 |  |  |  |
-| clock › Alarm › 09:30Once · No sunrise | ACDEGIJKMNbcd | 31 | 717 |  |  |  |
+| clock › Alarm › 09:30Once · No sunrise | ACDEGIJLMNbcd | 31 | 717 |  |  |  |
 | clock › Alarm › 12:00Work · Weekdays · Sunrise 20 min | AN | 5 | 107 | measured off, but right: a 1 is narrower than its cell and leaves white before itself; the five signs themselves are centred (as with 00:01) |  |  |
 | clock › Alarm › Alarm | A | 1 | 18 |  |  |  |
 | clock › Alarm › Clock | A | 1 | 18 |  |  |  |
-| clock › Alarm › New alarm | ACDEFGIJKMNOWXabcd | 43 | 915 |  |  |  |
+| clock › Alarm › New alarm | ACDEFGIJLMNOWXabcd | 43 | 915 |  |  |  |
 | clock › Alarm › Next page | c | 1 | 13 |  |  |  |
 | clock › Alarm › Stopwatch | A | 1 | 18 |  |  |  |
 | clock › Alarm › World | A | 1 | 16 |  |  |  |
 | clock › Next page | c | 1 | 12 |  |  |  |
 | clock › Show secondsUpdates the screen every second | AN | 2 | 27 |  |  |  |
-| clock › Stopwatch | ACDEFGIJKMNOWXabcd | 24 | 340 |  |  |  |
+| clock › Stopwatch | ACDEFGIJLMNOWXabcd | 24 | 340 |  |  |  |
 | clock › Stopwatch › Next page | c | 1 | 13 |  |  |  |
 | clock › Stopwatch › Start | ACDEFGINOabcd | 17 | 287 |  |  |  |
-| clock › Timer | ACDEFGIJKMNOWXabcd | 25 | 546 |  |  |  |
+| clock › Timer | ACDEFGIJLMNOWXabcd | 25 | 546 |  |  |  |
 | clock › Timer › 1 h | ADEGNOabcd | 14 | 256 |  |  |  |
-| clock › Timer › 1 min | ACDEGIKMNOabcd | 18 | 352 |  |  |  |
-| clock › Timer › 3 min | ACDEGIKMNOabcd | 18 | 352 |  |  |  |
+| clock › Timer › 1 min | ACDEGILMNOabcd | 18 | 352 |  |  |  |
+| clock › Timer › 3 min | ACDEGILMNOabcd | 18 | 352 |  |  |  |
 | clock › Timer › 5 min | ACDEGINOabcd | 16 | 304 |  |  |  |
 | clock › Timer › Less | ADEGN | 6 | 146 |  |  |  |
 | clock › Timer › More | ADEGN | 6 | 146 |  |  |  |
 | clock › Timer › Next page | c | 1 | 19 |  |  |  |
 | clock › Timer › Start timer | ADEGN | 5 | 116 |  |  |  |
-| clock › World | ACDEFGIJKMNOWXabcd | 33 | 367 |  |  |  |
-| clock › World › Add city | ACDEFGIJKMNabcd | 15 | 90 |  |  |  |
+| clock › World | ACDEFGIJLMNOWXabcd | 33 | 367 |  |  |  |
+| clock › World › Add city | ACDEFGIJLMNabcd | 15 | 90 |  |  |  |
 | clock › World › Alarm | AN | 3 | 46 |  |  |  |
 | clock › World › Clock | AN | 3 | 39 |  |  |  |
-| clock › World › New York that goes on for much longer than anybody | Kb | 2 | 12 |  |  |  |
+| clock › World › New York that goes on for much longer than anybody | Lb | 2 | 12 |  |  |  |
 | clock › World › Next page | c | 1 | 9 |  |  |  |
 | clock › World › Stopwatch | AN | 2 | 30 |  |  |  |
 | clock › World › Timer | AN | 3 | 65 |  |  |  |
-| clock › World › Tokyo that goes on for much longer than anybody wo | Kb | 2 | 6 |  |  |  |
+| clock › World › Tokyo that goes on for much longer than anybody wo | Lb | 2 | 6 |  |  |  |
 | clock › World › World | AN | 2 | 28 |  |  |  |
 
 ## computer
@@ -488,29 +549,29 @@ Last swept 2026-12-31 01:05 (UTC).
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| computer | ABCDEIJLMNRXY\a | 38 | 574 |  |  |  |
-| computer › 123456 | ACJLNRXY\a | 25 | 1267 |  |  |  |
+| computer | ABCDEIJKMNRXY\a | 38 | 574 |  |  |  |
+| computer › 123456 | ACJKNRXY\a | 25 | 1267 |  |  |  |
 | computer › 2It shows a 6‑digit code: type it here. Both on th | \ | 3 | 30 |  |  |  |
-| computer › Connect | ABCDEIJLMNRXY\a | 26 | 396 |  |  |  |
+| computer › Connect | ABCDEIJKMNRXY\a | 26 | 396 |  |  |  |
 | computer › Connect › 123456 | BDEIM | 11 | 548 | OPEN: OFF key "Key ?" 136x105: content 20x31, gaps L56 R56 T33 B37 <- top 33 vs bottom 37 |  |  |
 | computer › Connect › 2It shows a 6‑digit code: type it here. Both on th | I | 2 | 32 |  |  |  |
 | computer › Connect › Connect | BDEIM | 7 | 111 |  |  |  |
 | computer › Connect › Next page | M | 1 | 21 |  |  |  |
 | computer › Connect › Type the address | BDEIM | 10 | 139 |  |  |  |
-| computer › New chat | ABCDDEIJLMNRXY\a | 17 | 254 |  |  |  |
+| computer › New chat | ABCDDEIJKMNRXY\a | 17 | 254 |  |  |  |
 | computer › New chat › Ask your computer… | BDEIM | 11 | 577 |  |  |  |
 | computer › New chat › Chat options | BDEIM | 5 | 50 |  |  |  |
 | computer › New chat › Connect | D | 2 | 33 |  |  |  |
 | computer › New chat › Send | BDDEIM | 6 | 79 |  |  |  |
 | computer › Next page | MY | 2 | 42 |  |  |  |
-| computer › Pip: A question | AJLNX | 5 | 82 |  |  |  |
-| computer › Settings | ABCDEIJLMNRXY\a | 47 | 682 |  |  |  |
+| computer › Pip: A question | AJKNX | 5 | 82 |  |  |  |
+| computer › Settings | ABCDEIJKMNRXY\a | 47 | 682 |  |  |  |
 | computer › Settings › Delete all chats | BDEIM | 8 | 126 |  |  |  |
 | computer › Settings › Look again | BDEIM | 9 | 138 |  |  |  |
 | computer › Settings › Next page | M | 1 | 21 |  |  |  |
 | computer › Settings › PersonaDefault | BDEIM | 6 | 108 |  |  |  |
 | computer › This Kindle, by itselfShort answers, and the web w | ACJNRXY\a | 22 | 246 |  |  |  |
-| computer › Type the address | ACJLNRXY\a | 23 | 339 |  |  |  |
+| computer › Type the address | ACJKNRXY\a | 23 | 339 |  |  |  |
 
 ## cook
 
@@ -548,17 +609,17 @@ Last swept 2026-12-30 06:04 (UTC).
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| dict | ACDEFGIJKMNOWX`abcd | 36 | 414 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| dict › Look up a word | ACDEFGIJKMNOWX`abcd | 54 | 2742 |  |  |  |
+| dict | ACDEFGIJLMNOWX`abcd | 36 | 414 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| dict › Look up a word | ACDEFGIJLMNOWX`abcd | 54 | 2742 |  |  |  |
 | dict › Look up a word › More | AN | 2 | 14 |  |  |  |
 | dict › Look up a word › lantern 1light in a transparent protective case | d | 2 | 22 |  |  |  |
 | dict › Look up a word › lantern 2light in a transparent protective case | d | 2 | 22 |  |  |  |
-| dict › Look up a word › lantern that goes on for much longer than anybody | K | 1 | 15 |  |  |  |
+| dict › Look up a word › lantern that goes on for much longer than anybody | L | 1 | 15 |  |  |  |
 | dict › Look up a word › lanternlight in a transparent protective case | ANW | 13 | 91 |  |  |  |
 | dict › Look up a word › lightelectromagnetic radiation that can produce a | AN | 3 | 24 |  |  |  |
-| dict › More | ACDEFGIJKMNOWX`abcd | 19 | 110 |  |  |  |
-| dict › More › Clear recent words | ACDEGIJKMNOWX`bcd | 27 | 303 |  |  |  |
-| dict › More › Dictionaries | ACDEGIJKMNOWX`bcd | 24 | 271 |  |  |  |
+| dict › More | ACDEFGIJLMNOWX`abcd | 19 | 110 |  |  |  |
+| dict › More › Clear recent words | ACDEGIJLMNOWX`bcd | 27 | 303 |  |  |  |
+| dict › More › Dictionaries | ACDEGIJLMNOWX`bcd | 24 | 271 |  |  |  |
 | dict › Next page | c | 1 | 11 |  |  |  |
 | dict › Next page › More | c | 1 | 2 |  |  |  |
 | dict › Without Wi‑FiGet a dictionaryPick your languages. | Fa | 3 | 34 |  |  |  |
@@ -572,14 +633,14 @@ Last swept 2026-12-30 06:04 (UTC).
 | dict › lantern 3light in a transparent protective case | Od | 3 | 37 |  |  |  |
 | dict › lantern 3light in a transparent protective case › Look up in Wikipedia | Od | 8 | 100 |  |  |  |
 | dict › lantern 3light in a transparent protective case › Remove from Saved | Od | 12 | 148 |  |  |  |
-| dict › lantern that goes on for much longer than anybody | Kb | 3 | 33 |  |  |  |
-| dict › lantern that goes on for much longer than anybody › Look up in Wikipedia | Kb | 2 | 20 |  |  |  |
-| dict › lantern that goes on for much longer than anybody › Remove from Saved | Kb | 3 | 28 |  |  |  |
+| dict › lantern that goes on for much longer than anybody | Lb | 3 | 33 |  |  |  |
+| dict › lantern that goes on for much longer than anybody › Look up in Wikipedia | Lb | 2 | 20 |  |  |  |
+| dict › lantern that goes on for much longer than anybody › Remove from Saved | Lb | 3 | 28 |  |  |  |
 | dict › lanternlight in a transparent protective case | ACDEGIJMNWX`c | 45 | 390 |  |  |  |
 | dict › lanternlight in a transparent protective case › Look up in Wikipedia | ACDEIJMNWX`c | 44 | 726 |  |  |  |
 | dict › lanternlight in a transparent protective case › Next page | Mc | 7 | 66 |  |  |  |
-| dict › light that goes on for much longer than anybody wo | Kb | 3 | 28 |  |  |  |
-| dict › light that goes on for much longer than anybody wo › Look up in Wikipedia | Kb | 8 | 100 |  |  |  |
+| dict › light that goes on for much longer than anybody wo | Lb | 3 | 28 |  |  |  |
+| dict › light that goes on for much longer than anybody wo › Look up in Wikipedia | Lb | 8 | 100 |  |  |  |
 | dict › lightelectromagnetic radiation that can produce a | ACDEGIJMNWX`c | 18 | 158 |  |  |  |
 | dict › lightelectromagnetic radiation that can produce a › Look up in Wikipedia | ACDEGIJMNWXc | 41 | 676 |  |  |  |
 | dict › lightelectromagnetic radiation that can produce a › Next page | c | 1 | 11 |  |  |  |
@@ -592,16 +653,16 @@ Last swept 2026-12-30 06:04 (UTC). 10 more taps were left out (the limit of taps
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| files | ABCDEFIJKMNOWX`abcd | 19 | 195 | Folder names cut by the ⋯ at 140%. | They end with … before it; the whole name is on its page. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| files › More | ABCDEFIJKMNOWX`abcd | 19 | 180 |  |  |  |
+| files | ABCDEFIJLMNOWX`abcd | 19 | 195 | Folder names cut by the ⋯ at 140%. | They end with … before it; the whole name is on its page. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| files › More | ABCDEFIJLMNOWX`abcd | 19 | 180 |  |  |  |
 | files › More › Refresh | N | 1 | 10 |  |  |  |
-| files › More › Screenshots | ABCDEFIJKMNOWX`abcd | 19 | 213 |  |  |  |
+| files › More › Screenshots | ABCDEFIJLMNOWX`abcd | 19 | 213 |  |  |  |
 | files › More › Show hidden files | ACIMN | 5 | 64 |  |  |  |
-| files › New | ABCDEFIJKMNOWX`abcd | 19 | 123 |  |  |  |
-| files › New › New folder | ABCDEFIJKMNOWX`abcd | 19 | 912 |  |  |  |
-| files › New › New text file | ABCDEFIJKMNOWX`abcd | 19 | 912 |  |  |  |
-| files › Options | ABCDEFIJKMNOWX`abcd | 19 | 123 |  |  |  |
-| files › Options › Info | ABCDEFIKMNOX`abcd | 17 | 8 |  |  |  |
+| files › New | ABCDEFIJLMNOWX`abcd | 19 | 123 |  |  |  |
+| files › New › New folder | ABCDEFIJLMNOWX`abcd | 19 | 912 |  |  |  |
+| files › New › New text file | ABCDEFIJLMNOWX`abcd | 19 | 912 |  |  |  |
+| files › Options | ABCDEFIJLMNOWX`abcd | 19 | 123 |  |  |  |
+| files › Options › Info | ABCDEFILMNOX`abcd | 17 | 8 |  |  |  |
 | files › Options › Open folder | AIN | 5 | 84 |  |  |  |
 | files › Your filesWhat you send here or make here | AN | 2 | 26 |  |  |  |
 | files › Your filesWhat you send here or make here › More | AN | 2 | 26 |  |  |  |
@@ -707,17 +768,17 @@ Last swept 2026-12-30 06:04 (UTC). 10 more taps were left out (the limit of taps
 | files › documentsFolder · Today 15:06 › Walden - Henry David Thoreau.mobiBook (MOBI) · 8 B | ` | 2 | 21 |  |  |  |
 | files › documentsFolder · Today 15:06 › photo.pngImage · 70 B · Today 15:06 | ` | 1 | 6 |  |  |  |
 | files › documentsFolder · Today 15:06 › readme.logText (LOG) · 27 B · Today 15:06 | ` | 1 | 4 |  |  |  |
-| files › documentsFolder · Today 15:17 | K | 1 | 24 |  |  |  |
-| files › documentsFolder · Today 15:17 › A Winter Story and Other Stories of the Sea, the H | K | 6 | 48 |  |  |  |
-| files › documentsFolder · Today 15:17 › More | K | 1 | 12 |  |  |  |
-| files › documentsFolder · Today 15:17 › New | K | 1 | 6 |  |  |  |
-| files › documentsFolder · Today 15:17 › NotesFolder · Today 15:17 | K | 1 | 14 |  |  |  |
-| files › documentsFolder · Today 15:17 › Options | K | 1 | 12 |  |  |  |
-| files › documentsFolder · Today 15:17 › The Left Hand of Darkness and Other Stories of the | K | 1 | 0 |  |  |  |
-| files › documentsFolder · Today 15:17 › Tides of the harbour and Other Stories of the Sea, | K | 1 | 20 |  |  |  |
-| files › documentsFolder · Today 15:17 › Walden and Other Stories of the Sea, the Harbour a | K | 1 | 20 |  |  |  |
-| files › documentsFolder · Today 15:17 › photo.pngImage · 70 B · Today 15:17 | K | 1 | 10 |  |  |  |
-| files › documentsFolder · Today 15:17 › readme.logText (LOG) · 27 B · Today 15:17 | K | 1 | 8 |  |  |  |
+| files › documentsFolder · Today 15:17 | L | 1 | 24 |  |  |  |
+| files › documentsFolder · Today 15:17 › A Winter Story and Other Stories of the Sea, the H | L | 6 | 48 |  |  |  |
+| files › documentsFolder · Today 15:17 › More | L | 1 | 12 |  |  |  |
+| files › documentsFolder · Today 15:17 › New | L | 1 | 6 |  |  |  |
+| files › documentsFolder · Today 15:17 › NotesFolder · Today 15:17 | L | 1 | 14 |  |  |  |
+| files › documentsFolder · Today 15:17 › Options | L | 1 | 12 |  |  |  |
+| files › documentsFolder · Today 15:17 › The Left Hand of Darkness and Other Stories of the | L | 1 | 0 |  |  |  |
+| files › documentsFolder · Today 15:17 › Tides of the harbour and Other Stories of the Sea, | L | 1 | 20 |  |  |  |
+| files › documentsFolder · Today 15:17 › Walden and Other Stories of the Sea, the Harbour a | L | 1 | 20 |  |  |  |
+| files › documentsFolder · Today 15:17 › photo.pngImage · 70 B · Today 15:17 | L | 1 | 10 |  |  |  |
+| files › documentsFolder · Today 15:17 › readme.logText (LOG) · 27 B · Today 15:17 | L | 1 | 8 |  |  |  |
 | files › documentsFolder · Today 15:25 | F | 1 | 12 |  |  |  |
 | files › documentsFolder · Today 15:25 › More | F | 1 | 12 |  |  |  |
 | files › documentsFolder · Today 15:25 › My Clippings.txtText (TXT) · 0 B · Today 15:25 | F | 1 | 8 |  |  |  |
@@ -757,7 +818,7 @@ Last swept 2026-12-30 06:04 (UTC).
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| find | ABCDEFIJKMNOWX`abcd | 32 | 1572 |  |  |  |
+| find | ABCDEFIJLMNOWX`abcd | 32 | 1572 |  |  |  |
 | find › Ask Pip, or search everything | E | 1 | 50 |  |  |  |
 | find › Finish the lock screenTo-Do · due 25 December | BE | 5 | 82 |  |  |  |
 | find › Finish the lock screenTo-Do · due 25 December › + New list | B | 1 | 48 |  |  |  |
@@ -833,7 +894,7 @@ Last swept 2026-12-30 14:11 (UTC). 22 more taps were left out (the limit of taps
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| gemini | ACDEFGIJKMNOWX\`abcd | 40 | 643 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| gemini | ACDEFGIJLMNOWX\`abcd | 40 | 643 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | gemini › A name for the boat 112:28 | d | 1 | 9 |  |  |  |
 | gemini › A name for the boat 112:28 › Chat options | d | 1 | 9 |  |  |  |
 | gemini › A name for the boat 112:28 › Message Gemini… | d | 3 | 153 |  |  |  |
@@ -859,11 +920,11 @@ Last swept 2026-12-30 14:11 (UTC). 22 more taps were left out (the limit of taps
 | gemini › A name for the boat 312:28 › Paste API key | d | 1 | 48 |  |  |  |
 | gemini › A name for the boat 312:28 › Send | d | 1 | 7 |  |  |  |
 | gemini › A name for the boat 313:40 | O | 1 | 16 |  |  |  |
-| gemini › A name for the boat that goes on for much longer t | Kb | 2 | 16 |  |  |  |
-| gemini › A name for the boat that goes on for much longer t › Chat options | Kb | 2 | 24 |  |  |  |
-| gemini › A name for the boat that goes on for much longer t › Message Gemini… | Kb | 5 | 245 |  |  |  |
-| gemini › A name for the boat that goes on for much longer t › Message options | Kb | 2 | 18 |  |  |  |
-| gemini › A name for the boat that goes on for much longer t › Send | Kb | 2 | 16 |  |  |  |
+| gemini › A name for the boat that goes on for much longer t | Lb | 2 | 16 |  |  |  |
+| gemini › A name for the boat that goes on for much longer t › Chat options | Lb | 2 | 24 |  |  |  |
+| gemini › A name for the boat that goes on for much longer t › Message Gemini… | Lb | 5 | 245 |  |  |  |
+| gemini › A name for the boat that goes on for much longer t › Message options | Lb | 2 | 18 |  |  |  |
+| gemini › A name for the boat that goes on for much longer t › Send | Lb | 2 | 16 |  |  |  |
 | gemini › A name for the boat00:14 | D | 1 | 11 |  |  |  |
 | gemini › A name for the boat00:14 › Chat options | D | 1 | 13 |  |  |  |
 | gemini › A name for the boat00:14 › Message Gemini… | D | 2 | 100 |  |  |  |
@@ -919,33 +980,33 @@ Last swept 2026-12-30 14:11 (UTC). 22 more taps were left out (the limit of taps
 | gemini › A name for the boat21:33 › Message Gemini… | E | 2 | 100 |  |  |  |
 | gemini › A name for the boat21:33 › Message options | E | 1 | 10 |  |  |  |
 | gemini › A name for the boat21:33 › Send | E | 1 | 11 |  |  |  |
-| gemini › Make a backgroundA picture for your lock screen | ACDEFGIJKMNWX\`abc | 33 | 420 |  |  |  |
+| gemini › Make a backgroundA picture for your lock screen | ACDEFGIJLMNWX\`abc | 33 | 420 |  |  |  |
 | gemini › Make a backgroundA picture for your lock screen › A quiet lake at dawn | N | 3 | 34 |  |  |  |
 | gemini › Make a backgroundA picture for your lock screen › Connect your computer | ANX | 8 | 85 |  |  |  |
 | gemini › Make a backgroundA picture for your lock screen › Draw a scene instead | N | 2 | 8 |  |  |  |
 | gemini › Make a backgroundA picture for your lock screen › Draw it here | AX | 5 | 65 |  |  |  |
 | gemini › Make a backgroundA picture for your lock screen › Make it | DEFGI`abc | 10 | 134 |  |  |  |
 | gemini › Make a backgroundA picture for your lock screen › Next page | c | 2 | 26 |  |  |  |
-| gemini › Make a backgroundA picture for your lock screen › What the picture shows | ADEFGIKMNX`abc | 44 | 2272 |  |  |  |
-| gemini › More | ACDEGIJKMNOWX\`bcd | 18 | 111 |  |  |  |
-| gemini › More › Delete | ADEGIKMNOX`bcd | 14 | 42 |  |  |  |
-| gemini › More › Rename | ADEGIKMNOX`bcd | 14 | 671 |  |  |  |
-| gemini › New chat | ACDEFGIJKMNNOWX\`abcd | 23 | 289 |  |  |  |
-| gemini › New chat › Chat options | ADEFIJKMNOX`abcd | 16 | 145 |  |  |  |
-| gemini › New chat › Message Gemini… | ADEFGIJKMNOX`abcd | 44 | 2276 |  |  |  |
+| gemini › Make a backgroundA picture for your lock screen › What the picture shows | ADEFGILMNX`abc | 44 | 2272 |  |  |  |
+| gemini › More | ACDEGIJLMNOWX\`bcd | 18 | 111 |  |  |  |
+| gemini › More › Delete | ADEGILMNOX`bcd | 14 | 42 |  |  |  |
+| gemini › More › Rename | ADEGILMNOX`bcd | 14 | 671 |  |  |  |
+| gemini › New chat | ACDEFGIJLMNNOWX\`abcd | 23 | 289 |  |  |  |
+| gemini › New chat › Chat options | ADEFIJLMNOX`abcd | 16 | 145 |  |  |  |
+| gemini › New chat › Message Gemini… | ADEFGIJLMNOX`abcd | 44 | 2276 |  |  |  |
 | gemini › New chat › Next page | c | 2 | 24 |  |  |  |
-| gemini › New chat › Paste API key | ADEFGIJKMNOX`abcd | 17 | 815 |  |  |  |
-| gemini › New chat › Send | ADEFGIJKMNOX`abcd | 19 | 213 |  |  |  |
+| gemini › New chat › Paste API key | ADEFGIJLMNOX`abcd | 17 | 815 |  |  |  |
+| gemini › New chat › Send | ADEFGIJLMNOX`abcd | 19 | 213 |  |  |  |
 | gemini › Next page | c | 1 | 14 |  |  |  |
-| gemini › Paste API key | ACDEFGIJKMNOWX\`abcd | 20 | 959 |  |  |  |
+| gemini › Paste API key | ACDEFGIJLMNOWX\`abcd | 20 | 959 |  |  |  |
 | gemini › Paste API key › Cancel | GN | 3 | 29 |  |  |  |
-| gemini › Settings | ACDEFGIJKMNOWX\`abcd | 49 | 588 | measured off, but right: its l's are drawn taller than its capitals: the letters' middle is right |  |  |
-| gemini › Settings › Delete all chats | ADEFGIJKMNOX`abcd | 18 | 75 | measured off, but right: its l's are drawn taller than its capitals: the letters' middle is right |  |  |
+| gemini › Settings | ACDEFGIJLMNOWX\`abcd | 49 | 588 | measured off, but right: its l's are drawn taller than its capitals: the letters' middle is right |  |  |
+| gemini › Settings › Delete all chats | ADEFGIJLMNOX`abcd | 18 | 75 | measured off, but right: its l's are drawn taller than its capitals: the letters' middle is right |  |  |
 | gemini › Settings › Next page | Mc | 3 | 41 | measured off, but right: its l's are drawn taller than its capitals: the letters' middle is right |  |  |
-| gemini › Settings › No key yetNeeded to chatAdd | ADEFGIJKMNOWX`abcd | 18 | 863 |  |  |  |
-| gemini › Settings › PersonaDefault | ADEFGIJKMNOWX`abcd | 26 | 408 |  |  |  |
+| gemini › Settings › No key yetNeeded to chatAdd | ADEFGIJLMNOWX`abcd | 18 | 863 |  |  |  |
+| gemini › Settings › PersonaDefault | ADEFGIJLMNOWX`abcd | 26 | 408 |  |  |  |
 | gemini › Settings › Web searchGround answers with Google Search | N | 2 | 22 |  |  |  |
-| gemini › Settings › gemini-3.8-flashTap to choose another | ADEFGIJKMNOWX`abcd | 26 | 348 |  |  |  |
+| gemini › Settings › gemini-3.8-flashTap to choose another | ADEFGIJLMNOWX`abcd | 26 | 348 |  |  |  |
 
 ## habits
 
@@ -953,14 +1014,14 @@ Last swept 2026-12-30 06:04 (UTC). 5 more taps were left out (the limit of taps 
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| habits | ACDEFIJKMNOWXabcd | 33 | 368 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| habits › New habit | ACDEFIJKMNOWXabcd | 66 | 3344 |  |  |  |
-| habits › New habit › Add habit | ACDEFIKMNOWXabcd | 39 | 501 |  |  |  |
+| habits | ACDEFIJLMNOWXabcd | 33 | 368 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| habits › New habit | ACDEFIJLMNOWXabcd | 66 | 3344 |  |  |  |
+| habits › New habit › Add habit | ACDEFILMNOWXabcd | 39 | 501 |  |  |  |
 | habits › New habit › Book | AE | 4 | 118 |  |  |  |
-| habits › New habit › Habit | ACDFIJKMNOWXabcd | 39 | 497 |  |  |  |
-| habits › New habit › Less | ACDEFIKMNOWXabcd | 24 | 296 |  |  |  |
+| habits › New habit › Habit | ACDFIJLMNOWXabcd | 39 | 497 |  |  |  |
+| habits › New habit › Less | ACDEFILMNOWXabcd | 24 | 296 |  |  |  |
 | habits › New habit › More | c | 2 | 20 |  |  |  |
-| habits › New habit › No, I tick it | ACDEFIKMNOWXabcd | 16 | 238 |  |  |  |
+| habits › New habit › No, I tick it | ACDEFILMNOWXabcd | 16 | 238 |  |  |  |
 | habits › Next page | c | 1 | 11 |  |  |  |
 
 ## highlights
@@ -969,15 +1030,15 @@ Last swept 2026-12-30 06:04 (UTC).
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| highlights | ACDEFGIJKMNOWXabcd | 42 | 477 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| highlights › FrankensteinMary Shelley · 1 highlight | ACDEGIJKMNOWXbcd | 16 | 103 |  |  |  |
+| highlights | ACDEFGIJLMNOWXabcd | 42 | 477 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| highlights › FrankensteinMary Shelley · 1 highlight | ACDEGIJLMNOWXbcd | 16 | 103 |  |  |  |
 | highlights › Jane EyreCharlotte Brontë · 1 highlight | ADWX | 4 | 24 |  |  |  |
-| highlights › MeditationsMarcus Aurelius · 2 highlights | ACEGIJKMNObcd | 14 | 97 |  |  |  |
+| highlights › MeditationsMarcus Aurelius · 2 highlights | ACEGIJLMNObcd | 14 | 97 |  |  |  |
 | highlights › MeditationsMarcus Aurelius · 2 highlights › Next page | c | 1 | 8 |  |  |  |
 | highlights › Next page | Mc | 4 | 48 |  |  |  |
 | highlights › Next page › FrankensteinMary Shelley · 1 highlight | Mc | 2 | 12 |  |  |  |
 | highlights › Next page › Previous page | M | 2 | 32 |  |  |  |
-| highlights › Pride and PrejudiceJane Austen · 1 highlight | ACDEGIJKMNOWXbcd | 16 | 103 |  |  |  |
+| highlights › Pride and PrejudiceJane Austen · 1 highlight | ACDEGIJLMNOWXbcd | 16 | 103 |  |  |  |
 | highlights › Refresh | A | 2 | 35 |  |  |  |
 | highlights › Refresh › FrankensteinMary Shelley · 1 highlight | A | 1 | 8 |  |  |  |
 | highlights › Refresh › MeditationsMarcus Aurelius · 2 highlights | A | 1 | 8 |  |  |  |
@@ -985,13 +1046,13 @@ Last swept 2026-12-30 06:04 (UTC).
 | highlights › Refresh › Review5 highlights5 new · about 2 minutes | A | 1 | 12 |  |  |  |
 | highlights › Refresh › WaldenHenry David Thoreau · 2 highlights | A | 1 | 8 |  |  |  |
 | highlights › Refresh › “I am no bird; and no net ensnares me: I am a free | A | 1 | 8 |  |  |  |
-| highlights › Review5 highlights5 new · about 2 minutes | ACDEGIJKMNOWXbcd | 16 | 167 |  |  |  |
-| highlights › Review5 highlights5 new · about 2 minutes › AgainTomorrow | ACDEGIJKMNOWXbcd | 22 | 221 |  |  |  |
+| highlights › Review5 highlights5 new · about 2 minutes | ACDEGIJLMNOWXbcd | 16 | 167 |  |  |  |
+| highlights › Review5 highlights5 new · about 2 minutes › AgainTomorrow | ACDEGIJLMNOWXbcd | 22 | 221 |  |  |  |
 | highlights › Review5 highlights5 new · about 2 minutes › Good4 days | A | 1 | 12 |  |  |  |
-| highlights › Review5 highlights5 new · about 2 minutes › More | ACDEGIJKMNOWXbcd | 16 | 156 |  |  |  |
-| highlights › WaldenHenry David Thoreau · 2 highlights | ACDEGIJKMNOWXbcd | 22 | 133 |  |  |  |
+| highlights › Review5 highlights5 new · about 2 minutes › More | ACDEGIJLMNOWXbcd | 16 | 156 |  |  |  |
+| highlights › WaldenHenry David Thoreau · 2 highlights | ACDEGIJLMNOWXbcd | 22 | 133 |  |  |  |
 | highlights › WaldenHenry David Thoreau · 2 highlights › Next page | c | 1 | 8 |  |  |  |
-| highlights › “I am no bird; and no net ensnares me: I am a free | ACEGIJKMNObcd | 13 | 87 |  |  |  |
+| highlights › “I am no bird; and no net ensnares me: I am a free | ACEGIJLMNObcd | 13 | 87 |  |  |  |
 | highlights › “Very little is needed to make a happy life; it is | DWX | 3 | 16 |  |  |  |
 
 ## home
@@ -1001,7 +1062,7 @@ Last swept 2026-12-31 01:05 (UTC). 440 more taps were left out (the limit of tap
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
 | home | ABCDEFIJKLMNORUWXY`abcde | 105 | 1174 | The greeting pushed the date; widgets' small lines cut at the largest text; the last row of apps under the page buttons. | All three, each with a test. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| home › All | BCDEFIKMOW`bcde | 22 | 401 |  |  |  |
+| home › All | BCDEFILMOW`bcde | 22 | 401 |  |  |  |
 | home › All › AI | BCDEIM`bc | 9 | 72 |  |  |  |
 | home › All › All | BCDEIM`bc | 39 | 446 |  |  |  |
 | home › All › Edit categories | BCDEIM`bc | 23 | 383 |  |  |  |
@@ -1057,11 +1118,11 @@ Last swept 2026-12-31 01:05 (UTC). 440 more taps were left out (the limit of tap
 | home › Athens11° Rain13° / 11° · 100% rain › More | b | 1 | 9 |  |  |  |
 | home › Athens11° Rain13° / 11° · 100% rain › Places | b | 1 | 10 |  |  |  |
 | home › Athens13° Rain13° / 11° · 100% rain | O | 2 | 81 |  |  |  |
-| home › Athens13° Rain13° / 11° · 98% rain | FKc | 8 | 235 |  |  |  |
+| home › Athens13° Rain13° / 11° · 98% rain | FLc | 8 | 235 |  |  |  |
 | home › Athens13° Rain13° / 11° · 98% rain › More | c | 1 | 5 |  |  |  |
 | home › Athens13° Rain13° / 11° · 98% rain › Next page | c | 3 | 58 |  |  |  |
 | home › Athens13° Rain13° / 11° · 98% rain › Places | c | 1 | 10 |  |  |  |
-| home › Athens5° Clear14° / 4° | AJLNRXYa | 26 | 1130 |  |  |  |
+| home › Athens5° Clear14° / 4° | AJKNRXYa | 26 | 1130 |  |  |  |
 | home › Athens9° Overcast13° / 8° | W | 4 | 117 |  |  |  |
 | home › Athens9° Overcast13° / 8° · 85% rain | de | 8 | 234 |  |  |  |
 | home › AthensNo forecastIt comes with Wi‑Fi | ` | 2 | 26 |  |  |  |
@@ -1079,7 +1140,7 @@ Last swept 2026-12-31 01:05 (UTC). 440 more taps were left out (the limit of tap
 | home › Calculator › Scientific | BCDEIM | 6 | 343 |  |  |  |
 | home › Calculator › Solve | BCDEIM | 6 | 320 |  |  |  |
 | home › Calculator › Units | CDEIM | 5 | 130 |  |  |  |
-| home › Calendar | EL | 4 | 86 |  |  |  |
+| home › Calendar | EK | 4 | 86 |  |  |  |
 | home › Calendar › Agenda | E | 2 | 38 |  |  |  |
 | home › Calendar › Dinner with Maria20:00 – 22:00 · The old harbour | E | 1 | 12 |  |  |  |
 | home › Calendar › Go to a date | E | 1 | 55 |  |  |  |
@@ -1090,7 +1151,7 @@ Last swept 2026-12-31 01:05 (UTC). 440 more taps were left out (the limit of tap
 | home › Calendar › Team standup09:30 – 10:00 · Every week | E | 1 | 12 |  |  |  |
 | home › CalendarFree dayNo events | R | 2 | 54 |  |  |  |
 | home › CalendarFree dayNo upcoming events | FYa | 6 | 131 | measured off, but right: a heading at the left margin that can be tapped, not a box: its room is the same above and below |  |  |
-| home › Claude | ABCEFIJKMNORWXY`abde | 50 | 609 |  |  |  |
+| home › Claude | ABCEFIJLMNORWXY`abde | 50 | 609 |  |  |  |
 | home › Claude › 123456 | BCIM | 10 | 498 |  |  |  |
 | home › Claude › 1On your computer, download kosbridge from the Kin | CI | 4 | 66 |  |  |  |
 | home › Claude › A computer127.0.0.1:8018, no code yet | M | 3 | 60 |  |  |  |
@@ -1104,7 +1165,7 @@ Last swept 2026-12-31 01:05 (UTC). 440 more taps were left out (the limit of tap
 | home › Clock › Stopwatch | BCDEIM | 6 | 102 |  |  |  |
 | home › Clock › Timer | BCDEIM | 7 | 176 |  |  |  |
 | home › Clock › World | BCDEIM | 6 | 92 |  |  |  |
-| home › Companion | ABCDEIJLMNRXYa | 18 | 224 |  |  |  |
+| home › Companion | ABCDEIJKMNRXYa | 18 | 224 |  |  |  |
 | home › Companion › About | C | 1 | 13 |  |  |  |
 | home › Companion › Feed | BCDE | 4 | 71 |  |  |  |
 | home › Companion › Heal | E | 1 | 4 |  |  |  |
@@ -1132,7 +1193,7 @@ Last swept 2026-12-31 01:05 (UTC). 440 more taps were left out (the limit of tap
 | home › Files › documentsFolder · Today 17:37 | DI | 2 | 48 |  |  |  |
 | home › Files › documentsFolder · Today 17:49 | M | 1 | 24 |  |  |  |
 | home › Files › documentsFolder · Today 17:54 | E | 1 | 24 |  |  |  |
-| home › Flashcards | ABCDEFIJKMNORWXYabcde | 52 | 742 |  |  |  |
+| home › Flashcards | ABCDEFIJLMNORWXYabcde | 52 | 742 |  |  |  |
 | home › Focus | ABCDEFIJKLMNORWXYabcde | 42 | 1061 |  |  |  |
 | home › Gemini | ABCDEFIJKLMNORWXY`abcde | 49 | 797 |  |  |  |
 | home › Gemini › A name for the boat14:02 | C | 1 | 11 |  |  |  |
@@ -1146,8 +1207,8 @@ Last swept 2026-12-31 01:05 (UTC). 440 more taps were left out (the limit of tap
 | home › Gemini › Settings | CDEIM | 10 | 170 |  |  |  |
 | home › Habits | ABCDEFIJKLMNORWXY`abcde | 46 | 550 |  |  |  |
 | home › Habits › New habit | DE | 6 | 344 |  |  |  |
-| home › Highlights | ACDEJLMRWYbcde | 32 | 414 |  |  |  |
-| home › Journal | ABCDEFIJKMNORWXY`abcde | 52 | 523 |  |  |  |
+| home › Highlights | ACDEJKMRWYbcde | 32 | 414 |  |  |  |
+| home › Journal | ABCDEFIJLMNORWXY`abcde | 52 | 523 |  |  |  |
 | home › Journal › Awful | D | 2 | 23 |  |  |  |
 | home › Journal › Good | D | 2 | 23 |  |  |  |
 | home › Journal › History | D | 1 | 8 |  |  |  |
@@ -1171,13 +1232,13 @@ Last swept 2026-12-31 01:05 (UTC). 440 more taps were left out (the limit of tap
 | home › Library › Tides of the harbourPDF | BCDEIM | 6 | 24 |  |  |  |
 | home › Library › WaldenHenry David Thoreau · MOBI | BCDEI | 5 | 20 |  |  |  |
 | home › Library › Where I look | C | 1 | 12 |  |  |  |
-| home › Local AI | ABCDEIJLMNRXYa | 34 | 542 |  |  |  |
+| home › Local AI | ABCDEIJKMNRXYa | 34 | 542 |  |  |  |
 | home › Local AI › Connect | BDEIM | 11 | 165 |  |  |  |
 | home › Local AI › New chat | BDEIM | 5 | 73 |  |  |  |
 | home › Local AI › Settings | BDEIM | 9 | 148 |  |  |  |
 | home › News | ABCDEFIJKLMNORWXYabcde | 54 | 561 |  |  |  |
 | home › Next page | MYc | 10 | 154 |  |  |  |
-| home › Notes | ABCDEFIJKMNORWXY`abcde | 46 | 619 |  |  |  |
+| home › Notes | ABCDEFIJLMNORWXY`abcde | 46 | 619 |  |  |  |
 | home › Notes › A note without a title, about the Left Hand of Dar | BCEIM | 5 | 51 |  |  |  |
 | home › Notes › Ideas for the garden#home #ideas · Tomatoes along | BCDEIM | 6 | 80 |  |  |  |
 | home › Notes › New note | BCDEIM | 6 | 345 |  |  |  |
@@ -1185,11 +1246,11 @@ Last swept 2026-12-31 01:05 (UTC). 440 more taps were left out (the limit of tap
 | home › Notes › Recently deleted | BCDEIM | 6 | 62 |  |  |  |
 | home › Notes › Search notes | BCDEIM | 13 | 693 |  |  |  |
 | home › Notes › Trip to Lisbon#travel · Flights on the 12th, back | BCDEIM | 7 | 117 |  |  |  |
-| home › Pip: A question | AJLNX | 5 | 82 |  |  |  |
+| home › Pip: A question | AJKNX | 5 | 82 |  |  |  |
 | home › Previous page | Y | 3 | 67 |  |  |  |
 | home › Receive | ACDEIJMRWYbcde | 21 | 208 |  |  |  |
-| home › Self-test | ACDEJLMRY | 49 | 816 |  |  |  |
-| home › Settings | ACDEIJLMRY | 42 | 1095 |  |  |  |
+| home › Self-test | ACDEJKMRY | 49 | 816 |  |  |  |
+| home › Settings | ACDEIJKMRY | 42 | 1095 |  |  |  |
 | home › Sketch | ABCDEFIJKLMNORWXY`abcde | 44 | 474 |  |  |  |
 | home › Sketch › New sketch | BCDEIM | 6 | 122 |  |  |  |
 | home › Sketch › Options | BCDEIM | 6 | 59 |  |  |  |
@@ -1197,9 +1258,9 @@ Last swept 2026-12-31 01:05 (UTC). 440 more taps were left out (the limit of tap
 | home › Sketch › Plan of the garden26 Dec · 1 stroke | C | 1 | 21 |  |  |  |
 | home › Sketch › The harbour27 Dec · 3 strokes | BDEIM | 5 | 101 |  |  |  |
 | home › Sketch › The harbour28 Dec · 3 strokes | C | 1 | 21 |  |  |  |
-| home › Store | ACDEIJLMRYc | 32 | 685 |  |  |  |
-| home › Tasks5 open2 due · Finish the lock screen | ABCDEIJLMNWX`c | 20 | 393 | measured off, but right: a fact of its own, whole on its line; the dot stays with the one before it (ui.line) |  |  |
-| home › Tasks5 open2 due · Finish the lock screen that goe | Kb | 3 | 47 |  |  |  |
+| home › Store | ACDEIJKMRYc | 32 | 685 |  |  |  |
+| home › Tasks5 open2 due · Finish the lock screen | ABCDEIJKMNWX`c | 20 | 393 | measured off, but right: a fact of its own, whole on its line; the dot stays with the one before it (ui.line) |  |  |
+| home › Tasks5 open2 due · Finish the lock screen that goe | Lb | 3 | 47 |  |  |  |
 | home › Tasks5 open2 due · Finish the lock screen that goe › !! Finish the lock screen that goes on for much lo | b | 3 | 29 |  |  |  |
 | home › Tasks5 open2 due · Finish the lock screen that goe › Add a task… | b | 3 | 157 |  |  |  |
 | home › Tasks5 open2 due · Finish the lock screen that goe › Clean the bicycle that goes on for much longer tha | b | 3 | 29 |  |  |  |
@@ -1222,9 +1283,9 @@ Last swept 2026-12-31 01:05 (UTC). 440 more taps were left out (the limit of tap
 | home › Tasks50 open20 due · Finish the lock screen 1 | Ode | 18 | 359 |  |  |  |
 | home › TasksAll doneNothing to do | FRYa | 5 | 61 |  |  |  |
 | home › To-Do | I | 1 | 25 |  |  |  |
-| home › Today | ACDEIJLMRYc | 39 | 808 |  |  |  |
+| home › Today | ACDEIJKMRYc | 39 | 808 |  |  |  |
 | home › TodayDinner with Maria 1020:00 | O | 5 | 99 |  |  |  |
-| home › TodayDinner with Maria that goes on for much longe | Kb | 5 | 69 |  |  |  |
+| home › TodayDinner with Maria that goes on for much longe | Lb | 5 | 69 |  |  |  |
 | home › TodayDinner with Maria that goes on for much longe › Subscribed calendars | b | 2 | 19 |  |  |  |
 | home › TodayDinner with Maria20:00 | BCDEIM`c | 17 | 288 |  |  |  |
 | home › TodayDinner with Maria20:00 › Agenda | BCDIM` | 15 | 226 |  |  |  |
@@ -1277,11 +1338,11 @@ Last swept 2026-12-31 01:05 (UTC). 440 more taps were left out (the limit of tap
 | home › hold Athens11° Rain13° / 11° · 100% rain › Move right | b | 6 | 30 |  |  |  |
 | home › hold Athens11° Rain13° / 11° · 100% rain › Remove from Home | b | 6 | 30 |  |  |  |
 | home › hold Athens13° Rain13° / 11° · 100% rain | O | 1 | 9 |  |  |  |
-| home › hold Athens13° Rain13° / 11° · 98% rain | FKc | 3 | 23 |  |  |  |
+| home › hold Athens13° Rain13° / 11° · 98% rain | FLc | 3 | 23 |  |  |  |
 | home › hold Athens13° Rain13° / 11° · 98% rain › Change to another widget | c | 5 | 24 |  |  |  |
 | home › hold Athens13° Rain13° / 11° · 98% rain › Move right | c | 6 | 66 |  |  |  |
 | home › hold Athens13° Rain13° / 11° · 98% rain › Remove from Home | c | 6 | 66 |  |  |  |
-| home › hold Athens5° Clear14° / 4° | AJLNRXYa | 8 | 76 |  |  |  |
+| home › hold Athens5° Clear14° / 4° | AJKNRXYa | 8 | 76 |  |  |  |
 | home › hold Athens9° Overcast13° / 8° | W | 1 | 10 |  |  |  |
 | home › hold Athens9° Overcast13° / 8° · 85% rain | de | 2 | 20 |  |  |  |
 | home › hold AthensNo forecastIt comes with Wi‑Fi | ` | 1 | 9 |  |  |  |
@@ -1291,7 +1352,7 @@ Last swept 2026-12-31 01:05 (UTC). 440 more taps were left out (the limit of tap
 | home › hold Clock | ABCDEFIJKLMNORWXY`abcde | 23 | 121 |  |  |  |
 | home › hold Clock › CategoryEssentials | BCDEIM` | 15 | 343 |  |  |  |
 | home › hold Clock › Put on the bottom bar | BCDEIM` | 27 | 322 |  |  |  |
-| home › hold Companion | ABCDEIJLMNRXYa | 14 | 77 |  |  |  |
+| home › hold Companion | ABCDEIJKMNRXYa | 14 | 77 |  |  |  |
 | home › hold Companion › CategoryEssentials | BDE | 6 | 144 |  |  |  |
 | home › hold Companion › Put on the bottom bar | DE | 4 | 66 |  |  |  |
 | home › hold Cooking | BNXa | 4 | 24 |  |  |  |
@@ -1299,8 +1360,8 @@ Last swept 2026-12-31 01:05 (UTC). 440 more taps were left out (the limit of tap
 | home › hold Files | BNWX`abcde | 10 | 53 |  |  |  |
 | home › hold Files › CategoryTools | B | 2 | 36 |  |  |  |
 | home › hold Files › Put on the bottom bar | B | 6 | 22 |  |  |  |
-| home › hold Journal | FKOW`bcde | 9 | 44 |  |  |  |
-| home › hold News | ACDEIJLMRY | 10 | 53 |  |  |  |
+| home › hold Journal | FLOW`bcde | 9 | 44 |  |  |  |
+| home › hold News | ACDEIJKMRY | 10 | 53 |  |  |  |
 | home › hold Sketch | BNWX`abcde | 10 | 53 |  |  |  |
 | home › hold Sketch › CategoryEssentials | B | 2 | 36 |  |  |  |
 | home › hold Sketch › Put on the bottom bar | B | 6 | 22 |  |  |  |
@@ -1313,22 +1374,22 @@ Last swept 2026-12-31 01:05 (UTC). 5 more taps were left out (the limit of taps 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
 | journal | ACDEFIJKLMNORWXYabcd | 46 | 480 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| journal › 1 year ago · GreatThe first snow of the winter. | ACDEIJLMNOWXcd | 30 | 326 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
-| journal › 1 year ago · GreatThe first snow of the winter. th | Kb | 5 | 43 |  |  |  |
-| journal › 1 year ago · GreatThe first snow of the winter. th › Awful | Kb | 5 | 43 |  |  |  |
-| journal › 1 year ago · GreatThe first snow of the winter. th › Delete entry | Kb | 2 | 6 |  |  |  |
-| journal › 1 year ago · GreatThe first snow of the winter. th › Write as much or as little as you like… | K | 2 | 96 |  |  |  |
+| journal › 1 year ago · GreatThe first snow of the winter. | ACDEIJKMNOWXcd | 30 | 326 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
+| journal › 1 year ago · GreatThe first snow of the winter. th | Lb | 5 | 43 |  |  |  |
+| journal › 1 year ago · GreatThe first snow of the winter. th › Awful | Lb | 5 | 43 |  |  |  |
+| journal › 1 year ago · GreatThe first snow of the winter. th › Delete entry | Lb | 2 | 6 |  |  |  |
+| journal › 1 year ago · GreatThe first snow of the winter. th › Write as much or as little as you like… | L | 2 | 96 |  |  |  |
 | journal › 1 year ago · GreatThe first snow of the winter. th › Write what you like… | b | 3 | 144 |  |  |  |
 | journal › 1 year ago · GreatThe first snow of the winter. › Awful | CDEIMOWcd | 20 | 207 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
 | journal › 1 year ago · GreatThe first snow of the winter. › Delete entry | CDEIMOWcd | 9 | 27 |  |  |  |
 | journal › 1 year ago · GreatThe first snow of the winter. › Next page | c | 2 | 16 |  |  |  |
 | journal › 1 year ago · GreatThe first snow of the winter. › Write as much or as little as you like… | CDEIO | 10 | 480 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
 | journal › 1 year ago · GreatThe first snow of the winter. › Write what you like… | Wd | 5 | 240 | measured off, but right: an f leans over to the right: the word is centred by its width, like its neighbours |  |  |
-| journal › A note from PipYou marked this today: “It is good | AJLNX | 5 | 15 |  |  |  |
+| journal › A note from PipYou marked this today: “It is good | AJKNX | 5 | 15 |  |  |  |
 | journal › Awful | ACDEFIJKLMNRWXYabcd | 44 | 459 |  |  |  |
-| journal › Awful › History | CDEFIKMWbcd | 15 | 94 |  |  |  |
+| journal › Awful › History | CDEFILMWbcd | 15 | 94 |  |  |  |
 | journal › Awful › Next page | Mc | 3 | 29 |  |  |  |
-| journal › Awful › Write as much or as little as you like… | CDEFIK | 12 | 576 |  |  |  |
+| journal › Awful › Write as much or as little as you like… | CDEFIL | 12 | 576 |  |  |  |
 | journal › Awful › Write what you like… | Wbcd | 16 | 782 |  |  |  |
 | journal › Bad | O | 2 | 23 |  |  |  |
 | journal › Bad › History | O | 1 | 8 |  |  |  |
@@ -1337,14 +1398,14 @@ Last swept 2026-12-31 01:05 (UTC). 5 more taps were left out (the limit of taps 
 | journal › History › Friday 25Up early. Wrote for an hour before the ot | DW | 4 | 38 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
 | journal › History › Next page | c | 1 | 8 |  |  |  |
 | journal › History › Thursday 24A slow, good day. Finished the first pa | DW | 4 | 38 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
-| journal › History › Thursday 24Up early. Wrote for an hour before the | CEIKMObcd | 21 | 212 |  |  |  |
-| journal › History › Tuesday 22Rain all day; tea and the garden plans. | Kb | 5 | 43 |  |  |  |
+| journal › History › Thursday 24Up early. Wrote for an hour before the | CEILMObcd | 21 | 212 |  |  |  |
+| journal › History › Tuesday 22Rain all day; tea and the garden plans. | Lb | 5 | 43 |  |  |  |
 | journal › History › Tuesday 22Rain all day; tea and the garden plans.O | CEIMOcd | 16 | 169 |  |  |  |
-| journal › History › Wednesday 23A slow, good day. Finished the first p | CEIKMObcd | 21 | 212 |  |  |  |
+| journal › History › Wednesday 23A slow, good day. Finished the first p | CEILMObcd | 21 | 212 |  |  |  |
 | journal › History › Wednesday 23Rain all day; tea and the garden plans | DW | 4 | 38 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
 | journal › Next page | MYc | 4 | 40 |  |  |  |
 | journal › Pip: A question | AJNX | 4 | 63 |  |  |  |
-| journal › Write as much or as little as you like… | CDEFIKORY | 19 | 920 |  |  |  |
+| journal › Write as much or as little as you like… | CDEFILORY | 19 | 920 |  |  |  |
 | journal › Write as much or as little as you like… › History | F | 1 | 8 |  |  |  |
 | journal › Write what you like… | NWXabcd | 26 | 1278 |  |  |  |
 
@@ -1354,7 +1415,7 @@ Last swept 2026-12-30 06:04 (UTC). 103 more taps were left out (the limit of tap
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| library | ABCDEFGIJKMNOWX`abcd | 48 | 858 | A long title cut on the black card; “Best streak” against its frame. | Two lines; smaller letters at the largest text. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| library | ABCDEFGIJLMNOWX`abcd | 48 | 858 | A long title cut on the black card; “Best streak” against its frame. | Two lines; smaller letters at the largest text. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | library › A Winter StoryAda Finch · TXT | ABDEGIMNWX`c | 72 | 528 |  |  |  |
 | library › A Winter StoryAda Finch · TXT › Text size | BE | 2 | 8 |  |  |  |
 | library › All 4 | ABCDEN` | 12 | 254 |  |  |  |
@@ -1372,8 +1433,8 @@ Last swept 2026-12-30 06:04 (UTC). 103 more taps were left out (the limit of tap
 | library › All 4 › TXT 1 | N` | 2 | 32 |  |  |  |
 | library › All 4 › The Keeper of the LightAda Finch · EPUB · 55% | C | 1 | 0 |  |  |  |
 | library › All 4 › WaldenHenry David Thoreau · MOBI · in the Kindle’s | ` | 1 | 11 |  |  |  |
-| library › Continue readingThe Left Hand of Darkness55% · abo | ABEFGIJKMNOWX`abcd | 18 | 16 |  |  |  |
-| library › EPUB 1 | ABCDEGJKMNWX`bc | 16 | 300 |  |  |  |
+| library › Continue readingThe Left Hand of Darkness55% · abo | ABEFGIJLMNOWX`abcd | 18 | 16 |  |  |  |
+| library › EPUB 1 | ABCDEGJLMNWX`bc | 16 | 300 |  |  |  |
 | library › EPUB 1 › All 4 | C | 2 | 53 |  |  |  |
 | library › EPUB 1 › Continue readingThe Left Hand of Darkness55% · abo | BC | 2 | 0 |  |  |  |
 | library › EPUB 1 › EPUB 1 | Eb | 2 | 38 |  |  |  |
@@ -1388,7 +1449,7 @@ Last swept 2026-12-30 06:04 (UTC). 103 more taps were left out (the limit of tap
 | library › EPUB 1 › Sort | BCDEMWX`b | 9 | 60 |  |  |  |
 | library › EPUB 1 › The Keeper of the LightAda Finch · EPUB · 55% | BCD | 3 | 0 |  |  |  |
 | library › EPUB 21 | d | 6 | 83 |  |  |  |
-| library › MOBI 1 | ABCDEGIJKMNWX`bc | 17 | 318 |  |  |  |
+| library › MOBI 1 | ABCDEGIJLMNWX`bc | 17 | 318 |  |  |  |
 | library › MOBI 1 › All 4 | I | 2 | 53 |  |  |  |
 | library › MOBI 1 › Continue readingThe Left Hand of Darkness55% · abo | BG | 2 | 0 |  |  |  |
 | library › MOBI 1 › MOBI 1 | b | 1 | 15 |  |  |  |
@@ -1409,12 +1470,12 @@ Last swept 2026-12-30 06:04 (UTC). 103 more taps were left out (the limit of tap
 | library › Next page › Refresh | M | 1 | 29 |  |  |  |
 | library › Next page › Search titles, authors | M | 3 | 186 |  |  |  |
 | library › Next page › Sort | M | 1 | 3 |  |  |  |
-| library › Options | ABCDEFGIJKMNWX`abcd | 19 | 230 |  |  |  |
+| library › Options | ABCDEFGIJLMNWX`abcd | 19 | 230 |  |  |  |
 | library › Options › About this book | BCDEIMa | 7 | 5 |  |  |  |
 | library › Options › Beam to another Kindle | BCDEIMa | 16 | 789 |  |  |  |
 | library › Options › Delete | BCDEIMa | 7 | 21 |  |  |  |
 | library › Options › Read | I | 6 | 54 |  |  |  |
-| library › PDF 1 | ABCDEGIJKMNWX`bc | 17 | 322 |  |  |  |
+| library › PDF 1 | ABCDEGIJLMNWX`bc | 17 | 322 |  |  |  |
 | library › PDF 1 › All 4 | EI | 4 | 106 |  |  |  |
 | library › PDF 1 › Continue readingThe Left Hand of Darkness55% · abo | DM | 2 | 0 |  |  |  |
 | library › PDF 1 › EPUB 1 | DI | 2 | 44 |  |  |  |
@@ -1428,7 +1489,7 @@ Last swept 2026-12-30 06:04 (UTC). 103 more taps were left out (the limit of tap
 | library › PDF 1 › TXT 1 | BI | 2 | 39 |  |  |  |
 | library › PDF 1 › Tides of the harbourPDF | I | 1 | 4 |  |  |  |
 | library › PDF 21 | d | 6 | 79 |  |  |  |
-| library › Reading6-day streak · 3 in progress | ABDEFGJKMNOWX`abcd | 47 | 1120 |  |  |  |
+| library › Reading6-day streak · 3 in progress | ABDEFGJLMNOWX`abcd | 47 | 1120 |  |  |  |
 | library › Reading6-day streak · 3 in progress › A Brief History of TimeStephen Hawking · 3% | ABDEFGMNOWX`a | 13 | 52 |  |  |  |
 | library › Reading6-day streak · 3 in progress › MeditationsMarcus Aurelius · 33% · about 87 days l | ABDEMNWX | 8 | 28 |  |  |  |
 | library › Reading6-day streak · 3 in progress › MeditationsMarcus Aurelius · 33% · about 93 days l | FGO`ab | 6 | 12 |  |  |  |
@@ -1436,29 +1497,29 @@ Last swept 2026-12-30 06:04 (UTC). 103 more taps were left out (the limit of tap
 | library › Reading6-day streak · 3 in progress › Refresh | AENWX | 14 | 318 |  |  |  |
 | library › Reading6-day streak · 3 in progress › The HobbitJ. R. R. Tolkien · Finished | ABDEFGMNOWX`a | 13 | 52 |  |  |  |
 | library › Reading6-day streak · 3 in progress › The Left Hand of DarknessUrsula K. Le Guin · 55% · | ANW | 3 | 0 |  |  |  |
-| library › Receive from your phone | ABCDEFGIJKMNOWX`abcd | 31 | 288 |  |  |  |
-| library › Receive from your phone › Nothing yetBooks go to the Library, notes to Notes | ABCDEFGIJKMNOWX`abd | 20 | 177 |  |  |  |
-| library › Refresh | ABDEFGIJKMNOWX`abcd | 51 | 933 |  |  |  |
+| library › Receive from your phone | ABCDEFGIJLMNOWX`abcd | 31 | 288 |  |  |  |
+| library › Receive from your phone › Nothing yetBooks go to the Library, notes to Notes | ABCDEFGIJLMNOWX`abd | 20 | 177 |  |  |  |
+| library › Refresh | ABDEFGIJLMNOWX`abcd | 51 | 933 |  |  |  |
 | library › Refresh › A Winter StoryAda Finch · TXT | ANOd | 24 | 168 |  |  |  |
-| library › Refresh › All 4 | AEGIKMNX | 16 | 366 |  |  |  |
+| library › Refresh › All 4 | AEGILMNX | 16 | 366 |  |  |  |
 | library › Refresh › All 84 | Od | 12 | 233 |  |  |  |
 | library › Refresh › Book number 10Some Author · PDF · in the Kindle’s | d | 6 | 77 |  |  |  |
 | library › Refresh › Book number 18Some Author · PDF · in the Kindle’s | d | 6 | 77 |  |  |  |
 | library › Refresh › Continue readingThe Left Hand of Darkness55% · abo | DXab | 4 | 8 |  |  |  |
-| library › Refresh › EPUB 1 | ABDEGIKNWX`b | 12 | 214 |  |  |  |
+| library › Refresh › EPUB 1 | ABDEGILNWX`b | 12 | 214 |  |  |  |
 | library › Refresh › EPUB 21 | Od | 10 | 180 |  |  |  |
-| library › Refresh › MOBI 1 | ADEGIKMNW`b | 13 | 236 |  |  |  |
+| library › Refresh › MOBI 1 | ADEGILMNW`b | 13 | 236 |  |  |  |
 | library › Refresh › MOBI 21 | Od | 10 | 176 |  |  |  |
 | library › Refresh › My ClippingsTXT | Fa | 2 | 16 |  |  |  |
 | library › Refresh › Next page | M | 1 | 29 |  |  |  |
 | library › Refresh › Options | ADEFGIMNO`bd | 12 | 146 |  |  |  |
-| library › Refresh › PDF 1 | ABDEGIKMNW`b | 12 | 221 |  |  |  |
+| library › Refresh › PDF 1 | ABDEGILMNW`b | 12 | 221 |  |  |  |
 | library › Refresh › PDF 21 | Od | 10 | 176 |  |  |  |
-| library › Refresh › Reading6-day streak · 3 in progress | ABDEFGIKMNOWX`a | 37 | 863 |  |  |  |
-| library › Refresh › Receive from your phone | ABDEFGIKMNOWX`abd | 26 | 225 |  |  |  |
-| library › Refresh › Search titles and authors | FGKOa | 14 | 777 |  |  |  |
+| library › Refresh › Reading6-day streak · 3 in progress | ABDEFGILMNOWX`a | 37 | 863 |  |  |  |
+| library › Refresh › Receive from your phone | ABDEFGILMNOWX`abd | 26 | 225 |  |  |  |
+| library › Refresh › Search titles and authors | FGLOa | 14 | 777 |  |  |  |
 | library › Refresh › Search titles, authors | ABDEIM | 16 | 929 |  |  |  |
-| library › Refresh › Sort | ADEFGIKNOWX`abd | 15 | 110 |  |  |  |
+| library › Refresh › Sort | ADEFGILNOWX`abd | 15 | 110 |  |  |  |
 | library › Refresh › TXT 1 | ABDEGIMNWX`b | 12 | 216 |  |  |  |
 | library › Refresh › TXT 21 | Od | 10 | 180 |  |  |  |
 | library › Refresh › The Keeper of the LightAda Finch · EPUB · 55% | ABDEGINX | 8 | 0 |  |  |  |
@@ -1466,7 +1527,7 @@ Last swept 2026-12-30 06:04 (UTC). 103 more taps were left out (the limit of tap
 | library › Refresh › WaldenHenry David Thoreau · MOBI | MN | 2 | 7 |  |  |  |
 | library › Refresh › WaldenHenry David Thoreau · MOBI · in the Kindle’s | W | 1 | 11 |  |  |  |
 | library › Refresh › Where I look | AN | 3 | 30 |  |  |  |
-| library › Search titles and authors | FGJKO`abd | 30 | 1669 |  |  |  |
+| library › Search titles and authors | FGJLO`abd | 30 | 1669 |  |  |  |
 | library › Search titles and authors › A Winter StoryAda Finch · TXT | G | 6 | 54 |  |  |  |
 | library › Search titles and authors › Receive from your phone | FGad | 6 | 54 |  |  |  |
 | library › Search titles and authors › Sort | d | 1 | 6 |  |  |  |
@@ -1488,13 +1549,13 @@ Last swept 2026-12-30 06:04 (UTC). 103 more taps were left out (the limit of tap
 | library › Search titles, authors › Tides of the harbourPDF | B | 1 | 1 |  |  |  |
 | library › Search titles, authors › Tides of the harbourPDF · in the Kindle’s reader | X | 1 | 11 |  |  |  |
 | library › Search titles, authors › WaldenHenry David Thoreau · MOBI · in the Kindle’s | X | 1 | 11 |  |  |  |
-| library › Sort | ABCEFGIJKMNOWX`abcd | 19 | 133 |  |  |  |
+| library › Sort | ABCEFGIJLMNOWX`abcd | 19 | 133 |  |  |  |
 | library › Sort › Author | AN | 5 | 91 |  |  |  |
 | library › Sort › Folder | AN | 5 | 95 |  |  |  |
-| library › Sort › Recently added | AIJKN`bd | 19 | 319 |  |  |  |
+| library › Sort › Recently added | AIJLN`bd | 19 | 319 |  |  |  |
 | library › Sort › Series | AN | 5 | 95 |  |  |  |
-| library › Sort › Title (A–Z) | ACEFGIJKMO` | 23 | 558 |  |  |  |
-| library › TXT 1 | ABCDEGJKMNWX`bc | 15 | 286 |  |  |  |
+| library › Sort › Title (A–Z) | ACEFGIJLMO` | 23 | 558 |  |  |  |
+| library › TXT 1 | ABCDEGJLMNWX`bc | 15 | 286 |  |  |  |
 | library › TXT 1 › All 4 | D | 2 | 51 |  |  |  |
 | library › TXT 1 › Continue readingThe Left Hand of Darkness55% · abo | C | 1 | 0 |  |  |  |
 | library › TXT 1 › MOBI 1 | CE | 2 | 44 |  |  |  |
@@ -1520,10 +1581,10 @@ Last swept 2026-12-30 14:11 (UTC). 159 more taps were left out (the limit of tap
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| news | ACDEFGIJKMNOWX\`abcd | 50 | 507 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| news | ACDEFGIJLMNOWX\`abcd | 50 | 507 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | news › A year at the lighthouseTue 22 Dec · Harbour Gazet | O | 4 | 40 |  |  |  |
 | news › A year at the lighthouseYesterday · Lamp & Sea | O | 4 | 40 |  |  |  |
-| news › All | ACDEGIJKMNOWX\`bcd | 53 | 536 |  |  |  |
+| news › All | ACDEGIJLMNOWX\`bcd | 53 | 536 |  |  |  |
 | news › All › A year at the lighthouse01:32 · Harbour Gazette | N | 6 | 36 |  |  |  |
 | news › All › A year at the lighthouse06:37 · Harbour Gazette | I | 4 | 40 |  |  |  |
 | news › All › Bread, salt and a good oven04:32 · Lamp & Sea | N | 6 | 36 |  |  |  |
@@ -1559,37 +1620,37 @@ Last swept 2026-12-30 14:11 (UTC). 159 more taps were left out (the limit of tap
 | news › Fewer gulls, more terns: the winter countMon 21 De | O | 4 | 40 |  |  |  |
 | news › Fewer gulls, more terns: the winter countTue 22 De | O | 4 | 40 |  |  |  |
 | news › Fewer gulls, more terns: the winter countYesterday | DGNW | 5 | 42 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
-| news › Follow a site | ACDEGIJKMNOWX\`bcd | 45 | 657 |  |  |  |
+| news › Follow a site | ACDEGIJLMNOWX\`bcd | 45 | 657 |  |  |  |
 | news › Follow a site › A site, like nasa.gov | ADNWX | 22 | 1126 |  |  |  |
-| news › Follow a site › A site’s address, like nasa.gov | EGIKM`bcd | 36 | 1877 |  |  |  |
-| news › Follow a site › ANSANews in Italian | ADEGIKNWX`bcd | 24 | 314 |  |  |  |
-| news › Follow a site › Ars TechnicaTechnology | ADEGIKNWX`bcd | 24 | 313 |  |  |  |
-| news › Follow a site › BBC NewsWorld news | ADEGIKNWX`bcd | 30 | 362 |  |  |  |
-| news › Follow a site › Follow ANSA | AKWX | 8 | 114 |  |  |  |
+| news › Follow a site › A site’s address, like nasa.gov | EGILM`bcd | 36 | 1877 |  |  |  |
+| news › Follow a site › ANSANews in Italian | ADEGILNWX`bcd | 24 | 314 |  |  |  |
+| news › Follow a site › Ars TechnicaTechnology | ADEGILNWX`bcd | 24 | 313 |  |  |  |
+| news › Follow a site › BBC NewsWorld news | ADEGILNWX`bcd | 30 | 362 |  |  |  |
+| news › Follow a site › Follow ANSA | ALWX | 8 | 114 |  |  |  |
 | news › Follow a site › Follow Ars Technica | Db | 4 | 57 |  |  |  |
-| news › Follow a site › Follow BBC News | K` | 3 | 41 |  |  |  |
+| news › Follow a site › Follow BBC News | L` | 3 | 41 |  |  |  |
 | news › Follow a site › Follow Hacker News | NWc | 5 | 49 |  |  |  |
 | news › Follow a site › Follow NPR | Wc | 5 | 49 |  |  |  |
 | news › Follow a site › Follow Nature | EIW | 3 | 48 |  |  |  |
-| news › Follow a site › Follow Quanta Magazine | K | 2 | 39 |  |  |  |
-| news › Follow a site › Hacker NewsWhat programmers read | ADEGIKNX`bcd | 23 | 325 |  |  |  |
+| news › Follow a site › Follow Quanta Magazine | L | 2 | 39 |  |  |  |
+| news › Follow a site › Hacker NewsWhat programmers read | ADEGILNX`bcd | 23 | 325 |  |  |  |
 | news › Follow a site › NASASpace | DEGINW`bcd | 10 | 108 |  |  |  |
 | news › Follow a site › NPRNews from the US | ADENWX | 15 | 196 |  |  |  |
-| news › Follow a site › NPRNews from the United States | GIK`bcd | 15 | 170 |  |  |  |
-| news › Follow a site › NatureScience | DEGIKNW`bcd | 11 | 124 |  |  |  |
+| news › Follow a site › NPRNews from the United States | GIL`bcd | 15 | 170 |  |  |  |
+| news › Follow a site › NatureScience | DEGILNW`bcd | 11 | 124 |  |  |  |
 | news › Follow a site › Next page | c | 3 | 40 |  |  |  |
 | news › Follow a site › Quanta MagazineScience and mathematics | DEGINW`bcd | 17 | 205 |  |  |  |
 | news › How a clockmaker reads the tide05:24 · Lamp & Sea | E | 3 | 30 |  |  |  |
 | news › How a clockmaker reads the tideTue 22 Dec · Lamp & | O | 4 | 40 |  |  |  |
 | news › How a clockmaker reads the tideYesterday · Harbour | d | 6 | 36 |  |  |  |
 | news › How a clockmaker reads the tideYesterday · Lamp & | ACDGMNWX\ | 41 | 324 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
-| news › Kept | ACDEGIJKMNOWX\`bcd | 18 | 219 |  |  |  |
+| news › Kept | ACDEGIJLMNOWX\`bcd | 18 | 219 |  |  |  |
 | news › Kept › Look for news | E`b | 3 | 34 |  |  |  |
 | news › Kept › More | DEGW`bc | 7 | 66 |  |  |  |
 | news › Kept › The oldest map of the coast is on show again, and | b | 6 | 36 |  |  |  |
 | news › Kept › The oldest map of the coast is on show again15:24 | E | 3 | 30 |  |  |  |
 | news › Kept › The oldest map of the coast is on show againYester | DW | 10 | 76 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
-| news › Look for news | ACDEFGIJKMNOWX\`abcd | 53 | 549 |  |  |  |
+| news › Look for news | ACDEFGIJLMNOWX\`abcd | 53 | 549 |  |  |  |
 | news › Look for news › A site’s address, like nasa.gov | Fa | 8 | 412 |  |  |  |
 | news › Look for news › All | ADEGIJMNWX`bcd | 43 | 440 |  |  |  |
 | news › Look for news › Ars TechnicaTechnology | Fa | 4 | 57 |  |  |  |
@@ -1610,14 +1671,14 @@ Last swept 2026-12-30 14:11 (UTC). 159 more taps were left out (the limit of tap
 | news › Look for news › The oldest map of the coast is on show again04:37 | I | 3 | 30 |  |  |  |
 | news › Look for news › The oldest map of the coast is on show again07:50 | M | 4 | 50 |  |  |  |
 | news › Look for news › What the new ferry timetable means for the islands | b | 6 | 36 |  |  |  |
-| news › More | ACDEFGIJKMNOWX\`abcd | 20 | 177 |  |  |  |
+| news › More | ACDEFGIJLMNOWX\`abcd | 20 | 177 |  |  |  |
 | news › More › Mark all as read | ADEGIMNWX`bcd | 16 | 215 |  |  |  |
 | news › More › Options | ADEFGIMNWX`abcd | 15 | 80 |  |  |  |
 | news › More › Sites | ADEFGIMNWX`acd | 15 | 165 |  |  |  |
 | news › Next page | c | 2 | 20 |  |  |  |
-| news › The Quarterly Review of Lighthouses, Harbours and | Kb | 2 | 22 |  |  |  |
+| news › The Quarterly Review of Lighthouses, Harbours and | Lb | 2 | 22 |  |  |  |
 | news › The Quarterly Review of Lighthouses, Harbours and › Harbour Gazettegazette.example · 4 articles | b | 2 | 8 |  |  |  |
-| news › The bridge is closed on Friday, and everything els | K | 1 | 10 |  |  |  |
+| news › The bridge is closed on Friday, and everything els | L | 1 | 10 |  |  |  |
 | news › The bridge is closed on Friday02:55 · Harbour Gaze | A | 1 | 11 |  |  |  |
 | news › The bridge is closed on Friday03:00 · Harbour Gaze | X | 1 | 7 |  |  |  |
 | news › The bridge is closed on Friday03:07 · Harbour Gaze | C | 1 | 11 |  |  |  |
@@ -1646,8 +1707,8 @@ Last swept 2026-12-30 14:11 (UTC). 159 more taps were left out (the limit of tap
 | news › The oldest map of the coast is on show againMon 21 | O | 4 | 40 |  |  |  |
 | news › The oldest map of the coast is on show againTue 22 | d | 6 | 36 |  |  |  |
 | news › The oldest map of the coast is on show againYester | DNWd | 22 | 149 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
-| news › The storm passes the harbour and every boat is saf | ACDEGIJKMNOWX\`bcd | 88 | 710 |  |  |  |
-| news › What the new ferry timetable means for the islands | ACDEGIJKMNOWX\`d | 76 | 626 |  |  |  |
+| news › The storm passes the harbour and every boat is saf | ACDEGIJLMNOWX\`bcd | 88 | 710 |  |  |  |
+| news › What the new ferry timetable means for the islands | ACDEGIJLMNOWX\`d | 76 | 626 |  |  |  |
 
 ## notes
 
@@ -1655,8 +1716,8 @@ Last swept 2026-12-30 06:04 (UTC). 77 more taps were left out (the limit of taps
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| notes | ABCDEFIJKMNOWX`abcd | 38 | 487 | A line cut by the title bar while writing; list numbers off the page. | Both, in every font. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| notes › A note without a title, about the Left Hand of Dar | ABCDEIJKMNWX`bc | 15 | 136 |  |  |  |
+| notes | ABCDEFIJLMNOWX`abcd | 38 | 487 | A line cut by the title bar while writing; list numbers off the page. | Both, in every font. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| notes › A note without a title, about the Left Hand of Dar | ABCDEIJLMNWX`bc | 15 | 136 |  |  |  |
 | notes › A note without a title, about the Left Hand of Dar › More | ABCDEIMNWX`b | 18 | 337 |  |  |  |
 | notes › A note without a title, about the Left Hand of Dar › Pin | ABCDEIMNWX`b | 12 | 108 |  |  |  |
 | notes › A note without a title, about the Left Hand of Dar › Write | ABCDEIMNWX`b | 12 | 198 |  |  |  |
@@ -1665,22 +1726,22 @@ Last swept 2026-12-30 06:04 (UTC). 77 more taps were left out (the limit of taps
 | notes › Ideas for the garden 19#home #ideas · Tomatoes alo | O | 1 | 13 |  |  |  |
 | notes › Ideas for the garden 3#home #ideas · Tomatoes alon | O | 1 | 13 |  |  |  |
 | notes › Ideas for the garden 7#home #ideas · Tomatoes alon | O | 1 | 13 |  |  |  |
-| notes › Ideas for the garden that goes on for much longer | Kb | 3 | 29 | measured off, but right: a tag too long for its chip ends in "…": the room after it is what no further letter filled |  |  |
+| notes › Ideas for the garden that goes on for much longer | Lb | 3 | 29 | measured off, but right: a tag too long for its chip ends in "…": the room after it is what no further letter filled |  |  |
 | notes › Ideas for the garden that goes on for much longer › More | b | 2 | 24 |  |  |  |
 | notes › Ideas for the garden that goes on for much longer › Pin | b | 2 | 16 | measured off, but right: a tag too long for its chip ends in "…": the room after it is what no further letter filled |  |  |
-| notes › Ideas for the garden that goes on for much longer › Write | Kb | 2 | 33 |  |  |  |
+| notes › Ideas for the garden that goes on for much longer › Write | Lb | 2 | 33 |  |  |  |
 | notes › Ideas for the garden#home #ideas · Tomatoes along | ABCDEIJMNWX`c | 13 | 144 |  |  |  |
 | notes › Ideas for the garden#home #ideas · Tomatoes along › #home | AD | 2 | 26 |  |  |  |
 | notes › Ideas for the garden#home #ideas · Tomatoes along › More | ABCDEIMNWX` | 16 | 309 |  |  |  |
 | notes › Ideas for the garden#home #ideas · Tomatoes along › Pin | ABCDEIMNWX` | 11 | 123 |  |  |  |
 | notes › Ideas for the garden#home #ideas · Tomatoes along › Write | ABCDEIMNWX` | 11 | 185 |  |  |  |
-| notes › New note | ABCDEFIJKMNOWX`abcd | 19 | 1040 |  |  |  |
-| notes › New note › Checklist | ACDEFIJKMO | 10 | 199 |  |  |  |
-| notes › New note › Done | ABCEFIJKMNOWX`abd | 17 | 239 |  |  |  |
-| notes › New note › Link | ACDEFIJKMO | 19 | 926 |  |  |  |
-| notes › New note › More | ABCDEFIJKMNOWX`abd | 22 | 403 |  |  |  |
-| notes › New note › Pin | ABCDEFIJKMNOWX`abd | 18 | 303 |  |  |  |
-| notes › New note › Sketch | ACDEFIJKMO | 10 | 209 |  |  |  |
+| notes › New note | ABCDEFIJLMNOWX`abcd | 19 | 1040 |  |  |  |
+| notes › New note › Checklist | ACDEFIJLMO | 10 | 199 |  |  |  |
+| notes › New note › Done | ABCEFIJLMNOWX`abd | 17 | 239 |  |  |  |
+| notes › New note › Link | ACDEFIJLMO | 19 | 926 |  |  |  |
+| notes › New note › More | ABCDEFIJLMNOWX`abd | 22 | 403 |  |  |  |
+| notes › New note › Pin | ABCDEFIJLMNOWX`abd | 18 | 303 |  |  |  |
+| notes › New note › Sketch | ACDEFIJLMO | 10 | 209 |  |  |  |
 | notes › Next page | c | 2 | 27 |  |  |  |
 | notes › Packing list 10#travel · Passport, charger, the Ki | Od | 2 | 20 |  |  |  |
 | notes › Packing list 10#travel · Passport, charger, the Ki › More | d | 2 | 34 |  |  |  |
@@ -1695,29 +1756,29 @@ Last swept 2026-12-30 06:04 (UTC). 77 more taps were left out (the limit of taps
 | notes › Packing list 6#travel · Passport, charger, the Kin › #travel | d | 1 | 8 |  |  |  |
 | notes › Packing list 6#travel · Passport, charger, the Kin › More | d | 2 | 34 |  |  |  |
 | notes › Packing list 6#travel · Passport, charger, the Kin › Pin | d | 1 | 8 |  |  |  |
-| notes › Packing list that goes on for much longer than any | Kb | 3 | 27 | measured off, but right: the same |  |  |
-| notes › Packing list that goes on for much longer than any › More | Kb | 3 | 48 |  |  |  |
-| notes › Packing list that goes on for much longer than any › Pin | Kb | 3 | 27 | measured off, but right: the same |  |  |
-| notes › Packing list that goes on for much longer than any › Write | Kb | 2 | 33 |  |  |  |
+| notes › Packing list that goes on for much longer than any | Lb | 3 | 27 | measured off, but right: the same |  |  |
+| notes › Packing list that goes on for much longer than any › More | Lb | 3 | 48 |  |  |  |
+| notes › Packing list that goes on for much longer than any › Pin | Lb | 3 | 27 | measured off, but right: the same |  |  |
+| notes › Packing list that goes on for much longer than any › Write | Lb | 2 | 33 |  |  |  |
 | notes › Packing list#travel · Passport, charger, the Kindl | ABCEIJMNWX`c | 12 | 141 |  |  |  |
 | notes › Packing list#travel · Passport, charger, the Kindl › #travel | CEIN | 4 | 52 |  |  |  |
 | notes › Packing list#travel · Passport, charger, the Kindl › More | ABCEIMNWX` | 15 | 281 |  |  |  |
 | notes › Packing list#travel · Passport, charger, the Kindl › Pin | ABCEIMNWX` | 10 | 112 |  |  |  |
 | notes › Packing list#travel · Passport, charger, the Kindl › Trip to LisbonSee Packing list. | N | 2 | 25 |  |  |  |
 | notes › Packing list#travel · Passport, charger, the Kindl › Write | ABCEIMNWX` | 10 | 165 |  |  |  |
-| notes › Recently deleted | ABCDEIJKMNWX`bc | 15 | 136 |  |  |  |
+| notes › Recently deleted | ABCDEIJLMNWX`bc | 15 | 136 |  |  |  |
 | notes › Recently deleted › Empty | ABCDEIMNWX`b | 12 | 36 |  |  |  |
 | notes › Recently deleted › Old shopping listDeleted 2 days ago · 28 days left | ABCDEIMNWX`b | 12 | 81 |  |  |  |
 | notes › Recently deleted › Options | ABI | 3 | 21 |  |  |  |
-| notes › Search notes | ABCDEFIJKMNOWX`abcd | 61 | 3128 |  |  |  |
+| notes › Search notes | ABCDEFIJLMNOWX`abcd | 61 | 3128 |  |  |  |
 | notes › Search notes › A note without a title, about the Left Hand of Dar | ACDEIN | 6 | 62 |  |  |  |
-| notes › Search notes › Ideas for the garden that goes on for much longer | K | 1 | 13 |  |  |  |
+| notes › Search notes › Ideas for the garden that goes on for much longer | L | 1 | 13 |  |  |  |
 | notes › Search notes › Ideas for the garden#home #ideas · Tomatoes along | CEN | 3 | 35 |  |  |  |
-| notes › Search notes › Packing list that goes on for much longer than any | K | 1 | 12 |  |  |  |
+| notes › Search notes › Packing list that goes on for much longer than any | L | 1 | 12 |  |  |  |
 | notes › Search notes › Packing list#travel · Passport, charger, the Kindl | AD | 2 | 28 |  |  |  |
-| notes › Search notes › Recently deleted | ADKN | 4 | 40 |  |  |  |
+| notes › Search notes › Recently deleted | ADLN | 4 | 40 |  |  |  |
 | notes › Search notes › Trip to Lisbon 21#travel · Flights on the 12th, ba | d | 2 | 20 |  |  |  |
-| notes › Search notes › Trip to Lisbon that goes on for much longer than a | K | 2 | 30 |  |  |  |
+| notes › Search notes › Trip to Lisbon that goes on for much longer than a | L | 2 | 30 |  |  |  |
 | notes › Trip to Lisbon 1#travel · Flights on the 12th, bac | Od | 3 | 35 |  |  |  |
 | notes › Trip to Lisbon 1#travel · Flights on the 12th, bac › More | Od | 3 | 58 |  |  |  |
 | notes › Trip to Lisbon 1#travel · Flights on the 12th, bac › Pin | Od | 3 | 34 |  |  |  |
@@ -1740,10 +1801,10 @@ Last swept 2026-12-30 06:04 (UTC). 77 more taps were left out (the limit of taps
 | notes › Trip to Lisbon 9#travel · Flights on the 12th, bac › #travel | d | 2 | 20 |  |  |  |
 | notes › Trip to Lisbon 9#travel · Flights on the 12th, bac › More | d | 2 | 34 |  |  |  |
 | notes › Trip to Lisbon 9#travel · Flights on the 12th, bac › Pin | d | 2 | 19 |  |  |  |
-| notes › Trip to Lisbon that goes on for much longer than a | Kb | 5 | 57 | measured off, but right: the same |  |  |
-| notes › Trip to Lisbon that goes on for much longer than a › More | Kb | 3 | 48 |  |  |  |
-| notes › Trip to Lisbon that goes on for much longer than a › Pin | Kb | 5 | 57 | measured off, but right: the same |  |  |
-| notes › Trip to Lisbon that goes on for much longer than a › Write | Kb | 5 | 79 |  |  |  |
+| notes › Trip to Lisbon that goes on for much longer than a | Lb | 5 | 57 | measured off, but right: the same |  |  |
+| notes › Trip to Lisbon that goes on for much longer than a › More | Lb | 3 | 48 |  |  |  |
+| notes › Trip to Lisbon that goes on for much longer than a › Pin | Lb | 5 | 57 | measured off, but right: the same |  |  |
+| notes › Trip to Lisbon that goes on for much longer than a › Write | Lb | 5 | 79 |  |  |  |
 | notes › Trip to Lisbon#travel · Flights on the 12th, back | ABCDEIJMNWX`c | 19 | 271 |  |  |  |
 | notes › Trip to Lisbon#travel · Flights on the 12th, back › #travel | AEJ | 3 | 50 |  |  |  |
 | notes › Trip to Lisbon#travel · Flights on the 12th, back › More | ABCDEIJMNWX` | 17 | 330 |  |  |  |
@@ -1758,44 +1819,44 @@ Last swept 2026-12-31 03:26 (UTC). 2 more taps were left out (the limit of taps 
 |---|---|---|---|---|---|---|
 | pet | ABCDEFHIJKLMNOPQRSTUVWXYZ[]^_a | 42 | 524 |  |  |  |
 | pet › About | ACEIJKLMOQT | 12 | 158 |  |  |  |
-| pet › About › Around KindleOS6 places | EIKO | 12 | 156 |  |  |  |
-| pet › About › Rename | EIKO | 4 | 192 |  |  |  |
+| pet › About › Around KindleOS6 places | EILO | 12 | 156 |  |  |  |
+| pet › About › Rename | EILO | 4 | 192 |  |  |  |
 | pet › About › Say goodbye | EIOQ | 4 | 12 |  |  |  |
-| pet › About › What I know about you | EIKO | 4 | 36 |  |  |  |
-| pet › About › Your birthday14 March | EIKQ | 4 | 152 |  |  |  |
+| pet › About › What I know about you | EILO | 4 | 36 |  |  |  |
+| pet › About › Your birthday14 March | EILQ | 4 | 152 |  |  |  |
 | pet › About › Your birthday29 February | O | 1 | 36 | measured off, but right: Measured in the picture (the Companion, Your birthday, lots of data): the ink of 10 stands on the rows of 8, 9 and 11 to 14 beside it (880 to 906, 27 high, as every other day), and those pass; the day under a finger, 29, has 39 above and 40 below. One cell measured 2 px off  |  |  |
 | pet › Bookworm | FHPRSVYZa | 9 | 33 |  |  |  |
 | pet › Bookworm › Choose the bookworm | FHPSVZ | 6 | 288 |  |  |  |
 | pet › Cat | HPRSVYZa | 8 | 29 |  |  |  |
 | pet › Cat › Choose the cat | HPSVZ | 5 | 240 |  |  |  |
 | pet › Feed | ABCDEIJKLMNOQTUWX[^ | 28 | 487 | measured off, but right: serif, 140 % with larger targets: a food that is neither new nor a favourite has no word under its name; its name stands on one line with Nuts and Seeds beside it (picture read 31 Dec) |  |  |
-| pet › Feed › Apple, likes it | BEKQUW[^ | 8 | 112 |  |  |  |
+| pet › Feed › Apple, likes it | BELQUW[^ | 8 | 112 |  |  |  |
 | pet › Feed › Berries, loves it | BEO[^ | 5 | 72 |  |  |  |
-| pet › Feed › Biscuit, not tried | BEIKQUW[ | 8 | 118 |  |  |  |
-| pet › Feed › Cake, not tried | EKQUW[^ | 7 | 100 |  |  |  |
-| pet › Feed › Carrot, not tried | BEKOQUW[^ | 9 | 130 |  |  |  |
-| pet › Feed › Cheese, likes it | BEKO[^ | 6 | 90 |  |  |  |
+| pet › Feed › Biscuit, not tried | BEILQUW[ | 8 | 118 |  |  |  |
+| pet › Feed › Cake, not tried | ELQUW[^ | 7 | 100 |  |  |  |
+| pet › Feed › Carrot, not tried | BELOQUW[^ | 9 | 130 |  |  |  |
+| pet › Feed › Cheese, likes it | BELO[^ | 6 | 90 |  |  |  |
 | pet › Feed › Fish, not tried | BEO[^ | 5 | 72 |  |  |  |
-| pet › Feed › Honey, not tried | BEKOW[^ | 7 | 98 |  |  |  |
-| pet › Feed › Nuts, not tried | EKUW[^ | 6 | 83 |  |  |  |
+| pet › Feed › Honey, not tried | BELOW[^ | 7 | 98 |  |  |  |
+| pet › Feed › Nuts, not tried | ELUW[^ | 6 | 83 |  |  |  |
 | pet › Feed › Porridge, likes it | BEQU[^ | 6 | 83 |  |  |  |
-| pet › Feed › Seeds, not tried | BEKOQUW[ | 8 | 115 |  |  |  |
-| pet › Feed › Soup, not tried | BEKOQW[ | 7 | 106 |  |  |  |
+| pet › Feed › Seeds, not tried | BELOQUW[ | 8 | 115 |  |  |  |
+| pet › Feed › Soup, not tried | BELOQW[ | 7 | 106 |  |  |  |
 | pet › Fox | FHPRSVYZa | 9 | 33 |  |  |  |
 | pet › Fox › Choose the fox | FHPSVZ | 6 | 288 |  |  |  |
 | pet › Hamster | FHPRSVYZa | 9 | 33 |  |  |  |
 | pet › Hamster › Choose the hamster | FHPSVZ | 6 | 288 |  |  |  |
 | pet › Heal | ACDEIJKLMNOQTUWX[]^ | 19 | 72 |  |  |  |
-| pet › Heal › MedicineOne spoon, against a cold | DEIKQU]^ | 8 | 124 |  |  |  |
-| pet › Heal › TeaWarm, and good for the tummy | EIKQU[]^ | 8 | 119 |  |  |  |
-| pet › Heal › ThermometerSee how it is | EKU]^ | 5 | 71 |  |  |  |
+| pet › Heal › MedicineOne spoon, against a cold | DEILQU]^ | 8 | 124 |  |  |  |
+| pet › Heal › TeaWarm, and good for the tummy | EILQU[]^ | 8 | 119 |  |  |  |
+| pet › Heal › ThermometerSee how it is | ELU]^ | 5 | 71 |  |  |  |
 | pet › Hedgehog | HPRSVYZa | 8 | 29 |  |  |  |
 | pet › Hedgehog › Choose the hedgehog | HPSVZ | 5 | 240 |  |  |  |
 | pet › How it is | ABCDEIJKLMNOTUWX[]^_ | 28 | 281 | measured off, but right: Measured in the picture (the Companion, How it is, 140 %, 30 Dec): its capitals stand on the middle of the row as "Fine" and "A bit dusty" above it; the y hangs below |  |  |
 | pet › How it is › FunFine | O | 1 | 13 |  |  |  |
 | pet › Ink drop | FHPRSVYZa | 9 | 33 |  |  |  |
 | pet › Ink drop › Choose the ink drop | FHPSVZ | 6 | 288 |  |  |  |
-| pet › Its book | ACIJLMOQT | 9 | 58 |  |  |  |
+| pet › Its book | ACIJKMOQT | 9 | 58 |  |  |  |
 | pet › Its book › Album29 pictures | O | 5 | 73 |  |  |  |
 | pet › Its book › Album5 pictures | IQ | 2 | 27 |  |  |  |
 | pet › Its book › Collection23 of 77 | IQ | 6 | 82 |  |  |  |
@@ -1805,67 +1866,67 @@ Last swept 2026-12-31 03:26 (UTC). 2 more taps were left out (the limit of taps 
 | pet › Its book › Growth40.0 cm · 5.0 kg | O | 1 | 14 |  |  |  |
 | pet › Its book › Reading together214 pages | IQ | 5 | 81 |  |  |  |
 | pet › Its book › Reading together3460 pages | O | 4 | 49 |  |  |  |
-| pet › Its places | ACIJLMOQT | 16 | 132 |  |  |  |
+| pet › Its places | ACIJKMOQT | 16 | 132 |  |  |  |
 | pet › Its places › Its roomPip is here | Q | 1 | 17 |  |  |  |
 | pet › Its places › The bathroomTub, towel and toothbrush | Q | 1 | 17 |  |  |  |
 | pet › Its places › The library4 books of yours | Q | 1 | 17 |  |  |  |
 | pet › Its places › Tickle Pip | O | 1 | 7 |  |  |  |
 | pet › Its things | ABCEIJKLMNOQTUX[^_ | 108 | 1313 |  |  |  |
 | pet › Its things › Bell, its own | O^ | 2 | 8 |  |  |  |
-| pet › Its things › Bell, on | BEIKQU[_ | 8 | 29 |  |  |  |
-| pet › Its things › Blocks, 25 leaves | EIKQ | 4 | 16 |  |  |  |
+| pet › Its things › Bell, on | BEILQU[_ | 8 | 29 |  |  |  |
+| pet › Its things › Blocks, 25 leaves | EILQ | 4 | 16 |  |  |  |
 | pet › Its things › Blocks, its own | O | 1 | 4 |  |  |  |
-| pet › Its things › Cactus, in its room | BEIKQU[ | 7 | 27 |  |  |  |
+| pet › Its things › Cactus, in its room | BEILQU[ | 7 | 27 |  |  |  |
 | pet › Its things › Cactus, its own | ^ | 1 | 4 |  |  |  |
 | pet › Its things › Cap, its own | O^ | 2 | 8 |  |  |  |
-| pet › Its things › Cap, on | BEIKU[ | 6 | 23 |  |  |  |
+| pet › Its things › Cap, on | BEILU[ | 6 | 23 |  |  |  |
 | pet › Its things › Checked wallpaper, 35 leaves | Q[_ | 3 | 10 |  |  |  |
 | pet › Its things › Checked wallpaper, its own | ^ | 1 | 4 |  |  |  |
-| pet › Its things › Clock, 45 leaves | BEIKQU[ | 7 | 27 |  |  |  |
+| pet › Its things › Clock, 45 leaves | BEILQU[ | 7 | 27 |  |  |  |
 | pet › Its things › Clock, its own | O^ | 2 | 8 |  |  |  |
 | pet › Its things › Crown, 120 leaves | BU[_ | 4 | 13 |  |  |  |
 | pet › Its things › Crown, its own | ^ | 1 | 4 |  |  |  |
-| pet › Its things › Cup, 60 leaves | BEIKQ | 5 | 20 |  |  |  |
+| pet › Its things › Cup, 60 leaves | BEILQ | 5 | 20 |  |  |  |
 | pet › Its things › Cup, in its room | O | 1 | 4 |  |  |  |
-| pet › Its things › Curtains, in its room | EIKQ | 4 | 16 |  |  |  |
+| pet › Its things › Curtains, in its room | EILQ | 4 | 16 |  |  |  |
 | pet › Its things › Curtains, its own | O | 1 | 4 |  |  |  |
-| pet › Its things › Dotted rug, in its room | EIKQU[ | 6 | 23 |  |  |  |
+| pet › Its things › Dotted rug, in its room | EILQU[ | 6 | 23 |  |  |  |
 | pet › Its things › Dotted rug, its own | O^ | 2 | 8 |  |  |  |
 | pet › Its things › Dotted wallpaper, 30 leaves | BQU[_ | 5 | 17 |  |  |  |
 | pet › Its things › Dotted wallpaper, its own | ^ | 1 | 4 |  |  |  |
-| pet › Its things › Flower, in spring | BEIKQU[_ | 8 | 7 |  |  |  |
+| pet › Its things › Flower, in spring | BEILQU[_ | 8 | 7 |  |  |  |
 | pet › Its things › Flower, its own | O^ | 2 | 8 |  |  |  |
-| pet › Its things › Garland of leaves, in autumn | BEIKQU[_ | 8 | 7 |  |  |  |
+| pet › Its things › Garland of leaves, in autumn | BEILQU[_ | 8 | 7 |  |  |  |
 | pet › Its things › Garland of leaves, its own | O^ | 2 | 8 |  |  |  |
-| pet › Its things › Globe, 35 leaves | BEIKQU[ | 7 | 27 |  |  |  |
+| pet › Its things › Globe, 35 leaves | BEILQU[ | 7 | 27 |  |  |  |
 | pet › Its things › Globe, its own | O^ | 2 | 8 |  |  |  |
-| pet › Its things › Half-moon glasses, 40 leaves | BEIKQU[_ | 8 | 29 |  |  |  |
+| pet › Its things › Half-moon glasses, 40 leaves | BEILQU[_ | 8 | 29 |  |  |  |
 | pet › Its things › Half-moon glasses, on | O^ | 2 | 8 |  |  |  |
-| pet › Its things › Kerchief, 25 leaves | BEIKU[_ | 7 | 25 |  |  |  |
+| pet › Its things › Kerchief, 25 leaves | BEILU[_ | 7 | 25 |  |  |  |
 | pet › Its things › Kerchief, its own | O^ | 2 | 8 |  |  |  |
-| pet › Its things › Key, 35 leaves | BEIKU[_ | 7 | 25 |  |  |  |
+| pet › Its things › Key, 35 leaves | BEILU[_ | 7 | 25 |  |  |  |
 | pet › Its things › Key, its own | O^ | 2 | 8 |  |  |  |
 | pet › Its things › Kite, its own | EIOQ | 4 | 16 |  |  |  |
-| pet › Its things › Leaves | BEIKOQU[^ | 48 | 420 |  |  |  |
-| pet › Its things › Monocle, 50 leaves | EKQU[_ | 6 | 21 |  |  |  |
+| pet › Its things › Leaves | BEILOQU[^ | 48 | 420 |  |  |  |
+| pet › Its things › Monocle, 50 leaves | ELQU[_ | 6 | 21 |  |  |  |
 | pet › Its things › Monocle, its own | O^ | 2 | 8 |  |  |  |
 | pet › Its things › Next page | _ | 6 | 66 |  |  |  |
-| pet › Its things › Nightcap, 25 leaves | BEIKQ[ | 6 | 24 |  |  |  |
+| pet › Its things › Nightcap, 25 leaves | BEILQ[ | 6 | 24 |  |  |  |
 | pet › Its things › Nightcap, its own | O^ | 2 | 8 |  |  |  |
-| pet › Its things › Party hat, 15 leaves | EIKQU[_ | 7 | 25 |  |  |  |
+| pet › Its things › Party hat, 15 leaves | EILQU[_ | 7 | 25 |  |  |  |
 | pet › Its things › Party hat, its own | O^ | 2 | 8 |  |  |  |
-| pet › Its things › Scarf, 25 leaves | EIKQU[_ | 7 | 25 |  |  |  |
+| pet › Its things › Scarf, 25 leaves | EILQU[_ | 7 | 25 |  |  |  |
 | pet › Its things › Scarf, on | O^ | 2 | 8 |  |  |  |
 | pet › Its things › Square glasses, its own | EIOQ[^_ | 7 | 26 |  |  |  |
-| pet › Its things › Star rug, 35 leaves | BEIKQU[ | 7 | 27 |  |  |  |
+| pet › Its things › Star rug, 35 leaves | BEILQU[ | 7 | 27 |  |  |  |
 | pet › Its things › Star rug, in its room | O^ | 2 | 8 |  |  |  |
-| pet › Its things › Starry wallpaper, 45 leaves | BEIKQU[_ | 8 | 29 |  |  |  |
+| pet › Its things › Starry wallpaper, 45 leaves | BEILQU[_ | 8 | 29 |  |  |  |
 | pet › Its things › Starry wallpaper, in its room | O^ | 2 | 8 |  |  |  |
-| pet › Its things › Straw hat, in summer | BEIKQU[_ | 8 | 7 |  |  |  |
+| pet › Its things › Straw hat, in summer | BEILQU[_ | 8 | 7 |  |  |  |
 | pet › Its things › Straw hat, its own | O | 1 | 4 |  |  |  |
-| pet › Its things › String of lights, 35 leaves | EIKQ | 4 | 16 |  |  |  |
+| pet › Its things › String of lights, 35 leaves | EILQ | 4 | 16 |  |  |  |
 | pet › Its things › String of lights, in its room | O | 1 | 4 |  |  |  |
-| pet › Its things › Striped rug, 25 leaves | EIKQU[ | 6 | 23 |  |  |  |
+| pet › Its things › Striped rug, 25 leaves | EILQU[ | 6 | 23 |  |  |  |
 | pet › Its things › Striped rug, its own | O^ | 2 | 8 |  |  |  |
 | pet › Its things › Striped wallpaper, 30 leaves | QU[_ | 4 | 13 |  |  |  |
 | pet › Its things › Striped wallpaper, its own | ^ | 1 | 4 |  |  |  |
@@ -1873,11 +1934,11 @@ Last swept 2026-12-31 03:26 (UTC). 2 more taps were left out (the limit of taps 
 | pet › Its things › Teddy, its own | O | 1 | 4 |  |  |  |
 | pet › Its things › Top hat, 60 leaves | BU[_ | 4 | 13 |  |  |  |
 | pet › Its things › Top hat, its own | ^ | 1 | 4 |  |  |  |
-| pet › Its things › Wavy wallpaper, 40 leaves | BEIKQU[_ | 8 | 29 |  |  |  |
+| pet › Its things › Wavy wallpaper, 40 leaves | BEILQU[_ | 8 | 29 |  |  |  |
 | pet › Its things › Wavy wallpaper, its own | O^ | 2 | 8 |  |  |  |
-| pet › Its things › Window box, in spring | EIKQ | 4 | 4 |  |  |  |
+| pet › Its things › Window box, in spring | EILQ | 4 | 4 |  |  |  |
 | pet › Its things › Window box, its own | O | 1 | 4 |  |  |  |
-| pet › Its things › Winged glasses, 35 leaves | BEIKQU[_ | 8 | 29 |  |  |  |
+| pet › Its things › Winged glasses, 35 leaves | BEILQU[_ | 8 | 29 |  |  |  |
 | pet › Its things › Winged glasses, its own | ^ | 1 | 4 |  |  |  |
 | pet › Its things › Wizard’s hat, 80 leaves | BU[_ | 4 | 13 |  |  |  |
 | pet › Its things › Wizard’s hat, on | ^ | 1 | 4 |  |  |  |
@@ -1893,10 +1954,10 @@ Last swept 2026-12-31 03:26 (UTC). 2 more taps were left out (the limit of taps 
 | pet › Play | ABCEIJKLMNOQTUWX[]^ | 29 | 156 |  |  |  |
 | pet › Play › BallA run after it: fun, and tiring | EOQUW[] | 7 | 99 |  |  |  |
 | pet › Play › BlocksA tower to build, and to topple | ^ | 1 | 12 |  |  |  |
-| pet › Play › GamesPairs, catch, hide and seek, a riddle a day… | EIKQW[] | 17 | 284 |  |  |  |
+| pet › Play › GamesPairs, catch, hide and seek, a riddle a day… | EILQW[] | 17 | 284 |  |  |  |
 | pet › Play › KiteIts favourite game | EQ[] | 4 | 58 |  |  |  |
-| pet › Play › PeekabooA quiet game | EKOQU[]^ | 8 | 118 |  |  |  |
-| pet › Play › Pick upUp in the air, and close | K] | 2 | 30 |  |  |  |
+| pet › Play › PeekabooA quiet game | ELOQU[]^ | 8 | 118 |  |  |  |
+| pet › Play › Pick upUp in the air, and close | L] | 2 | 30 |  |  |  |
 | pet › Play › TickleA giggle | ] | 1 | 12 |  |  |  |
 | pet › Rabbit | FHPRSVYZa | 9 | 33 |  |  |  |
 | pet › Rabbit › Choose the rabbit | FHPSVZ | 6 | 288 |  |  |  |
@@ -1917,7 +1978,7 @@ Last swept 2026-12-31 03:26 (UTC). 2 more taps were left out (the limit of taps 
 | pet › Sleep › What lies on the floor | EU] | 3 | 42 |  |  |  |
 | pet › Songbird | FHPRSVYZa | 9 | 33 |  |  |  |
 | pet › Songbird › Choose the songbird | FHPSVZ | 6 | 288 |  |  |  |
-| pet › Stroke Pip | ABCEIJLMOQTX[^ | 14 | 226 |  |  |  |
+| pet › Stroke Pip | ABCEIJKMOQTX[^ | 14 | 226 |  |  |  |
 | pet › Stroke Pip › About | EIOQ | 5 | 62 |  |  |  |
 | pet › Stroke Pip › Feed | BEIOQ[^ | 10 | 118 |  |  |  |
 | pet › Stroke Pip › Heal | BEIOQ[^ | 7 | 28 |  |  |  |
@@ -1932,8 +1993,8 @@ Last swept 2026-12-31 03:26 (UTC). 2 more taps were left out (the limit of taps 
 | pet › Stroke Pip › Wash | BEIOQ[^ | 9 | 43 |  |  |  |
 | pet › Stroke Pip › What lies on the floor | I | 1 | 18 |  |  |  |
 | pet › Stroke Pip › hold Stroke Pip | I | 1 | 18 |  |  |  |
-| pet › Talk with Pip | ACJLMNTX | 8 | 143 |  |  |  |
-| pet › The lamp | ACJLMNTWX[^ | 11 | 166 |  |  |  |
+| pet › Talk with Pip | ACJKMNTX | 8 | 143 |  |  |  |
+| pet › The lamp | ACJKMNTWX[^ | 11 | 166 |  |  |  |
 | pet › The lamp › Feed | W[^ | 6 | 66 |  |  |  |
 | pet › The lamp › Heal | W[ | 2 | 8 |  |  |  |
 | pet › The lamp › How it is | [^ | 4 | 32 | measured off, but right: Measured in the picture (the Companion, How it is, 140 %, 30 Dec): its capitals stand on the middle of the row as "Fine" and "A bit dusty" above it; the y hangs below |  |  |
@@ -1943,7 +2004,7 @@ Last swept 2026-12-31 03:26 (UTC). 2 more taps were left out (the limit of taps 
 | pet › The lamp › Wake | [ | 1 | 12 |  |  |  |
 | pet › The lamp › Wash | W[ | 4 | 18 |  |  |  |
 | pet › The lamp › What lies on the floor | W[ | 2 | 23 |  |  |  |
-| pet › Tickle Pip | ACJLMTUWX^ | 10 | 154 |  |  |  |
+| pet › Tickle Pip | ACJKMTUWX^ | 10 | 154 |  |  |  |
 | pet › Tickle Pip › Feed | UW^ | 6 | 64 |  |  |  |
 | pet › Tickle Pip › Heal | UW | 2 | 7 |  |  |  |
 | pet › Tickle Pip › How it is | W^ | 4 | 32 | measured off, but right: Measured in the picture (the Companion, How it is, 140 %, 30 Dec): its capitals stand on the middle of the row as "Fine" and "A bit dusty" above it; the y hangs below |  |  |
@@ -1957,7 +2018,7 @@ Last swept 2026-12-31 03:26 (UTC). 2 more taps were left out (the limit of taps 
 | pet › Wash › Brush teethBest after a meal | EIOW[] | 6 | 88 |  |  |  |
 | pet › Wash › PottySome time after a meal | DEQU[] | 6 | 88 |  |  |  |
 | pet › Wash › Tidy upSomething lies on the floor | DW] | 3 | 41 |  |  |  |
-| pet › What lies on the floor | ACEJLMNOQTX[^ | 13 | 208 |  |  |  |
+| pet › What lies on the floor | ACEJKMNOQTX[^ | 13 | 208 |  |  |  |
 | pet › What lies on the floor › About | EO | 2 | 28 |  |  |  |
 | pet › What lies on the floor › Feed | EOQ[^ | 7 | 83 |  |  |  |
 | pet › What lies on the floor › Heal | EOQ[^ | 5 | 20 |  |  |  |
@@ -1969,7 +2030,7 @@ Last swept 2026-12-31 03:26 (UTC). 2 more taps were left out (the limit of taps 
 | pet › What lies on the floor › Tickle Pip | O | 1 | 18 |  |  |  |
 | pet › What lies on the floor › Wash | EQ[^ | 6 | 28 |  |  |  |
 | pet › What lies on the floor › hold Stroke Pip | E | 1 | 18 |  |  |  |
-| pet › hold Stroke Pip | ABCJLMNOQTUWX[^ | 15 | 225 |  |  |  |
+| pet › hold Stroke Pip | ABCJKMNOQTUWX[^ | 15 | 225 |  |  |  |
 | pet › hold Stroke Pip › About | OQ | 3 | 34 |  |  |  |
 | pet › hold Stroke Pip › Feed | BOUW[^ | 11 | 121 |  |  |  |
 | pet › hold Stroke Pip › Heal | BOQUW[ | 6 | 23 |  |  |  |
@@ -1987,7 +2048,7 @@ Last swept 2026-12-31 03:26 (UTC).
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| petbeside | ACJLMNRTXYa | 20 | 191 |  |  |  |
+| petbeside | ACJKMNRTXYa | 20 | 191 |  |  |  |
 | petbeside › Athens4° Partly cloudy14° / 4° | a | 4 | 121 |  |  |  |
 | petbeside › Athens5° Clear14° / 4° | RY | 5 | 258 |  |  |  |
 | petbeside › Browser | RYa | 3 | 36 |  |  |  |
@@ -2030,7 +2091,7 @@ Last swept 2026-12-31 03:26 (UTC).
 | petbeside › hold Files | a | 1 | 6 |  |  |  |
 | petbeside › hold News | RY | 2 | 9 |  |  |  |
 | petbeside › hold Sketch | a | 1 | 6 |  |  |  |
-| petbeside › sb-pic | ACJLMNTX | 8 | 143 |  |  |  |
+| petbeside › sb-pic | ACJKMNTX | 8 | 143 |  |  |  |
 
 ## petknows
 
@@ -2038,26 +2099,26 @@ Last swept 2026-12-31 03:26 (UTC).
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| petknows | ACJLMNRTXYa | 40 | 315 |  |  |  |
+| petknows | ACJKMNRTXYa | 40 | 315 |  |  |  |
 | petknows › Choose a companion | RYa | 7 | 81 |  |  |  |
-| petknows › Forget all you told it9 sentences of 200 | ACJLMNTX | 8 | 24 |  |  |  |
-| petknows › I have a dentist appointment at 10.Tuesday, 5 Janu | ACJLMNTX | 8 | 24 |  |  |  |
-| petknows › I have an exam.Sunday, 3 January | ACJLMNTX | 8 | 24 |  |  |  |
-| petknows › I keep 3 words you looked up; 1 of them you know f | ACJLMNTX | 8 | 24 |  |  |  |
+| petknows › Forget all you told it9 sentences of 200 | ACJKMNTX | 8 | 24 |  |  |  |
+| petknows › I have a dentist appointment at 10.Tuesday, 5 Janu | ACJKMNTX | 8 | 24 |  |  |  |
+| petknows › I have an exam.Sunday, 3 January | ACJKMNTX | 8 | 24 |  |  |  |
+| petknows › I keep 3 words you looked up; 1 of them you know f | ACJKMNTX | 8 | 24 |  |  |  |
 | petknows › Next page | M | 3 | 33 |  |  |  |
-| petknows › Tell Pip something | ACJLMNTX | 48 | 2287 |  |  |  |
+| petknows › Tell Pip something | ACJKMNTX | 48 | 2287 |  |  |  |
 | petknows › What it looks atReading, habits, your calendar: a | ACJMNTX | 16 | 225 |  |  |  |
-| petknows › Your birthday is on 14 March.You told me | ACJLMNTX | 8 | 24 |  |  |  |
-| petknows › “I could eat soup every day.”You told me | ACJLMNTX | 8 | 24 |  |  |  |
-| petknows › “I don’t like horror.”You told me | ACJLMNTX | 8 | 24 |  |  |  |
+| petknows › Your birthday is on 14 March.You told me | ACJKMNTX | 8 | 24 |  |  |  |
+| petknows › “I could eat soup every day.”You told me | ACJKMNTX | 8 | 24 |  |  |  |
+| petknows › “I don’t like horror.”You told me | ACJKMNTX | 8 | 24 |  |  |  |
 | petknows › “I live in Porto.”You told me | ACJMNTX | 7 | 21 |  |  |  |
-| petknows › “I love old maps.”You told me | ACJLMNTX | 8 | 24 |  |  |  |
-| petknows › “I’m a teacher.”You told me | ACJLMNTX | 8 | 24 |  |  |  |
-| petknows › “My best friend is Tiago.”You told me | ACJLMNTX | 8 | 24 |  |  |  |
+| petknows › “I love old maps.”You told me | ACJKMNTX | 8 | 24 |  |  |  |
+| petknows › “I’m a teacher.”You told me | ACJKMNTX | 8 | 24 |  |  |  |
+| petknows › “My best friend is Tiago.”You told me | ACJKMNTX | 8 | 24 |  |  |  |
 | petknows › “My grandmother lives in a small house by the sea | ACJMNTX | 7 | 21 |  |  |  |
-| petknows › “My name is Ada.”You told me | ACJLMNTX | 8 | 24 |  |  |  |
-| petknows › “My sister is called Ana.”You told me | ACJLMNTX | 8 | 24 |  |  |  |
-| petknows › “Water” is the habit you keep best: 17 of the last | ACJLMNTX | 8 | 24 |  |  |  |
+| petknows › “My name is Ada.”You told me | ACJKMNTX | 8 | 24 |  |  |  |
+| petknows › “My sister is called Ana.”You told me | ACJKMNTX | 8 | 24 |  |  |  |
+| petknows › “Water” is the habit you keep best: 17 of the last | ACJKMNTX | 8 | 24 |  |  |  |
 
 ## petset
 
@@ -2065,19 +2126,19 @@ Last swept 2026-12-31 03:26 (UTC).
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| petset | ACJLMNRTXYa | 51 | 660 |  |  |  |
-| petset › Beside the clock on the chargerIts own day under t | ACJLMNRTXYa | 25 | 439 |  |  |  |
-| petset › HomeA widget: how it is, one tap to its roomOff | ACJLMRTY | 24 | 973 |  |  |  |
-| petset › Local AI | ACJLMNRTXYa | 25 | 405 |  |  |  |
-| petset › Lock screenThe bottom card: asleep at night, with | ACJLMRTY | 32 | 646 |  |  |  |
+| petset | ACJKMNRTXYa | 51 | 660 |  |  |  |
+| petset › Beside the clock on the chargerIts own day under t | ACJKMNRTXYa | 25 | 439 |  |  |  |
+| petset › HomeA widget: how it is, one tap to its roomOff | ACJKMRTY | 24 | 973 |  |  |  |
+| petset › Local AI | ACJKMNRTXYa | 25 | 405 |  |  |  |
+| petset › Lock screenThe bottom card: asleep at night, with | ACJKMRTY | 32 | 646 |  |  |  |
 | petset › Next page | MY | 6 | 93 |  |  |  |
 | petset › Notes in the JournalAfter a hard day, or when a bo | MY | 4 | 62 |  |  |  |
-| petset › Pip: A question | ACJLMNTX | 8 | 143 |  |  |  |
+| petset › Pip: A question | ACJKMNTX | 8 | 143 |  |  |  |
 | petset › Reading alongWho is who, questions and the words y | MY | 2 | 27 |  |  |  |
-| petset › SuggestionsOne a day at most, where you ask it; ea | ACJLMNRTXYa | 25 | 355 |  |  |  |
-| petset › This Kindle’s model | ACJLMNRTXYa | 28 | 334 |  |  |  |
+| petset › SuggestionsOne a day at most, where you ask it; ea | ACJKMNRTXYa | 25 | 355 |  |  |  |
+| petset › This Kindle’s model | ACJKMNRTXYa | 28 | 334 |  |  |  |
 | petset › Under the pageIt sits there, with a word at a chap | C | 1 | 11 |  |  |  |
-| petset › What it looks atTo know you better: your reading, | ACJLMNRTXYa | 25 | 340 |  |  |  |
+| petset › What it looks atTo know you better: your reading, | ACJKMNRTXYa | 25 | 340 |  |  |  |
 
 ## petstory
 
@@ -2085,10 +2146,10 @@ Last swept 2026-12-31 03:26 (UTC).
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| petstory | ACJLMNRTXYa | 25 | 323 |  |  |  |
+| petstory | ACJKMNRTXYa | 25 | 323 |  |  |  |
 | petstory › Choose a companion | RYa | 7 | 81 |  |  |  |
 | petstory › Next page | M | 2 | 48 |  |  |  |
-| petstory › Today12 things | ACJLMNTX | 36 | 267 |  |  |  |
+| petstory › Today12 things | ACJKMNTX | 36 | 267 |  |  |  |
 
 ## pettalk
 
@@ -2096,14 +2157,14 @@ Last swept 2026-12-31 03:26 (UTC).
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| pettalk | ACJLMNRTXYa | 12 | 191 |  |  |  |
+| pettalk | ACJKMNRTXYa | 12 | 191 |  |  |  |
 | pettalk › Choose a companion | RYa | 7 | 81 |  |  |  |
 | pettalk › Earlier talks | ACJMNTX | 9 | 76 |  |  |  |
-| pettalk › No | ACJLMNTX | 8 | 121 |  |  |  |
+| pettalk › No | ACJKMNTX | 8 | 121 |  |  |  |
 | pettalk › Previous page | M | 2 | 38 |  |  |  |
-| pettalk › Remember | ACJLMNTX | 8 | 127 |  |  |  |
-| pettalk › Say something to Pip… | ACJLMNTX | 19 | 1031 |  |  |  |
-| pettalk › What I know | ACJLMNTX | 36 | 267 |  |  |  |
+| pettalk › Remember | ACJKMNTX | 8 | 127 |  |  |  |
+| pettalk › Say something to Pip… | ACJKMNTX | 19 | 1031 |  |  |  |
+| pettalk › What I know | ACJKMNTX | 36 | 267 |  |  |  |
 
 ## quick
 
@@ -2111,7 +2172,7 @@ Last swept 2026-12-30 16:04 (UTC). 139 more taps were left out (the limit of tap
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| quick | ABCDEFIJKMNOPQRSUVWXYZ[]^_abcd | 44 | 520 |  |  |  |
+| quick | ABCDEFIJLMNOPQRSUVWXYZ[]^_abcd | 44 | 520 |  |  |  |
 | quick › 2 notifications, 2 new | ABDWbc | 6 | 67 |  |  |  |
 | quick › 2 notifications, 2 new › Clear all | ABDbc | 5 | 15 |  |  |  |
 | quick › 2 notifications, 2 new › Finish the lock screen that goes on for much longe | b | 3 | 29 |  |  |  |
@@ -2123,12 +2184,12 @@ Last swept 2026-12-30 16:04 (UTC). 139 more taps were left out (the limit of tap
 | quick › 20 notifications, 20 new › Clear all | d | 1 | 3 |  |  |  |
 | quick › 20 notifications, 20 new › Notification settings | d | 4 | 31 |  |  |  |
 | quick › 20 notifications, 20 new › Read 30 pages 14Due today | d | 3 | 26 |  |  |  |
-| quick › Battery | ABCDEFIJKMNOPQRSUVWYZ[]^_a | 61 | 657 |  |  |  |
-| quick › Battery › Less | BCEFIJKMPRSVYZ[]^_a | 25 | 282 |  |  |  |
-| quick › Battery › More | BCEFIJKMPRSVYZ[]^_a | 25 | 282 |  |  |  |
+| quick › Battery | ABCDEFIJLMNOPQRSUVWYZ[]^_a | 61 | 657 |  |  |  |
+| quick › Battery › Less | BCEFIJLMPRSVYZ[]^_a | 25 | 282 |  |  |  |
+| quick › Battery › More | BCEFIJLMPRSVYZ[]^_a | 25 | 282 |  |  |  |
 | quick › Battery › Next page | MY_ | 4 | 54 |  |  |  |
 | quick › Battery › Stop the sunrise | Q | 2 | 24 |  |  |  |
-| quick › Battery › Turn Wi‑Fi back onWhen you use the Kindle again | DEK^_a | 11 | 123 |  |  |  |
+| quick › Battery › Turn Wi‑Fi back onWhen you use the Kindle again | DEL^_a | 11 | 123 |  |  |  |
 | quick › Battery › Turn Wi‑Fi off when idleUntouched for the time bel | CDO_ | 8 | 98 |  |  |  |
 | quick › Contrast | BCFJPSUVXY[^_ | 19 | 220 |  |  |  |
 | quick › Contrast › 2 notifications, 2 new | C | 1 | 14 |  |  |  |
@@ -2147,25 +2208,25 @@ Last swept 2026-12-30 16:04 (UTC). 139 more taps were left out (the limit of tap
 | quick › Contrast › Today | CFVXY_ | 25 | 386 |  |  |  |
 | quick › Contrast › Wi-Fi | CFJPSUVXY[^_ | 17 | 204 |  |  |  |
 | quick › Contrast › Wi-Fi saver | CFJSUXY[^_ | 15 | 146 |  |  |  |
-| quick › Dark | ABEIJKMNOQUWZ[]a | 24 | 265 |  |  |  |
+| quick › Dark | ABEIJLMNOQUWZ[]a | 24 | 265 |  |  |  |
 | quick › Dark › 2 notifications, 2 new | BN | 2 | 21 |  |  |  |
 | quick › Dark › Battery | BJMOQU[] | 19 | 190 |  |  |  |
-| quick › Dark › Contrast | EIKMO[]a | 11 | 136 |  |  |  |
+| quick › Dark › Contrast | EILMO[]a | 11 | 136 |  |  |  |
 | quick › Dark › Dark | AJMNOQ]a | 11 | 143 |  |  |  |
-| quick › Dark › Kindle UI | ABIJKMOQU]a | 11 | 33 |  |  |  |
+| quick › Dark › Kindle UI | ABIJLMOQU]a | 11 | 33 |  |  |  |
 | quick › Dark › Lock | AEINOU[]a | 9 | 0 |  |  |  |
 | quick › Dark › Night light | AN | 3 | 33 | measured off, but right: the word of what was just done ("toast") stands over the sheet for two seconds, also over this button (picture read 30 Dec) |  |  |
-| quick › Dark › Refresh | AEIKMOU[]a | 42 | 462 |  |  |  |
+| quick › Dark › Refresh | AEILMOU[]a | 42 | 462 |  |  |  |
 | quick › Dark › Screenshot | AEIJMO[]a | 36 | 421 |  |  |  |
-| quick › Dark › Settings | ABEIJKMOQUZ[]a | 66 | 1153 |  |  |  |
+| quick › Dark › Settings | ABEIJLMOQUZ[]a | 66 | 1153 |  |  |  |
 | quick › Dark › Stay on top | ABEIJMOUZ[]a | 18 | 150 | measured off, but right: the word of what was just done ("toast") stands over the sheet for two seconds, also over this button (picture read 30 Dec) |  |  |
-| quick › Dark › Today | EIJKOU[] | 40 | 636 |  |  |  |
-| quick › Dark › Wi-Fi | AEIJKMNO[] | 13 | 163 |  |  |  |
+| quick › Dark › Today | EIJLOU[] | 40 | 636 |  |  |  |
+| quick › Dark › Wi-Fi | AEIJLMNO[] | 13 | 163 |  |  |  |
 | quick › Dark › Wi-Fi saver | EIJMNOQU[]a | 16 | 152 |  |  |  |
-| quick › Kindle UI | ABCDEFIJKMNOPQRSUVWXYZ[]^_a | 27 | 81 | OPEN: OFF box "Leave KindleOS?" 916x94: content 356x32, gaps L280 R280 T29 B33 <- top 29 vs bottom 33 |  |  |
-| quick › Kindle UI › Cancel | BCDEFJKMOPSUVXYZ[]^a | 84 | 930 |  |  |  |
-| quick › Kindle UI › Leave | BCDEFJKMOPQRSUVXYZ[]^a | 43 | 341 |  |  |  |
-| quick › Lock | ABCDEFIJKMNOPRSUVWXYZ[]_a | 25 | 0 |  |  |  |
+| quick › Kindle UI | ABCDEFIJLMNOPQRSUVWXYZ[]^_a | 27 | 81 | OPEN: OFF box "Leave KindleOS?" 916x94: content 356x32, gaps L280 R280 T29 B33 <- top 29 vs bottom 33 |  |  |
+| quick › Kindle UI › Cancel | BCDEFJLMOPSUVXYZ[]^a | 84 | 930 |  |  |  |
+| quick › Kindle UI › Leave | BCDEFJLMOPQRSUVXYZ[]^a | 43 | 341 |  |  |  |
+| quick › Lock | ABCDEFIJLMNOPRSUVWXYZ[]_a | 25 | 0 |  |  |  |
 | quick › Next page | _c | 2 | 18 |  |  |  |
 | quick › Next page › Kindle UI | _ | 1 | 3 |  |  |  |
 | quick › Next page › Previous page | _c | 4 | 37 |  |  |  |
@@ -2257,124 +2318,124 @@ Last swept 2026-12-30 16:04 (UTC). 139 more taps were left out (the limit of tap
 | quick › Refresh › hold Files | BUZ[^_a | 7 | 38 | measured off, but right: the icon and the two lines beside it have the same middle (1062 and 1062 on the picture of 28 Dec), as in the rows of Change widget; the box measured is taller below |  |  |
 | quick › Refresh › hold News | CDEFIJMOPRSVY_ | 14 | 73 | measured off, but right: the icon and the two lines beside it have the same middle (1062 and 1062 on the picture of 28 Dec), as in the rows of Change widget; the box measured is taller below |  |  |
 | quick › Refresh › hold Sketch | BUZ]^_a | 7 | 38 | measured off, but right: the icon and the two lines beside it have the same middle (1062 and 1062 on the picture of 28 Dec), as in the rows of Change widget; the box measured is taller below |  |  |
-| quick › Screenshot | DEIKNOPUWXZ]^a | 67 | 582 |  |  |  |
-| quick › Screenshot › All | DEIKOPUXZ]^a | 18 | 256 |  |  |  |
-| quick › Screenshot › Athens5° Clear12° / 5° | EKOZ | 13 | 508 | measured off, but right: Measured in the picture (Weather, the week at 140 % with larger targets, 30 Dec): between its lines the ink of Sat 2 has 54 px above and 53 below, as Sun 3 under it |  |  |
+| quick › Screenshot | DEILNOPUWXZ]^a | 67 | 582 |  |  |  |
+| quick › Screenshot › All | DEILOPUXZ]^a | 18 | 256 |  |  |  |
+| quick › Screenshot › Athens5° Clear12° / 5° | ELOZ | 13 | 508 | measured off, but right: Measured in the picture (Weather, the week at 140 % with larger targets, 30 Dec): between its lines the ink of Sat 2 has 54 px above and 53 below, as Sun 3 under it |  |  |
 | quick › Screenshot › Athens5° Partly cloudy12° / 5° | IX | 7 | 244 |  |  |  |
 | quick › Screenshot › Athens6° Clear13° / 5° | PUa | 10 | 328 | measured off, but right: Measured in the picture (Weather, the week at 140 % with larger targets, 28 Dec evening): between its row's dividing lines the ink of Sun 3 has 54 px above and 53 below, as the rows over it (54 and 54, 55 and 54, 55 and 53, 54 and 53); the measuring took the label's own cell |  |  |
 | quick › Screenshot › Athens7° Overcast13° / 5° | ]^ | 8 | 213 | measured off, but right: Measured in the picture (Weather, the week at 140 % with larger targets, 28 Dec evening): between its row's dividing lines the ink of Sun 3 has 54 px above and 53 below, as the rows over it (54 and 54, 55 and 54, 55 and 53, 54 and 53); the measuring took the label's own cell |  |  |
-| quick › Screenshot › Browser | DIKP^ | 6 | 89 |  |  |  |
-| quick › Screenshot › Calculator | IKOPZ]^a | 8 | 204 |  |  |  |
-| quick › Screenshot › Calendar | KOZ^ | 15 | 291 |  |  |  |
+| quick › Screenshot › Browser | DILP^ | 6 | 89 |  |  |  |
+| quick › Screenshot › Calculator | ILOPZ]^a | 8 | 204 |  |  |  |
+| quick › Screenshot › Calendar | LOZ^ | 15 | 291 |  |  |  |
 | quick › Screenshot › CalendarFree dayNo upcoming events | P | 2 | 49 |  |  |  |
-| quick › Screenshot › Claude | IKUXZ^a | 20 | 198 |  |  |  |
-| quick › Screenshot › Clock | DEIKOPXZ]^ | 14 | 189 |  |  |  |
-| quick › Screenshot › Companion | DIKPZ | 8 | 78 |  |  |  |
-| quick › Screenshot › Cooking | KPX] | 4 | 46 |  |  |  |
-| quick › Screenshot › Dictionary | DIKPX | 6 | 82 |  |  |  |
-| quick › Screenshot › Files | KPUX]^a | 7 | 64 |  |  |  |
-| quick › Screenshot › Flashcards | DIKOP | 14 | 272 |  |  |  |
-| quick › Screenshot › Focus | DKOP | 7 | 191 |  |  |  |
-| quick › Screenshot › Gemini | IKUXZa | 12 | 144 |  |  |  |
-| quick › Screenshot › Habits | DIKP | 4 | 60 |  |  |  |
-| quick › Screenshot › Highlights | DIKOP | 9 | 138 |  |  |  |
-| quick › Screenshot › Journal | DKPUX | 10 | 99 |  |  |  |
-| quick › Screenshot › Library | DIKOPUZ^a | 17 | 267 |  |  |  |
+| quick › Screenshot › Claude | ILUXZ^a | 20 | 198 |  |  |  |
+| quick › Screenshot › Clock | DEILOPXZ]^ | 14 | 189 |  |  |  |
+| quick › Screenshot › Companion | DILPZ | 8 | 78 |  |  |  |
+| quick › Screenshot › Cooking | LPX] | 4 | 46 |  |  |  |
+| quick › Screenshot › Dictionary | DILPX | 6 | 82 |  |  |  |
+| quick › Screenshot › Files | LPUX]^a | 7 | 64 |  |  |  |
+| quick › Screenshot › Flashcards | DILOP | 14 | 272 |  |  |  |
+| quick › Screenshot › Focus | DLOP | 7 | 191 |  |  |  |
+| quick › Screenshot › Gemini | ILUXZa | 12 | 144 |  |  |  |
+| quick › Screenshot › Habits | DILP | 4 | 60 |  |  |  |
+| quick › Screenshot › Highlights | DILOP | 9 | 138 |  |  |  |
+| quick › Screenshot › Journal | DLPUX | 10 | 99 |  |  |  |
+| quick › Screenshot › Library | DILOPUZ^a | 17 | 267 |  |  |  |
 | quick › Screenshot › News | DOPU | 12 | 136 |  |  |  |
-| quick › Screenshot › Notes | DIKPXZ] | 10 | 131 |  |  |  |
-| quick › Screenshot › Receive | DIKOP | 5 | 59 |  |  |  |
-| quick › Screenshot › Self-test | DKOP | 16 | 241 |  |  |  |
-| quick › Screenshot › Settings | IKP | 12 | 284 |  |  |  |
-| quick › Screenshot › Sketch | DIKOPUZa | 15 | 181 |  |  |  |
-| quick › Screenshot › Store | DIKO | 12 | 247 |  |  |  |
+| quick › Screenshot › Notes | DILPXZ] | 10 | 131 |  |  |  |
+| quick › Screenshot › Receive | DILOP | 5 | 59 |  |  |  |
+| quick › Screenshot › Self-test | DLOP | 16 | 241 |  |  |  |
+| quick › Screenshot › Settings | ILP | 12 | 284 |  |  |  |
+| quick › Screenshot › Sketch | DILOPUZa | 15 | 181 |  |  |  |
+| quick › Screenshot › Store | DILO | 12 | 247 |  |  |  |
 | quick › Screenshot › Tasks5 open2 due · Finish the lock screen | DEIX | 5 | 101 |  |  |  |
-| quick › Screenshot › Tasks5 open2 due · Finish the lock screen that goe | K] | 3 | 53 |  |  |  |
+| quick › Screenshot › Tasks5 open2 due · Finish the lock screen that goe | L] | 3 | 53 |  |  |  |
 | quick › Screenshot › Tasks50 open20 due · Finish the lock screen 1 | O | 6 | 189 |  |  |  |
 | quick › Screenshot › TasksAll doneNothing to do | Z | 2 | 18 |  |  |  |
-| quick › Screenshot › To-Do | IKX^ | 10 | 102 |  |  |  |
-| quick › Screenshot › Today | DIKOP | 21 | 424 |  |  |  |
+| quick › Screenshot › To-Do | ILX^ | 10 | 102 |  |  |  |
+| quick › Screenshot › Today | DILOP | 21 | 424 |  |  |  |
 | quick › Screenshot › TodayTeam standup 109:30 | O^ | 11 | 220 |  |  |  |
-| quick › Screenshot › TodayTeam standup that goes on for much longer tha | K] | 5 | 83 |  |  |  |
+| quick › Screenshot › TodayTeam standup that goes on for much longer tha | L] | 5 | 83 |  |  |  |
 | quick › Screenshot › TodayTeam standup09:30 | DEX | 7 | 124 | measured off, but right: a heading at the left margin that can be tapped, not a box: its room is the same above and below |  |  |
-| quick › Screenshot › Wall | DIKOP | 9 | 18 |  |  |  |
-| quick › Screenshot › Wallet | DIKPU | 6 | 80 |  |  |  |
-| quick › Screenshot › Weather | IKPa | 12 | 489 |  |  |  |
+| quick › Screenshot › Wall | DILOP | 9 | 18 |  |  |  |
+| quick › Screenshot › Wallet | DILPU | 6 | 80 |  |  |  |
+| quick › Screenshot › Weather | ILPa | 12 | 489 |  |  |  |
 | quick › Screenshot › Wikipedia | DIP] | 9 | 130 |  |  |  |
-| quick › Screenshot › Your computer | IKUX]a | 16 | 152 |  |  |  |
-| quick › Screenshot › hold Athens5° Clear12° / 5° | EKOZ | 4 | 40 |  |  |  |
+| quick › Screenshot › Your computer | ILUX]a | 16 | 152 |  |  |  |
+| quick › Screenshot › hold Athens5° Clear12° / 5° | ELOZ | 4 | 40 |  |  |  |
 | quick › Screenshot › hold Athens5° Partly cloudy12° / 5° | IX | 2 | 20 |  |  |  |
 | quick › Screenshot › hold Athens6° Clear13° / 5° | PUa | 3 | 28 |  |  |  |
 | quick › Screenshot › hold Athens7° Overcast13° / 5° | ]^ | 2 | 20 |  |  |  |
-| quick › Screenshot › hold Clock | DEIKOPXZ] | 9 | 53 |  |  |  |
-| quick › Screenshot › hold Companion | DIKP^ | 5 | 29 |  |  |  |
+| quick › Screenshot › hold Clock | DEILOPXZ] | 9 | 53 |  |  |  |
+| quick › Screenshot › hold Companion | DILP^ | 5 | 29 |  |  |  |
 | quick › Screenshot › hold Files | Z]^a | 4 | 24 |  |  |  |
 | quick › Screenshot › hold News | DIOP | 4 | 23 |  |  |  |
 | quick › Screenshot › hold Sketch | UZ]^a | 5 | 29 |  |  |  |
-| quick › Settings | ABCDEFIJKMNOPQRSUVWXYZ[]^_a | 129 | 2317 |  |  |  |
-| quick › Settings › AI assistants | BCEFJKMOSVXYZ[]a | 44 | 506 |  |  |  |
-| quick › Settings › About | CEFKMOSVY | 18 | 388 |  |  |  |
-| quick › Settings › Accessibility100% | CDEFKMOPSVY | 11 | 176 |  |  |  |
+| quick › Settings | ABCDEFIJLMNOPQRSUVWXYZ[]^_a | 129 | 2317 |  |  |  |
+| quick › Settings › AI assistants | BCEFJLMOSVXYZ[]a | 44 | 506 |  |  |  |
+| quick › Settings › About | CEFLMOSVY | 18 | 388 |  |  |  |
+| quick › Settings › Accessibility100% | CDEFLMOPSVY | 11 | 176 |  |  |  |
 | quick › Settings › Accessibility100% · Left hand | J | 1 | 15 |  |  |  |
 | quick › Settings › Accessibility140% | BXZ[]^_a | 17 | 144 |  |  |  |
-| quick › Settings › Advanced | CEFKMORSVY | 20 | 317 |  |  |  |
-| quick › Settings › App lockOff | BCEFJKMORSVXY[]a | 18 | 199 |  |  |  |
+| quick › Settings › Advanced | CEFLMORSVY | 20 | 317 |  |  |  |
+| quick › Settings › App lockOff | BCEFJLMORSVXY[]a | 18 | 199 |  |  |  |
 | quick › Settings › AppearanceHigh contrast | V[ | 3 | 38 |  |  |  |
 | quick › Settings › AppearanceInk (dark) | CP | 2 | 32 |  |  |  |
-| quick › Settings › AppearancePaper | BDEFJKMORSXYZ]^_a | 23 | 307 |  |  |  |
-| quick › Settings › Backup & restoreDaily | CEFJKMORSVXY[] | 18 | 226 |  |  |  |
+| quick › Settings › AppearancePaper | BDEFJLMORSXYZ]^_a | 23 | 307 |  |  |  |
+| quick › Settings › Backup & restoreDaily | CEFJLMORSVXY[] | 18 | 226 |  |  |  |
 | quick › Settings › Battery87% | X | 3 | 24 |  |  |  |
-| quick › Settings › Companion6 places | BCEFJKMORSVXYZ[]a | 63 | 628 |  |  |  |
-| quick › Settings › Date & time24-hour | BCEFJKMORSVXYZ[]a | 23 | 247 |  |  |  |
-| quick › Settings › Display & refreshClean every 12 | BCEFJKMORSVXYZ[]^_a | 47 | 673 |  |  |  |
-| quick › Settings › Home screen | BCDEFJKMOPRSVXYZ[]^_a | 86 | 2124 |  |  |  |
-| quick › Settings › KeyboardQWERTY | BCDEFJKMOPRSVXYZ[]^_a | 51 | 548 |  |  |  |
-| quick › Settings › Kids profileNot set up | BCEFJKMORSVXY[]a | 74 | 1580 |  |  |  |
-| quick › Settings › Known Kindles | BCEFJKMORSVXY[]a | 20 | 183 |  |  |  |
-| quick › Settings › Lock screenTab | BCEFJKMORSVXYZ[]^_a | 91 | 1234 |  |  |  |
-| quick › Settings › Manage apps | BCEFJKMORSVXY[]a | 76 | 1414 |  |  |  |
-| quick › Settings › Manual | CEFKMORSVY | 60 | 1948 |  |  |  |
-| quick › Settings › Markdown folderOff | CEFJKMORSVXY[] | 31 | 384 |  |  |  |
-| quick › Settings › Name & device | BCDEFJKMOPRSVXYZ[]^_a | 21 | 157 |  |  |  |
+| quick › Settings › Companion6 places | BCEFJLMORSVXYZ[]a | 63 | 628 |  |  |  |
+| quick › Settings › Date & time24-hour | BCEFJLMORSVXYZ[]a | 23 | 247 |  |  |  |
+| quick › Settings › Display & refreshClean every 12 | BCEFJLMORSVXYZ[]^_a | 47 | 673 |  |  |  |
+| quick › Settings › Home screen | BCDEFJLMOPRSVXYZ[]^_a | 86 | 2124 |  |  |  |
+| quick › Settings › KeyboardQWERTY | BCDEFJLMOPRSVXYZ[]^_a | 51 | 548 |  |  |  |
+| quick › Settings › Kids profileNot set up | BCEFJLMORSVXY[]a | 74 | 1580 |  |  |  |
+| quick › Settings › Known Kindles | BCEFJLMORSVXY[]a | 20 | 183 |  |  |  |
+| quick › Settings › Lock screenTab | BCEFJLMORSVXYZ[]^_a | 91 | 1234 |  |  |  |
+| quick › Settings › Manage apps | BCEFJLMORSVXY[]a | 76 | 1414 |  |  |  |
+| quick › Settings › Manual | CEFLMORSVY | 60 | 1948 |  |  |  |
+| quick › Settings › Markdown folderOff | CEFJLMORSVXY[] | 31 | 384 |  |  |  |
+| quick › Settings › Name & device | BCDEFJLMOPRSVXYZ[]^_a | 21 | 157 |  |  |  |
 | quick › Settings › Next page | MY_ | 14 | 312 |  |  |  |
-| quick › Settings › Night lightOff | BCEFJKMORSVXYZ[]a | 24 | 301 |  |  |  |
-| quick › Settings › NotificationsAll on | CEFJKMORSVXY[] | 36 | 486 |  |  |  |
+| quick › Settings › Night lightOff | BCEFJLMORSVXYZ[]a | 24 | 301 |  |  |  |
+| quick › Settings › NotificationsAll on | CEFJLMORSVXY[] | 36 | 486 |  |  |  |
 | quick › Settings › Previous page | _ | 6 | 79 |  |  |  |
-| quick › Settings › Recently deleted2 items | CEKMOX[ | 8 | 91 |  |  |  |
+| quick › Settings › Recently deleted2 items | CELMOX[ | 8 | 91 |  |  |  |
 | quick › Settings › Recently deletedEmpty | FRSVY | 5 | 55 |  |  |  |
 | quick › Settings › Stop the sunrise | Q | 5 | 102 |  |  |  |
-| quick › Settings › Store | BCEFJKMORSVXY[]a | 17 | 146 |  |  |  |
-| quick › Settings › Support | CEFKMORSVY | 10 | 150 |  |  |  |
-| quick › Settings › Weather & locationAthens | BCEFJKMORSVXYZ[]a | 17 | 180 | measured off, but right: Mono's ° is lower on the page than in the measuring: °C, km/h beside it, on the same line, is even |  |  |
+| quick › Settings › Store | BCEFJLMORSVXY[]a | 17 | 146 |  |  |  |
+| quick › Settings › Support | CEFLMORSVY | 10 | 150 |  |  |  |
+| quick › Settings › Weather & locationAthens | BCEFJLMORSVXYZ[]a | 17 | 180 | measured off, but right: Mono's ° is lower on the page than in the measuring: °C, km/h beside it, on the same line, is even |  |  |
 | quick › Settings › Wi‑FiOffline | BFO | 4 | 45 |  |  |  |
-| quick › Settings › Wi‑FiSimulator | CKRSVY | 6 | 84 |  |  |  |
-| quick › Stay on top | ABCDEFIJKMNOPQRSUVWXYZ[]^_a | 38 | 338 | measured off, but right: the word of what was just done ("toast") stands over the sheet for two seconds, also over this button (picture read 30 Dec) |  |  |
+| quick › Settings › Wi‑FiSimulator | CLRSVY | 6 | 84 |  |  |  |
+| quick › Stay on top | ABCDEFIJLMNOPQRSUVWXYZ[]^_a | 38 | 338 | measured off, but right: the word of what was just done ("toast") stands over the sheet for two seconds, also over this button (picture read 30 Dec) |  |  |
 | quick › Stay on top › 2 notifications, 2 new | BJQ_ | 4 | 39 |  |  |  |
-| quick › Stay on top › Battery | BCDEFIJKPQRSXZ[]a | 38 | 388 |  |  |  |
+| quick › Stay on top › Battery | BCDEFIJLPQRSXZ[]a | 38 | 388 |  |  |  |
 | quick › Stay on top › Contrast | MOPRSUXY]^ | 10 | 95 |  |  |  |
-| quick › Stay on top › Dark | BDEJKMOPQSUVXY[]^_a | 27 | 243 |  |  |  |
-| quick › Stay on top › Kindle UI | BCDEFIJKOPQSUVXZ[]^ | 19 | 55 | OPEN: OFF box "Leave KindleOS?" 916x94: content 356x32, gaps L280 R280 T29 B33 <- top 29 vs bottom 33 |  |  |
-| quick › Stay on top › Lock | BCDEFIJKMOPQRSUXYZ[]^a | 22 | 0 |  |  |  |
+| quick › Stay on top › Dark | BDEJLMOPQSUVXY[]^_a | 27 | 243 |  |  |  |
+| quick › Stay on top › Kindle UI | BCDEFIJLOPQSUVXZ[]^ | 19 | 55 | OPEN: OFF box "Leave KindleOS?" 916x94: content 356x32, gaps L280 R280 T29 B33 <- top 29 vs bottom 33 |  |  |
+| quick › Stay on top › Lock | BCDEFIJLMOPQRSUXYZ[]^a | 22 | 0 |  |  |  |
 | quick › Stay on top › Next page | _ | 1 | 8 |  |  |  |
 | quick › Stay on top › Previous page | _ | 2 | 14 |  |  |  |
-| quick › Stay on top › Refresh | BCDEFIJKMOPQRSVYZ[]^a | 79 | 906 |  |  |  |
-| quick › Stay on top › Screenshot | BDIJKMQRUVXZ[]^_a | 78 | 700 |  |  |  |
-| quick › Stay on top › Settings | BCDEFIJKOPQRSUVXZ[^a | 91 | 1607 |  |  |  |
-| quick › Stay on top › Stay on top | BCDEFIJKMOPQRSUVXYZ[]_a | 30 | 336 |  |  |  |
-| quick › Stay on top › Today | BCDEFJKOPQSUVXZ[]^_a | 90 | 1281 |  |  |  |
-| quick › Stay on top › Wi-Fi | BCDEFIJKMOPQRSXZ[]^_a | 29 | 271 |  |  |  |
-| quick › Stay on top › Wi-Fi saver | BCDEFIJKMOPRSUXZ[]^_a | 30 | 315 |  |  |  |
-| quick › Today | ABCDEFIJKMNOPQRSUVWXYZ[]^_a | 120 | 1790 | measured off, but right: a fact of its own, whole on its line; the dot stays with the one before it (ui.line) |  |  |
-| quick › Today › !! Finish the lock screen that goes on for much lo | K] | 5 | 75 |  |  |  |
+| quick › Stay on top › Refresh | BCDEFIJLMOPQRSVYZ[]^a | 79 | 906 |  |  |  |
+| quick › Stay on top › Screenshot | BDIJLMQRUVXZ[]^_a | 78 | 700 |  |  |  |
+| quick › Stay on top › Settings | BCDEFIJLOPQRSUVXZ[^a | 91 | 1607 |  |  |  |
+| quick › Stay on top › Stay on top | BCDEFIJLMOPQRSUVXYZ[]_a | 30 | 336 |  |  |  |
+| quick › Stay on top › Today | BCDEFJLOPQSUVXZ[]^_a | 90 | 1281 |  |  |  |
+| quick › Stay on top › Wi-Fi | BCDEFIJLMOPQRSXZ[]^_a | 29 | 271 |  |  |  |
+| quick › Stay on top › Wi-Fi saver | BCDEFIJLMOPRSUXZ[]^_a | 30 | 315 |  |  |  |
+| quick › Today | ABCDEFIJLMNOPQRSUVWXYZ[]^_a | 120 | 1790 | measured off, but right: a fact of its own, whole on its line; the dot stays with the one before it (ui.line) |  |  |
+| quick › Today › !! Finish the lock screen that goes on for much lo | L] | 5 | 75 |  |  |  |
 | quick › Today › !! Finish the lock screenOverdue since 25 Dec · Wo | BCDEIJMUX_ | 25 | 420 |  |  |  |
-| quick › Today › 50 min2 sessions todayStart | BCDEJKX]_ | 20 | 497 |  |  |  |
-| quick › Today › 5° ClearAthens · 12° / 5° | DEFK | 11 | 577 |  |  |  |
+| quick › Today › 50 min2 sessions todayStart | BCDEJLX]_ | 20 | 497 |  |  |  |
+| quick › Today › 5° ClearAthens · 12° / 5° | DEFL | 11 | 577 |  |  |  |
 | quick › Today › 5° Partly cloudyAthens · 12° / 5° | CX | 7 | 275 |  |  |  |
 | quick › Today › 7° OvercastAthens · 13° / 5° | []^ | 12 | 337 | measured off, but right: Measured in the picture (Weather, the week at 140 % with larger targets, 28 Dec evening): between its row's dividing lines the ink of Sun 3 has 54 px above and 53 below, as the rows over it (54 and 54, 55 and 54, 55 and 53, 54 and 53); the measuring took the label's own cell |  |  |
 | quick › Today › Add | CE | 8 | 158 |  |  |  |
-| quick › Today › Add: buy milk, or dentist friday 10:00 | CEFIJKMOPSVY | 63 | 3435 |  |  |  |
-| quick › Today › Buy coffee beans that goes on for much longer than | K | 2 | 44 |  |  |  |
+| quick › Today › Add: buy milk, or dentist friday 10:00 | CEFIJLMOPSVY | 63 | 3435 |  |  |  |
+| quick › Today › Buy coffee beans that goes on for much longer than | L | 2 | 44 |  |  |  |
 | quick › Today › Buy coffee beansErrands | BDEIJ[_ | 18 | 294 |  |  |  |
-| quick › Today › Clean the bicycle that goes on for much longer tha | K] | 5 | 75 |  |  |  |
+| quick › Today › Clean the bicycle that goes on for much longer tha | L] | 5 | 75 |  |  |  |
 | quick › Today › Clean the bicyclePersonal | BCDEIJMUX_ | 25 | 420 |  |  |  |
 | quick › Today › Dentist friday 10:00 | BDRUXZ[]^_a | 64 | 3248 |  |  |  |
 | quick › Today › Dinner with Maria 1020:00 – 22:00 · The old harbou | ^ | 1 | 8 |  |  |  |
@@ -2393,59 +2454,59 @@ Last swept 2026-12-30 16:04 (UTC). 139 more taps were left out (the limit of tap
 | quick › Today › Pip that goes on for muc waits to see what you do | ] | 1 | 4 |  |  |  |
 | quick › Today › Pip waits to see what you do next.Day 13 together | EIJUX_ | 6 | 89 |  |  |  |
 | quick › Today › Pip waits to see what you do next.Day 501 together | ^ | 1 | 4 |  |  |  |
-| quick › Today › Read 20 minutes that goes on for much longer than | K] | 3 | 35 |  |  |  |
+| quick › Today › Read 20 minutes that goes on for much longer than | L] | 3 | 35 |  |  |  |
 | quick › Today › Read 20 minutes6-day streak | CEJMX[ | 8 | 99 |  |  |  |
-| quick › Today › Read 30 pages that goes on for much longer than an | K] | 5 | 69 |  |  |  |
+| quick › Today › Read 30 pages that goes on for much longer than an | L] | 5 | 69 |  |  |  |
 | quick › Today › Read 30 pagesToday · Every day · Personal | BCDEIJMUX[_ | 28 | 421 |  |  |  |
-| quick › Today › Review 5 highlights5 new · about 2 minutes | BCDEJKMUX[] | 11 | 112 |  |  |  |
-| quick › Today › Start | DKSUX[ | 12 | 284 |  |  |  |
+| quick › Today › Review 5 highlights5 new · about 2 minutes | BCDEJLMUX[] | 11 | 112 |  |  |  |
+| quick › Today › Start | DLSUX[ | 12 | 284 |  |  |  |
 | quick › Today › Stop the sunrise | Q | 4 | 71 |  |  |  |
 | quick › Today › Team standup 109:30 – 10:00 | ^ | 1 | 8 |  |  |  |
 | quick › Today › Team standup 1309:30 – 10:00 | ^ | 1 | 8 |  |  |  |
 | quick › Today › Team standup 1709:30 – 10:00 | ^ | 1 | 8 |  |  |  |
 | quick › Today › Team standup that goes on for much longer than any | ] | 2 | 16 |  |  |  |
 | quick › Today › Team standup09:30 – 10:00 | BCDEIMUX[_ | 10 | 101 |  |  |  |
-| quick › Today › The Left Hand of Darkness55% · about 22 days left | BCDEFJKMPRSUVXYZ]a | 18 | 38 |  |  |  |
+| quick › Today › The Left Hand of Darkness55% · about 22 days left | BCDEFJLMPRSUVXYZ]a | 18 | 38 |  |  |  |
 | quick › Today › Walk2-day streak | CI | 2 | 30 |  |  |  |
-| quick › Today › Water that goes on for much longer than anybody wo | K] | 3 | 35 |  |  |  |
+| quick › Today › Water that goes on for much longer than anybody wo | L] | 3 | 35 |  |  |  |
 | quick › Today › Water4-day streak | JX | 3 | 34 |  |  |  |
-| quick › Today › Week in review | BCDEFIJKMOPRSUVXYZ[]^_a | 81 | 1432 |  |  |  |
+| quick › Today › Week in review | BCDEFIJLMOPRSUVXYZ[]^_a | 81 | 1432 |  |  |  |
 | quick › Today › Written · GoodUp early. Wrote for an hour before t | BCMX[]_ | 16 | 147 |  |  |  |
 | quick › Today › Your week in review0 tasks done | FYZ | 7 | 157 |  |  |  |
-| quick › Today › Your week in review0 tasks done · 2 h 5 min of foc | EJKX]^_ | 31 | 441 |  |  |  |
-| quick › Wi-Fi | ABDEFIJKMNPQRSUVWYZ[]^_a | 34 | 419 |  |  |  |
-| quick › Wi-Fi saver | ABCDEFIJKMNOPQRSUVWXYZ[]^_a | 38 | 393 | measured off, but right: the word of what was just done ("toast") stands over the sheet for two seconds, also over this button (picture read 30 Dec) |  |  |
+| quick › Today › Your week in review0 tasks done · 2 h 5 min of foc | EJLX]^_ | 31 | 441 |  |  |  |
+| quick › Wi-Fi | ABDEFIJLMNPQRSUVWYZ[]^_a | 34 | 419 |  |  |  |
+| quick › Wi-Fi saver | ABCDEFIJLMNOPQRSUVWXYZ[]^_a | 38 | 393 | measured off, but right: the word of what was just done ("toast") stands over the sheet for two seconds, also over this button (picture read 30 Dec) |  |  |
 | quick › Wi-Fi saver › 2 notifications, 2 new | ABINQ | 5 | 53 |  |  |  |
-| quick › Wi-Fi saver › Battery | ABCDEFIKMNOPQRSUVXY[^a | 50 | 543 |  |  |  |
+| quick › Wi-Fi saver › Battery | ABCDEFILMNOPQRSUVXY[^a | 50 | 543 |  |  |  |
 | quick › Wi-Fi saver › Contrast | BDFMOPSXYZ[ | 15 | 152 |  |  |  |
-| quick › Wi-Fi saver › Dark | ACDIKMNQSUVXY[]^ | 22 | 219 | measured off, but right: the word of what was just done ("toast") stands over the sheet for two seconds, also over this button (picture read 30 Dec) |  |  |
-| quick › Wi-Fi saver › Kindle UI | ACDEFIKMNOPQRUVXYZ[]^a | 22 | 66 |  |  |  |
-| quick › Wi-Fi saver › Lock | ABCDEFIJKMOQRSUVXYZ[]^a | 23 | 0 |  |  |  |
+| quick › Wi-Fi saver › Dark | ACDILMNQSUVXY[]^ | 22 | 219 | measured off, but right: the word of what was just done ("toast") stands over the sheet for two seconds, also over this button (picture read 30 Dec) |  |  |
+| quick › Wi-Fi saver › Kindle UI | ACDEFILMNOPQRUVXYZ[]^a | 22 | 66 |  |  |  |
+| quick › Wi-Fi saver › Lock | ABCDEFIJLMOQRSUVXYZ[]^a | 23 | 0 |  |  |  |
 | quick › Wi-Fi saver › Next page | _ | 1 | 8 |  |  |  |
 | quick › Wi-Fi saver › Night light | AN | 3 | 36 | measured off, but right: the word of what was just done ("toast") stands over the sheet for two seconds, also over this button (picture read 30 Dec) |  |  |
-| quick › Wi-Fi saver › Refresh | ABCDFIJKMNOPQRSUVXYZ[]^a | 97 | 990 |  |  |  |
+| quick › Wi-Fi saver › Refresh | ABCDFIJLMNOPQRSUVXYZ[]^a | 97 | 990 |  |  |  |
 | quick › Wi-Fi saver › Screenshot | ABDEIMNOPQRVXY[_ | 61 | 711 |  |  |  |
-| quick › Wi-Fi saver › Settings | ABCDEFIJKMNOPQRSUVXYZ[]^a | 117 | 2122 |  |  |  |
+| quick › Wi-Fi saver › Settings | ABCDEFIJLMNOPQRSUVXYZ[]^a | 117 | 2122 |  |  |  |
 | quick › Wi-Fi saver › Stay on top | ABCDFIJMNOPQSUVYZ[]^_ | 27 | 239 | measured off, but right: the word of what was just done ("toast") stands over the sheet for two seconds, also over this button (picture read 30 Dec) |  |  |
-| quick › Wi-Fi saver › Today | ABCDEFIJKMNOPRSUVX[]^_a | 106 | 1605 |  |  |  |
-| quick › Wi-Fi saver › Wi-Fi | ABCDEIJKMOPQRSUVXYZ[]^_a | 33 | 344 | measured off, but right: the word of what was just done ("toast") stands over the sheet for two seconds, also over this button (picture read 30 Dec) |  |  |
-| quick › Wi-Fi saver › Wi-Fi saver | ABCDEFIJKMNOPQRSUVXYZ[]^_a | 36 | 393 | measured off, but right: the word of what was just done ("toast") stands over the sheet for two seconds, also over this button (picture read 30 Dec) |  |  |
+| quick › Wi-Fi saver › Today | ABCDEFIJLMNOPRSUVX[]^_a | 106 | 1605 |  |  |  |
+| quick › Wi-Fi saver › Wi-Fi | ABCDEIJLMOPQRSUVXYZ[]^_a | 33 | 344 | measured off, but right: the word of what was just done ("toast") stands over the sheet for two seconds, also over this button (picture read 30 Dec) |  |  |
+| quick › Wi-Fi saver › Wi-Fi saver | ABCDEFIJLMNOPQRSUVXYZ[]^_a | 36 | 393 | measured off, but right: the word of what was just done ("toast") stands over the sheet for two seconds, also over this button (picture read 30 Dec) |  |  |
 | quick › Wi-Fi › 2 notifications, 2 new | ANQ] | 4 | 39 |  |  |  |
 | quick › Wi-Fi › 20 notifications, 20 new | ^ | 6 | 74 |  |  |  |
 | quick › Wi-Fi › Battery | ADFINRSY^_ | 23 | 273 |  |  |  |
 | quick › Wi-Fi › Contrast | DFIJMPQSUVY]_a | 18 | 230 |  |  |  |
-| quick › Wi-Fi › Dark | FIJKMNPSUV[^_ | 18 | 204 |  |  |  |
-| quick › Wi-Fi › Kindle UI | ABDEIJKNPRSUVYZ[]^_ | 19 | 57 | OPEN: OFF box "Leave KindleOS?" 916x94: content 356x32, gaps L280 R280 T29 B33 <- top 29 vs bottom 33 |  |  |
-| quick › Wi-Fi › Lock | ABDFIJKMNPQRSUV[]^_ | 19 | 0 |  |  |  |
+| quick › Wi-Fi › Dark | FIJLMNPSUV[^_ | 18 | 204 |  |  |  |
+| quick › Wi-Fi › Kindle UI | ABDEIJLNPRSUVYZ[]^_ | 19 | 57 | OPEN: OFF box "Leave KindleOS?" 916x94: content 356x32, gaps L280 R280 T29 B33 <- top 29 vs bottom 33 |  |  |
+| quick › Wi-Fi › Lock | ABDFIJLMNPQRSUV[]^_ | 19 | 0 |  |  |  |
 | quick › Wi-Fi › Next page | _ | 1 | 11 |  |  |  |
 | quick › Wi-Fi › Night light | AN | 3 | 36 | measured off, but right: the word of what was just done ("toast") stands over the sheet for two seconds, also over this button (picture read 30 Dec) |  |  |
-| quick › Wi-Fi › Refresh | ADFIJKMNPQRSUVY^_a | 67 | 878 |  |  |  |
-| quick › Wi-Fi › Screenshot | ABDFJKMNPQRSUVY[]^_ | 76 | 877 |  |  |  |
+| quick › Wi-Fi › Refresh | ADFIJLMNPQRSUVY^_a | 67 | 878 |  |  |  |
+| quick › Wi-Fi › Screenshot | ABDFJLMNPQRSUVY[]^_ | 76 | 877 |  |  |  |
 | quick › Wi-Fi › Settings | ADEIMNPSYZ[^a | 64 | 1191 |  |  |  |
-| quick › Wi-Fi › Stay on top | ABDFIJKMNPRSUVY[]^_ | 26 | 249 | measured off, but right: the word of what was just done ("toast") stands over the sheet for two seconds, also over this button (picture read 30 Dec) |  |  |
-| quick › Wi-Fi › Today | ABDJKMNPQRSUZ]^a | 69 | 982 |  |  |  |
+| quick › Wi-Fi › Stay on top | ABDFIJLMNPRSUVY[]^_ | 26 | 249 | measured off, but right: the word of what was just done ("toast") stands over the sheet for two seconds, also over this button (picture read 30 Dec) |  |  |
+| quick › Wi-Fi › Today | ABDJLMNPQRSUZ]^a | 69 | 982 |  |  |  |
 | quick › Wi-Fi › Wi-Fi | ABDFIJMNRUV[]^_a | 24 | 288 |  |  |  |
-| quick › Wi-Fi › Wi-Fi saver | ABDEFIJKMNQRSUVYZ[]^_a | 31 | 309 | measured off, but right: the word of what was just done ("toast") stands over the sheet for two seconds, also over this button (picture read 30 Dec) |  |  |
+| quick › Wi-Fi › Wi-Fi saver | ABDEFIJLMNQRSUVYZ[]^_a | 31 | 309 | measured off, but right: the word of what was just done ("toast") stands over the sheet for two seconds, also over this button (picture read 30 Dec) |  |  |
 
 ## receive
 
@@ -2612,20 +2673,20 @@ Last swept 2026-12-30 06:04 (UTC). 73 more taps were left out (the limit of taps
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| sketch | ACDEFIJKMNOWXabcd | 28 | 298 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| sketch › New sketch | ACDEFIJKMNOWXabcd | 17 | 328 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
-| sketch › New sketch › More | CDEFIJKMNOWXabcd | 16 | 197 |  |  |  |
-| sketch › New sketch › Paper | ACDEFIJKMNOWXabcd | 24 | 448 |  |  |  |
+| sketch | ACDEFIJLMNOWXabcd | 28 | 298 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| sketch › New sketch | ACDEFIJLMNOWXabcd | 17 | 328 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
+| sketch › New sketch › More | CDEFIJLMNOWXabcd | 16 | 197 |  |  |  |
+| sketch › New sketch › Paper | ACDEFIJLMNOWXabcd | 24 | 448 |  |  |  |
 | sketch › New sketch › Redo | A | 1 | 21 |  |  |  |
 | sketch › New sketch › Undo | AN | 2 | 38 |  |  |  |
-| sketch › Options | ACDEIJKMNOWXbcd | 15 | 141 |  |  |  |
+| sketch › Options | ACDEIJLMNOWXbcd | 15 | 141 |  |  |  |
 | sketch › Options › Delete | ACDEINWXbcd | 11 | 33 |  |  |  |
 | sketch › Options › Export as SVG | ACDEINWXbcd | 11 | 527 |  |  |  |
 | sketch › Options › Rename | ACDEINWXbcd | 11 | 527 |  |  |  |
 | sketch › Plan of the garden 221 Dec · 1 stroke | O | 1 | 21 |  |  |  |
 | sketch › Plan of the garden 421 Dec · 1 stroke | O | 1 | 21 |  |  |  |
 | sketch › Plan of the garden 621 Dec · 1 stroke | O | 1 | 21 |  |  |  |
-| sketch › Plan of the garden that goes on for much longer th | Kb | 2 | 38 |  |  |  |
+| sketch › Plan of the garden that goes on for much longer th | Lb | 2 | 38 |  |  |  |
 | sketch › Plan of the garden that goes on for much longer th › More | b | 2 | 24 |  |  |  |
 | sketch › Plan of the garden that goes on for much longer th › Paper | b | 2 | 28 |  |  |  |
 | sketch › Plan of the garden21 Dec · 1 stroke | CEIJMc | 6 | 121 |  |  |  |
@@ -2647,8 +2708,8 @@ Last swept 2026-12-30 06:04 (UTC). 73 more taps were left out (the limit of taps
 | sketch › The harbour 323 Dec · 3 strokes › Paper | d | 2 | 28 |  |  |  |
 | sketch › The harbour 523 Dec · 3 strokes | Od | 2 | 38 |  |  |  |
 | sketch › The harbour 523 Dec · 3 strokes › More | d | 1 | 15 |  |  |  |
-| sketch › The harbour that goes on for much longer than anyb | Kb | 2 | 38 |  |  |  |
-| sketch › The harbour that goes on for much longer than anyb › More | Kb | 3 | 39 |  |  |  |
+| sketch › The harbour that goes on for much longer than anyb | Lb | 2 | 38 |  |  |  |
+| sketch › The harbour that goes on for much longer than anyb › More | Lb | 3 | 39 |  |  |  |
 | sketch › The harbour that goes on for much longer than anyb › Paper | b | 2 | 28 |  |  |  |
 | sketch › The harbour23 Dec · 3 strokes | CEIJMc | 6 | 121 |  |  |  |
 | sketch › The harbour23 Dec · 3 strokes › More | CEIMc | 5 | 76 |  |  |  |
@@ -2727,7 +2788,7 @@ Last swept 2026-12-31 01:12 (UTC). 142 more taps were left out (the limit of tap
 |---|---|---|---|---|---|---|
 | today | ACDEFGIJKLMNORWXY`abcd | 92 | 1429 | measured off, but right: a fact of its own, whole on its line; the dot stays with the one before it (ui.line) |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | today › !! Finish the lock screen 7Overdue since 21 Dec · | O | 2 | 40 |  |  |  |
-| today › !! Finish the lock screen that goes on for much lo | Kb | 5 | 69 |  |  |  |
+| today › !! Finish the lock screen that goes on for much lo | Lb | 5 | 69 |  |  |  |
 | today › !! Finish the lock screenOverdue since 21 Dec · Wo | EGIM` | 11 | 199 |  |  |  |
 | today › !! Finish the lock screenOverdue since 21 Dec · Wo › Delete | EGI` | 4 | 12 |  |  |  |
 | today › !! Finish the lock screenOverdue since 21 Dec · Wo › Due: Mon 21 Dec | ` | 1 | 55 |  |  |  |
@@ -2739,7 +2800,7 @@ Last swept 2026-12-31 01:12 (UTC). 142 more taps were left out (the limit of tap
 | today › !! Finish the lock screenOverdue since 22 Dec · Wo › Delete | D | 1 | 3 |  |  |  |
 | today › !! Finish the lock screenOverdue since 22 Dec · Wo › What needs doing? | D | 3 | 167 |  |  |  |
 | today › !! Finish the lock screenOverdue since 23 Dec · Wo | Wc | 7 | 82 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
-| today › !! Finish the lock screenOverdue since 28 Dec · Wo | AJLNX | 12 | 222 |  |  |  |
+| today › !! Finish the lock screenOverdue since 28 Dec · Wo | AJKNX | 12 | 222 |  |  |  |
 | today › 10° OvercastAthens · 13° / 8° · 28% rain | DE | 4 | 206 |  |  |  |
 | today › 10° OvercastAthens · 13° / 8° · 28% rain › More | DE | 2 | 20 | measured off, but right: Mono's ° is lower on the page than in the measuring: °C, km/h beside it, on the same line, is even |  |  |
 | today › 10° OvercastAthens · 13° / 8° · 28% rain › Places | DE | 2 | 30 |  |  |  |
@@ -2760,7 +2821,7 @@ Last swept 2026-12-31 01:12 (UTC). 142 more taps were left out (the limit of tap
 | today › 11° RainAthens · 13° / 11° · 100% rain › More | I | 1 | 9 |  |  |  |
 | today › 11° RainAthens · 13° / 11° · 100% rain › Places | I | 1 | 14 |  |  |  |
 | today › 13° RainAthens · 13° / 11° · 100% rain | MO | 5 | 185 |  |  |  |
-| today › 13° RainAthens · 13° / 11° · 98% rain | FKbd | 12 | 296 |  |  |  |
+| today › 13° RainAthens · 13° / 11° · 98% rain | FLbd | 12 | 296 |  |  |  |
 | today › 13° RainAthens · 13° / 11° · 98% rain › More | Fbd | 3 | 27 |  |  |  |
 | today › 13° RainAthens · 13° / 11° · 98% rain › Places | Fbd | 8 | 94 |  |  |  |
 | today › 13° RainAthens · 13° / 11° · 98% rain › Refresh | d | 4 | 67 |  |  |  |
@@ -2771,7 +2832,7 @@ Last swept 2026-12-31 01:12 (UTC). 142 more taps were left out (the limit of tap
 | today › 50 min2 sessions todayStart › Skip | C | 2 | 61 |  |  |  |
 | today › 50 min2 sessions todayStart › Start | C | 2 | 61 |  |  |  |
 | today › 50 min2 sessions todayStart › Timer lengths | C | 1 | 15 |  |  |  |
-| today › 5° ClearAthens · 14° / 4° | AJLNRXYa | 26 | 1130 |  |  |  |
+| today › 5° ClearAthens · 14° / 4° | AJKNRXYa | 26 | 1130 |  |  |  |
 | today › 9° OvercastAthens · 13° / 8° · 85% rain | Wc | 8 | 235 |  |  |  |
 | today › Add | Mb | 9 | 120 |  |  |  |
 | today › Add: buy milk, or dentist friday 10:00 | ACEFGIJKLMOY | 65 | 3548 |  |  |  |
@@ -2788,8 +2849,8 @@ Last swept 2026-12-31 01:12 (UTC). 142 more taps were left out (the limit of tap
 | today › Add: buy milk, or dentist friday 10:00 › Team standup09:30 – 10:00 | C | 1 | 12 |  |  |  |
 | today › Add: buy milk, or dentist friday 10:00 › The Left Hand of Darkness55% · about 24 days left | EGI | 3 | 0 |  |  |  |
 | today › Add: buy milk, or dentist friday 10:00 › Written · GoodUp early. Wrote for an hour before t | C | 2 | 23 |  |  |  |
-| today › Clean the bicycle that goes on for much longer tha | Kb | 5 | 69 |  |  |  |
-| today › Clean the bicyclePersonal | ACDEGIJLMNWX`c | 34 | 591 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
+| today › Clean the bicycle that goes on for much longer tha | Lb | 5 | 69 |  |  |  |
+| today › Clean the bicyclePersonal | ACDEGIJKMNWX`c | 34 | 591 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
 | today › Clean the bicyclePersonal › + New list | C | 1 | 48 |  |  |  |
 | today › Clean the bicyclePersonal › Delete | C | 1 | 3 |  |  |  |
 | today › Clean the bicyclePersonal › Doesn’t repeat | C | 1 | 24 |  |  |  |
@@ -2816,8 +2877,8 @@ Last swept 2026-12-31 01:12 (UTC). 142 more taps were left out (the limit of tap
 | today › Dinner with Maria 220:00 – 22:00 · The old harbour › Delete | d | 1 | 3 |  |  |  |
 | today › Dinner with Maria 220:00 – 22:00 · The old harbour › Thursday, 24 December20:00 – 22:00 · Today | d | 1 | 8 |  |  |  |
 | today › Dinner with Maria 620:00 – 22:00 · The old harbour | O | 1 | 12 |  |  |  |
-| today › Dinner with Maria that goes on for much longer tha | Kb | 3 | 26 |  |  |  |
-| today › Dinner with Maria20:00 – 22:00 · The old harbour | ACDEGIJLMNWX`c | 14 | 160 |  |  |  |
+| today › Dinner with Maria that goes on for much longer tha | Lb | 3 | 26 |  |  |  |
+| today › Dinner with Maria20:00 – 22:00 · The old harbour | ACDEGIJKMNWX`c | 14 | 160 |  |  |  |
 | today › Dinner with Maria20:00 – 22:00 · The old harbour › Delete | CDEGI` | 6 | 18 |  |  |  |
 | today › Next page | MYc | 11 | 183 |  |  |  |
 | today › No focus yet25 minutes eachStart | a | 2 | 43 |  |  |  |
@@ -2833,7 +2894,7 @@ Last swept 2026-12-31 01:12 (UTC). 142 more taps were left out (the limit of tap
 | today › Nothing scheduled today › Next month | F | 2 | 46 |  |  |  |
 | today › Nothing scheduled today › Previous month | F | 2 | 44 |  |  |  |
 | today › Nothing scheduled today › Subscribed calendars | F | 1 | 15 |  |  |  |
-| today › Pip waits to see what you do next.Day 13 together | ACJLNX | 6 | 93 |  |  |  |
+| today › Pip waits to see what you do next.Day 13 together | ACJKNX | 6 | 93 |  |  |  |
 | today › Pip waits to see what you do next.Day 13 together › About | C | 1 | 13 |  |  |  |
 | today › Pip waits to see what you do next.Day 13 together › Feed | C | 1 | 33 |  |  |  |
 | today › Pip waits to see what you do next.Day 13 together › How it is | C | 1 | 12 |  |  |  |
@@ -2847,13 +2908,13 @@ Last swept 2026-12-31 01:12 (UTC). 142 more taps were left out (the limit of tap
 | today › Pip waits to see what you do next.Day 13 together › Wash | C | 1 | 4 |  |  |  |
 | today › Pip waits to see what you do next.Day 13 together › What lies on the floor | C | 1 | 18 |  |  |  |
 | today › Pip waits to see what you do next.Day 13 together › hold Stroke Pip | C | 1 | 18 |  |  |  |
-| today › Pip: A question | AJLNX | 5 | 82 |  |  |  |
+| today › Pip: A question | AJKNX | 5 | 82 |  |  |  |
 | today › Read 20 minutes 16-day streak | O | 6 | 84 |  |  |  |
-| today › Read 20 minutes that goes on for much longer than | Kb | 3 | 28 |  |  |  |
-| today › Read 20 minutes6-day streak | ACDEGIJLMNWX`c | 19 | 233 |  |  |  |
+| today › Read 20 minutes that goes on for much longer than | Lb | 3 | 28 |  |  |  |
+| today › Read 20 minutes6-day streak | ACDEGIJKMNWX`c | 19 | 233 |  |  |  |
 | today › Read 20 minutes6-day streak › New habit | C | 3 | 172 |  |  |  |
-| today › Read 30 pages that goes on for much longer than an | Kb | 5 | 66 |  |  |  |
-| today › Read 30 pagesToday · Every day · Personal | ACDEGIJLMNWX`c | 34 | 561 |  |  |  |
+| today › Read 30 pages that goes on for much longer than an | Lb | 5 | 66 |  |  |  |
+| today › Read 30 pagesToday · Every day · Personal | ACDEGIJKMNWX`c | 34 | 561 |  |  |  |
 | today › Read 30 pagesToday · Every day · Personal › + New list | C | 1 | 48 |  |  |  |
 | today › Read 30 pagesToday · Every day · Personal › Delete | C | 1 | 3 |  |  |  |
 | today › Read 30 pagesToday · Every day · Personal › Due: Tue 29 Dec | C | 1 | 55 |  |  |  |
@@ -2874,25 +2935,25 @@ Last swept 2026-12-31 01:12 (UTC). 142 more taps were left out (the limit of tap
 | today › Team standup 1309:30 – 10:00 › Thursday, 24 December09:30 – 10:00 · Today | d | 1 | 8 |  |  |  |
 | today › Team standup 1709:30 – 10:00 | Od | 2 | 20 |  |  |  |
 | today › Team standup 1709:30 – 10:00 › Delete | d | 1 | 3 |  |  |  |
-| today › Team standup that goes on for much longer than any | Kb | 3 | 28 |  |  |  |
-| today › Team standup09:30 – 10:00 | ACDEGIJLMNWX`c | 14 | 160 |  |  |  |
+| today › Team standup that goes on for much longer than any | Lb | 3 | 28 |  |  |  |
+| today › Team standup09:30 – 10:00 | ACDEGIJKMNWX`c | 14 | 160 |  |  |  |
 | today › Team standup09:30 – 10:00 › Delete | CDEGI` | 6 | 18 |  |  |  |
 | today › Team standup09:30 – 10:00 › Edit | CDEGI` | 13 | 220 |  |  |  |
-| today › The Left Hand of Darkness55% · about 22 days left | ADJLNRWXYac | 11 | 12 |  |  |  |
-| today › The Left Hand of Darkness55% · about 24 days left | CEFGIKM`b | 9 | 12 |  |  |  |
+| today › The Left Hand of Darkness55% · about 22 days left | ADJKNRWXYac | 11 | 12 |  |  |  |
+| today › The Left Hand of Darkness55% · about 24 days left | CEFGILM`b | 9 | 12 |  |  |  |
 | today › The forecast comes with Wi‑Fi | ` | 2 | 26 |  |  |  |
 | today › The forecast comes with Wi‑Fi › More | ` | 1 | 9 |  |  |  |
 | today › The forecast comes with Wi‑Fi › Places | ` | 1 | 10 |  |  |  |
 | today › The forecast needs Wi‑Fi | G | 1 | 17 |  |  |  |
 | today › The forecast needs Wi‑Fi › More | G | 1 | 9 |  |  |  |
 | today › The forecast needs Wi‑Fi › Places | G | 1 | 14 |  |  |  |
-| today › Walk that goes on for much longer than anybody wou | K | 1 | 12 |  |  |  |
+| today › Walk that goes on for much longer than anybody wou | L | 1 | 12 |  |  |  |
 | today › Week in review | ACDEFGIJKLMNORWXY`abcd | 75 | 1279 |  |  |  |
-| today › Week in review › Last week | CDEFGIKMO`bd | 43 | 726 |  |  |  |
+| today › Week in review › Last week | CDEFGILMO`bd | 43 | 726 |  |  |  |
 | today › Week in review › Next page | M | 2 | 49 |  |  |  |
-| today › Week in review › Nothing ticked off | DEGIKM`bd | 16 | 269 |  |  |  |
-| today › Week in review › Save as a note | DEFGIK`b | 13 | 182 |  |  |  |
-| today › Week in review › This week | CKd | 11 | 164 |  |  |  |
+| today › Week in review › Nothing ticked off | DEGILM`bd | 16 | 269 |  |  |  |
+| today › Week in review › Save as a note | DEFGIL`b | 13 | 182 |  |  |  |
+| today › Week in review › This week | CLd | 11 | 164 |  |  |  |
 | today › Written · GoodUp early. Wrote for an hour before t | ACDEGIJKLMNWX`bc | 38 | 392 |  |  |  |
 | today › Written · GoodUp early. Wrote for an hour before t › 1 year ago · GreatThe first snow of the winter. | C | 2 | 23 |  |  |  |
 | today › Written · GoodUp early. Wrote for an hour before t › Bad | C | 2 | 23 |  |  |  |
@@ -2905,7 +2966,7 @@ Last swept 2026-12-30 06:04 (UTC). 80 more taps were left out (the limit of taps
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| todo | ACDEFIJKMNOWXabcd | 33 | 599 | measured off, but right: a fact of its own, whole on its line; the dot stays with the one before it (ui.line) |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| todo | ACDEFIJLMNOWXabcd | 33 | 599 | measured off, but right: a fact of its own, whole on its line; the dot stays with the one before it (ui.line) |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | todo › !! Finish the lock screen 1Overdue since 21 Dec · | Od | 5 | 69 |  |  |  |
 | todo › !! Finish the lock screen 1Overdue since 21 Dec · › + New list | d | 1 | 48 |  |  |  |
 | todo › !! Finish the lock screen 1Overdue since 21 Dec · › Delete | d | 1 | 3 |  |  |  |
@@ -2915,7 +2976,7 @@ Last swept 2026-12-30 06:04 (UTC). 80 more taps were left out (the limit of taps
 | todo › !! Finish the lock screen 1Overdue since 21 Dec · › Today | d | 3 | 29 |  |  |  |
 | todo › !! Finish the lock screen 1Overdue since 21 Dec · › Tomorrow | d | 3 | 29 |  |  |  |
 | todo › !! Finish the lock screen 1Overdue since 21 Dec · › What needs doing? | d | 6 | 307 |  |  |  |
-| todo › !! Finish the lock screen that goes on for much lo | Kb | 5 | 69 |  |  |  |
+| todo › !! Finish the lock screen that goes on for much lo | Lb | 5 | 69 |  |  |  |
 | todo › !! Finish the lock screen that goes on for much lo › + New list | b | 1 | 48 |  |  |  |
 | todo › !! Finish the lock screen that goes on for much lo › Delete | b | 1 | 3 |  |  |  |
 | todo › !! Finish the lock screen that goes on for much lo › Doesn’t repeat | b | 2 | 28 |  |  |  |
@@ -2952,7 +3013,7 @@ Last swept 2026-12-30 06:04 (UTC). 80 more taps were left out (the limit of taps
 | todo › !! Finish the lock screenOverdue since 27 Dec · Wo › Today | N | 3 | 31 |  |  |  |
 | todo › !! Finish the lock screenOverdue since 27 Dec · Wo › Tomorrow | N | 3 | 31 |  |  |  |
 | todo › !! Finish the lock screenOverdue since 27 Dec · Wo › What needs doing? | AN | 9 | 470 |  |  |  |
-| todo › Add a task… | ACDEFIJKMNOWXabcd | 49 | 2746 | measured off, but right: a fact of its own, whole on its line; the dot stays with the one before it (ui.line) |  |  |
+| todo › Add a task… | ACDEFIJLMNOWXabcd | 49 | 2746 | measured off, but right: a fact of its own, whole on its line; the dot stays with the one before it (ui.line) |  |  |
 | todo › Add a task… › !! Finish the lock screenOverdue since 27 Dec · Wo | AN | 5 | 75 |  |  |  |
 | todo › Add a task… › Buy coffee beansErrands | A | 2 | 44 |  |  |  |
 | todo › Add a task… › Clean the bicyclePersonal | AN | 5 | 75 |  |  |  |
@@ -2962,34 +3023,34 @@ Last swept 2026-12-30 06:04 (UTC). 80 more taps were left out (the limit of taps
 | todo › Add a task… › Recently deleted | AN | 2 | 18 |  |  |  |
 | todo › Buy coffee beansErrands | A | 2 | 44 |  |  |  |
 | todo › Clean the bicycle 5Personal | Od | 5 | 69 |  |  |  |
-| todo › Clean the bicycle that goes on for much longer tha | Kb | 5 | 69 |  |  |  |
+| todo › Clean the bicycle that goes on for much longer tha | Lb | 5 | 69 |  |  |  |
 | todo › Clean the bicyclePersonal | ACDEIJMNWXc | 27 | 440 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
 | todo › Clean the bicyclePersonal › Delete | IN | 2 | 6 |  |  |  |
 | todo › Clean the bicyclePersonal › What needs doing? | IN | 9 | 470 |  |  |  |
-| todo › Clear completed | ACDEIJKMNOWXbc | 14 | 42 |  |  |  |
-| todo › Filter | ACDEFIJKMNOWXabcd | 24 | 413 |  |  |  |
-| todo › Filter › All tasks | ACDEFIJKMNOXabd | 29 | 571 | measured off, but right: Measured in the picture (To-Do, 140 % with larger targets, 30 Dec): 45 px above the capitals and 48 below, 1.5 px from the middle: letters on whole pixels in a box that begins at a fraction |  |  |
-| todo › Filter › Completed | ACDEFIJKMNOXabd | 18 | 272 |  |  |  |
-| todo › Filter › Errands | ACDEIJKMNOXbd | 23 | 414 | measured off, but right: a task that is done, struck through and in gray: its line counts as ink (picture read 30 Dec); the rows around it pass |  |  |
-| todo › Filter › Personal | ACDEFIJKMNOXabd | 27 | 496 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
+| todo › Clear completed | ACDEIJLMNOWXbc | 14 | 42 |  |  |  |
+| todo › Filter | ACDEFIJLMNOWXabcd | 24 | 413 |  |  |  |
+| todo › Filter › All tasks | ACDEFIJLMNOXabd | 29 | 571 | measured off, but right: Measured in the picture (To-Do, 140 % with larger targets, 30 Dec): 45 px above the capitals and 48 below, 1.5 px from the middle: letters on whole pixels in a box that begins at a fraction |  |  |
+| todo › Filter › Completed | ACDEFIJLMNOXabd | 18 | 272 |  |  |  |
+| todo › Filter › Errands | ACDEIJLMNOXbd | 23 | 414 | measured off, but right: a task that is done, struck through and in gray: its line counts as ink (picture read 30 Dec); the rows around it pass |  |  |
+| todo › Filter › Personal | ACDEFIJLMNOXabd | 27 | 496 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
 | todo › Filter › Today | AN | 3 | 56 |  |  |  |
-| todo › Filter › Upcoming | ACDEFIJKMNOXabd | 23 | 363 | measured off, but right: Measured in the picture (To-Do, 140 % with larger targets, 30 Dec): 45 or 46 px above the capitals and 48 below, by where the box begins: letters on whole pixels |  |  |
-| todo › Filter › Work | ACDEFIJKMNOXabd | 19 | 288 |  |  |  |
-| todo › New task | ACDEFIJKMNOWXabcd | 42 | 603 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
+| todo › Filter › Upcoming | ACDEFIJLMNOXabd | 23 | 363 | measured off, but right: Measured in the picture (To-Do, 140 % with larger targets, 30 Dec): 45 or 46 px above the capitals and 48 below, by where the box begins: letters on whole pixels |  |  |
+| todo › Filter › Work | ACDEFIJLMNOXabd | 19 | 288 |  |  |  |
+| todo › New task | ACDEFIJLMNOWXabcd | 42 | 603 | measured off, but right: Mono's ’ reads lower on the page than in the measuring; the D itself is on the row's middle (768.0 of 767.5) |  |  |
 | todo › New task › + New list | ACDEFINXabd | 11 | 528 |  |  |  |
 | todo › New task › Add task | ACDEFINXabd | 27 | 360 |  |  |  |
-| todo › New task › Doesn’t repeat | ACDEFIKMNXabd | 18 | 335 |  |  |  |
-| todo › New task › Due: No date | ACDEFIKMNXabd | 13 | 717 |  |  |  |
+| todo › New task › Doesn’t repeat | ACDEFILMNXabd | 18 | 335 |  |  |  |
+| todo › New task › Due: No date | ACDEFILMNXabd | 13 | 717 |  |  |  |
 | todo › New task › Next page | M | 1 | 27 |  |  |  |
-| todo › New task › Next week | ACDEFIKMNXabd | 31 | 454 |  |  |  |
+| todo › New task › Next week | ACDEFILMNXabd | 31 | 454 |  |  |  |
 | todo › New task › None | N | 3 | 28 |  |  |  |
 | todo › New task › Normal | A | 1 | 25 |  |  |  |
-| todo › New task › Today | ACDEFIKMNXabd | 31 | 454 |  |  |  |
-| todo › New task › Tomorrow | ACDEFIKMNXabd | 31 | 454 |  |  |  |
-| todo › New task › What needs doing? | ACDEFIJKMNOXabd | 59 | 3065 |  |  |  |
+| todo › New task › Today | ACDEFILMNXabd | 31 | 454 |  |  |  |
+| todo › New task › Tomorrow | ACDEFILMNXabd | 31 | 454 |  |  |  |
+| todo › New task › What needs doing? | ACDEFIJLMNOXabd | 59 | 3065 |  |  |  |
 | todo › Next page | c | 1 | 18 |  |  |  |
 | todo › Read 30 pages 2Today · Every day · Personal | Od | 5 | 66 |  |  |  |
-| todo › Read 30 pages that goes on for much longer than an | Kb | 5 | 66 |  |  |  |
+| todo › Read 30 pages that goes on for much longer than an | Lb | 5 | 66 |  |  |  |
 | todo › Read 30 pages that goes on for much longer than an › Delete | b | 1 | 3 |  |  |  |
 | todo › Read 30 pages that goes on for much longer than an › What needs doing? | b | 6 | 307 |  |  |  |
 | todo › Read 30 pagesToday · Every day · Personal | ACDEIJMNWXc | 27 | 419 |  |  |  |
@@ -3005,7 +3066,7 @@ Last swept 2026-12-30 06:04 (UTC). 80 more taps were left out (the limit of taps
 | todo › Read 30 pagesToday · Every day · Personal › Today | A | 2 | 42 |  |  |  |
 | todo › Read 30 pagesToday · Every day · Personal › Tomorrow | AD | 4 | 84 |  |  |  |
 | todo › Read 30 pagesToday · Every day · Personal › What needs doing? | ACDEX | 18 | 954 |  |  |  |
-| todo › Recently deleted | ACDEIJKMNOWXbc | 14 | 133 |  |  |  |
+| todo › Recently deleted | ACDEIJLMNOWXbc | 14 | 133 |  |  |  |
 
 ## wall
 
@@ -3055,13 +3116,13 @@ Last swept 2026-12-30 06:04 (UTC). 17 more taps were left out (the limit of taps
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| wallet | ACDEFIJKMNOWXabcd | 32 | 379 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| wallet | ACDEFIJLMNOWXabcd | 32 | 379 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
 | wallet › Concert 54QR code · Ended Sat 19 Dec | O | 2 | 26 |  |  |  |
 | wallet › Concert 57QR code · Ended Sat 19 Dec | O | 2 | 26 |  |  |  |
 | wallet › Concert 60QR code · Ended Sat 19 Dec | O | 2 | 26 |  |  |  |
-| wallet › Concert that goes on for much longer than anybody | Kb | 4 | 43 |  |  |  |
-| wallet › Concert that goes on for much longer than anybody › Brighter for the scanner | Kb | 3 | 33 |  |  |  |
-| wallet › Concert that goes on for much longer than anybody › Edit | Kb | 4 | 48 |  |  |  |
+| wallet › Concert that goes on for much longer than anybody | Lb | 4 | 43 |  |  |  |
+| wallet › Concert that goes on for much longer than anybody › Brighter for the scanner | Lb | 3 | 33 |  |  |  |
+| wallet › Concert that goes on for much longer than anybody › Edit | Lb | 4 | 48 |  |  |  |
 | wallet › ConcertQR code · Ended Fri 25 Dec | AN | 4 | 44 |  |  |  |
 | wallet › ConcertQR code · Ended Fri 25 Dec › Brighter for the scanner | AN | 4 | 44 |  |  |  |
 | wallet › ConcertQR code · Ended Fri 25 Dec › Edit | AN | 4 | 48 |  |  |  |
@@ -3077,23 +3138,23 @@ Last swept 2026-12-30 06:04 (UTC). 17 more taps were left out (the limit of taps
 | wallet › Library card 1Barcode · City library | Od | 3 | 31 |  |  |  |
 | wallet › Library card 1Barcode · City library › Brighter for the scanner | d | 2 | 18 |  |  |  |
 | wallet › Library card 1Barcode · City library › Edit | d | 2 | 17 |  |  |  |
-| wallet › Library card that goes on for much longer than any | Kb | 4 | 45 |  |  |  |
-| wallet › Library card that goes on for much longer than any › Brighter for the scanner | Kb | 3 | 39 |  |  |  |
-| wallet › Library card that goes on for much longer than any › Edit | Kb | 4 | 49 |  |  |  |
+| wallet › Library card that goes on for much longer than any | Lb | 4 | 45 |  |  |  |
+| wallet › Library card that goes on for much longer than any › Brighter for the scanner | Lb | 3 | 39 |  |  |  |
+| wallet › Library card that goes on for much longer than any › Edit | Lb | 4 | 49 |  |  |  |
 | wallet › Library cardBarcode · City library | ACDEIJMNWXc | 15 | 170 |  |  |  |
 | wallet › Library cardBarcode · City library › Brighter for the scanner | ACDEIJMNWXc | 15 | 170 |  |  |  |
 | wallet › Library cardBarcode · City library › Edit | ACDEIJMNWXc | 23 | 308 |  |  |  |
 | wallet › Library cardBarcode · City library › Next page | c | 1 | 13 |  |  |  |
-| wallet › New pass | ACDEFIJKMNOWXabcd | 51 | 2516 |  |  |  |
-| wallet › New pass › Add pass | ACDEFIJKMNOWXabcd | 35 | 413 |  |  |  |
-| wallet › New pass › Barcode | ACDEFIJKMNOWXabcd | 35 | 420 |  |  |  |
+| wallet › New pass | ACDEFIJLMNOWXabcd | 51 | 2516 |  |  |  |
+| wallet › New pass › Add pass | ACDEFIJLMNOWXabcd | 35 | 413 |  |  |  |
+| wallet › New pass › Barcode | ACDEFIJLMNOWXabcd | 35 | 420 |  |  |  |
 | wallet › New pass › Code | c | 4 | 201 |  |  |  |
-| wallet › New pass › EAN-13 | ACDEFIJKMNOWXabcd | 35 | 413 |  |  |  |
+| wallet › New pass › EAN-13 | ACDEFIJLMNOWXabcd | 35 | 413 |  |  |  |
 | wallet › New pass › Next page | M | 1 | 19 |  |  |  |
 | wallet › New pass › Note | Mc | 5 | 257 |  |  |  |
-| wallet › New pass › Number | ACDEFIJKMNOWXabcd | 35 | 421 |  |  |  |
-| wallet › New pass › QR | ACDEFIJKMNOWXabcd | 35 | 413 |  |  |  |
-| wallet › New pass › Valid until: No end date | ACDEFIJKMNOWXabcd | 17 | 933 |  |  |  |
+| wallet › New pass › Number | ACDEFIJLMNOWXabcd | 35 | 421 |  |  |  |
+| wallet › New pass › QR | ACDEFIJLMNOWXabcd | 35 | 413 |  |  |  |
+| wallet › New pass › Valid until: No end date | ACDEFIJLMNOWXabcd | 17 | 933 |  |  |  |
 | wallet › Next page | c | 1 | 11 |  |  |  |
 | wallet › Train to Porto 11QR code · Until Tue 29 Dec · Coac | Od | 4 | 46 |  |  |  |
 | wallet › Train to Porto 11QR code · Until Tue 29 Dec · Coac › Brighter for the scanner | Od | 4 | 46 |  |  |  |
@@ -3108,9 +3169,9 @@ Last swept 2026-12-30 06:04 (UTC). 17 more taps were left out (the limit of taps
 | wallet › Train to Porto 5QR code · Until Tue 29 Dec · Coach › Brighter for the scanner | d | 2 | 20 |  |  |  |
 | wallet › Train to Porto 8QR code · Until Tue 29 Dec · Coach | Od | 4 | 46 |  |  |  |
 | wallet › Train to Porto 8QR code · Until Tue 29 Dec · Coach › Brighter for the scanner | d | 2 | 20 |  |  |  |
-| wallet › Train to Porto that goes on for much longer than a | Kb | 4 | 42 |  |  |  |
-| wallet › Train to Porto that goes on for much longer than a › Brighter for the scanner | Kb | 2 | 24 |  |  |  |
-| wallet › Train to Porto that goes on for much longer than a › Edit | Kb | 4 | 48 |  |  |  |
+| wallet › Train to Porto that goes on for much longer than a | Lb | 4 | 42 |  |  |  |
+| wallet › Train to Porto that goes on for much longer than a › Brighter for the scanner | Lb | 2 | 24 |  |  |  |
+| wallet › Train to Porto that goes on for much longer than a › Edit | Lb | 4 | 48 |  |  |  |
 | wallet › Train to PortoQR code · Until Mon 4 Jan 2027 · Coa | AN | 4 | 46 |  |  |  |
 | wallet › Train to PortoQR code · Until Mon 4 Jan 2027 · Coa › Brighter for the scanner | AN | 4 | 46 |  |  |  |
 | wallet › Train to PortoQR code · Until Mon 4 Jan 2027 · Coa › Edit | AN | 4 | 48 |  |  |  |
@@ -3248,24 +3309,24 @@ Last swept 2026-12-30 06:04 (UTC). 19 more taps were left out (the limit of taps
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| web | ACDEFGIJKMNOWX`abcd | 27 | 339 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| web › A page long enough for more than one part, with a | ACDEGIJKMNOWX`bcd | 102 | 870 |  |  |  |
+| web | ACDEFGIJLMNOWX`abcd | 27 | 339 |  |  | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| web › A page long enough for more than one part, with a | ACDEGIJLMNOWX`bcd | 102 | 870 |  |  |  |
 | web › A page long enough for more than one part, with a › Bookmark this page | A | 6 | 60 |  |  |  |
 | web › A page long enough for more than one part, with a › More | ACDEGINWX`bd | 18 | 282 |  |  |  |
-| web › Harbour Gazette127.0.0.1 | ACDEGIJKMNOWX`bcd | 82 | 764 |  |  |  |
-| web › Harbour Gazette127.0.0.1 › More | ACDEGIKMNOWX`bd | 21 | 332 |  |  |  |
+| web › Harbour Gazette127.0.0.1 | ACDEGIJLMNOWX`bcd | 82 | 764 |  |  |  |
+| web › Harbour Gazette127.0.0.1 › More | ACDEGILMNOWX`bd | 21 | 332 |  |  |  |
 | web › Harbour Gazette127.0.0.1 › Next page | M | 3 | 39 |  |  |  |
-| web › Harbour Gazette127.0.0.1 › Remove the bookmark | ACDEGIKMNOWX`bd | 71 | 649 |  |  |  |
-| web › Harbour Gazette127.0.0.1 › Search the Gazette | ACDEGIKMNOWX`bd | 72 | 3560 |  |  |  |
-| web › More | ACDEFGIJKMNOWX`abcd | 19 | 117 |  |  |  |
-| web › More › Clear browsing data | ACDEFGIJKMNOWX`abd | 18 | 54 |  |  |  |
-| web › More › Pictures in pages: on | ACDEFGIJKMNOWX`abd | 24 | 290 |  |  |  |
+| web › Harbour Gazette127.0.0.1 › Remove the bookmark | ACDEGILMNOWX`bd | 71 | 649 |  |  |  |
+| web › Harbour Gazette127.0.0.1 › Search the Gazette | ACDEGILMNOWX`bd | 72 | 3560 |  |  |  |
+| web › More | ACDEFGIJLMNOWX`abcd | 19 | 117 |  |  |  |
+| web › More › Clear browsing data | ACDEFGIJLMNOWX`abd | 18 | 54 |  |  |  |
+| web › More › Pictures in pages: on | ACDEFGIJLMNOWX`abd | 24 | 290 |  |  |  |
 | web › Next page | c | 2 | 25 |  |  |  |
-| web › Options for Harbour Gazette | ACDEGIJKMNOWX`bcd | 17 | 105 |  |  |  |
-| web › Options for Harbour Gazette › Remove | ACDEGIJKMNOWX`bd | 22 | 259 |  |  |  |
-| web › Options for Harbour Gazette › Rename | ACDGIJKMNOWX`bd | 15 | 720 |  |  |  |
-| web › Options for The storm - Harbour Gazette | ACDEGIJKMNOWX`bcd | 17 | 105 |  |  |  |
-| web › Options for The storm - Harbour Gazette › Remove | ACDEGIKMNOWX`bd | 21 | 246 |  |  |  |
+| web › Options for Harbour Gazette | ACDEGIJLMNOWX`bcd | 17 | 105 |  |  |  |
+| web › Options for Harbour Gazette › Remove | ACDEGIJLMNOWX`bd | 22 | 259 |  |  |  |
+| web › Options for Harbour Gazette › Rename | ACDGIJLMNOWX`bd | 15 | 720 |  |  |  |
+| web › Options for The storm - Harbour Gazette | ACDEGIJLMNOWX`bcd | 17 | 105 |  |  |  |
+| web › Options for The storm - Harbour Gazette › Remove | ACDEGILMNOWX`bd | 21 | 246 |  |  |  |
 | web › Options for The storm - Harbour Gazette › Rename | E | 1 | 48 |  |  |  |
 | web › Search or an address | ADNWXc | 18 | 929 |  |  |  |
 | web › Search or an address › A page long enough for more than one part, with a | AN | 12 | 96 |  |  |  |
@@ -3275,20 +3336,20 @@ Last swept 2026-12-30 06:04 (UTC). 19 more taps were left out (the limit of taps
 | web › Search or an address › Options for The storm - Harbour Gazette | AN | 2 | 14 |  |  |  |
 | web › Search or an address › Sign in127.0.0.1 | AN | 4 | 50 | measured off, but right: its middle is 1.6 px above the button's: letters of 55.2 px on whole pixels |  |  |
 | web › Search or an address › The storm - Harbour Gazette127.0.0.1 | AN | 10 | 88 |  |  |  |
-| web › Search, or type an address | CEFGIJKMO`abd | 28 | 1441 |  |  |  |
+| web › Search, or type an address | CEFGIJLMO`abd | 28 | 1441 |  |  |  |
 | web › Search, or type an address › Harbour Gazette127.0.0.1 | M | 3 | 39 |  |  |  |
-| web › Sign in127.0.0.1 | ACDEGIJKMNOWX`bcd | 35 | 417 | measured off, but right: its middle is 1.6 px above the button's: letters of 55.2 px on whole pixels |  |  |
+| web › Sign in127.0.0.1 | ACDEGIJLMNOWX`bcd | 35 | 417 | measured off, but right: its middle is 1.6 px above the button's: letters of 55.2 px on whole pixels |  |  |
 | web › Sign in127.0.0.1 › A note | ACDEGINWX`bd | 24 | 1236 | measured off, but right: its middle is 1.6 px above the button's: letters of 55.2 px on whole pixels |  |  |
-| web › Sign in127.0.0.1 › Bookmark this page | ACDEGIKNOWX`bd | 28 | 316 | measured off, but right: its middle is 1.6 px above the button's: letters of 55.2 px on whole pixels |  |  |
+| web › Sign in127.0.0.1 › Bookmark this page | ACDEGILNOWX`bd | 28 | 316 | measured off, but right: its middle is 1.6 px above the button's: letters of 55.2 px on whole pixels |  |  |
 | web › Sign in127.0.0.1 › Language: English | ACDEGINWX`bd | 12 | 78 |  |  |  |
 | web › Sign in127.0.0.1 › More | ACDEGINWX`bd | 18 | 282 |  |  |  |
 | web › Sign in127.0.0.1 › Name | ADEGINWX`bd | 34 | 1731 | measured off, but right: its middle is 1.6 px above the button's: letters of 55.2 px on whole pixels |  |  |
 | web › Sign in127.0.0.1 › Password | C | 2 | 102 |  |  |  |
 | web › Sign in127.0.0.1 › Sign in | N | 6 | 43 |  |  |  |
-| web › The storm - Harbour Gazette127.0.0.1 | ACDEGIJKMNOWX`bcd | 82 | 759 |  |  |  |
-| web › The storm - Harbour Gazette127.0.0.1 › More | ACDEGIKNOWX`bd | 20 | 318 |  |  |  |
-| web › The storm - Harbour Gazette127.0.0.1 › Remove the bookmark | ACDEGIKNOWX`bd | 64 | 566 |  |  |  |
-| web › The storm - Harbour Gazette127.0.0.1 › Show the article alone | ACDEGIKNOWX`bd | 61 | 527 |  |  |  |
+| web › The storm - Harbour Gazette127.0.0.1 | ACDEGIJLMNOWX`bcd | 82 | 759 |  |  |  |
+| web › The storm - Harbour Gazette127.0.0.1 › More | ACDEGILNOWX`bd | 20 | 318 |  |  |  |
+| web › The storm - Harbour Gazette127.0.0.1 › Remove the bookmark | ACDEGILNOWX`bd | 64 | 566 |  |  |  |
+| web › The storm - Harbour Gazette127.0.0.1 › Show the article alone | ACDEGILNOWX`bd | 61 | 527 |  |  |  |
 
 ## welcome
 
@@ -3307,8 +3368,8 @@ Last swept 2026-12-30 06:04 (UTC). 63 more taps were left out (the limit of taps
 
 | Screen | Looks | Pictures | Controls measured | Fault | Mended | On the Kindle |
 |---|---|---|---|---|---|---|
-| wiki | ACDEFGIJKMNOWX`abcd | 55 | 692 | Facts broken in two (“300–/400”), formulas gone, contents that didn't scroll. | All three. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
-| wiki › 10 more from this day | ACDEFIJKMNWXabc | 63 | 602 |  |  |  |
+| wiki | ACDEFGIJLMNOWX`abcd | 55 | 692 | Facts broken in two (“300–/400”), formulas gone, contents that didn't scroll. | All three. | 25 Dec: 100 %, 140 % serif, 140 % Mono |
+| wiki › 10 more from this day | ACDEFIJLMNWXabc | 63 | 602 |  |  |  |
 | wiki › 10 more from this day › 1914The Royal Navy armed trawler Night Hawk sank a | DX | 12 | 108 |  |  |  |
 | wiki › 10 more from this day › 1914World War I: British and German soldiers inter | CEI | 18 | 192 |  |  |  |
 | wiki › 10 more from this day › 1918Forces united in the Kingdom of Serbs, Croats | CEI | 18 | 198 |  |  |  |
@@ -3343,7 +3404,7 @@ Last swept 2026-12-30 06:04 (UTC). 63 more taps were left out (the limit of taps
 | wiki › 10 more from this day › 2009Pro-government counter-demonstrators held rall | AN | 12 | 108 |  |  |  |
 | wiki › 10 more from this day › 2013Supporters of Congolese religious leader Paul- | A | 6 | 60 |  |  |  |
 | wiki › 10 more from this day › 2021Burmese military forces killed at least 40 civ | I | 6 | 66 |  |  |  |
-| wiki › 2008The Lord's Resistance Army, a Ugandan rebel gr | CEFIJKMc | 48 | 520 |  |  |  |
+| wiki › 2008The Lord's Resistance Army, a Ugandan rebel gr | CEFIJLMc | 48 | 520 |  |  |  |
 | wiki › 2008The Lord's Resistance Army, a Ugandan rebel gr › Contents | I | 3 | 0 |  |  |  |
 | wiki › 2008The Lord's Resistance Army, a Ugandan rebel gr › Save for reading offline | I | 6 | 66 |  |  |  |
 | wiki › 2008The Lord's Resistance Army, a Ugandan rebel gr › Text size | CEI | 3 | 10 |  |  |  |
@@ -3357,7 +3418,7 @@ Last swept 2026-12-30 06:04 (UTC). 63 more taps were left out (the limit of taps
 | wiki › 2016A Tupolev Tu-154 of the Russian Ministry of De | DX | 12 | 108 |  |  |  |
 | wiki › 2016A Tupolev Tu-154 of the Russian Ministry of De › Save for reading offline | X | 6 | 42 |  |  |  |
 | wiki › 2016A Tupolev Tu-154 of the Russian Ministry of De › Text size | DX | 2 | 8 |  |  |  |
-| wiki › 2021Burmese military forces killed at least 40 civ | CEFIJKMc | 48 | 522 |  |  |  |
+| wiki › 2021Burmese military forces killed at least 40 civ | CEFIJLMc | 48 | 522 |  |  |  |
 | wiki › 2021Burmese military forces killed at least 40 civ › Contents | Cc | 10 | 12 |  |  |  |
 | wiki › 2021Burmese military forces killed at least 40 civ › Next page | c | 6 | 54 |  |  |  |
 | wiki › 2021Burmese military forces killed at least 40 civ › Text size | EI | 2 | 7 |  |  |  |
@@ -3374,11 +3435,11 @@ Last swept 2026-12-30 06:04 (UTC). 63 more taps were left out (the limit of taps
 | wiki › Featured todayLove, Inc. (TV series)American telev › Contents | AN | 3 | 19 |  |  |  |
 | wiki › Featured todayLove, Inc. (TV series)American telev › Save for reading offline | A | 6 | 66 |  |  |  |
 | wiki › Featured todayLove, Inc. (TV series)American telev › Text size | AN | 2 | 8 |  |  |  |
-| wiki › Featured todayNativity (Christus)Oil on wood panel | CIKMOc | 36 | 394 |  |  |  |
+| wiki › Featured todayNativity (Christus)Oil on wood panel | CILMOc | 36 | 394 |  |  |  |
 | wiki › Featured todayNativity (Christus)Oil on wood panel › Contents | C | 1 | 0 |  |  |  |
 | wiki › Featured todayNativity (Christus)Oil on wood panel › Next page | c | 6 | 54 |  |  |  |
 | wiki › Featured todayNativity (Christus)Oil on wood panel › Save for reading offline | C | 6 | 66 |  |  |  |
-| wiki › Featured todayNativity (Christus)Oil on wood panel › Text size | CIKOc | 5 | 13 |  |  |  |
+| wiki › Featured todayNativity (Christus)Oil on wood panel › Text size | CILOc | 5 | 13 |  |  |  |
 | wiki › Featured todayUnser Mund sei voll Lachens, BWV 110 | DX | 12 | 108 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
 | wiki › Featured todayUnser Mund sei voll Lachens, BWV 110 › Text size | DX | 2 | 8 |  |  |  |
 | wiki › Lisbon 1Capital city of Portugal · 39 min read | Od | 3 | 37 |  |  |  |
@@ -3390,9 +3451,9 @@ Last swept 2026-12-30 06:04 (UTC). 63 more taps were left out (the limit of taps
 | wiki › Lisbon 3Capital city of Portugal · 39 min read | O | 1 | 15 |  |  |  |
 | wiki › Lisbon 3Capital city of Portugal · 39 min read › Remove from Saved | O | 6 | 101 |  |  |  |
 | wiki › Lisbon 3Capital city of Portugal · 39 min read › Text size | O | 1 | 3 |  |  |  |
-| wiki › Lisbon that goes on for much longer than anybody w | Kb | 3 | 34 |  |  |  |
-| wiki › Lisbon that goes on for much longer than anybody w › Remove from Saved | K | 2 | 28 |  |  |  |
-| wiki › Lisbon that goes on for much longer than anybody w › Text size | K | 1 | 3 |  |  |  |
+| wiki › Lisbon that goes on for much longer than anybody w | Lb | 3 | 34 |  |  |  |
+| wiki › Lisbon that goes on for much longer than anybody w › Remove from Saved | L | 2 | 28 |  |  |  |
+| wiki › Lisbon that goes on for much longer than anybody w › Text size | L | 1 | 3 |  |  |  |
 | wiki › LisbonCapital city of Portugal | ACDEJMNXc | 54 | 540 |  |  |  |
 | wiki › LisbonCapital city of Portugal · 39 min read | ACDEGIJMNWX`c | 69 | 679 |  |  |  |
 | wiki › LisbonCapital city of Portugal · 39 min read › Contents | ACDNXc | 36 | 170 |  |  |  |
@@ -3401,30 +3462,30 @@ Last swept 2026-12-30 06:04 (UTC). 63 more taps were left out (the limit of taps
 | wiki › LisbonCapital city of Portugal · 39 min read › Text size | ACDEGINX`c | 10 | 33 |  |  |  |
 | wiki › LisbonCapital city of Portugal › Remove from Saved | C | 6 | 66 |  |  |  |
 | wiki › LisbonCapital city of Portugal › Text size | A | 1 | 4 |  |  |  |
-| wiki › More | ACDEFGIJKMNOWX`abcd | 19 | 165 |  |  |  |
-| wiki › More › Clear recent articles | ACDEGIJKMNOX`cd | 43 | 543 |  |  |  |
-| wiki › More › Language: English | ACDEFGIJKMNX`cd | 31 | 679 |  |  |  |
-| wiki › More › Offline packs | ACDEFGIJKMNOX`cd | 21 | 247 |  |  |  |
+| wiki › More | ACDEFGIJLMNOWX`abcd | 19 | 165 |  |  |  |
+| wiki › More › Clear recent articles | ACDEGIJLMNOX`cd | 43 | 543 |  |  |  |
+| wiki › More › Language: English | ACDEFGIJLMNX`cd | 31 | 679 |  |  |  |
+| wiki › More › Offline packs | ACDEFGIJLMNOX`cd | 21 | 247 |  |  |  |
 | wiki › Next page | Mc | 4 | 50 |  |  |  |
 | wiki › Next page › LisbonCapital city of Portugal · 39 min read | c | 6 | 54 |  |  |  |
 | wiki › Next page › More | c | 1 | 5 |  |  |  |
 | wiki › Next page › Random article | c | 4 | 38 |  |  |  |
 | wiki › Next page › TramVehicle running on rails along streets | c | 6 | 54 |  |  |  |
 | wiki › Previous page | M | 2 | 34 |  |  |  |
-| wiki › Random article | ACDEFGIJKMNOWX`abcd | 69 | 624 |  |  |  |
+| wiki › Random article | ACDEFGIJLMNOWX`abcd | 69 | 624 |  |  |  |
 | wiki › Random article › Contents | CEOXd | 9 | 24 |  |  |  |
 | wiki › Random article › Next page | Mc | 10 | 108 |  |  |  |
 | wiki › Random article › Previous page | Mc | 12 | 134 |  |  |  |
-| wiki › Random article › Save for reading offline | ACDIJKMXd | 38 | 370 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
-| wiki › Random article › Text size | CEFIJKMXd | 9 | 27 |  |  |  |
+| wiki › Random article › Save for reading offline | ACDIJLMXd | 38 | 370 | measured off, but right: a title with k or brackets: centred by its capitals |  |  |
+| wiki › Random article › Text size | CEFIJLMXd | 9 | 27 |  |  |  |
 | wiki › Save an article to read it without Wi‑Fi | a | 3 | 29 |  |  |  |
-| wiki › Search Wikipedia | ACDEFGIJKMNOWX`abcd | 81 | 4170 |  |  |  |
+| wiki › Search Wikipedia | ACDEFGIJLMNOWX`abcd | 81 | 4170 |  |  |  |
 | wiki › Search Wikipedia › 10 more from this day | AN | 9 | 88 |  |  |  |
 | wiki › Search Wikipedia › 2008The Lord's Resistance Army, a Ugandan rebel gr | CE | 12 | 132 |  |  |  |
 | wiki › Search Wikipedia › 2009Due to a rupture of the Lanzhou–Zhengzhou–Chan | AN | 10 | 86 |  |  |  |
 | wiki › Search Wikipedia › 2013Supporters of Congolese religious leader Paul- | AN | 12 | 96 |  |  |  |
 | wiki › Search Wikipedia › 2016A Tupolev Tu-154 of the Russian Ministry of De | D | 6 | 66 |  |  |  |
-| wiki › Search Wikipedia › 2021Burmese military forces killed at least 40 civ | EK | 12 | 132 |  |  |  |
+| wiki › Search Wikipedia › 2021Burmese military forces killed at least 40 civ | EL | 12 | 132 |  |  |  |
 | wiki › Search Wikipedia › 2024After the loss of aircraft systems, Azerbaijan | X | 6 | 42 |  |  |  |
 | wiki › Search Wikipedia › Featured todayLove, Inc. (TV series)American telev | A | 6 | 66 |  |  |  |
 | wiki › Search Wikipedia › Featured todayNativity (Christus)Oil on wood panel | Ccd | 18 | 162 |  |  |  |
@@ -3434,10 +3495,10 @@ Last swept 2026-12-30 06:04 (UTC). 63 more taps were left out (the limit of taps
 | wiki › Search Wikipedia › LisbonCapital city of Portugal | ACDMNc | 36 | 370 |  |  |  |
 | wiki › Search Wikipedia › LisbonCapital city of Portugal · 39 min read | AIJMXc | 36 | 366 |  |  |  |
 | wiki › Search Wikipedia › More | AEFN | 4 | 39 |  |  |  |
-| wiki › Search Wikipedia › Random article | ACDEFIJKMNOXcd | 63 | 622 |  |  |  |
+| wiki › Search Wikipedia › Random article | ACDEFIJLMNOXcd | 63 | 622 |  |  |  |
 | wiki › Search Wikipedia › TramVehicle running on rails along streets | ADINXc | 36 | 336 |  |  |  |
-| wiki › Tram that goes on for much longer than anybody wou | Kb | 3 | 28 |  |  |  |
-| wiki › Tram that goes on for much longer than anybody wou › Text size | K | 1 | 3 |  |  |  |
+| wiki › Tram that goes on for much longer than anybody wou | Lb | 3 | 28 |  |  |  |
+| wiki › Tram that goes on for much longer than anybody wou › Text size | L | 1 | 3 |  |  |  |
 | wiki › TramVehicle running on rails along streets | ACDEGIJMNWX`c | 69 | 681 |  |  |  |
 | wiki › TramVehicle running on rails along streets › Contents | CN | 12 | 28 |  |  |  |
 | wiki › TramVehicle running on rails along streets › Next page | c | 6 | 54 |  |  |  |

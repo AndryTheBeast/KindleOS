@@ -208,6 +208,10 @@
   "title": "Standby while charging"
  },
  {
+  "page": "bluetooth",
+  "title": "Bluetooth"
+ },
+ {
   "page": "battery-and-battery-saver",
   "title": "Battery and battery saver"
  },

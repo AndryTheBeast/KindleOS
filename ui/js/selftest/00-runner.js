@@ -843,6 +843,21 @@
   // Kindle's own font (Amazon Ember: ascent 0.98, descent 0.29, tails 0.2185
   // of the font size), so the simulator finds it too. The last line that
   // shows must have room for its tails, or not show at all.
+  // ST.cutBy(el): so many px of its last line are cut off (0: none)
+  ST.cutBy = function (el) {
+    var cs = window.getComputedStyle(el);
+    if (cs.overflowY !== 'hidden' || cs.textTransform === 'uppercase' || cs.visibility === 'hidden') return 0;
+    var fs = parseFloat(cs.fontSize), lh = parseFloat(cs.lineHeight) || fs * 1.27, pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
+    if (!fs || !lh || !el.clientHeight) return 0;
+    // the lines as they stand: the Kindle's browser says 41 px and sets them 40 apart, or 30 and sets them
+    // 31: six lines of a whole text counted as cut by 1.5 px, and a cut one as whole (31 Dec 2026). Only
+    // that pixel: a box higher than its text says nothing about the lines
+    var all = Math.round((el.scrollHeight - pt - pb) / lh), as = (el.scrollHeight - pt - pb) / all;
+    if (all > 1 && Math.abs(as - lh) < 1.01) lh = as;
+    var lines = Math.max(1, Math.min(Math.floor((el.clientHeight - pt) / lh + 0.9), all));
+    var over = pt + (lines - 0.5) * lh + 0.5635 * fs - el.clientHeight;
+    return over <= 0.03 * fs ? 0 : over;
+  };
   var cutSeen = {}, cutNow = [], cutAt = 0;
   var reachSeen = {}, stepNow = '';
   function sweepCut(force) {
@@ -868,13 +883,8 @@
       if (el.__stCut === txt.length + ':' + el.clientHeight) continue; // looked at already
       el.__stCut = txt.length + ':' + el.clientHeight;
       if (!/[gjpqy]/.test(txt)) continue;
-      var cs = window.getComputedStyle(el);
-      if (cs.overflowY !== 'hidden' || cs.textTransform === 'uppercase' || cs.visibility === 'hidden') continue;
-      var fs = parseFloat(cs.fontSize), lh = parseFloat(cs.lineHeight) || fs * 1.27, pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
-      if (!fs || !lh || !el.clientHeight) continue;
-      var lines = Math.max(1, Math.min(Math.floor((el.clientHeight - pt) / lh + 0.9), Math.round((el.scrollHeight - pt - pb) / lh)));
-      var need = pt + (lines - 0.5) * lh + 0.5635 * fs, over = need - el.clientHeight;
-      if (over <= 0.03 * fs) continue;
+      var over = ST.cutBy(el);
+      if (!over) continue;
       var id = el.tagName.toLowerCase() + (el.className ? '.' + String(el.className).replace(/\s+/g, '.') : '') + ' in ' + String((el.parentNode && el.parentNode.className) || '?');
       if (cutSeen[id]) continue;
       cutSeen[id] = true;
@@ -978,8 +988,18 @@
     if (running) return;
     running = true;
     var bad = (window.KOS_SELFTEST && KOS_SELFTEST.bad || []).slice();
+    // "~words": the tests whose name has them (a regular expression). One that can't be read, or that
+    // finds nothing, is said like a suite that isn't there (2026-12-31: half a pattern, cut at its
+    // comma, threw here, and the Kindle stood at "Loading…" for seven minutes)
+    var words = {};
     U.each(ST.only || [], function (o) {
-      var su = o.replace(/ \d+\/\d+$/, ''), there = o.charAt(0) === '~';
+      var su = o.replace(/ \d+\/\d+$/, ''), there = false;
+      if (o.charAt(0) === '~') {
+        try { words[o] = new RegExp(o.slice(1), 'i'); } catch (e) { bad.push('“' + o + '” can’t be read (a comma cuts it in two: write a dot)'); return; }
+        U.each(ST.tests, function (x) { if (words[o].test(x.suite + ': ' + x.name)) there = true; });
+        if (!there && !state.filtered) bad.push('no test has “' + o + '” in its name');
+        return;
+      }
       U.each(ST.tests, function (x) { if (x.suite === su) there = true; });
       if (!there) bad.push('there is no suite “' + su + '”');
     });
@@ -993,8 +1013,7 @@
         var su = ST.tests[f].suite, no = nth[su] = (nth[su] || 0) + 1, wanted = ST.only.indexOf(su) >= 0;
         for (var o = 0; o < ST.only.length && !wanted; o++) {
           var pt = /^(.+) (\d+)\/(\d+)$/.exec(ST.only[o]);
-          // "~words": the tests whose name has them (a regular expression)
-          if (ST.only[o].charAt(0) === '~' && new RegExp(ST.only[o].slice(1), 'i').test(su + ': ' + ST.tests[f].name)) wanted = true;
+          if (words[ST.only[o]] && words[ST.only[o]].test(su + ': ' + ST.tests[f].name)) wanted = true;
           else if (pt && pt[1] === su) wanted = no <= (ST.first[su] || 0) || Math.ceil(no * pt[3] / count[su]) === +pt[2];
         }
         if (wanted) keep.push(ST.tests[f]);

@@ -56,6 +56,7 @@ function some() {
     'pet/state': pet(noon(), 12, 2),
     ...petLife(noon(), (n) => dayKey(noon() + n * DAY), 0),
     'focus/log': [0, 0, 1, 2, 2, 4, 5].map((n) => ({ date: ymd(-n), minutes: 25 })),
+    'bluetooth/things': [{ addr: '02:00:5E:10:00:01', name: 'Ada’s headphones', kind: 'sound', last: Date.now() - 2 * 86400000 }],
     'clock/cities': [{ id: 'tk', name: 'Tokyo', tz: 'Asia/Tokyo', off: 540, dst: '' }, { id: 'ny', name: 'New York', tz: 'America/New_York', off: -300, dst: 'us' }],
     'clock/alarms': [{ id: 'a1', time: ALARM(), days: [1, 2, 3, 4, 5], on: true, sunrise: 20, level: 12, label: 'Work' }, { id: 'a2', time: '09:30', days: [], on: false, sunrise: 0, level: 24, label: '' }],
     'weather/places': [{ id: 'w1', name: 'Lisbon', label: 'Lisbon, Portugal', lat: 38.72, lon: -9.14 }, { id: 'w2', name: 'Oslo', label: 'Oslo, Norway', lat: 59.91, lon: 10.75 }],

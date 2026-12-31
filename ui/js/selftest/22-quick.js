@@ -8,7 +8,7 @@
   if (!window.ST) return;
   var U = KOS.util, A = ST.sa;
   var T = function (name, fn, o) { ST.test('Quick settings', name, function (t) { A.adult(t); return fn(t); }, o); };
-  var TILES = ['Wi-Fi', 'Wi-Fi saver', 'Dark', 'Night light', 'Refresh', 'Lock', 'Screenshot', 'Stay on top', 'Today', 'Battery', 'Settings', 'Kindle UI'];
+  var TILES = ['Wi-Fi', 'Bluetooth', 'Wi-Fi saver', 'Dark', 'Refresh', 'Lock', 'Screenshot', 'Stay on top', 'Today', 'Battery', 'Settings', 'Kindle UI'];
 
   function open(t) {
     return t.tap(A.stat).until(function () { return !!sheet(); }, 'quick settings open');
@@ -409,8 +409,14 @@
     unwatchPosts(t);
   });
 
-  T('Night light: on from sunset to sunrise where the place is known, else by the hours of Settings; off again', function (t) {
-    ST.kit.save(t, [], ['nightLight', 'location']);
+  // (it stands there on a Kindle where Bluetooth isn't used: 55-bluetooth.js)
+  function blue(t, step) {
+    ST.kit.set(t, { bluetooth: { step: step } });
+    t.step('the page asks after Bluetooth', function (done) { KOS.bluetooth.ask(function (d) { done(d ? null : 'no answer'); }); });
+  }
+  T('Night light, where Bluetooth isn\u2019t used: on from sunset to sunrise where the place is known, else by the hours of Settings; off again', function (t) {
+    ST.kit.save(t, [], ['nightLight', 'location', 'bluetooth']);
+    blue(t, 1);
     U.each([[{ lat: 38, lon: 23.7, name: 'Athens' }, 'sun', 'Night light: from sunset to sunrise'], [{ lat: 0, lon: 0, name: '' }, 'custom', 'Night light: 21:00 to 07:00']], function (c) {
       ST.kit.set(t, { location: c[0], nightLight: { mode: 'off', from: '21:00', to: '07:00' } });
       open(t).ok(function () { return !isOn('Night light'); }, 'off')
@@ -422,6 +428,7 @@
         .ok(function () { return !isOn('Night light'); }, 'off again').setting('nightLight.mode', function (v) { return v === 'off'; })
         .tap('$#overlay .scrim').noOverlay();
     });
+    blue(t, 5);
     ST.kit.restore(t);
   });
 
@@ -562,7 +569,7 @@
       .see('Calculator')
       .tap({ text: 'Home', 'in': '#silk' });
     open(t)
-      .ok(function () { return A.same(labels(), TILES.slice(0, 7).concat(['Leave Kids'])); }, 'seven tiles and Leave Kids: nothing leads to Settings or the Kindle UI')
+      .ok(function () { return A.same(labels(), ['Wi-Fi', 'Wi-Fi saver', 'Dark', 'Night light', 'Refresh', 'Lock', 'Screenshot', 'Leave Kids']); }, 'seven tiles and Leave Kids: nothing leads to Settings or the Kindle UI')
       .tap({ text: 'Leave Kids', 'in': '#overlay' })
       .see('Leave the Kids profile')
       .tap('Cancel')

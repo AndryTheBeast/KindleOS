@@ -191,6 +191,9 @@ func (l *Lockscreen) react(ev string) (draw, flash bool, wait time.Duration) {
 		}
 	}
 	l.k.Events.Publish("power", ev)
+	if ev == "unlock" && l.k.Bluetooth != nil {
+		l.k.Bluetooth.Woke()
+	}
 	if ev == "wake" && l.k.Alarms != nil {
 		l.k.Alarms.Poke() // timers don't run while the Kindle sleeps
 		l.k.Night.Poke()

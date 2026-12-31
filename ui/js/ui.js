@@ -2249,6 +2249,7 @@
       pager.update();
     }
     fit();
+    if (opts && opts.shown) opts.shown(); // (it has its last width now: what has to be measured is, before it is drawn for the first time)
     content.addEventListener('click', function () { setTimeout(fit, 0); setTimeout(fit, 600); }, false);
     return close;
   };

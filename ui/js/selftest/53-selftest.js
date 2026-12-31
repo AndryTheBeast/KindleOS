@@ -633,6 +633,27 @@
       .back().back();
   });
 
+  // Off the screen's left, in one turn, so that the look itself doesn't find them
+  T('The look at a screen: a text cut in its last line is found, at every size; a whole one of one to nine lines is not', function (t) {
+    t.home().step('texts of many sizes, whole and cut', function (done) {
+      var d = document.createElement('div'), wrong = [], many = 0, n, f, whole;
+      d.style.cssText = 'position:absolute;left:-3000px;top:0;width:300px;overflow:hidden;white-space:nowrap;line-height:1.35';
+      document.body.appendChild(d);
+      for (f = 21; f < 60; f += 1.7) for (n = 1; n < 10; n++) {
+        d.style.fontSize = f + 'px';
+        d.style.height = 'auto';
+        d.innerHTML = new Array(n + 1).join('a gypsy<br>').slice(0, -4);
+        whole = d.clientHeight;
+        if (ST.cutBy(d)) wrong.push(n + ' whole lines of ' + f.toFixed(1) + ' px: ' + ST.cutBy(d).toFixed(1));
+        d.style.height = Math.round(whole - 0.3 * f) + 'px';
+        if (!ST.cutBy(d)) wrong.push(n + ' lines of ' + f.toFixed(1) + ' px, the last one cut: not found');
+        many++;
+      }
+      document.body.removeChild(d);
+      done(wrong.length ? wrong.length + ' of ' + many + ' are judged wrongly: ' + wrong.slice(0, 5).join('; ') : null);
+    });
+  });
+
   // The Kindle's whole run of 28 Dec 2026: 28 tests were ended at their limit in the middle of their
   // work. Four tests are run inside this one. Their times are long enough for the Kindle, where a step
   // costs a second and more of looking at the screen before it begins (with limits of 400 ms this

@@ -1950,3 +1950,15 @@ leaving the Kindle, or a model that speaks for the pet without being asked.
 103. **The lamp's friend:** at dusk its room on the clock's page gets darker with the front light, and brighter at your alarm.
 104. **What it thinks, in a list:** every opinion it ever had (they are kept already), to read, to laugh at and to change.
 105. **Its handwriting:** the notes in the Journal drawn in a hand of its own, another one for each animal.
+
+## From Bluetooth (31 December 2026, item 79)
+
+106. **Two sounds of your own:** the bell for an alarm and another for a timer, made by sums like the bell itself, chosen by
+     ear on the page (needs headphones connected to choose).
+107. **"Your headphones are here":** a held Bluetooth tile connects the ones used last in one go, without the page.
+108. **A quiet metronome or rain for Focus:** made on the Kindle by sums, never a recording; only while headphones are connected, and
+     off by itself with the session. (Not music: that is a session of its own.)
+109. **A page turned by a small remote or a keyboard's arrow:** only if Amazon's service hands on its keys. To be learnt in step 5; if it
+     doesn't, it stays out of the menus.
+110. **"Left behind":** when the headphones go out of reach while something rings, a line says so on the screen.
+111. **What it cost:** Settings › Battery shows the hours Bluetooth was on beside those of Wi-Fi, with the charge that went meanwhile.

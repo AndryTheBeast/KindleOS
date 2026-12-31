@@ -1038,6 +1038,7 @@
   }
 
   function quickSettings() {
+    var tiles = [];
     ui.sheet(null, function (el, close) {
       U.addClass(el.parentNode, 'qs-sheet');
       var s = shell.status || {};
@@ -1061,9 +1062,15 @@
 
       var grid = h('div', { cls: 'qs-grid' });
       function tile(icon, label, on, fn) {
-        var t = ui.tile({ icon: icon, label: label, on: on, onclick: fn });
+        // (held, it has closed the sheet: the tap that ends the hold finds nothing to switch)
+        var t = ui.tile({ icon: icon, label: label, on: on, onclick: function (me) { if (document.body.contains(me)) fn(me); } });
         grid.appendChild(t);
+        tiles.push(t);
         return t;
+      }
+      // a tile held opens its place in Settings (a child has no Settings)
+      function held(t, section) {
+        if (t && !KOS.kids.on()) ui.hold(t, function () { close(); shell.launch('settings', { section: section, only: true }, { stack: true }); });
       }
       // Three even rows of four: connectivity and look, screen actions, places.
       // The Kids profile keeps the first seven and ends the second row with the
@@ -1074,25 +1081,29 @@
         KOS.post('/api/system/wifi', { on: on }, function () { setTimeout(shell.refreshStatus, 3000); });
       });
       qsWifi.setAttribute('data-ic', s.online ? 'wifi' : 'wifiOff');
-      tile('leaf', 'Wi-Fi saver', !!KOS.settings.get('batterySaver.enabled'), function (t) {
+      held(qsWifi, 'network');
+      // right of Wi-Fi, in the place the contrast's tile had (bluetooth.js); without it that place is Night light's
+      var blue = KOS.bluetooth.tile(tile, close);
+      held(blue, 'bluetooth');
+      held(tile('leaf', 'Wi-Fi saver', !!KOS.settings.get('batterySaver.enabled'), function (t) {
         var on = !KOS.settings.get('batterySaver.enabled');
         KOS.settings.set('batterySaver.enabled', on);
         U.toggleClass(t, 'on', on);
         ui.toast(on ? 'Wi-Fi turns off after ' + (KOS.settings.get('batterySaver.idleMinutes') || 15) + ' idle minutes' : 'Wi-Fi saver is off');
-      });
-      tile('moon', 'Dark', KOS.settings.get('theme') === 'ink', function (t) {
+      }), 'battery');
+      held(tile('moon', 'Dark', KOS.settings.get('theme') === 'ink', function (t) {
         var dark = KOS.settings.get('theme') !== 'ink';
         KOS.settings.set('theme', dark ? 'ink' : 'paper');
         U.toggleClass(t, 'on', dark);
         KOS.screen.clean();
-      });
+      }), 'appearance');
       // (on: from sunset to sunrise where it knows the place, else by the hours kept in Settings)
-      tile('bulb', 'Night light', KOS.settings.get('nightLight.mode', 'off') !== 'off', function (t) {
+      if (!blue) held(tile('bulb', 'Night light', KOS.settings.get('nightLight.mode', 'off') !== 'off', function (t) {
         var on = KOS.settings.get('nightLight.mode', 'off') === 'off', sun = KOS.settings.get('location.lat') || KOS.settings.get('location.lon');
         KOS.settings.set('nightLight.mode', !on ? 'off' : sun ? 'sun' : 'custom');
         U.toggleClass(t, 'on', on);
         ui.toast(!on ? 'Night light is off' : sun ? 'Night light: from sunset to sunrise' : 'Night light: ' + KOS.settings.get('nightLight.from', '21:00') + ' to ' + KOS.settings.get('nightLight.to', '07:00'));
-      });
+      }), 'night');
       tile('refresh', 'Refresh', false, function () { close(); KOS.screen.flash(); });
       tile('lock', 'Lock', false, function () { close(); shell.lock(); });
       tile('camera', 'Screenshot', false, function () { close(); shell.screenshot(); });
@@ -1121,7 +1132,7 @@
       el.appendChild(grid);
 
       shell.lightLevels(el, true);
-    });
+    }, { shown: function () { U.each(tiles, function (t) { (t.kosShown || t.kosCentre)(); }); } }); // (a word that moved to its place a moment later was seen to: the Kindle, 31 Dec 2026)
   }
   shell.quickSettings = quickSettings;
 

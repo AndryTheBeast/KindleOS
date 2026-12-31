@@ -254,7 +254,11 @@ Rules that came out of the sweep:
   a note says "Saved on this Kindle" and a small "Forget it" button sits under it.
   Tokens may show their first and last four characters; passwords show nothing.
 - Quick settings tiles fill whole rows of four (12 today). Add or remove
-  tiles four at a time, or the last row looks broken.
+  tiles four at a time, or the last row looks broken. Where a tile exists on some Kindles only,
+  another one takes its place there (Bluetooth's and Night light's).
+- A tile that switches something opens its place in Settings when it is held; the tap that ends
+  the hold switches nothing. Its word may be the name of what is connected: too long, it is cut
+  with dots and stands in the middle like any other word.
 - A tile (`ui.tile`: a pictogram over one word) has its ink as far from its top as from its
   bottom: from the pictogram's ink to the word's line, not from box to box. Its paddings are
   0.98rem above and 1.02rem below for that (a pictogram keeps 2/24 of its box free above, a
