@@ -702,7 +702,18 @@ invisible in Ink (24 Dec 2026), each a `#444` nobody had given an Ink rule.
   when there is more. It comes before the
   page's own buttons and only where the title keeps all its words; elsewhere its icon stands
   beside the clock at the bottom. Whole minutes, never running seconds. A tap opens it, holding
-  it lists it with Pause and Stop. The app it belongs to doesn't show it.
+  it lists it with Pause and Stop. The app it belongs to doesn't show it. The Companion's stands
+  there while nothing else does: its face and one or two words. (It stood in the bottom bar's
+  middle for an afternoon: a fifth thing between four keys, squeezed on both sides. The bottom
+  bar is for going somewhere, the top one for what is so: 30 Dec 2026.)
+- **An empty field's hint is whole.** With a name in it there is a shorter one for when it doesn't
+  fit: `words(text, short)` of a composer, `ui.hintFits(input, short)`.
+- **A clock stands on the middle of its 0**, not of all ten digits: the Kindle's Mono has a 3, 4, 5, 7
+  and 9 that hang below the line, and Home's clock stood 4 px high for them (30 Dec 2026).
+- **A dialog's title of one line stands on the middle of the black that is seen**: the strip and the
+  frame's own line above it (`midTitle` in ui.js).
+- **What stands under a page's writing box keeps the gap of the boxes above it.** A line that is
+  empty most of the time ("Saved at 22:29") takes no place while it is.
 - A big figure is centred by its ink, and its unit under it by its own (Focus's "5"
   over "minutes"). Figures that must fit shrink; they never end in "…".
 - A number too long for its place says so in a smaller size first; only a sum being
@@ -784,7 +795,8 @@ invisible in Ink (24 Dec 2026), each a `#444` nobody had given an Ink rule.
 - **Never animated.** A change of mood is one new picture; the room is redrawn only when
   the picture differs from the one that stands there.
 - **What it says** stands under the room in the middle of the place two lines take, so the
-  buttons under it never move.
+  buttons under it never move. A sentence that needs more (a name of 23 letters at 140 %) is
+  written smaller until it is no higher than two lines; its place keeps its height.
 - **Its room is one screen.** The room takes the height the rest of the page leaves (never
   less than 0.36 of its width), so nothing of the page is ever under the edge: at 140 % with
   larger targets the room is lower, and the pet in it as large as before.

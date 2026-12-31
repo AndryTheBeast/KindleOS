@@ -781,7 +781,8 @@ func (n *News) Refresh(force bool) {
 
 // ahead fetches the newest articles not here yet, so they open with Wi-Fi off.
 func (n *News) ahead() {
-	if n.k.Settings.Get("news.ahead") == false {
+	// (asked for by Get, which knows no dots, the switch in Settings did nothing until 31 Dec 2026)
+	if !n.k.Settings.Bool("news.ahead", true) {
 		return
 	}
 	feeds := map[string]newsFeed{}

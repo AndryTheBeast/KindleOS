@@ -71,6 +71,7 @@ func kernelChecks() []kernelCheck {
 		{"ai-later", "(tool) one round of what waits for the computer; data: how many were answered", nil},
 		{"tiny-net", "(tool) the stand-in for the list of the Kindle's models {how}: \"\" it answers, slow (a download to stop), down (no answer), none (no list there)", nil},
 		{"tiny-ai", "(tool) the Kindle's own models, made up for the test {how}: none, words (finds by meaning), talk (speaks), both, half (a fetch that never ended), broken; data: what lies in packs/ai", nil},
+		{"pet-lines", "(tool) the Companion's talk with this Kindle's own model, lent to the sandbox {lend}, a sentence said to it {say}, or those the lab left {given}", nil},
 		{"lab-ends", "(tool) Remote testing's four hours are over in {in} ms: the kernel then turns it off by itself, as it does with nobody near", nil},
 	}
 }
@@ -170,7 +171,10 @@ func (sb *sandbox) runKernelCheck(main *Kernel, id string, args map[string]any) 
 		if err := sb.k.Tiny.madeUp(how); err != nil {
 			return checkResult{ID: id, State: "fail", Detail: err.Error()}
 		}
+		sb.k.Events.Publish("ai", map[string]any{"who": true}) // (as when a real one comes or goes)
 		return checkResult{ID: id, State: "pass", Data: sb.k.Tiny.status()}
+	case "pet-lines": // the Companion's talk with the real model (selftest_pet.go)
+		return sb.petLines(main, args)
 	case "tiny-net": // {how}: the server of the models' list: "" answers, slow (a download to stop), down, none (no list was published)
 		how, _ := args["how"].(string)
 		sb.fix.models.how.Store(how)

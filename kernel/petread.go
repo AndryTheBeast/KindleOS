@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"net/http"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -362,16 +363,69 @@ type petNextBook struct {
 // last finished one, else the newest on the shelf. skip: a suggestion that
 // was turned down ("Another").
 func petSuggest(shelf []FileEntry, begun map[string]bool, lastAuthor string, skip int) *petNextBook {
-	var more, rest []FileEntry
+	return petSuggestFor(shelf, begun, []petAuthor{{lastAuthor, "More by " + lastAuthor}}, nil, skip)
+}
+
+// petAuthor is somebody whose books come before the others, and why.
+type petAuthor struct{ Name, Why string }
+
+// petAuthorsOf is what its owner told it of the people whose books stand on
+// the shelf: who is named in a sentence they like, and who in one they don't.
+// (A surname of four letters or more is a name enough: "I love Le Guin".)
+func petAuthorsOf(told []toldThing, shelf []FileEntry) (likes []petAuthor, not map[string]bool) {
+	not = map[string]bool{}
+	seen := map[string]bool{}
 	for _, e := range shelf {
-		if e.Dir || begun[e.Path] || e.Locked || strings.HasPrefix(e.Name, ".") {
+		who := strings.TrimSpace(e.Author)
+		if who == "" || seen[who] {
 			continue
 		}
-		if lastAuthor != "" && strings.EqualFold(strings.TrimSpace(e.Author), lastAuthor) {
-			more = append(more, e)
-		} else {
-			rest = append(rest, e)
+		seen[who] = true
+		words := strings.Fields(strings.ToLower(who))
+		last := strings.Trim(words[len(words)-1], ".,;")
+		for _, x := range told {
+			low := " " + strings.ToLower(strings.NewReplacer(".", " ", ",", " ", "!", " ", "?", " ").Replace(x.Text)) + " "
+			if !strings.Contains(low, " "+strings.ToLower(who)+" ") && (len([]rune(last)) < 4 || !strings.Contains(low, " "+last+" ")) {
+				continue
+			}
+			if petDislikes.MatchString(low) {
+				not[who] = true
+			} else if petLikes.MatchString(low) {
+				likes = append(likes, petAuthor{who, "You told me you like " + who})
+			}
 		}
+	}
+	return likes, not
+}
+
+var (
+	petDislikes = regexp.MustCompile(`\b(hate|dislike|can['’]t stand|cannot stand|(?:don['’]t|do not|never) (?:like|love|enjoy|want|read))\b`)
+	petLikes    = regexp.MustCompile(`\b(like|love|loved|enjoy|adore|favou?rite|every book by|best)\b`)
+)
+
+// petSuggestFor puts the books of those authors first, in their order, leaves
+// out those of the ones its owner doesn't like, and then takes the newest.
+func petSuggestFor(shelf []FileEntry, begun map[string]bool, first []petAuthor, not map[string]bool, skip int) *petNextBook {
+	var more, rest []FileEntry
+	var whys []string
+	used := map[string]bool{}
+	for _, a := range first {
+		if a.Name == "" {
+			continue
+		}
+		for _, e := range shelf {
+			if e.Dir || begun[e.Path] || used[e.Path] || e.Locked || strings.HasPrefix(e.Name, ".") || !strings.EqualFold(strings.TrimSpace(e.Author), a.Name) {
+				continue
+			}
+			used[e.Path] = true
+			more, whys = append(more, e), append(whys, a.Why)
+		}
+	}
+	for _, e := range shelf {
+		if e.Dir || begun[e.Path] || used[e.Path] || e.Locked || strings.HasPrefix(e.Name, ".") || not[strings.TrimSpace(e.Author)] {
+			continue
+		}
+		rest = append(rest, e)
 	}
 	all := append(more, rest...)
 	if len(all) == 0 {
@@ -389,7 +443,7 @@ func petSuggest(shelf []FileEntry, begun map[string]bool, lastAuthor string, ski
 	why := "The newest on your shelf"
 	switch {
 	case i < len(more):
-		why = "More by " + lastAuthor
+		why = whys[i]
 	case i > len(more):
 		why = "Waiting on your shelf"
 	}
@@ -511,7 +565,17 @@ func (p *petKeeper) reading(skip int) (map[string]any, error) {
 		if n := len(r.Books); n > 0 {
 			last = r.Books[n-1].Author
 		}
-		if nx := petSuggest(p.k.bookShelf(), begun, last, skip); nx != nil {
+		// one more by who wrote the last; then by somebody its owner told it of, or reads most of all
+		shelf := p.k.bookShelf()
+		likes, not := petAuthorsOf(p.known().Told, shelf)
+		first := append([]petAuthor{{last, "More by " + last}}, likes...)
+		if not[last] {
+			first = likes
+		}
+		if who, n := p.favouriteAuthor(); n >= 3 && !not[who] && p.sees("reading") && !petHas(s.Struck, "author") {
+			first = append(first, petAuthor{who, "You read more by " + who + " than by anybody"})
+		}
+		if nx := petSuggestFor(shelf, begun, first, not, skip); nx != nil {
 			out["next"] = nx
 		}
 	}

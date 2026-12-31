@@ -373,8 +373,10 @@ for (var k = 0; k < KINDS.length; k++) {
     }
     /* an icon alone: named by what holds it (an app's tile, a row) */
     if (!label && el.parentNode) label = (el.parentNode.getAttribute('aria-label') || el.parentNode.textContent || '').replace(/\s+/g, ' ').slice(0, 24);
+    /* a dialog's black strip begins at the frame's own line, which is as black: that is what is seen */
+    var pcs = window.getComputedStyle(el.parentNode), edge = KINDS[k][0] === 'box' && el.tagName === 'H2' && pcs.borderTopColor === cs.backgroundColor && Math.abs(r.top - el.parentNode.getBoundingClientRect().top - px(pcs.borderTopWidth)) < 1 ? px(pcs.borderTopWidth) : 0;
     out.items.push({ kind: KINDS[k][0], mode: alone === 'y' ? 'y' : low ? 'x' : KINDS[k][2], text: !!isText, cap: cap, capH: capH, more: more, hang: hang, first: first, ic: icr, over: over, on: /\bon\b/.test(el.className), label: label,
-      x: r.left, y: r.top, w: r.width, h: r.height, rad: /%/.test(cs.borderTopLeftRadius) ? Math.min(r.width, r.height) * px(cs.borderTopLeftRadius) / 100 : px(cs.borderTopLeftRadius),
+      x: r.left, y: r.top - edge, w: r.width, h: r.height + edge, rad: /%/.test(cs.borderTopLeftRadius) ? Math.min(r.width, r.height) * px(cs.borderTopLeftRadius) / 100 : px(cs.borderTopLeftRadius),
       /* the chosen last tab is dark up to its frame */
       end: KINDS[k][0] === 'seg' && /\bon\b/.test(el.className) && !el.nextElementSibling ? el.parentNode.getBoundingClientRect().right - px(window.getComputedStyle(el.parentNode).borderRightWidth) : 0,
       b: alone === 'y' ? [px(cs.borderTopWidth), 0, px(cs.borderBottomWidth), 0] : [px(cs.borderTopWidth), px(cs.borderRightWidth), px(cs.borderBottomWidth), px(cs.borderLeftWidth)] });

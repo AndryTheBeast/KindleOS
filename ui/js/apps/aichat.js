@@ -112,7 +112,8 @@
     var modelNames = db.peek('modelNames', {}) || {};
     var keyState = null; // {set, hint} once known
     // the computer's own AI: no key; "set" is that its model is ready there
-    var local = cfg.provider === 'computer', pc = null, who = cfg.who || cfg.appName;
+    var local = cfg.provider === 'computer', pc = local && KOS.localAI.pc || null, who = cfg.who || cfg.appName;
+    var told = !local || !!pc; // who answers is known: until then the list says nothing of it
     var onPc = null; // (the chat that is open hears of the computer's state when it comes: it may come after "New chat")
 
     function savePrefs() { db.put('prefs', prefs); }
@@ -138,7 +139,7 @@
       if (local) {
         return KOS.get('/api/ai' + (fresh ? '?fresh=1' : ''), function (err, d) {
           if (!err && d && d.computer) {
-            pc = d.computer;
+            pc = KOS.localAI.pc = d.computer;
             KOS.localAI.talker = d.kindle || '';
             keyState = { set: !!pc.ready || KOS.localAI.here(pc), hint: '' };
           }
@@ -267,6 +268,9 @@
     function renderList() {
       // (no computer and no chats: this page is the one that connects it, as in Claude. While it
       // stands there nothing draws it anew: a code may be half typed)
+      // (the first time since KindleOS began it isn't known yet who answers: \u201cAsk your computer
+      // anything\u201d stood there for a moment on a Kindle that answers by itself)
+      if (!told) return;
       var here = local && KOS.localAI.here(pc), join = local && pc && !pc.paired && !here && !convos.length && !KOS.kids.on();
       if (join && joining) return;
       if (joining) joining();
@@ -1258,7 +1262,8 @@
 
     renderList();
     ctx.show(p);
-    checkKey(function () { renderList(); if (onPc) onPc(); });
+    var late = setTimeout(function () { told = true; if (ctx.front(p)) renderList(); }, 2500);
+    checkKey(function () { clearTimeout(late); told = true; renderList(); if (onPc) onPc(); });
     db.get('convos', function (err, v) {
       if (v instanceof Array && JSON.stringify(v) !== JSON.stringify(convos)) { convos = v; renderList(); }
     }, []);

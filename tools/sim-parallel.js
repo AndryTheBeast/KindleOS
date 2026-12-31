@@ -34,7 +34,8 @@ async function run(group, n) {
   }
   const funcs = process.env.SIM_FUNCS; // a folder: which functions ran (tools/function-cover.js)
   if (funcs) fs.mkdirSync(path.join(funcs, 'go-' + process.pid + '-' + n), { recursive: true });
-  const sim = spawn(path.join(ROOT, funcs ? 'kernel/kosd-cover.exe' : 'kernel/kosd.exe'), ['-sim', '-root', dir, '-addr', '127.0.0.1:' + port], { stdio: 'ignore', env: Object.assign({}, process.env, { KOS_DROP_ADDR: '127.0.0.1:' + (await freePort()) }, funcs ? { GOCOVERDIR: path.join(funcs, 'go-' + process.pid + '-' + n) } : {}) }); // Receive's own port
+  const logFile = dir + '.log', logTo = fs.openSync(logFile, 'w'); // the kernel's own words: what went wrong or slowly in it is printed below
+  const sim = spawn(path.join(ROOT, funcs ? 'kernel/kosd-cover.exe' : 'kernel/kosd.exe'), ['-sim', '-root', dir, '-addr', '127.0.0.1:' + port], { stdio: ['ignore', logTo, logTo], env: Object.assign({}, process.env, { KOS_DROP_ADDR: '127.0.0.1:' + (await freePort()) }, funcs ? { GOCOVERDIR: path.join(funcs, 'go-' + process.pid + '-' + n) } : {}) }); // Receive's own port
   let out = '', code = 1;
   try {
     let up = false;
@@ -48,8 +49,9 @@ async function run(group, n) {
   } catch (e) { out += e.message + '\n'; } finally {
     if (funcs) await sleep(4000); // the kernel writes its counts every 3 s
     sim.kill(); await sleep(500);
+    try { fs.closeSync(logTo); for (const l of fs.readFileSync(logFile, 'utf8').split('\n')) if (/slow storage|^panic|^fatal|concurrent map/.test(l)) out += '(kernel) ' + l.trim().slice(0, 200) + '\n'; } catch (e) { /* no log */ }
     // (the browser's own folder too: 300 of them had filled the disk)
-    for (const d of [dir, path.join(os.tmpdir(), 'kindleos-selftest-profile' + port)]) try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 8, retryDelay: 300 }); } catch (e) { out += '(left behind: ' + d + ')\n'; }
+    for (const d of [dir, logFile, path.join(os.tmpdir(), 'kindleos-selftest-profile' + port)]) try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 8, retryDelay: 300 }); } catch (e) { out += '(left behind: ' + d + ')\n'; }
   }
   console.log('== ' + group + '\n' + out.trim());
   return code;

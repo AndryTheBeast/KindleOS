@@ -403,6 +403,7 @@
       .back().ok(function () { return X.rowEnd('Appearance') === 'Paper' || X.rowEnd('Appearance'); }, 'the list names the theme')
       .tap('Accessibility').until(function () { return said() === 'High' || said(); }, 'the same in Accessibility')
       .slide('Contrast', 2, { tap: true }).until(function () { return said() === 'Normal' && X.body('t-paper') || said(); }, 'and it can be changed there')
+      .setting('contrast', function (v) { return v === 2; }) // (kept, before somebody else writes it: the later of two on their way counts)
       ['do']('stop counting', function () { if (off) off(); })
       // a Store app, an old backup, the lab: “contrast” was a theme until 29 Dec 2026
       .api('POST', '/api/settings', { theme: 'contrast' }, null)

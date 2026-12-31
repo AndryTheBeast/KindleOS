@@ -70,7 +70,7 @@
   }
   // About; and its book, with the collection in it
   function about(t) { return t.tap('About').until(function () { return title() === 'Pip' && !!rows().Kind || '\u201c' + title() + '\u201d'; }, 'About', 6000); }
-  function itsBook(t) { return t.tap('Its book').until(function () { return title() === 'Pip\u2019s book' && menu()._ === 'Diary,Album,Growth,Collection,Reading together' || '\u201c' + title() + '\u201d: ' + menu()._; }, 'its book: album, growth, collection', 6000); }
+  function itsBook(t) { return t.tap('Its book').until(function () { return title() === 'Pip\u2019s book' && menu()._ === 'Diary,Album,Growth,Collection,Our story,Reading together' || '\u201c' + title() + '\u201d: ' + menu()._; }, 'its book: album, growth, collection', 6000); }
   function open(t, bar) {
     itsBook(t);
     return t.tap(/^Collection/).until(function () { return (bar ? D.bar() === bar : /^Collection \d+ of 83$/.test(D.bar())) && book()._ === ROWS || '\u201c' + D.bar() + '\u201d: ' + book()._; }, bar ? '\u201c' + bar + '\u201d' : 'its collection', 8000);
@@ -145,7 +145,7 @@
       .tap('More')
       .until(function () { return /About$/.test(behind()) && /Its book/.test(behind()) || behind(); }, 'its menu: what did not fit, About at its end', 6000)
       .tap('Its book')
-      .until(function () { return menu()._ === 'Diary,Album,Growth,Collection,Reading together' || menu()._; }, 'its book from there', 6000)
+      .until(function () { return menu()._ === 'Diary,Album,Growth,Collection,Our story,Reading together' || menu()._; }, 'its book from there', 6000)
       ['do'](function () { KOS.ui.closeSheets(); }, 'the sheet shut').noOverlay();
     // a long name at the usual size: the tab takes room, and the same order holds
     K.set(t, { textScale: 1, bigTargets: false, font: 'sans' });

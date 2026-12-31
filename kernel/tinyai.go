@@ -31,6 +31,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/AndryTheBeast/KindleOS/kernel/tiny"
@@ -420,8 +421,9 @@ type tinyAI struct {
 	p      *tinyProc
 	next   int
 	starts int
-	exe    string        // (the tests' stand-in; else this program itself)
-	idle   time.Duration // (the tests don't wait a minute)
+	exe    string                 // (the tests' stand-in; else this program itself)
+	idle   time.Duration          // (the tests don't wait a minute)
+	lent   atomic.Pointer[string] // the self-test's sandbox reads the real kernel's models for one tool (selftest_pet.go)
 
 	idxMu sync.Mutex // the index of meanings (tinyfind.go)
 
@@ -650,7 +652,7 @@ func (t *tinyAI) follow(ctx context.Context, p *tinyProc, id int, heard *bool, e
 // models lists what lies in packs/ai: the speaking models (.ktm) and the
 // meaning models (.kte), by name.
 func (t *tinyAI) models(ext string) []string {
-	list, _ := os.ReadDir(t.k.tinyDir())
+	list, _ := os.ReadDir(t.reads())
 	var out []string
 	for _, e := range list {
 		if !e.IsDir() && strings.HasSuffix(e.Name(), ext) && !strings.HasPrefix(e.Name(), ".") && e.Name() != "made-up.ktm" {
@@ -663,7 +665,7 @@ func (t *tinyAI) models(ext string) []string {
 
 func (t *tinyAI) model(ext string) string {
 	if l := t.models(ext); len(l) > 0 {
-		return filepath.Join(t.k.tinyDir(), l[0])
+		return filepath.Join(t.reads(), l[0])
 	}
 	return ""
 }
@@ -777,7 +779,7 @@ type tinyFile struct {
 func (t *tinyAI) files(ext string) []tinyFile {
 	out := []tinyFile{}
 	for _, n := range t.models(ext) {
-		if st, err := os.Stat(filepath.Join(t.k.tinyDir(), n)); err == nil {
+		if st, err := os.Stat(filepath.Join(t.reads(), n)); err == nil {
 			out = append(out, tinyFile{n, float64(st.Size()>>10) / 1024})
 		}
 	}

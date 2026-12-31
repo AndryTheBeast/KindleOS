@@ -122,11 +122,13 @@
       var a = r.querySelector('.r-title'), s = r.querySelector('.r-sub'), e = r.querySelector('.r-end'), k = r.getAttribute('data-kind') || '';
       var o = { el: r, text: a ? ST.norm(a.textContent) : '', from: s ? ST.norm(s.textContent) : '', end: e ? ST.norm(e.textContent) : '' };
       if (k === 'told') { out.told = out.told || []; out.told.push(o); } else out[k] = o;
-      order.push(k);
+      if (k && k !== 'forget told') order.push(k); // (the two rows at its foot, \u201cHow it learns\u201d, are no lines of what it knows)
     });
     out._ = order.join(',');
     return out;
   }
+  // the sentence it was told that begins so: they stand in groups, people first
+  function toldOf(begins) { return (lines().told || []).filter(function (x) { return x.text.indexOf('\u201C' + begins) === 0; }); }
   function line(id, want, from) {
     var l = lines()[id];
     if (!l) return 'no line \u201c' + id + '\u201d among ' + lines()._;
@@ -145,7 +147,7 @@
   }
   function strike(t, id, says) {
     return t.step('tap the line \u201c' + id + '\u201d', function (done) {
-      var l = lines(), el = /^told:(\d+)$/.test(id) ? (l.told || [])[+RegExp.$1] : l[id];
+      var l = lines(), el = /^told:(\d+)$/.test(id) ? (l.told || [])[+RegExp.$1] : /^told~/.test(id) ? toldOf(id.slice(5))[0] : l[id];
       if (!el) return done('no line \u201c' + id + '\u201d among ' + l._);
       ST.press(el.el);
       setTimeout(function () { done(); }, 250);
@@ -515,7 +517,7 @@
       .until(function () { return D.bar() === 'What I know about you' || D.bar(); }, 'its page', 9000)
       .see('Pip keeps this about you and nothing else, and it stays on this Kindle. Tap a line to strike it out.')
       .see('Pip knows nothing about you yet.')
-      .ok(function () { return !!field() && field().getAttribute('placeholder') === 'Tell Pip something' && !ST.layer().querySelector('.list.boxed') || 'no field, or a list of nothing'; }, 'a field to tell it something, and no list of nothing')
+      .ok(function () { return !!field() && field().getAttribute('placeholder') === 'Tell Pip something' && !ST.layer().querySelector('.list.boxed[data-rows]') || 'no field, or a list of nothing'; }, 'a field to tell it something, and no list of nothing')
       .back();
     // what Settings say, and a birthday
     K.set(t, { owner: 'Ana', notify: { quiet: true, quietFrom: '22:30', quietTo: '06:15' } });
@@ -565,7 +567,7 @@
     tidy(t);
   }, { timeout: 150000 });
 
-  T('Tell it something: Enter and the plus; an empty line adds nothing; the same twice; the longest sentence whole; struck out for good; forty and the field goes; reached by finger and page by page at the biggest text', function (t) {
+  T('Tell it something: Enter and the plus; an empty line adds nothing; the same twice; the longest sentence whole; struck out for good; two hundred and the field goes; reached by finger and page by page at the biggest text', function (t) {
     var errs = K.noErrors(t), LONG = 'My grandmother Wilhelmina lives in a small house by the sea and bakes an apple cake with cinnamon every single Sunday afternoon in winter';
     function last() { var l = lines().told || []; return l.length ? l[l.length - 1].el : null; }
     function fill(n) {
@@ -577,11 +579,15 @@
         })();
       });
     }
-    function look(set, what) {
+    function look(set, what, all) {
       K.set(t, set);
       back(t);
       there(t, 'baby');
-      knows(t).ok(function () { return (lines().told || []).length === 40 && !field() || (lines().told || []).length + ' told' + (field() ? ', and a field' : ''); }, what + ': forty sentences, and no field for a forty-first')
+      knows(t).ok(function () { var l = lines(), n = (l.told || []).length, more = Object.keys(l).filter(function (x) { return /^show all /.test(x) && /^Show all 1\d\d$/.test(l[x].text); }); return n >= 10 && n < 30 && more.length === 1 && !field() || n + ' told, ' + l._.slice(-60) + (field() ? ', and a field' : ''); }, what + ': the ten newest of a long group, and no field for one more')
+        .ok(wholeLines, what + ': every line whole');
+      toEnd(t, set.scrollMode, function () { return ST.layer().querySelector('[data-kind="forget told"]'); });
+      if (!all) { t.back(); there(t, 'baby'); return; }
+      t.tap(/^Show all 1\d\d$/).ok(function () { return (lines().told || []).length === 200 && !field() || (lines().told || []).length + ' told' + (field() ? ', and a field' : ''); }, what + ': two hundred sentences, and no field for one more')
         .ok(wholeLines, what + ': every sentence whole');
       toEnd(t, set.scrollMode, last).back();
       there(t, 'baby');
@@ -597,7 +603,7 @@
       .ok(function () { return field().value === '' || 'the field keeps \u201c' + field().value + '\u201d'; }, 'the field is empty again')
       .notSee('Pip knows nothing about you yet.');
     tell(t, '  I   like tea \t more than coffee ', 'plus').toast('Pip will remember.')
-      .until(function () { var l = lines().told; return l && l.length === 2 && l[1].text === '\u201CI like tea more than coffee\u201D' || JSON.stringify((l || []).map(function (x) { return x.text; })); }, 'told with the plus: its blanks put right', 6000);
+      .until(function () { var l = lines().told; return l && l.length === 2 && toldOf('I like tea more than coffee\u201D').length === 1 || JSON.stringify((l || []).map(function (x) { return x.text; })); }, 'told with the plus: its blanks put right', 6000);
     // nothing, and the same again
     t.type('Tell Pip something', '   ', { enter: true }).wait(400)
       .ok(function () { return (lines().told || []).length === 2 || 'a blank line was added'; }, 'a blank line adds nothing');
@@ -605,37 +611,37 @@
       .ok(function () { return (lines().told || []).length === 2 || 'told twice'; }, 'the same again, in small letters: it knows that already');
     // the longest
     tell(t, LONG + ', and a good deal more that does not fit into one sentence of a hundred and forty letters').toast('Pip will remember.')
-      .until(function () { var l = lines().told; return l && l.length === 3 && l[2].text.length <= 142 && l[2].text.indexOf('\u201CMy grandmother Wilhelmina') === 0 || JSON.stringify(l && l[2] && l[2].text); }, 'a sentence too long is kept to its first 140 letters', 6000)
+      .until(function () { var l = lines().told; var g = toldOf('My grandmother Wilhelmina')[0]; return l && l.length === 3 && !!g && g.text.length <= 142 && g.text.length > 120 || JSON.stringify(g && g.text) + ' of ' + (l || []).length; }, 'a sentence too long is kept to its first 140 letters', 6000)
       .ok(wholeLines, 'and stands whole, on as many lines as it needs');
     // struck out for good
-    strike(t, 'told:0', /\u201CMy sister is called Ana\.\u201D Pip forgets the sentence\./).tap('Cancel').noOverlay()
+    strike(t, 'told~My sister', /\u201CMy sister is called Ana\.\u201D Pip forgets the sentence\./).tap('Cancel').noOverlay()
       .ok(function () { return (lines().told || []).length === 3 || 'Cancel struck it out'; }, 'Cancel keeps it');
-    strike(t, 'told:0').tap('Strike out').toast('Struck out.')
-      .until(function () { var l = lines().told; return l && l.length === 2 && l[0].text === '\u201CI like tea more than coffee\u201D' || lines()._; }, 'the sentence is gone', 6000)
+    strike(t, 'told~My sister').tap('Strike out').toast('Struck out.')
+      .until(function () { var l = lines().told; return l && l.length === 2 && !toldOf('My sister').length && toldOf('I like tea').length === 1 || lines()._; }, 'the sentence is gone', 6000)
       .notSee('Struck out')
       .api('GET', '/api/pet/knows?q=who+is+ana', null, function (d) { return d.matches && d.matches.length === 0 || JSON.stringify(d.matches); }, 'and it no longer answers with it')
       .api('GET', '/api/pet/knows?q=do+i+like+tea', null, function (d) { return d.matches && d.matches.length === 1 && d.matches[0] === 'I like tea more than coffee' || JSON.stringify(d.matches); }, 'what stays is found by a word of a question')
       .back();
     there(t, 'baby');
-    // forty
-    fill(38);
-    t.step('a forty-first is refused by the kernel', function (done) {
-      post('/api/pet/knows', { tell: 'One too many.' }, function (err, d, st) { done(st === 409 && /Pip can keep 40 things you tell it\. Strike one out first\./.test(err && err.message || '') ? null : st + ' ' + (err && err.message)); });
+    // two hundred
+    fill(198);
+    t.step('one more is refused by the kernel', function (done) {
+      post('/api/pet/knows', { tell: 'One too many.' }, function (err, d, st) { done(st === 409 && /Pip can keep 200 things you tell it\. Strike one out first\./.test(err && err.message || '') ? null : st + ' ' + (err && err.message)); });
     });
-    look({ scrollMode: 'finger', textScale: 1, bigTargets: false, font: 'sans' }, 'by finger');
+    look({ scrollMode: 'finger', textScale: 1, bigTargets: false, font: 'sans' }, 'by finger', true);
     look({ scrollMode: 'pages', textScale: 1.4, bigTargets: true, font: 'mono' }, 'page by page at the biggest text in Mono');
     look({ scrollMode: 'finger', textScale: 1.4, bigTargets: true, font: 'serif' }, 'by finger at the biggest text in a serif');
     K.restore(t);
     back(t);
     there(t, 'baby');
     // one struck out: the field is back
-    knows(t);
-    strike(t, 'told:39').tap('Strike out').toast('Struck out.')
-      .until(function () { return (lines().told || []).length === 39 && !!field() || (lines().told || []).length + ' told'; }, 'one struck out: thirty-nine, and the field is back', 6000)
+    knows(t).tap(/^Show all 1\d\d$/);
+    strike(t, 'told:199').tap('Strike out').toast('Struck out.')
+      .until(function () { return (lines().told || []).length === 199 && !!field() || (lines().told || []).length + ' told'; }, 'one struck out: a hundred and ninety-nine, and the field is back', 6000)
       .back();
     errs.check();
     tidy(t);
-  }, { timeout: 240000 });
+  }, { timeout: 600000 });
 
   T('What it noticed: when you read and look in, the book in hand, the words it keeps, the game played most; struck out, what it counted is thrown away and not counted again; a kind of suggestion refused is a line too', function (t) {
     var errs = K.noErrors(t);

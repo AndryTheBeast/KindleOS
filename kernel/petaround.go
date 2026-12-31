@@ -41,6 +41,8 @@ type petGlance struct {
 	Label    string `json:"label,omitempty"`
 	Next     int64  `json:"next"` // ms until this changes by itself
 	Now      int64  `json:"now"`
+	News     string `json:"news,omitempty"`   // what it has to say of today, while that is fresh (petlife.go)
+	Asks     string `json:"asks,omitempty"`   // its question of the day, not answered yet (petcurious.go)
 	Hiding   bool   `json:"hiding,omitempty"` // it hides in one of the apps: an app that is opened asks whether it is there (ui/js/petgames.js)
 }
 
@@ -122,6 +124,12 @@ func (p *petKeeper) glance(w int) *petGlance {
 		g.Plugged, g.Low = pw.plugged, pw.low()
 	}
 	g.Hiding = f.Hiding
+	if !g.Egg && !g.Asleep {
+		g.News = p.lifeLine(s, t)
+		if a := p.curious(s, f, t, false); a != nil {
+			g.Asks = a.Text
+		}
+	}
 	if w > 0 {
 		l := petLook{Kind: f.Kind, Mood: f.Mood, Age: f.Age, Crack: f.Crack, Wish: f.Wish, Shape: f.Shape, Dusty: sc.Dusty}
 		l.Hat, l.Specs, l.Neck = petWearing(f.On, f.Asleep, sc.Tub != 0)

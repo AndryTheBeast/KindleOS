@@ -250,8 +250,8 @@
         var want = gaps[gaps.length - 1];
         for (i = 0; i < gaps.length; i++) if (Math.abs(gaps[i] - want) > 1.5) return 'the gaps above the headings are ' + gaps.join(', ');
         return true;
-      }, 'its heading as far from what is above it as every other')
-      .tap(new RegExp('Pip'));
+      }, 'its heading as far from what is above it as every other');
+    K.pick(t, 'its row', row); // (its name stands in the top bar too, and leads to the talk)
     there(t, 'baby').back()
       .until(function () { return KOS.shell.current === 'today' && sec() >= 0 || KOS.shell.current; }, 'its room, and back to Today', 8000);
     K.set(t, { pet: { today: false } });
@@ -441,8 +441,8 @@
         var l = one('.wx-pet .list'), hero = one('.wx-hero'), next = one('.wx-pet').nextSibling;
         var a = box(l).top - box(hero).bottom, b = box(next).top - box(l).bottom;
         return Math.abs(a - b) < 1.1 && a > 8 || 'above it ' + a + ', under it ' + b;
-      }, 'the same gap above it and under it')
-      .tap(new RegExp('Pip'));
+      }, 'the same gap above it and under it');
+    K.pick(t, 'its row', function () { return one('.wx-pet .row'); });
     there(t, 'baby').back().until(function () { return KOS.shell.current === 'weather' && !!row() || KOS.shell.current; }, 'its room, and back to the weather', 8000);
     K.set(t, { pet: { weather: false } });
     t.home().launch('weather').until(function () { return !!one('.wx-hero'); }, 'the forecast', 12000)
@@ -465,7 +465,7 @@
       .launch('settings')
       .ok(function () { var r = K.row('Companion'); return r && ST.norm(r.querySelector('.r-end, .r-sub').textContent) === '6 places' || (r ? ST.norm(r.textContent) : 'no row'); }, 'Settings says so')
       .tap('Companion')
-      .until(function () { return D.bar() === 'Companion' && K.titles().join(',') === 'Quiet,Today,Focus,Habits,Journal,Weather,Find,Suggestions,Reading along,Under the page,Home,Lock screen' || D.bar() + ': ' + K.titles().join(','); }, 'its page: Quiet, the five apps, Find and its suggestions, your books, Home and the lock screen', 8000)
+      .until(function () { return D.bar() === 'Companion' && K.titles().join(',') === 'Quiet,Today,Focus,Habits,Journal,Weather,Find,Its question of the day,What it looks at,Suggestions,In the top bar,On Home,On the lock screen,Notes in the Journal,Beside the clock on the charger,A thought of its own,Reading along,Under the page,Home,Lock screen' || D.bar() + ': ' + K.titles().join(','); }, 'its page: Quiet, the five apps, Find and its suggestions, your books, Home and the lock screen', 8000)
       .ok(function () { return !isOn('Quiet') && isOn('Today') && isOn('Focus') && isOn('Habits') && !isOn('Journal') && isOn('Weather') && isOn('Find') && isOn('Reading along') && !isOn('Under the page') || 'the switches stand otherwise'; }, 'all on but Quiet, the Journal and its seat under a page')
       .ok(function () { return K.sub(K.row('Find')) === 'Ask it there: \u201cnotes from last week\u201d, \u201cwhat\u2019s tomorrow\u201d' || K.sub(K.row('Find')); }, 'Find says what it is there for')
       .ok(function () { return endOf('Home') === 'Off' && endOf('Lock screen') === 'Off' || endOf('Home') + ', ' + endOf('Lock screen'); }, 'neither on Home nor on the lock screen yet');
@@ -478,7 +478,7 @@
       .ok(function () { return KOS.pet.here('find') === null || 'it is still in Find'; }, 'Find off: the page is nobody\u2019s');
     // (its switch for the books counts as a place too; without it, its seat under a page has no switch)
     flip('Reading along').setting('pet.reader', function (v) { return v === false || v; })
-      .until(function () { return K.titles().join(',') === 'Quiet,Today,Focus,Habits,Journal,Weather,Find,Suggestions,Reading along,Home,Lock screen' || K.titles().join(','); }, 'not reading along: \u201cUnder the page\u201d is not offered');
+      .until(function () { return K.titles().join(',') === 'Quiet,Today,Focus,Habits,Journal,Weather,Find,Its question of the day,What it looks at,Suggestions,In the top bar,On Home,On the lock screen,Notes in the Journal,Beside the clock on the charger,A thought of its own,Reading along,Home,Lock screen' || K.titles().join(','); }, 'not reading along: \u201cUnder the page\u201d is not offered');
     t.ok(function () { return KOS.pet.summary() === '1 place' || KOS.pet.summary(); }, 'the Journal alone: 1 place')
       .ok(function () { return KOS.pet.around('journal') && !KOS.pet.around('today') && !KOS.pet.around('focus') && !KOS.pet.around('habits') && !KOS.pet.around('weather') || 'the switches are not what holds'; }, 'and that is what holds');
     flip('Journal').setting('pet.journal', function (v) { return v === false || v; });
@@ -489,7 +489,7 @@
       .until(function () { return K.titles().join(',') === 'Quiet' || K.titles().join(','); }, 'Quiet: the places are put away')
       .see('In its room it is as ever, and it lives on by the clock.')
       .ok(function () { return KOS.pet.summary() === 'Quiet' && !KOS.pet.around('today') && !KOS.pet.around() || KOS.pet.summary(); }, 'Quiet, everywhere');
-    flip('Quiet').until(function () { return K.titles().length === 11 && isOn('Today') && !isOn('Reading along') || K.titles().join(','); }, 'and back: its switches as they were left');
+    flip('Quiet').until(function () { return K.titles().length === 19 && isOn('Today') && !isOn('Reading along') || K.titles().join(','); }, 'and back: its switches as they were left');
     // Home and the lock screen: said here, set where they belong
     K.set(t, { homeWidgetIds: ['weather', 'pet', 'tasks'], lockscreen: { widget: 'pet' } });
     t.back().tap('Companion')
@@ -585,6 +585,55 @@
       ['do']('as it was', function () { if (get) KOS.get = get; });
     end(t);
   });
+
+  // Off the screen a page isn't in the document, and whoever watched was let go for good: after one page
+  // had lain over it, Focus, Today, the Journal, Find and a book never heard again that it slept or was
+  // sent to its room (31 Dec 2026, found as a book kept its button with \u201cReading along\u201d off)
+  T('Under another page and back: what changed meanwhile is there on return, and what changes after it too; covered, nobody is told; closed, nobody is held', function (t) {
+    var errs = K.noErrors(t);
+    K.save(t, ['journal/' + D.ymd(0)], SET);
+    K.set(t, PLAIN);
+    K.set(t, { pet: { journal: true } });
+    given(t, { kind: 'fox', name: 'Pip', out: true });
+    shape(t, 'awake', well);
+    fresh(t);
+    var told = 0, before = 0;
+    function its(app) {
+      if (app === 'today') return /Companion/.test(heads());
+      if (app === 'journal') return /Pip/.test(text('.jr-pt'));
+      return /Pip/.test(text('.fo-pet'));
+    }
+    function put(on, app) { var o = {}; o[app] = on; K.set(t, { pet: o }); }
+    t['do']('how many are held', function () { before = KOS.pet.kept(); });
+    U.each(['focus', 'today', 'journal'], function (app) {
+      t.home().launch(app).until(function () { return its(app); }, app + ': it is there', 9000);
+      // over it Settings, with a minute gone by; its switch is turned there
+      t['do']('Settings over it', function () { KOS.shell.launch('settings', null, { stack: true }); })
+        .until(function () { return KOS.shell.current === 'settings' || KOS.shell.current; }, 'another page lies over it', 6000)
+        .wait(200)['do']('a look, as each minute has', function () { KOS.events.emit('shown'); });
+      put(false, app);
+      t.back().until(function () { return KOS.shell.current === app && !its(app) || 'still there'; }, app + ': gone when the page is back', 6000);
+      put(true, app);
+      t.until(function () { return its(app) || 'it does not come'; }, app + ': on again, the page follows', 6000);
+      put(false, app);
+      t.until(function () { return !its(app) || 'it stays'; }, app + ': and off', 6000);
+      put(true, app);
+    });
+    // a watcher of the test's own on a page: covered it hears nothing, back it hears once
+    t.home().launch('focus')['do']('one more that watches', function () {
+      KOS.pet.watch(ST.layer().appendChild(document.createElement('div')), function () { told++; });
+    }).wait(300)['do']('counted from here', function () { told = 0; KOS.shell.launch('settings', null, { stack: true }); }).wait(300);
+    put(false, 'weather');
+    put(true, 'weather');
+    put(false, 'weather');
+    t.wait(300).ok(function () { return told === 0 || 'told ' + told + ' times while another page lay over it'; }, 'covered: not told')
+      .back().until(function () { return told === 1 || 'told ' + told + ' times'; }, 'back: told once, of how it is now', 6000);
+    put(true, 'weather');
+    t.home().wait(300)['do']('a look', function () { KOS.events.emit('shown'); })
+      .until(function () { return KOS.pet.kept() <= before || KOS.pet.kept() + ' are held, ' + before + ' before'; }, 'closed: nobody is held', 6000);
+    errs.check();
+    end(t);
+  }, { timeout: 180000 });
 
   T('Odd ones: a glance that fails leaves what was known; a name of 24 letters fits Home, Today and Focus; a new name is known everywhere after its room; in the Kids profile it is around only if it was picked; watching does not pile up', function (t) {
     var errs = K.noErrors(t), LONG = 'Bartholomew Fitzgerald X';

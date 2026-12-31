@@ -113,16 +113,17 @@
 
   var eyes = [], asked = 0, failed = false, busy = false, told = '';
   function says(f) { return f ? JSON.stringify([f.updated, f.place, f.units, f.temp, f.text, f.icon, f.isDay, f.daily[0], f.hourly[0] && f.hourly[0].time]) : ''; }
-  // only who is still on the page
+  // Is anybody watching who is on the screen? (whose page lies under another one is kept: petaround.js does the same)
   function look() {
-    eyes = eyes.filter(function (e) { return document.body.contains(e.el) || (!e.seen && Date.now() - e.born < 60000); });
-    U.each(eyes, function (e) { if (document.body.contains(e.el)) e.seen = true; });
-    return eyes.length > 0;
+    var on = false;
+    eyes = eyes.filter(function (e) { return document.body.contains(e.el) || KOS.shell.holds(e.el) || (!e.seen && Date.now() - e.born < 60000); });
+    U.each(eyes, function (e) { if (document.body.contains(e.el)) on = e.seen = true; });
+    return on;
   }
   function tell() {
     var f = now(), s = says(f);
     U.each(eyes.slice(), function (e) {
-      if (e.last === s && (f || e.failed === failed)) return; // nothing to redraw
+      if (e.last === s && (f || e.failed === failed) || e.seen && !document.body.contains(e.el)) return; // nothing to redraw, or not now
       e.last = s; e.failed = failed;
       try { e.fn(f, failed); } catch (x) {}
     });
@@ -155,4 +156,5 @@
     }
   };
   KOS.time.everyMinute(tick);
+  KOS.events.on('shown', tick); // (another page is on the screen: it may have been covered since)
 })(window.KOS);

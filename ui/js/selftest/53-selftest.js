@@ -518,6 +518,41 @@
       ['do']('the bridge as it was', function () { KOS.settings.apply({ claude: { bridge: bridge } }); })
       .api('POST', '/api/settings', { claude: { bridge: bridge } }, function () { return true; });
   }, { timeout: 120000 });
+  // (the two belong together: the first makes the page a day old, the runner loads it anew before the second)
+  T('A run begins with nothing of another one: what an old run left at the same address is thrown away, its own place is kept', function (t) {
+    function store(state) {
+      var m = { 'kos.kv.pet.state': '1' }, cleared = 0;
+      if (state !== null) m['kos.selftest.state'] = state;
+      return { getItem: function (k) { return m.hasOwnProperty(k) ? m[k] : null; }, clear: function () { m = {}; cleared++; }, cleared: function () { return cleared; } };
+    }
+    function after(state) { var s = store(state); window.KOS_SELFTEST.fresh(s, 'run-now'); return s.cleared() + ' ' + s.getItem('kos.kv.pet.state'); }
+    t.ok(function () { return after(JSON.stringify({ run: 'run-old', idx: 36, results: [1, 2] })) === '1 null'; }, 'another run\u2019s place, and all it kept, is gone')
+      .ok(function () { return after(JSON.stringify({ idx: 36, results: [] })) === '1 null'; }, 'one without a name too')
+      .ok(function () { return after(null) === '1 null'; }, 'nothing of a run, but other things: gone')
+      .ok(function () { return after('{') === '1 null'; }, 'a broken one')
+      .ok(function () { return after(JSON.stringify({ run: 'run-now', idx: 3, results: [] })) === '0 1'; }, 'this run\u2019s own is kept, over a new page')
+      .ok(function () { return /^run-\w+$/.test(window.KOS_SELFTEST.run) || window.KOS_SELFTEST.run; }, 'this run has a name')
+      .ok(function () { return ST.state.run === window.KOS_SELFTEST.run && JSON.parse(localStorage.getItem('kos.selftest.state')).run === window.KOS_SELFTEST.run; }, 'and its place is kept under it');
+  });
+
+  T('A run that goes over midnight: the page grows a day old', function (t) {
+    t['do']('it was loaded yesterday', function () {
+      window.KOS_BEFORE_MIDNIGHT = true;
+      localStorage.setItem('kos.selftest.nights', String(ST.nights()));
+      ST.born = '2000-1-1';
+    });
+  });
+  T('And the next test begins on a new page, with nothing lost of the run', function (t) {
+    t.ok(function () {
+      var was = localStorage.getItem('kos.selftest.nights');
+      if (was === null) return true; // (run alone: there was no night)
+      localStorage.removeItem('kos.selftest.nights');
+      if (window.KOS_BEFORE_MIDNIGHT) return 'the page is the old one';
+      if (ST.born === '2000-1-1') return 'it is a day old still';
+      return ST.nights() === +was + 1 || ST.nights() + ' nights, ' + was + ' before it';
+    }, 'a new page');
+  });
+
   T('A long run: each list shows its first 20 tests, then “Show all”', function (t) {
     var tests = [], i, at = Date.now() - 60000;
     for (i = 1; i <= 23; i++) tests.push({ suite: 'Gamma', name: 'Broken ' + i, state: 'fail', detail: i === 2 ? new Array(400).join('never tested, ') : 'no ' + i });
@@ -572,6 +607,30 @@
       ['do']('the same line as KindleOS measures it', function () { look(false); })
       .ok(function () { return !thrown || thrown; }, 'with the mend it throws nothing')
       .ok(function () { return part === '' || 'it still says “' + part + '”'; }, 'and no check is named after a look that ended');
+  });
+  // (31 Dec 2026: "OK" of one dialog and "Cancel" of the one over it "stood -90 px apart", when a look
+  // happened to fall while three were open.)
+  T('The look at a screen: two keys with no room between them are found, also in a dialog; those of two dialogs one over another are no such pair', function (t) {
+    function said() { return window.KOS_REACH().filter(function (x) { return /px apart$/.test(x); }).join(' '); }
+    var a = null, b = null;
+    t.home()
+      ['do']('two dialogs, one over another', function () { KOS.ui.confirm('ST one', 'x', 'OK', function () {}); KOS.ui.confirm('ST two', 'y', 'OK', function () {}); })
+      .ok(function () { return document.querySelectorAll('#overlay .dialog').length === 2; }, 'both are there')
+      .ok(function () { return said() === '' || said(); }, 'and nothing is said about their keys')
+      ['do']('a key on the frame of another, in the upper one', function () {
+        var row = document.querySelector('#overlay').lastChild.querySelector('.btn-row');
+        a = document.createElement('div');
+        a.innerHTML = '<button class="btn block">ST above</button>';
+        b = document.createElement('div');
+        b.innerHTML = '<button class="btn block">ST below</button>';
+        row.parentNode.insertBefore(a, row);
+        row.parentNode.insertBefore(b, row);
+        a.firstChild.style.margin = b.firstChild.style.margin = '0';
+      })
+      .ok(function () { return /ST above.*ST below/.test(said()) || 'it says “' + said() + '”'; }, 'they are found')
+      ['do']('they go', function () { a.parentNode.removeChild(a); b.parentNode.removeChild(b); })
+      .ok(function () { return said() === '' || said(); }, 'nothing left to say')
+      .back().back();
   });
 
   // The Kindle's whole run of 28 Dec 2026: 28 tests were ended at their limit in the middle of their

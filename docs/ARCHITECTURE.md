@@ -22,6 +22,8 @@
 
 - **State**:
   - `config/settings.json`, deep-merged over the defaults;
+    what `Settings.Get` and `Path` give and `Merge` takes is copied, never shared: the event
+    of a change is read by pages while the next one is written;
   - `config/secrets.json`, mode 0600, which can be written but never read back;
   - `data/<app>/<key>.json`, a per-app key/value store;
   - `user/`, the user's own files (see *The user's files*).
@@ -981,7 +983,9 @@ and kosbridge asks a program that listens on 127.0.0.1 only.
   of a league table the 2B model named the second as its leader (30 Dec 2026).
 - **Without the computer** (`aismall.go`; `brain: "kindle"` with `for: "chat"`, `ai.chat` =
   `kindle`, `computer` or nothing: the Kindle when no computer is paired and a model that writes
-  is there; `KOS.localAI.here`). The same order as before the computer's model, and nothing of it
+  is there; `KOS.localAI.here`). The page remembers who answers (`KOS.localAI.pc`) until the
+  kernel's event `ai` (a computer connected or let go) or `tiny` says otherwise, and before the
+  first answer its list says nothing of it. The same order as before the computer's model, and nothing of it
   asks the computer (`alone(ctx)`): tools through `route()`, what a tool read is shown to the
   person as it is (`told` in claudetools.js), then the Kindle's own sources, then the web's offer.
   The 135M model garbles what it reads (given the page that names Nintendo's president it named
@@ -2648,12 +2652,49 @@ the rest of the OS, come on top of the same files.
   so that day is not written again. A child reads and tears nothing.
 - **What it knows about its owner is one page** (`kernel/petknows.go`; `/api/pet/knows`).
   Three kinds of line: what Settings say (name, quiet hours, the place of the forecast),
-  what it noticed by counting (`noticed`, in `save()`), and up to 40 sentences its owner
+  what it noticed by counting (`noticed`, in `save()`), and up to 200 sentences its owner
   told it, kept word for word (kv `pet/knows`). Struck out means not used any more
   (`p.struck(kind)` is asked wherever such a thing would be used), and a told sentence or
   a birthday is gone for good. `?q=` finds told sentences by a shared word, for the Ask
   page (`ui/js/petask.js`: "remember that …", "what do you know about …"). The page is
   the owner's: 403 in a Kids profile.
+- **A talk is answered by rules, and the model ends a sentence** (`kernel/pettalk.go`; `GET`,
+  `POST /api/pet/talk`; the page in `ui/js/pettalk.js`). Each day is a key (kv `pet/talk-<day>`,
+  120 at the most, 300 lines each). `hearing()` gathers all an answer is made from into a
+  `petHears`; `answer()` (`petwords.go`) goes through, in this order: what is heavy
+  (`petHardThings`, `talkDarkEN`: a person's own words, no model, nothing noted), the small
+  sentences (`petManners`, `petListens`, `petTalks`: a pattern, what it says, keys to tap), its
+  own self (`petSelves`), what it was told to keep, its views, what the Kindle does better, a
+  day still to come (`planned`), short answers (`short`), what was said, turned round and
+  asked about (`echo`: "You start work at 5. How is that for you?"), and a few words that are
+  a thing (`piece`). Only then the two lists of `petLost…`, which mean that it got hold of
+  nothing: over 436 sentences typed as people type them none ends there. `petWhole` and `petMeant` make
+  hurried words whole first ("im gonna", "u", "lol").
+  - *The model* (`talkModel`, the setting `pet.talkModel`) gets a sentence that is already begun
+    ("I think lighthouses are") and ends it (`Begin` in the helper's "say", `kernel/tiny/serve.go`). `petSpeaksWell`
+    looks at what came: a name, a number, a word about the owner, a loop or nonsense is thrown
+    away, asked for once more, and then a sentence of KindleOS's own is said. An opinion is
+    kept (kv `pet/mind`), so that it thinks the same tomorrow. The page shows the line as
+    "thinking" and asks again; the event `pet {talk: {line}}` says that it is done.
+  - *What may be said of somebody* comes from the list or from today's talk (`saidOf`), never from
+    the model; and a sentence it was not to keep, or that was struck out, is not dug up from
+    the talk either. One it asked about and nobody answered (`petHears.open`) it says back,
+    says that it isn't kept yet, and asks again (`notYet`); struck out on its page, the open
+    question ends too (`talkShut`).
+  - `kernel/testdata/pettalk.txt` has every sentence with what it was taken for (PET_WRITE=1 writes the marks again: read the diff).
+- **It is curious, by code** (`kernel/petcurious.go`; `GET /api/pet/ask`). One question a day out
+  of the list or about something that had its day (kv `pet/asks`: what was asked, how it was
+  taken, what has a day); "Not now" is two weeks, "Don't ask that" for good. `petToldIn` finds
+  the sentence worth keeping, `Shall I remember that?` keeps it on a yes. `pet.sees.<what>` are
+  the switches of what it looks at: notes and the journal are off as it comes.
+- **It lives beside its owner without waking anything** (`kernel/petlife.go`). `lifeLook` finds
+  news when somebody asks how it is (ten minutes apart at the least): the sky, an app that was put on, a habit's
+  round number, a finished book, a birthday. `company` is its own day by the half hour, for the page
+  beside the clock (`standby.js`, `show('pet')`); `peek` its head for a widget's edge
+  (`KOS.pet.overEdge`); `petByClock` its figure on the lock screen, drawn with the clock that is
+  drawn anyway; `note` the one it leaves in the Journal, kept with the pet and never in the
+  owner's text; `story` "Our story"; `minds` what it makes of somebody in a book. Its button in
+  the top bar is a kind of `KOS.live` (`companion`), which gives way to every other.
 - **Its voice is a row to tap, and never a cloud** (`kernel/petsay.go`; `GET
   /api/pet/voice`, `POST /api/pet/say`; `KOS.ask.pet` in `ui/js/ask.js`, the Ask page in
   `shell.js`). The setting `pet.voice` is `rules` (as it comes), `kindle` or `computer`;
@@ -2916,6 +2957,8 @@ tools/temp-clean.js [hours] [--dry]`.
 | `KOS.shell.launch(id, params, {stack: true})` | Opens an app on top of the current one, so Back returns to it (Today uses this). Without `stack`, launching closes the current app first. Notes takes `{id, only}` (open that note; `only` skips the list), Sketch takes `{open: id}` or `{attach: {note, title}}` (a new sketch page for a note), also with `only`. |
 | `ui.toast(msg, {action, onaction, ms})` | A toast with one action button (*Undo*): 5 seconds, the button hides it and runs `onaction`; a new toast replaces it. `ui.toast(msg, ms)` as before. A plain one leaves with the next tap (0.9 s after it came at the earliest). |
 | `ctx.show(page)`, Back | The page under it keeps its place: when it is back, the shell puts its scroller where it was, also when the page draws itself again on `onShow` or a little later (up to four seconds, until a finger touches the screen). Nothing to do in an app; what scrolls is `page.scroller`, not `page.body`. |
+| `ctx.onEnd(fn)` | What an app began for all of its pages, a listener above all, ends here: it runs once, when the last page of that opening has gone. A page's own `onClose` is no place for it where an app can open straight at one thing (a task from Find, the Companion's talk): the page behind is never shown then, so it is never closed, and its listener keeps it for good. The suite *Shell* opens every app, every section of Settings and every such way three times and asks who still listens (`ST.nobodyStays` in `87-rest.js`). |
+| `KOS.shell.holds(el)`, the event `shown` | A page that lies under another one is not in the document, so "not in the document" is no proof that it has gone: `holds` says whether the page `el` stands on will come back. `shown` comes a turn after each page is put on the screen. `KOS.pet.watch` and `KOS.forecast.watch` use both: covered, a watcher is kept and told nothing; back, it is told once what changed. |
 | `page.form()` | A page made with `ui.page` that has fields and a button that keeps them: `ctx.show(p.form())`. The shell notes what is in it as it opens (`begin`) and asks *Leave without saving?* when it is left by hand with something else in it (`unsaved`). `ctx.back()` (saved, deleted) and `{sure: true}` don't ask. An update waits for it, 10 minutes at most. |
 | `ui.moved()`, `ui.secondTap(e)`, `ui.tapSeen()` | The double-tap guard: something else has just come up; is this tap the second of a double tap, on a place that changed under it? The kit, the shell and the keyboard call them. The 400 ms count only while the page is at rest, not from the move itself: the Kindle draws a list of forty rows for longer than that, in the turn of the move and in the turns after it (rows, measured words, the paint; a list asked of the kernel comes later still), and the second tap, kept waiting, opened the row under the finger (28 Dec 2026, twice: the first mend counted from the first turn after the move). After a move a look is taken every 40 ms: one that comes when it was due found the page at rest (the Kindle's come 0 to 1 ms late then), one that comes 60 ms late or more found it at work and the rest begins anew; the guard ends when the page has rested for 400 ms in one piece, or after six seconds whatever happens. `ui.tapSeen()` says what the guard knew at the last tap with a place: a test's words when one got through. |
 | `KOS.like(value, def)` | The value if it is of the kind the default is, else the default; lists lose what isn't one of theirs. `kv.get/peek` and `settings.get` do it with their default, so a list of an older version never stops a page. The kernel's half is `sameKind`. |
@@ -2965,6 +3008,8 @@ tools/temp-clean.js [hours] [--dry]`.
 | `ui.soon(box, icon, title)` | "Opening…" on a page whose text is on its way, only when it takes longer than a moment. |
 | `ui.pour(box, parts, done)` | A long text without the wait: the first screens at once, the rest behind them. → `{all(), stop()}`. |
 | `KOS.pet.here(place)`, `.watch(el, fn)`, `.words`, `.around(place)` | The pet outside its room (`ui/js/petaround.js`): one line where it has to do with what the page is about, drawn from the last glance. Ask `here('yourplace')` and show nothing when it is null: Quiet, a locked Companion, an egg and nobody are all in that. Never a dialog, never a timer of its own. |
+| `KOS.pet.sorry(err, title, again, icon)`, `.overEdge(…)`, `KOS.pettalk.go()` | What stands on a page of the Companion's that didn't come: with nobody living here it says so and offers the choice, instead of a *Try again* that can't help. Its head over the edge of a widget (Home). A talk with it, from anywhere: Back leads to where one was. |
+| `ui.composer(page, input, send)`, `.words(text, short)`; `ui.hintFits(input, short)` | A chat's writing box; what its empty field says, and what it says where that doesn't fit (a name of 24 letters at 140 %): a hint is never cut. |
 | `KOS.forecast.at(f)`, `.now()`, `.watch(el, fn)`, `.sky(code)` | The saved forecast read for this hour (`ui/js/forecast.js`). Never show `kv weather/last` as it is: it says what was true when it came. `at` drops the hours and days that have passed (by the place's own clock, `f.offset`), turns the units into those of Settings, and from an hour on takes every figure from the hour's forecast (`f.old`: one kept by a KindleOS before 25 Dec 2026, which knew the wind, the humidity and "feels like" only for the moment it came); null when it says nothing about now. `watch` calls back at once, when the hour turns and when a newer one comes, for as long as `el` is on the page. |
 | `KOS.forecast.day(f, date)` | One day of it by the hour, from midnight, in the units of Settings: `{date, now, today, units, day, hours}`. An hour has `temp`, `code`, `rain` (%), and, in a forecast since 25 Dec 2026, `feels`, `wet` (mm or inches), `wind`, `gust`, `from` (degrees) and `hum`. |
 | `KOS.time.of(ms)` | A moment that was kept, as the clock on the screen tells it. (`new Date(ms)` goes by the Kindle's zone, not the one in Settings.) |

@@ -44,16 +44,6 @@
   function shown(e) { return !!e && e.offsetHeight > 0; }
   function text(e) { return e ? ST.norm(e.textContent.replace(/\u00a0/g, ' ')) : ''; }
   function fresh(t) { return t.step('what the OS knows of it, asked anew', function (done) { KOS.pet.ask(function () { done(); }); }); }
-  function tapPage(t, x, y, what) {
-    return t['do'](what || 'tap the page', function () {
-      var r = el().getBoundingClientRect(), px = r.left + r.width * x, py = r.top + r.height * y;
-      var on = document.elementFromPoint(px, py) || q('.rd-view');
-      if (!el().contains(on)) throw new Error('something is over the page');
-      var e = document.createEvent('MouseEvents');
-      e.initMouseEvent('click', true, true, window, 1, px, py, px, py, false, false, false, false, 0, null);
-      on.dispatchEvent(e);
-    });
-  }
   function clean(t, how) {
     MF.scrolling(t, how || 'pages');
     t['do']('Home', function () { KOS.shell.home(); });
@@ -92,8 +82,17 @@
       .wait(600);
   }
   function has(x) { var all = ST.textIn(); return x instanceof RegExp ? x.test(all) : all.indexOf(x) >= 0; }
+  // (after Back from one of its pages the menu is still open: a second tap there goes to what stands in
+  // the bar, on the Kindle the Companion's pill, and its talk opened instead; 31 Dec 2026)
   function openMenu(t) {
-    tapPage(t, 0.5, 0.05, 'the menu');
+    t['do']('the menu', function () {
+      if (U.hasClass(el(), 'menu')) return;
+      var r = el().getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * 0.05, on = document.elementFromPoint(x, y) || el().querySelector('.rd-view');
+      if (!el().contains(on)) throw new Error('something is over the page');
+      var e = document.createEvent('MouseEvents');
+      e.initMouseEvent('click', true, true, window, 1, x, y, x, y, false, false, false, false, 0, null);
+      on.dispatchEvent(e);
+    });
     return t.until(function () { return U.hasClass(el(), 'menu'); }, 'the menu is open', 6000);
   }
   function chapter(t, n, last) {
@@ -103,7 +102,7 @@
   function button() { return el().querySelector('.bar button[aria-label$=" reads along"]'); }
   function itsMenu(t) {
     return openMenu(t).tap('Pip reads along')
-      .until(function () { return menu()._ === 'Who is who,Ask me about this chapter,Reading together' || menu()._; }, 'its three lines', 6000);
+      .until(function () { return menu()._ === 'Who is who,Ask me about this chapter,Reading together,Talk with Pip' || menu()._; }, 'its four lines', 6000);
   }
   function body() { var p = document.querySelectorAll('#view .page'); p = p[p.length - 1]; return p && p.querySelector('.body'); }
   // the rows of the page on top, under their headings
@@ -296,19 +295,35 @@
 
   // ------------------------------------------------------------ its button
 
-  T('Its button in a book\u2019s menu: three lines; gone with its switch, in Quiet and behind the PIN, and back again; the way to its page and back to the book', function (t) {
+  T('Its button in a book\u2019s menu: four lines, and no pill of its own beside it; gone with its switch, in Quiet and behind the PIN, and back again; the way to its page and back to the book', function (t) {
     var errs = K.noErrors(t);
     start(t, { kind: 'fox', name: 'Pip', out: true });
     story(t);
     itsMenu(t)
       .ok(function () { var m = menu(); return m['Who is who'] === 'Up to this page, and no further' && /Questions/.test(m['Ask me about this chapter']) && /streak/.test(m['Reading together']) || JSON.stringify(m); }, 'each says what it is')
       .tap('$.scrim', 'tap outside').noOverlay();
+    // (its pill beside its button was the same face twice: seen on a picture, 31 Dec 2026)
+    function pill() { return el().querySelector('.bar .lv-pal'); }
+    t.ok(function () { return !pill() || 'its pill stands beside its button'; }, 'one of it in the bar')
+      .home().until(function () { return !!document.querySelector('#view .bar .lv-pal'); }, 'on Home it has its pill', 6000);
+    story(t);
+    // a talk, and back to the page
+    chapter(t, 1);
+    itsMenu(t).tap(/^Talk with Pip/)
+      .until(function () { return D.bar() === 'Talk with Pip' || D.bar(); }, 'the talk, over the book', 9000)
+      .back()
+      .until(function () { var a = at(); return KOS.shell.current === 'library' && a.part === 1 && a.page === 0 && shown(q('.rd-view')) || KOS.shell.current + ' ' + JSON.stringify(a); }, 'Back is the page it was', 8000);
     // its switch
+    // (first the button alone taken out of the bar, and nothing saved: whatever is saved makes the bar look again too,
+    // and with that alone the simulator passed where the Kindle had no pill)
+    t.wait(500)['do']('its button out of the bar, and nothing else done', function () { KOS.reader.page.setActions([{ icon: 'list', label: 'Contents', onclick: function () {} }]); })
+      .until(function () { return !!pill() || 'no pill'; }, 'its pill comes by itself', 3000);
     K.set(t, { pet: { reader: false } });
     t.until(function () { return !button(); }, 'Reading along off: the button goes at once', 6000)
+      .until(function () { return !!pill() || 'no pill'; }, 'and its pill is there, as in any app', 6000)
       .ok(function () { return el().querySelectorAll('.bar .btn-ic[aria-label="Contents"]').length === 1 || 'Contents is gone too'; }, 'the others stay');
     K.set(t, { pet: { reader: true } });
-    t.until(function () { return !!button(); }, 'on again: it is back', 6000);
+    t.until(function () { return !!button() && !pill() || (pill() ? 'both of it' : 'no button'); }, 'on again: it is back, and the pill gone', 6000);
     K.set(t, { pet: { quiet: true } });
     t.until(function () { return !button(); }, 'Quiet: gone', 6000);
     K.set(t, { pet: { quiet: false } });
@@ -336,7 +351,7 @@
     })
       .until(function () { var m = K.all('.menu-item').map(function (x) { return ST.norm(x.textContent); }).join(); return !dots || m === 'Text,Pip reads along' || 'behind the dots: ' + m; }, 'behind them: Text, and its lines', 6000)
       ['do']('its lines', function () { var m = dots && ST.find('Pip reads along'); if (m) m.click(); else if (!dots) button().click(); });
-    t.until(function () { return menu()._ === 'Who is who,Ask me about this chapter,Reading together' || menu()._; }, 'its three lines, from there too', 6000)
+    t.until(function () { return menu()._ === 'Who is who,Ask me about this chapter,Reading together,Talk with Pip' || menu()._; }, 'its four lines, from there too', 6000)
       ['do']('shut', function () { KOS.ui.closeSheets(); })
       .home();
     K.set(t, { textScale: 1, bigTargets: false });

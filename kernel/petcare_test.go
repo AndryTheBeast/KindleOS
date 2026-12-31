@@ -126,10 +126,10 @@ func TestPetNeedsFallByTheClockAndNeverBelowWanting(t *testing.T) {
 	if n := petNeedOf(t, v, "food"); n.Word != "Hungry" {
 		t.Errorf("a month alone it is %q", n.Word)
 	}
-	if v.Pet.Mood != "glad" || !petSays(v, "waited for you") || v.Pet.Asleep {
+	if v.Pet.Mood != "glad" || !petSays(v, "so glad that you are here") || v.Pet.Asleep {
 		t.Fatalf("back after a month: %+v", v.Pet)
 	}
-	for _, bad := range []string{"alone", "forgot", "never", "why", "at last", "finally"} {
+	for _, bad := range []string{"alone", "forgot", "never", "why", "at last", "finally", "waited"} {
 		if strings.Contains(strings.ToLower(v.Pet.Line), bad) {
 			t.Errorf("it blames: %q", v.Pet.Line)
 		}
@@ -1612,6 +1612,7 @@ func TestPetCareTakesAnOddState(t *testing.T) {
 	}
 	s := k.Pet.load()
 	k.Pet.live(s, k.Pet.now())
+	now = k.Pet.now().UnixMilli() // (what came before took more than a second on a busy computer)
 	if s.Well > now+int64(49*time.Hour/time.Millisecond) || s.Due > now+int64(petDigest/time.Millisecond)+1000 || s.Bed > now+1000 {
 		t.Errorf("what lies in a time to come stays there: well %d, due %d, bed %d (now %d)", s.Well, s.Due, s.Bed, now)
 	}

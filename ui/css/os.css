@@ -117,16 +117,23 @@ body.t-ink #toast .toast-act:active { background: #444; border-color: #444; }
 /* font-size 0: its buttons stand on the bar's own middle in every font. "middle" is the font's (its baseline and half its
    x-height): they stood 3.5 px under the middle in the sans, 2.5 in Mono and 9.5 in the serif at 140% with larger targets,
    where the companion's leaves had 38 px over them and 20 under (27 Dec 2026). Whatever stands here sets its own size in rem. */
-.bar-r { position: absolute; right: 0.35rem; top: 0; height: 2.9rem; line-height: 2.9rem; white-space: nowrap; font-size: 0; }
+/* (top: the line under the bar is 2 px of its height; without this all of it stood 1 px under the middle of what is seen) */
+.bar-r { position: absolute; right: 0.35rem; top: -1px; height: 2.9rem; line-height: 2.9rem; white-space: nowrap; font-size: 0; }
 .bar-r .btn.small { vertical-align: middle; line-height: 1.2; } /* not the bar's 2.9rem line */
 .bar-r .btn.small:last-child { margin-right: 0.75rem; } /* a button with words ends on the page's margin, as the text under it */
 /* a button with words beside icon buttons: as far from their ink as they are from one another (an icon's box is wider than
    its ink, so the two icons of the companion's bar stood 55 px apart and its leaves 27 px from each: 27 Dec 2026) */
-.bar-r .btn-ic + .btn.small, .bar-r .btn.small + .btn-ic { margin-left: 0.75rem; }
+.bar-r .btn-ic + .btn.small, .bar-r .btn.small + .btn-ic, .bar-r .lv-two + .btn-ic { margin-left: 0.75rem; }
 /* what is going on (live.js): before the page's own buttons, or Home's category */
 .bar-r .btn.small.lv { margin-right: 0.45rem; }
 .bar-r .btn.small.lv:last-child { margin-right: 0.75rem; }
 .btn.lv b { margin-left: 0.4rem; }
+/* the Companion's own beside it: its face and a word, or its face alone, as far from it as from what follows */
+.bar-r .lv-two .btn.small, .bar-r .lv-two .btn.small:last-child { margin-right: 0.45rem; }
+.bar-r .lv-two:last-child .btn.small:last-child { margin-right: 0.75rem; }
+.btn.small.lv-pal.face { padding-left: 0.6rem; padding-right: 0.6rem; }
+.btn.small.lv-pal.face .ic { margin-left: 0; margin-right: 0; }
+.btn.small.lv-pal.face .lv-w { display: none; }
 body .lv-list .row.lv-on { border-bottom: 0; }
 .row.lv-acts { display: block; min-height: 0; }
 .list.boxed .row.lv-acts > .btn-row { display: block; padding: 0 0.9rem 0.8rem; }
@@ -250,6 +257,7 @@ body.t-ink .empty .e-ic.e-pet { background: #fff; border-radius: 0.35rem; }
 body.t-ink .btn[disabled] { border-color: #444; color: #767676; background: #000; }
 /* buttons side by side at their own widths; big text puts them on lines */
 .btns { margin-bottom: -0.6rem; }
+.btns + .btns { margin-top: 0.6rem; } /* (the first gave its last row's room back: two groups would touch) */
 .btns > .btn { margin: 0 0.6rem 0.6rem 0; }
 .btn-row { font-size: 0; white-space: nowrap; }
 .btn-row > * { display: inline-block; width: 48%; margin-right: 4%; font-size: 1rem; vertical-align: middle; }
@@ -905,7 +913,7 @@ body.t-contrast .calc-display .cd-expr { color: #000; }
 .kb-caret { position: absolute; width: 2px; background: #000; z-index: 55; pointer-events: none; }
 body.kb-on #silk { display: none; }
 .chat .empty { padding-top: 2rem; padding-bottom: 1.5rem; } /* with the card that asks for a key it was 65 px taller than the screen: a page to scroll for nothing */
-body.kb-on .empty { padding-top: 1.5rem; padding-bottom: 1.5rem; } /* still fits above the keyboard */
+body.kb-on .empty { padding-top: 1.2rem; padding-bottom: 1.2rem; } /* still fits above the keyboard (at 1.5 “Ask Pip” filled the Kindle's page to the last pixel, and its test page 2 px past it) */
 body.kb-on.one-hand .dialog, body.kb-on.one-hand.a-big .dialog { bottom: 0.9rem; }
 body.t-ink .kbd, body.t-ink .kb-pop, body.t-ink .kb-keys .kb-k, body.t-ink .kb-pop .kb-k { background: #000; color: #fff; border-color: #fff; }
 body.t-ink .kb-keys .kb-k.space { color: #bbb; }
@@ -1016,7 +1024,7 @@ body.a-big .bar-tab .bar-back { height: 3.05rem; }
 body.a-big .body, body.a-big .home-top, body.a-big .app-frame { top: 3.4rem; }
 body.a-big .body.no-bar { top: 0; }
 body.a-big .btn-ic { width: 3.1rem; height: 3.1rem; line-height: 3.1rem; }
-body.a-big .bar-r .btn-ic + .btn.small, body.a-big .bar-r .btn.small + .btn-ic { margin-left: 1rem; } /* the icons' boxes are 0.6rem wider: so is the way between two of them */
+body.a-big .bar-r .btn-ic + .btn.small, body.a-big .bar-r .btn.small + .btn-ic, body.a-big .bar-r .lv-two + .btn-ic { margin-left: 1rem; } /* the icons' boxes are 0.6rem wider: so is the way between two of them */
 body.a-big .btn-ic .ic { width: 1.55rem; height: 1.55rem; }
 body.a-big #silk { height: 3.6rem; }
 body.a-big #view { bottom: 3.6rem; }
@@ -1066,7 +1074,7 @@ body.a-big.f-serif .input.pick { padding-top: 0.69rem; padding-bottom: 0.81rem; 
 .f-serif .chip { padding-top: 0.1rem; padding-bottom: 0.2rem; }
 .f-serif .qs-tile > div { padding-top: 0.985rem; padding-bottom: 1.015rem; }
 .f-serif .btn .ic, .f-serif .menu-item .ic { position: relative; top: 0.06rem; }
-body.a-big.f-serif .btn { padding-top: 0.79rem; padding-bottom: 0.91rem; }
+body.a-big.f-serif .btn { padding-top: 0.81rem; padding-bottom: 0.89rem; } /* the Kindle drops a pixel's fractions: with 0.79 and 0.91 words and icon stood 1 px high (30 Dec 2026, on its own picture) */
 .f-serif #toast .toast-act { padding-bottom: 0.1rem; }
 body.a-big.f-serif .btn.small { padding-top: 0.55rem; padding-bottom: 0.65rem; }
 body.a-big.f-serif .seg > button { padding-top: 0.815rem; padding-bottom: 0.885rem; }
@@ -1084,6 +1092,10 @@ body.a-big .kb-sug .kb-k.kb-ic .ic { width: 1.55rem; height: 1.55rem; } /* keybo
 #silk.tight3 .sk-sep { padding: 0 0.35rem; }
 #silk.tight3 .sk-stat:not(.mirror) .sk-dot { margin: 0 0.225rem 0 -0.725rem; } /* 0.95rem between the separator and the clock then */
 #silk.nofavs .sk-sep i { visibility: hidden; }
+/* the Companion's head over a widget's lower edge on Home (KOS.pet.overEdge) */
+.widgets { position: relative; }
+.w-peek { position: absolute; line-height: 0; pointer-events: none; }
+.w-peek svg { display: block; }
 #silk.tight3 .sk-nav .sk-btn, #silk.snug .sk-nav .sk-btn { width: 100%; } /* a button wider than its cell isn't in its middle: the arrows stood 9 px to the right at 120% */
 #silk .sk-nav .sk-btn[disabled] { color: #767676; } /* still 4.5:1, plainly lighter than the black buttons */
 body.t-ink #silk .sk-nav .sk-btn[disabled] { color: #767676; }
@@ -1314,6 +1326,14 @@ body.t-ink .covered-page { background: #000; color: #fff; }
 .standby .sb-line .ic { width: 1.3rem; height: 1.3rem; vertical-align: -0.25rem; margin-right: 0.6rem; }
 .standby .sb-hint { position: absolute; left: 0; right: 0; bottom: 1.6rem; font-size: 0.85rem; color: #444; }
 .standby.dark { background: #000; color: #fff; }
+/* the Companion beside the clock: the time smaller, its day under it, and its line */
+.standby.sb-pet { padding-top: 1.6rem; }
+.standby.sb-pet .sb-date { font-size: 1.15rem; }
+.standby.sb-pet .sb-time { font-size: 4.6rem; margin: 0.2rem 0 0.7rem; }
+.sb-pic { border: 2px solid #000; border-radius: 0.55rem; overflow: hidden; background: #fff; line-height: 0; }
+.standby.dark .sb-pic { border-color: #fff; }
+.sb-says { font-size: 1.15rem; line-height: 1.35; margin-top: 0.9rem; min-height: 2.7em; }
+.standby.sb-pet .sb-hint { bottom: 1.3rem; left: 1.1rem; right: 1.1rem; }
 .standby.dark .sb-hint { color: #bbb; }
 
 /* the lock picture over the page (shell.js, lockCover): point for point. The

@@ -192,6 +192,9 @@ function audit(P, it, k) {
     const tall = lines.map((l) => l.n).sort((a, b) => a - b)[lines.length >> 1] || 0;
     const each = lines.filter((l) => l.n >= 0.4 * tall).map((l) => (l.l - iL) - (iR - l.r)).sort((a, b) => a - b);
     if (each.length > 1) dx = each.length % 2 ? each[each.length >> 1] : (each[each.length / 2 - 1] + each[each.length / 2]) / 2;
+    // (two lines of three end in a full stop or a comma: the one that ends in a letter says where the block
+    // stands. Such a sign only ever leaves room on the right: 30 Dec 2026, Cooking's empty page in Mono)
+    if (each.length > 2 && dx < 0 && each[each.length - 1] <= 2 && each[each.length - 1] >= -2) dx = each[each.length - 1];
   }
   // text beside an icon: the pair is centred across, not the text alone
   const mode = it.over ? 'x' : it.ic && !it.icon ? 'y' : it.mode;

@@ -156,6 +156,14 @@ Before, such a throw stopped the whole run without a word.
 - *Two hundred presses are not one turn.* "Fast thumbs" pressed 200 keys in one
   turn: 12.8 s on the Kindle once, and 13.8 s the next time, when the browser
   ended it in the middle. Ten presses a turn.
+- *An `<svg>`'s rectangle on the Kindle is only what is painted in it*, not its box: a picture of
+  762 px "stood" 692 px high there (30 Dec 2026). Ask `getComputedStyle` for its width and height.
+- *A stand-in that holds an answer back* (a channel somebody must take from) needs a way out: stopped
+  before the question was even put, nobody takes it and the whole run hangs (`TestPetTalkThinks`, on
+  a busy computer).
+- *The pet's talk* is judged on what it says to a list of sentences: `kernel/testdata/pettalk.txt`, and on the
+  Kindle with its own model through the kernel test `pet-lines` (69-pettalk.js, the last two tests; the
+  lab leaves sentences in kv `selftest/lines` and reads `selftest/said`).
 - *Two taps on the pet's tiles need a third of a second between them* while the
   first is still being answered: the page takes a quicker one for the same
   touch (`quickBath` in 65-petcare.js).
@@ -240,6 +248,14 @@ suite's name, a part of it (`"Notes 2/3"`), or `"~words"`: every test whose
 "Suite: name" matches these words (a regular expression). A name nobody has
 gives no tests, and no line: look at the count. Coverage still
 needs one whole run (`node tools/sim-selftest.js ""`).
+
+A failure is printed with its time, and beside it what the worker's kernel wrote then about a
+slow storage, a panic or a fatal end (`(kernel) …`): look there first when a test says that the
+service did not answer.
+
+**Over midnight** the runner saves, loads the page again and goes on with the next test: the
+suites lay down "today" and "tomorrow" while the page loads, and a page of yesterday tests
+today's answers against yesterday's days (four tests fell so on the Kindle, 31 Dec 2026).
 
 The page under test has the Kindle's own size, 1072 × 1448, exactly: the window is 200 px
 higher, for the strip at its top (110 px, 180 at the biggest text), and the Self-test app makes
@@ -373,6 +389,13 @@ over leaves nothing behind: the runner puts the time back, and the stand-ins too
 text of the screen is compared through `ST.norm` (it has spaces that don't break in it),
 a date through `ST.dateLong`.
 
+**Nobody stays behind.** What listens to the OS (an event, a change of the settings, every minute,
+the keyboard, the document) holds its whole page with it. `ST.nobodyStays(t, [[name, app, params], …])`
+opens each way in three times, leaves it, and says who still listens. A new page, a new section of
+Settings (`KOS.apps.get('settings').sections()` has them all) and a new way straight to one thing belong
+in one of its lists. In the simulator `node tools/scene.js SCENES.js --kept` with `weigh: true` says how
+heavy the page is and which pages that were left are still held.
+
 ## Every page, opened
 
 `node tools/page-sweep.js [--apps=notes,todo] [--scale=1.4 --big] [--keep]`
@@ -388,7 +411,9 @@ The suite "On show" (98-onshow.js) builds screens in the sandbox and holds each
 one until its picture is taken: the room, the egg, the games, and (since 27
 Dec 2026) its things, its places, the garden, its book, the collection, the
 diary, what it knows, its friends, Ask before a question, who waits in a
-friend's garden and Recently deleted, in three looks.
+friend's garden and Recently deleted, in three looks; since 30 Dec 2026 also its room with the longest
+name, its talk, earlier talks, our story, what it looks at, beside the clock, and Home with its head and
+its pill.
 It is how a page that needs a pet is pictured and measured on a real Kindle
 without giving its owner a pet. In an ordinary run every one of its tests
 passes at once: a screen is held only when the shell's `window.KOS_TOUR` is

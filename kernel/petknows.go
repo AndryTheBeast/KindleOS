@@ -34,7 +34,7 @@ import (
 )
 
 const (
-	petToldMost   = 40  // sentences it can be told
+	petToldMost   = 200 // sentences it can be told
 	petToldLong   = 140 // letters of one
 	petNoticeRead = 60  // minutes read together before it says when its owner reads
 	petNoticeLook = 10  // looks before it says when its owner looks in
@@ -46,7 +46,11 @@ const (
 var petKnowKinds = []struct{ ID, Name string }{
 	{"name", "Your name"}, {"bedtime", "Your quiet hours"}, {"sky", "The weather where you are"}, {"book", "The book in hand"},
 	{"words", "The words you look up"}, {"reads", "When you read"}, {"looks", "When you look in"}, {"game", "The game we play most"},
+	{"author", "Whose books you read most"}, {"habit", "The habit you keep best"}, {"focus", "The days you focus on"}, {"done", "The day you get things done"}, {"busy", "Your fullest day"},
 }
+
+// petFactSees: which switch of "What it looks at" a noticed thing hangs on.
+var petFactSees = map[string]string{"book": "reading", "words": "reading", "reads": "reading", "author": "reading", "game": "games", "habit": "habits", "focus": "focus", "done": "tasks", "busy": "calendar"}
 
 var petTipWords = map[string]string{"alarm": "an alarm for the morning", "overdue": "tasks that are overdue", "habit": "habits", "book": "a book to go on with", "journal": "the journal", "backup": "backups"}
 
@@ -89,7 +93,7 @@ func (p *petKeeper) noticed(s *petState, was *petWas, t time.Time) {
 	if s.Seen != was.seen && s.Seen != 0 && !petHas(s.Struck, "looks") {
 		add(&s.LooksAt, 1)
 	}
-	if r := s.Read; r != nil && r.Minutes > was.minutes && !petHas(s.Struck, "reads") {
+	if r := s.Read; r != nil && r.Minutes > was.minutes && !petHas(s.Struck, "reads") && p.sees("reading") {
 		add(&s.ReadsAt, r.Minutes-was.minutes)
 	}
 }
@@ -131,7 +135,7 @@ type petFact struct {
 func (p *petKeeper) factsOf(s *petState, t time.Time) []petFact {
 	out := []petFact{}
 	add := func(id, text, from string) {
-		if !petHas(s.Struck, id) {
+		if by := petFactSees[id]; !petHas(s.Struck, id) && (by == "" || p.sees(by)) {
 			out = append(out, petFact{id, text, from})
 		}
 	}
@@ -182,14 +186,11 @@ func (p *petKeeper) factsOf(s *petState, t time.Time) []petFact {
 	if i := petMostly(s.LooksAt, petNoticeLook); i >= 0 {
 		add("looks", "Most often you look in on me "+petPartWords[i]+".", "I noticed")
 	}
-	top, most := "", 0
-	for _, m := range petMatches {
-		if g := s.Games[m.ID]; g != nil && g.Played > most {
-			top, most = m.ID, g.Played
-		}
+	if g := s.ownGame(); g != "" {
+		add("game", "We play "+g+" more than anything else.", "I noticed")
 	}
-	if most >= petNoticeGame {
-		add("game", "We play "+petDiaryGame(top)+" more than anything else.", "I noticed")
+	for _, x := range p.countedOf(s, t) {
+		add(x.ID, x.Text, x.From)
 	}
 	if p.k.Settings != nil {
 		for _, kind := range petTipKinds {
@@ -199,6 +200,21 @@ func (p *petKeeper) factsOf(s *petState, t time.Time) []petFact {
 		}
 	}
 	return out
+}
+
+// ownGame is the game the two play more than any other, in the words of a
+// sentence ("pairs"); nothing before they played it a few times.
+func (s *petState) ownGame() string {
+	top, most := "", 0
+	for _, m := range petMatches {
+		if g := s.Games[m.ID]; g != nil && g.Played > most {
+			top, most = m.ID, g.Played
+		}
+	}
+	if most < petNoticeGame {
+		return ""
+	}
+	return petDiaryGame(top)
 }
 
 // clockWord is a minute of the day as the owner's clock says it.
@@ -232,11 +248,32 @@ func (p *petKeeper) knowsOf() (map[string]any, error) {
 			struck = append(struck, gone{k.ID, k.Name})
 		}
 	}
-	told := kn.Told
-	if told == nil {
-		told = []toldThing{}
+	// (each with its group, for the page: the newest of a group first)
+	type toldOne struct {
+		toldThing
+		Group string `json:"group"`
 	}
-	return map[string]any{"name": s.Name, "facts": p.factsOf(s, t), "struck": struck, "told": told, "room": petToldMost - len(told), "long": petToldLong}, nil
+	told := []toldOne{}
+	for i := len(kn.Told) - 1; i >= 0; i-- {
+		told = append(told, toldOne{kn.Told[i], petGroupOf(kn.Told[i].Text, kn.Told[i].Frame)})
+	}
+	type dayOne struct {
+		ID   int    `json:"id"`
+		Text string `json:"text"`
+		Sub  string `json:"sub"`
+	}
+	days := []dayOne{}
+	for _, d := range p.daysKept(t) {
+		sub := ""
+		if at, err := time.ParseInLocation(petDay, d.Day, t.Location()); err == nil {
+			sub = at.Weekday().String() + ", " + petTipDay(at)
+		}
+		if d.From == "calendar" {
+			sub += " · From your calendar"
+		}
+		days = append(days, dayOne{d.ID, d.Text, sub})
+	}
+	return map[string]any{"name": s.Name, "facts": p.factsOf(s, t), "struck": struck, "told": told, "days": days, "groups": petGroupNames, "room": petToldMost - len(told), "long": petToldLong}, nil
 }
 
 type petKnowsIn struct {
@@ -273,19 +310,50 @@ func (p *petKeeper) knowsDo(in petKnowsIn) (map[string]any, error) {
 		if len(kn.Told) >= petToldMost {
 			return nil, petErr(409, s.Name+" can keep "+strconv.Itoa(petToldMost)+" things you tell it. Strike one out first.")
 		}
-		kn.Told = append(kn.Told, toldThing{ID: kn.Next, Text: text, At: p.now().UnixMilli()})
-		kn.Next++
-		if err := p.toldList().save(kn); err != nil {
+		frame := ""
+		if n := petToldIn(text); n != nil && !n.Manner {
+			frame = n.Frame
+		}
+		if _, err := p.remember(&petKeep{Text: text, Frame: frame}, p.now()); err != nil {
 			return nil, err
 		}
 	case strings.HasPrefix(in.Strike, "told:"):
 		id, _ := strconv.Atoi(strings.TrimPrefix(in.Strike, "told:"))
-		kn := p.known()
+		kn, text := p.known(), ""
+		for _, x := range kn.Told {
+			if x.ID == id {
+				text = x.Text
+			}
+		}
 		if !kn.strike(id) {
 			return nil, petErr(404, "It knows no such thing.")
 		}
 		if err := p.toldList().save(kn); err != nil {
 			return nil, err
+		}
+		if err := p.talkShut(text); err != nil {
+			return nil, err
+		}
+	case in.Strike == "told": // (all of it at once)
+		kn := p.known()
+		kn.Told = nil
+		if err := p.toldList().save(kn); err != nil {
+			return nil, err
+		}
+		a := p.asksLoad()
+		a.Days = nil
+		if err := p.asksSave(a); err != nil {
+			return nil, err
+		}
+		if err := p.talkShut(""); err != nil {
+			return nil, err
+		}
+	case strings.HasPrefix(in.Strike, "day:"):
+		id, _ := strconv.Atoi(strings.TrimPrefix(in.Strike, "day:"))
+		if ok, err := p.dayStrike(id); err != nil {
+			return nil, err
+		} else if !ok {
+			return nil, petErr(404, "It knows no such thing.")
 		}
 	case strings.HasPrefix(in.Strike, "tip:"):
 		k := strings.TrimPrefix(in.Strike, "tip:")

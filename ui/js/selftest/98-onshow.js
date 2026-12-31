@@ -17,7 +17,7 @@
   'use strict';
   if (!window.ST || !ST.pet || !KOS.petgames) return;
   var U = KOS.util, K = ST.kit, D = ST.daily, P = ST.pet, A = ST.sa, G = KOS.petgames, SUITE = 'On show';
-  var SET = ['pet', 'scrollMode', 'textScale', 'bigTargets', 'font'];
+  var SET = ['pet', 'scrollMode', 'textScale', 'bigTargets', 'font', 'homeWidgets', 'homeWidgetIds', 'live'];
   var LOOKS = [
     { name: 'plain', set: { textScale: 1, bigTargets: false, font: 'sans' } },
     { name: 'serif 140', set: { textScale: 1.4, bigTargets: true, font: 'serif' } },
@@ -90,6 +90,13 @@
   }
   // parts 3 to 8, 27 Dec 2026: every page of its own that a picture had not been taken of
   var MORE = [
+    // (a long name, hungry: the room at its fullest. The page was 391 px too long on the Kindle there and
+    // whole in the simulator, 30 Dec 2026)
+    ['its room, a long name and hungry', function (t) {
+      P.given(t, { kind: 'rabbit', name: 'Wilhelmina Featherstone', out: true });
+      P.shape(t, 'hungry', function (v, now) { P.well(v, now); v.food = 15; });
+      room(t).wait(1500);
+    }],
     ['its things', function (t) {
       grown(t); P.shape(t, 'seventy-four leaves', function (v) { v.leaves = 74; v.earned = 74; });
       room(t); viaBar(t, 'Its things').until(function () { return /^Things/.test(D.bar()) || D.bar(); }, 'its things', 9000).wait(1500);
@@ -134,6 +141,48 @@
       room(t);
       viaBar(t, 'About').until(function () { return !!ST.find('What I know about you') || sheetTitle(); }, 'About', 8000);
       t.tap('What I know about you').until(function () { return D.bar() === 'What I know about you' || D.bar(); }, 'the page of what it knows', 9000).wait(900);
+    }],
+    // (stage D of 0.5.0: the talk and all of it that stands outside its room)
+    ['its talk, with something to remember', function (t) {
+      grown(t);
+      t.step('two lines said', function (done) {
+        KOS.post('/api/pet/talk', { say: 'I planted tomatoes on the balcony' }, function (e) {
+          if (e) return done('saying: ' + e.message);
+          KOS.post('/api/pet/talk', { say: 'My sister is called Ana' }, function (e2) { done(e2 ? 'saying: ' + e2.message : null); });
+        });
+      });
+      t.home()['do']('the talk', function () { KOS.pettalk.go(); })
+        .until(function () { return !!L().querySelector('.ptk-keep') && !!L().querySelector('.ptk-face svg') || D.bar(); }, 'it asks whether it shall remember that', 12000).wait(900);
+    }],
+    ['earlier talks', function (t) {
+      grown(t);
+      t.step('a line said', function (done) { KOS.post('/api/pet/talk', { say: 'I planted tomatoes on the balcony' }, function (e) { done(e ? 'saying: ' + e.message : null); }); });
+      t.home()['do']('the talk', function () { KOS.pettalk.go(); }).until(function () { return !!L().querySelector('.ptk-face svg') || D.bar(); }, 'the talk', 12000);
+      viaBar(t, 'Earlier talks').until(function () { return !!L().querySelector('.row[data-kind="a talk"]') || D.bar(); }, 'the days', 9000).wait(600);
+    }],
+    ['our story', function (t) {
+      grown(t);
+      t.home().launch('pet', { page: 'story' }).until(function () { return /^Our story/.test(D.bar()) && L().querySelectorAll('.row').length > 2 || D.bar(); }, 'the page', 12000).wait(600);
+    }],
+    ['what it looks at', function (t) {
+      grown(t);
+      t.home().launch('settings', { section: 'petlooks', only: true }).until(function () { return D.bar() === 'What it looks at' && L().querySelectorAll('.switch').length === 8 || D.bar(); }, 'the page', 12000).wait(600);
+    }],
+    ['beside the clock', function (t) {
+      grown(t);
+      t.home()['do']('beside the clock', function () { KOS.standby.show('pet'); }).until(function () { return !!document.querySelector('.standby.sb-pet .sb-pic svg') || 'no picture'; }, 'its day under the time', 12000).wait(900);
+    }, function (t) { t['do']('left', function () { KOS.standby.hide(); }).until(function () { return !document.querySelector('.standby'); }, 'left', 6000); }],
+    ['Home, with it in the bar and over an edge', function (t) {
+      grown(t);
+      P.shape(t, 'hungry', function (v) { v.food = 20; });
+      K.set(t, { homeWidgets: true, homeWidgetIds: ['weather', 'agenda', 'tasks'], live: { companion: true } });
+      // (asked until it is there: Home is drawn before the first answer about the pet has come)
+      t.home().step('the shell asks how it is', function (done) { KOS.pet.ask(function () { done(); }); }).until(function () {
+        KOS.pet.overEdge(document.querySelector('#view .page.home .widgets'), 1);
+        if (!document.querySelector('#view .bar .lv-pal')) return 'nothing of it in the bar; ' + JSON.stringify(KOS.pet.here('home'));
+        // (over an edge only where the widgets' words leave it room: not at 140 %)
+        return !!document.querySelector('#view .page.home .w-peek svg') || KOS.settings.get('textScale') > 1 || 'no head';
+      }, 'in the bar, and its head over an edge', 12000).wait(900);
     }],
     ['its friends, three postcards', function (t) {
       grown(t);

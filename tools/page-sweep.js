@@ -74,6 +74,8 @@ const HELP = `(function () {
       for (k = 0; k < q.length && k < 30; k++) { var a = Math.max(q[k].left, L), b = Math.min(q[k].right, R); if (b > a) add({ left: a, right: b, top: q[k].top, bottom: q[k].bottom, width: b - a, height: q[k].height }); } }
     return o;
   }
+  // what is seen of it: a key half under the foot of what scrolls ends there (a chat's keys and the field below it, 30 Dec 2026)
+  function shown(e, r) { var o = { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }; for (var u = e.parentNode; u && u !== document.body && u.nodeType === 1; u = u.parentNode) { if (getComputedStyle(u).overflowY === 'visible') continue; var q = u.getBoundingClientRect(); if (o.top < q.top) o.top = Math.min(o.bottom, q.top); if (o.bottom > q.bottom) o.bottom = Math.max(o.top, q.bottom); } return o; }
   function vis2(e, r) { var x = r.left + r.width / 2, y = Math.min(Math.max((r.top + r.bottom) / 2, 1), innerHeight - 2), t = document.elementFromPoint(x, y); return t && (e === t || e.contains(t) || t.contains(e)); }
   function path(e) { var s = []; for (; e && e !== document.body; e = e.parentNode) s.unshift(Array.prototype.indexOf.call(e.parentNode.children, e)); return s.join('.'); }
   // (the bar's line over a page scrolled under it: whatever is there is by chance)
@@ -101,7 +103,7 @@ const HELP = `(function () {
       // the page buttons still say how many pages there are, though the page has grown since
       var pgr = window.KOS && KOS.shell && KOS.shell.pager && KOS.shell.pager(); if (pgr && pgr.now && pgr.bar && !document.querySelector('#overlay .sheet, #overlay .dialog')) { var said = pgr.bar.textContent; pgr.now(); if (pgr.bar.textContent !== said) bad.push('the page buttons said ' + said + ' and there are ' + pgr.bar.textContent); }
       // the last word of what the system says, alone on a line of its own (ui.lastTwo)
-      [].forEach.call(document.querySelectorAll('.muted, .small, .wrap, .r-sub, .sto-cap, .menu-item small, .dialog p, .dialog h2, .empty div, .empty h3, .manual p, #toast, .toast-msg'), function (e) {
+      [].forEach.call(document.querySelectorAll('.muted, .small, .wrap, .r-sub, .sto-cap, .menu-item small, .dialog p, .dialog h2, .empty div, .empty h3, .manual p, #toast, .toast-msg, .sb-says, .pt-line span, .m-body, .pq-ask, .pq-said, .ptk-note, .ptk-q'), function (e) {
         var n = e.lastChild, m = n && n.nodeType === 3 && /(?:^|\\s)(\\S{1,12})\\s+(\\S{1,8})\\s*$/.exec(n.nodeValue); if (!m || m[1].length + m[2].length > 15 || n.nodeValue.length < 20 || !vis2(e, e.getBoundingClientRect())) return;
         var g = document.createRange(), at = n.nodeValue.lastIndexOf(m[2]); g.setStart(n, at); g.setEnd(n, at + 1); var last = g.getBoundingClientRect(); var m1 = m.index + m[0].indexOf(m[1]); g.setStart(n, m1); g.setEnd(n, m1 + 1); var prev = g.getBoundingClientRect();
         if (last.top > prev.top + 4 && last.width) bad.push('its last word alone on a line: "' + m[0] + '" of "' + n.nodeValue.slice(0, 30) + '"');
@@ -155,7 +157,7 @@ const HELP = `(function () {
         if (e.tagName === 'INPUT' && !e.value && e.placeholder && e.clientWidth) { var pc = document.createElement('canvas').getContext('2d'); pc.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; var pw = pc.measureText(e.placeholder).width, room = e.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); if (pw > room + 1) bad.push('a hint cut short: "' + e.placeholder + '" ' + Math.round(pw) + ' in ' + Math.round(room)); }
         // what explains a setting is read whole (names are the owner's, and may be long)
         if (own && window.KOS && KOS.shell.current === 'settings' && cs.textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth + 1 && !/r-end/.test(e.className) && !/lamp|Grandmother|https?:|file:/.test(own)) bad.push('an explanation cut short: "' + own.slice(0, 60) + '"');
-        if (/^(BUTTON|INPUT|TEXTAREA)$/.test(e.tagName) || /\\b(btn|chip|switch|stepper)\\b/.test(e.className)) c.push([e, r]);
+        if (/^(BUTTON|INPUT|TEXTAREA)$/.test(e.tagName) || /\\b(btn|chip|switch|stepper)\\b/.test(e.className)) c.push([e, shown(e, r)]);
         if ((own || e.tagName === 'BUTTON') && !e.closest('svg')) for (var up = e.parentNode; up && up !== document.body; up = up.parentNode) { var us = getComputedStyle(up); if (us.overflowX === 'visible') continue; var ur = up.getBoundingClientRect(); if ((r.right > ur.right + 1.5 || r.left < ur.left - 1.5) && us.textOverflow !== 'ellipsis') bad.push('runs out of its box: "' + name(e).slice(0, 40) + '" ' + Math.round(r.left) + '..' + Math.round(r.right) + ' in ' + Math.round(ur.left) + '..' + Math.round(ur.right)); break; }
         if (own && !e.closest('[data-piece]') && !/^(INPUT|TEXTAREA|OPTION)$/.test(e.tagName)) { var st = stands(e, cs); if (st && st < 4.4) bad.push('hard to see: "' + own.slice(0, 40) + '" ' + st.toFixed(1) + ' to 1');
           // High contrast: every word is bold (a headline that was read, a missing link and what is off stay thin: it says so)
@@ -331,7 +333,10 @@ async function worker(n) {
     // of a long list, three rows that differ only by their number
     const alike = {}, enough = (steps, t) => { const m = steps.map((x) => x.n).join('>') + '>' + t.c + '>' + String(t.n).replace(/\d+/g, '#'); return /\d/.test(t.n) && (alike[m] = (alike[m] || 0) + 1) > 3; };
     // (aikindle: the page of the Kindle's own AI lies three taps deep in Settings: it gets a start of its own)
-    const OPEN = { backgrounds: "KOS.apps.register({ id: 'bgpage', name: 'Backgrounds', icon: 'image', hidden: true, open: function (ctx) { KOS.backgrounds.page(ctx); } }); KOS.shell.launch('bgpage'); 1", home: '1', quick: 'KOS.shell.quickSettings(); 1', find: 'KOS.shell.openFind(); 1', aikindle: "KOS.shell.launch('settings', { section: 'aikindle', only: true }); 1", aiset: "KOS.shell.launch('settings', { section: 'ai', only: true }); 1" };
+    const OPEN = { backgrounds: "KOS.apps.register({ id: 'bgpage', name: 'Backgrounds', icon: 'image', hidden: true, open: function (ctx) { KOS.backgrounds.page(ctx); } }); KOS.shell.launch('bgpage'); 1", home: '1', quick: 'KOS.shell.quickSettings(); 1', find: 'KOS.shell.openFind(); 1', aikindle: "KOS.shell.launch('settings', { section: 'aikindle', only: true }); 1", aiset: "KOS.shell.launch('settings', { section: 'ai', only: true }); 1",
+      // (the Companion's new pages lie behind its picture and its line: each a start of its own)
+      pettalk: "KOS.shell.launch('pet', { page: 'talk' }); 1", petknows: "KOS.shell.launch('pet', { page: 'knows' }); 1", petstory: "KOS.shell.launch('pet', { page: 'story' }); 1",
+      petset: "KOS.shell.launch('settings', { section: 'companion', only: true }); 1", petbeside: "KOS.standby.show('pet'); 1" };
     while (true) {
       const job = queue.shift();
       if (!job) { if (!busy) break; await sleep(100); continue; } // the others may still find more

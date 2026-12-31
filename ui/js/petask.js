@@ -543,15 +543,16 @@
 
   // o: { q, typed, term, n: {group: how many}, order: [groups], cmd, answer, hello }
   function says(o) {
-    var q = o.q, parts = [], more = false, hello = o.hello ? o.hello + ' ' : '', back = !!q && behind(q, KOS.time.now());
+    var q = o.q, parts = [], over = [], hello = o.hello ? o.hello + ' ' : '', back = !!q && behind(q, KOS.time.now());
     U.each(o.order || [], function (g) {
       var c = (o.n || {})[g] || 0;
       if (!c || g === 'Do' || g === 'Elsewhere' || g === 'You told me' || g === 'About you' || g === 'In its own words') return;
-      if (c > MOST) more = true;
+      if (c > MOST) over.push('the first ' + MOST + ' ' + noun(g, 2));
       // ("2 tasks due" of a day to come; of a day that is over they are its tasks)
       parts.push(c + ' ' + noun(g, c) + (g === 'Tasks' && q && (q.due || q.agenda && !back) && !q.done ? ' due' : g === 'Tasks' && q && q.done ? ' done' : ''));
     });
-    var tail = more ? ' Here are the first ' + MOST + (parts.length > 1 ? ' of each.' : '.') : '';
+    // ("55 events and 1 task due. Here are the first 20 of each" was not so)
+    var tail = !over.length ? '' : ' Here are ' + (over.length < parts.length ? listing(over) : 'the first ' + MOST + (parts.length > 1 ? ' of each' : '')) + '.';
     if (q) {
       var about = !q.words ? '' : q.who && q.who === q.words ? ' with ' + names(q.who) : ' about \u201C' + q.words + '\u201D';
       var head = q.when ? cap(q.when) + ': ' : '';

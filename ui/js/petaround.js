@@ -28,6 +28,10 @@
  *   KOS.pet.read(report)    the reader says what was read with it
  *   KOS.pet.keepWord(w, meaning, from)   a word that was looked up in a book
  *   KOS.pet.round(page, o)  a round of questions on a page (a chapter's, its words')
+ *   KOS.pet.sorry(err, title, again, icon)   what stands on a page of its that didn't come
+ *   KOS.pet.pal()           its pill in the bar at the top (live.js): {name, word, asleep, wish}, or null
+ *   KOS.pet.overEdge(box)   Home's widgets: it looks over the lower edge of one of them now and then
+ *   KOS.pet.names(text)     who is named most in a chapter; KOS.pet.mind(path, name, end, cb): what it makes of them
  */
 (function (KOS) {
   'use strict';
@@ -39,7 +43,7 @@
   var PLACES = { home: true, today: true, focus: true, habits: true, journal: true, weather: true, find: true, reader: true, foot: true };
   var FRESH = 20000, OLD = 5 * 60000, MOST = 6 * 3600000;
 
-  var last = null, known = false, askedAt = 0, dueAt = 0, busy = false, eyes = [], waiting = [];
+  var last = null, known = false, askedAt = 0, dueAt = 0, busy = false, eyes = [], waiting = [], seeing = null;
   // (it changed while a glance was on its way: that glance is of before. Home
   // kept the old name for up to a minute, and whoever asked was told the old
   // one. It is asked once more instead: 27 Dec 2026.)
@@ -61,17 +65,20 @@
 
   function says(g) {
     var how = [open(), JSON.stringify(S.get('pet', null))];
-    return (g ? [g.name, g.kind, g.age, g.mood, g.wish, g.word, g.line, g.together, g.asleep, g.egg].join('|') : known ? '-' : '?') + '/' + how.join('|');
+    return (g ? [g.name, g.kind, g.age, g.mood, g.wish, g.word, g.line, g.together, g.asleep, g.egg, g.news || '', g.asks || '', g.hiding ? 'h' : ''].join('|') : known ? '-' : '?') + '/' + how.join('|');
   }
+  // Is anybody watching who is on the screen? (whose page lies under another one is kept, and hears of it when that is back)
   function look() {
-    eyes = eyes.filter(function (e) { return document.body.contains(e.el) || (!e.seen && Date.now() - e.born < 60000); });
-    U.each(eyes, function (e) { if (document.body.contains(e.el)) e.seen = true; });
-    return eyes.length > 0;
+    var on = false;
+    eyes = eyes.filter(function (e) { return document.body.contains(e.el) || KOS.shell.holds(e.el) || (!e.seen && Date.now() - e.born < 60000); });
+    U.each(eyes, function (e) { if (document.body.contains(e.el)) on = e.seen = true; });
+    return on;
   }
   function tell() {
     var s = says(last);
+    inBar();
     U.each(eyes.slice(), function (e) {
-      if (e.last === s) return; // nothing to draw again
+      if (e.last === s || e.seen && !document.body.contains(e.el)) return; // nothing to draw again, or not now
       e.last = s;
       try { e.fn(last); } catch (x) {}
     });
@@ -92,6 +99,7 @@
         known = true;
         dueAt = last && last.next > 0 ? Date.now() + Math.min(last.next, MOST) : 0;
         wear();
+        inBar();
       }
       U.each(l, function (fn) { try { fn(last); } catch (x) {} });
       if (look()) tell();
@@ -100,7 +108,11 @@
   function age() { var a = Date.now() - askedAt; return a < 0 ? OLD : a; }
   function due() { return !known || (dueAt && Date.now() >= dueAt) || age() >= OLD; }
   function tick() {
-    if (!look()) { if (!known && open()) ask(); return; } // (nobody watches: once, for its icon)
+    if (!look()) { // (nobody watches: once, for its icon; and for its pill in the top bar when that changes by itself)
+      if (open() && (!known || (S.get('live.companion', true) !== false && !S.get('pet.quiet', false) && dueAt && Date.now() >= dueAt))) ask();
+      inBar();
+      return;
+    }
     if (open() && due()) ask();
     else tell(); // (a switch was turned meanwhile)
   }
@@ -237,9 +249,96 @@
       c.body.appendChild(box);
       c.body.appendChild(h('div', { cls: 'btn-row pq-btns' }, [btn('Another round', o.again), btn(o.leaveLabel || 'Done', o.leave, 'primary')]));
       c.refreshPager();
-      o.done(right, asks.length, answers, function (text) { box.lastChild.textContent = text || '\u00a0'; c.refreshPager(); });
+      o.done(right, asks.length, answers, function (text) { ui.line(box.lastChild, text || '\u00a0'); c.refreshPager(); });
     }
     ask();
+  }
+
+  // ------------------------------------------------- its pill in the top bar
+  // Its face, and in the fewest words what it wants or has to say; its name when it wants nothing.
+  // (live.js puts it into the bar and finds the room.) Not while it is out, or hides in an app.
+  var WISH = { food: 'Hungry', sleep: 'Tired', wash: 'A wash', play: 'A game', cuddle: 'A cuddle' };
+  function pal() {
+    if (!last || last.egg || last.hiding || last.word === 'Out visiting' || !around()) return null;
+    var wish = last.asleep ? '' : WISH[last.wish] || '';
+    return { name: last.name, kind: last.kind, asleep: !!last.asleep, wish: wish ? last.wish : '', word: last.asleep ? last.name : wish || (last.asks ? 'A question' : last.news ? 'News' : last.name) };
+  }
+  var inBarWas = '';
+  function inBar() {
+    var p = pal(), says = p ? [p.kind, p.name, p.word, p.asleep].join('|') : '';
+    if (says === inBarWas) return;
+    inBarWas = says;
+    if (KOS.live && KOS.live.soon) KOS.live.soon();
+  }
+
+  // ------------------------------------------------- over a widget's edge
+  // It wanders: for twenty minutes in every hour or so its head looks over the lower edge of one of
+  // Home's widgets, where there is room beside the words. It comes and goes with the minute that is
+  // drawn anyway, or when Home is opened.
+  var heads = {}; // kind + age → its head, as the kernel drew it
+  function slotNow() {
+    var d = KOS.time.now(), n = d.getDate() * 72 + d.getHours() * 3 + Math.floor(d.getMinutes() / 20);
+    return n % 3 === 1 ? -1 : n; // (one time in three it is elsewhere)
+  }
+  function overEdge(box, at) {
+    if (!box || !document.body.contains(box)) return;
+    var g = here('home'), slot = at === undefined ? slotNow() : at, old = box.querySelector('.w-peek');
+    if (!g || g.asleep || g.hiding || g.word === 'Out visiting' || S.get('pet.peek', true) === false || slot < 0 || U.hasClass(box, 'wlist')) { if (old) old.parentNode.removeChild(old); return; }
+    var rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16, w = Math.round(1.9 * rem), key = g.kind + '|' + g.age + '|' + w;
+    var head = heads[key];
+    if (head === undefined) {
+      heads = {}; // (one at a time: it grows, and the text has another size)
+      heads[key] = null;
+      KOS.get('/api/pet/peek?w=' + Math.round(w * ui.panelRatio()), function (err, r) {
+        if (err || !r || !r.picture) { delete heads[key]; return; }
+        heads[key] = r.picture;
+        overEdge(box, at);
+      });
+      return;
+    }
+    if (!head) return;
+    // where it can: beside the words of a widget that is not its own
+    var l = box.querySelectorAll('.widget'), can = [], i;
+    for (i = 0; i < l.length; i++) {
+      if (U.hasClass(l[i], 'add') || l[i].getAttribute('data-widget') === 'pet') continue;
+      var b = l[i].getBoundingClientRect(), right = b.right - 0.7 * rem, top = b.bottom - 2 - 1.75 * rem, free = b.width > 0;
+      U.each(l[i].querySelectorAll('.w-sub, .w-value'), function (t) {
+        var r = document.createRange();
+        r.selectNodeContents(t);
+        U.each(r.getClientRects(), function (q) { if (q.width > 0 && q.bottom > top && q.right > right - w - 0.3 * rem) free = false; });
+      });
+      if (free) can.push(l[i]);
+    }
+    if (!can.length) { if (old) old.parentNode.removeChild(old); return; }
+    var on = can[slot % can.length], ob = on.getBoundingClientRect(), pb = box.getBoundingClientRect();
+    var mark = on.getAttribute('data-widget') + '|' + key;
+    if (old && old.getAttribute('data-on') === mark) return;
+    if (old) old.parentNode.removeChild(old);
+    var el = h('span', { cls: 'w-peek', role: 'img', 'data-on': mark, 'aria-label': g.name + ' looks over the edge', html: head }), svg = el.firstChild;
+    svg.style.width = w + 'px';
+    svg.style.height = Math.round(+svg.getAttribute('height') / ui.panelRatio()) + 'px';
+    el.style.left = Math.round(ob.right - 0.7 * rem - w - pb.left) + 'px';
+    el.style.bottom = Math.round(pb.bottom - ob.bottom + 2) + 'px'; // (on the edge's inner side)
+    box.appendChild(el);
+  }
+
+  // ------------------------------------------------- the names in a book
+  // Who is named most in a chapter: a word with a capital in the middle of a sentence, five times at
+  // the least. Only of what has been read, and at a chapter's end, so nothing is given away.
+  var NONAME = /^(Mr|Mrs|Miss|Ms|Sir|Lady|Lord|God|Dr|The|And|But|You|Your|His|Her|She|They|That|This|What|When|Where|Who|Why|How|There|Then|Yes|Not|Now|Well|For|From|With|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December|Chapter|English|French|German|American|Italian|Spanish|Christmas|Captain|Doctor|Professor|King|Queen|Prince|Princess|Father|Mother|Aunt|Uncle)$/;
+  function names(text) {
+    var re = /[a-z,;][ \u00a0]([A-Z][a-z\u00e0-\u00ff]{2,14})(?=[ ,.;:!?\u2019'])/g, n = {}, m, best = '', k = 0;
+    text = String(text || '').slice(0, 200000);
+    while ((m = re.exec(text)) && k++ < 20000) {
+      var w = m[1];
+      if (NONAME.test(w)) continue;
+      n['$' + w] = (n['$' + w] || 0) + 1;
+      if (!best || n['$' + w] > n['$' + best]) best = w;
+    }
+    return best && n['$' + best] >= 5 ? best : '';
+  }
+  function mind(path, name, end, cb) {
+    KOS.post('/api/pet/minds', { path: path, name: name, end: !!end }, function (err, r) { cb(!err && r && r.text ? String(r.text) : ''); });
   }
 
   // In how many places it shows itself, for its About and Settings: "Quiet",
@@ -315,6 +414,12 @@
     around: around,
     open: open,
     peek: function () { return last; },
+    // a page of its that didn't come: said, with Try again; and where nobody lives here yet, the way to somebody
+    sorry: function (err, title, again, icon) {
+      var said = err && err.message || 'Something went wrong.';
+      if (/^There is no companion/.test(said)) return ui.empty('pet', 'Nobody lives here yet', 'Ten animals are waiting to be chosen. The one you take comes in an egg.', { icon: 'pet', label: 'Choose a companion', onclick: function () { KOS.shell.launch('pet'); } });
+      return ui.empty(icon || 'pet', title, ui.said(said), { icon: 'refresh', label: 'Try again', onclick: again });
+    },
     known: function () { return known; },
     // its room says who lives there now (kind, 'egg' or ''): the icon is right before the next glance
     wears: function (kind) { if (open()) KOS.face.wear(kind); },
@@ -329,6 +434,10 @@
       e.last = says(last);
       look();
       eyes.push(e);
+      // (most ask while their page is still being put up, and it stands there a moment later: seen then, it
+      // goes with the page. Left within its first minute it was kept for that minute: Weather opened and
+      // closed twenty times was there twenty times, 30 Dec 2026)
+      if (!e.seen && !seeing) seeing = setTimeout(function () { seeing = null; look(); }, 150);
       fn(last);
       if (open() && (due() || age() >= FRESH)) ask();
     },
@@ -340,15 +449,20 @@
     // (how many are held this moment, gone or not: for the self-test)
     kept: function () { return eyes.length; },
     words: { focus: focus, proud: proud, habits: habits, asks: asks, weather: weather, chapter: chapter },
+    pal: pal,
+    overEdge: overEdge,
+    names: names,
+    mind: mind,
     read: read,
     keepWord: keepWord,
     round: round
   };
   KOS.time.everyMinute(tick);
+  KOS.events.on('shown', tick); // (another page is on the screen: it may have been covered since)
   // a switch of its own was turned, its app locked or a child's profile entered: who watches hears of it at once
   // (both ways a setting changes: announced by the kernel, and taken in here; the App lock's
   // PIN is known a moment after its list, and only the second of the two comes then)
-  function turned(p) { if (p && (p.pet || p.appLock || p.kids)) setTimeout(function () { wear(); if (look()) tell(); }, 0); }
+  function turned(p) { if (p && (p.pet || p.appLock || p.kids)) setTimeout(function () { wear(); inBar(); if (look()) tell(); }, 0); }
   KOS.events.on('settings', turned);
   S.onChange(turned);
 

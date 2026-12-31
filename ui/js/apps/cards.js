@@ -399,7 +399,7 @@
         load(render);
       }
       KOS.events.on('kvChanged', onChanged);
-      p.onClose = function () { KOS.events.off('kvChanged', onChanged); };
+      ctx.onEnd(function () { KOS.events.off('kvChanged', onChanged); });
       p.onShow = function () {
         KOS.bin.merge(decks, db.peek('decks', []));
         load(render);

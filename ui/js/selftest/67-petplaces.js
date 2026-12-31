@@ -59,7 +59,7 @@
   function door(t, what) {
     return t.tap('Its places').until(function () {
       // (the last line is the way to its friends: 71-petfriends.js)
-      return title() === 'Where to, Pip?' && menu()._ === NAMES.join(',') + ',A friend\u2019s' || '\u201c' + title() + '\u201d: ' + menu()._;
+      return title() === 'Where to, Pip?' && menu()._ === NAMES.join(',') + ',A friend\u2019s,Beside the clock' || '\u201c' + title() + '\u201d: ' + menu()._;
     }, what || 'the list of its places: its room, the kitchen, the bathroom, the garden, the library, and a friend\u2019s', 6000);
   }
   function send(t, name) { door(t); return t.tap(new RegExp('^' + name)).noOverlay(); }

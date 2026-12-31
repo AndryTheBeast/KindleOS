@@ -329,10 +329,23 @@
           if (v !== Math.round(v)) bad.push('battery part ' + (i + 1) + ': ' + a + ' ' + v);
         });
       });
+      // Home's clock and the bar's own stand by the figures that have no tail (the Kindle's Mono has a
+      // 3, 4, 5, 7 and 9 that hang below the line: by all ten the clock stood 4 px high, 30 Dec 2026)
+      U.each([[A.home() && A.home().querySelector('.bar-t'), 'Home\u2019s clock', '.bar-tab'], [silk().querySelector('.sk-clock'), 'the bar\u2019s clock', '']], function (c) {
+        var el = c[0], d = el && KOS.ui.rowsOf(font(el), '0'), p = document.createElement('span'), r, by;
+        if (!d) return bad.push(c[1] + ' isn\u2019t there');
+        p.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+        el.appendChild(p);
+        by = Math.round(p.getBoundingClientRect().top) - (d.up - d.down) / 2;
+        el.removeChild(p);
+        r = (c[2] ? el.parentNode : silk()).getBoundingClientRect();
+        by -= (r.top + (c[2] ? 0 : silk().clientTop) + r.bottom) / 2; // (the bar without the line above it)
+        if (Math.abs(by) > ST.near(1.6)) bad.push(c[1] + ' ' + Math.round(by * 10) / 10 + ' px off its middle');
+      });
       return bad.length ? bad.join('; ') : true;
     }
     t.home().step('the dot shows', function (done) { t.dotWas = KOS.shell.dotShown(); KOS.shell.setDot(true); done(); });
-    U.each([['sans', 1], ['serif', 1], ['mono', 1], ['sans', 0.8], ['serif', 1.2], ['sans', 1.4], ['serif', 1.4]], function (l) {
+    U.each([['sans', 1], ['serif', 1], ['mono', 1], ['sans', 0.8], ['serif', 1.2], ['sans', 1.4], ['serif', 1.4], ['mono', 1.4]], function (l) {
       A.set(t, 'font', l[0]);
       A.set(t, 'textScale', l[1]).until(level, l[0] + ' at ' + l[1] * 100 + '%');
     });
@@ -400,7 +413,7 @@
         .step('a sheet with one of each, ' + look, function (done) {
           close = ui.sheet('Harbour', function (el) {
             el.appendChild(h('div', { cls: 'st-ctl' }, [
-              h('button', { cls: 'btn', text: 'Hoist' }), h('button', { cls: 'btn small', text: 'Moor' }), h('span', { cls: 'chip', text: 'Net' }),
+              h('button', { cls: 'btn', style: 'margin-right:0.5rem', text: 'Hoist' }), h('button', { cls: 'btn small', text: 'Moor' }), h('span', { cls: 'chip', text: 'Net' }),
               ui.seg([{ value: 'a', label: 'Ebb' }, { value: 'b', label: 'Flood' }], 'a', function () {}),
               ui.stepper(3, { min: 1, max: 9 }, function () {}),
               h('button', { cls: 'input pick', text: 'Tide' }),

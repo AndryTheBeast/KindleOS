@@ -681,20 +681,25 @@
         if (Math.abs(m.above - m.under) > 4.5) return 'the long line stands ' + m.above.toFixed(1) + ' under the room and ' + m.under.toFixed(1) + ' over its levels';
         return Math.abs(m.left - m.right) <= 5.5 || 'the long line stands ' + m.left.toFixed(1) + ' from the left and ' + m.right.toFixed(1) + ' from the right';
       }, 'a long name at night, on two lines: still in the middle, and its levels where they were');
-    // (the same line in the widest letters at the largest size is three lines long: its
-    // place grows by one, and the words stood 38 px low in it, on its levels: ui.inkCentre
-    // took the place's middle after the words were three lines again, 27 Dec 2026)
+    // (the same line in the widest letters at the largest size would be three lines long, and
+    // with larger targets the room no longer fitted the screen: since 30 Dec 2026 it is held to
+    // two, in letters a little smaller, in the middle of its place all the same)
     K.save(t, [], ['font', 'textScale', 'bigTargets']);
     K.set(t, { font: 'mono', textScale: 1.4, bigTargets: true });
     t.home().launch('pet');
     there(t, 'baby', 'sleepy')
       .until(function () {
-        var m = mid(), one = parseFloat(window.getComputedStyle(document.querySelector('#view .pt-line')).lineHeight);
+        // (the height of two of the lines it would have: two or three lines of its smaller letters, by the width of
+        // the frame; and those never as small as small text is at 100 %, 0.85 of the plain: 31 Dec 2026)
+        var m = mid(), own = window.getComputedStyle(document.querySelector('#view .pt-line > span > span')), one = parseFloat(window.getComputedStyle(document.querySelector('#view .pt-line')).lineHeight),
+          rows = m.h / parseFloat(own.lineHeight), plain = parseFloat(window.getComputedStyle(document.documentElement).fontSize) / 1.4;
         if (said() !== 'It is night, and Wilhelmina Mummelwummwum is still up with you.') return 'it says “' + said() + '”';
-        if (!(m.h > 2.6 * one)) return 'the line is ' + (m.h / one).toFixed(1) + ' lines high in Mono at 140 %: not three';
-        if (m.under < 0.3 * one) return 'the third line stands ' + m.under.toFixed(1) + ' px over its levels';
-        return Math.abs(m.above - m.under) <= 6 || 'three lines stand ' + m.above.toFixed(1) + ' under the room and ' + m.under.toFixed(1) + ' over its levels';
-      }, 'Mono at 140 %, three lines: in the middle of a place one line taller, clear of what is under it', 8000);
+        if (!(rows > 1.6 && m.h < 2.1 * one)) return 'it is ' + rows.toFixed(1) + ' lines, as high as ' + (m.h / one).toFixed(1) + ' of the large ones';
+        if (parseFloat(own.fontSize) < 0.85 * plain) return 'its letters are ' + parseFloat(own.fontSize).toFixed(1) + ' px, plain text at 100 % is ' + plain.toFixed(1);
+        if (whole() !== true) return whole();
+        if (m.under < 0.15 * one) return 'its second line stands ' + m.under.toFixed(1) + ' px over its levels';
+        return Math.abs(m.above - m.under) <= 6 || 'the two lines stand ' + m.above.toFixed(1) + ' under the room and ' + m.under.toFixed(1) + ' over its levels';
+      }, 'Mono at 140 %, larger targets: held to the height of two lines, in the middle of their place, clear of what is under them', 8000);
     t.home();
     K.restore(t);
     tidy(t);
@@ -732,7 +737,7 @@
       .ok(function () { var b = sheet().getBoundingClientRect(), l = sheet().querySelector('.list.boxed').getBoundingClientRect(); return b.bottom - l.bottom > 8 && b.bottom - l.bottom < 60 || 'under the list: ' + (b.bottom - l.bottom); }, 'and the sheet ends under its list, with the sheet\u2019s own edge')
       ['do'](function () { KOS.ui.closeSheets(); }, 'the sheet shut').noOverlay()
       .tap('Its book')
-      .until(function () { return menu()._ === 'Diary,Album,Growth,Collection,Reading together' || menu()._; }, 'its book is a child\u2019s to look at: album, growth, collection', 6000)
+      .until(function () { return menu()._ === 'Diary,Album,Growth,Collection,Our story,Reading together' || menu()._; }, 'its book is a child\u2019s to look at: album, growth, collection', 6000)
       .tap(/^Album/)
       .until(function () { return D.bar() === 'Album 2 pictures' || D.bar(); }, 'its album: an age and the owner\u2019s own', 8000)
       .step('open the owner\u2019s own picture', function (done) {

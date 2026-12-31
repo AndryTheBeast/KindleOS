@@ -1933,3 +1933,20 @@ leaving the Kindle, or a model that speaks for the pet without being asked.
 93. **A pack for the Kindle's own AI:** the thousand most asked facts (capitals, heights, dates, units) as a small list on the Kindle: no web and no model for those.
 94. **A tap that waits:** a turn asked while a page is still being drawn is taken the moment it is there, instead of nowhere: on a slow page of a PDF two taps are two pages, and the foot of the page says "one more" meanwhile.
 95. **What the Kindle drew last night:** the lock screen takes a new drawing each morning from words of yours ("a harbour, a different one every day"): the same shapes, another number.
+
+## From the talk with the pet and its days beside you (30 December 2026, items 86 to 88)
+
+96. **A word for tomorrow:** at the end of a talk in the evening the pet asks for one thing tomorrow should have in it, and says it
+    back in the morning, beside the clock: yours, not a task.
+97. **Its week with you, in four lines:** on a Sunday its letter takes a sentence from your talks that you let it keep, and one thing that
+    went well.
+98. **Two who know each other:** with a friend's Kindle, the pet comes home with one thing its host's owner allowed it to tell.
+99. **It learns to listen better:** the sentences it got hold of badly stand in a list only you see, on the Kindle; one tap sends them, without
+    names, as a report, if you want to.
+100. **A story in parts:** a tale of its own that goes on each evening for a week: its people and places are chosen by you on the first
+     evening, code keeps the thread, the small model only writes the sentences.
+101. **Its opinion of a page:** hold a sentence in a book, "What does Pip say?": one line at the foot, by its rules.
+102. **A quiet hour together:** it reads its own book beside the clock while you read yours, and both close at the same time.
+103. **The lamp's friend:** at dusk its room on the clock's page gets darker with the front light, and brighter at your alarm.
+104. **What it thinks, in a list:** every opinion it ever had (they are kept already), to read, to laugh at and to change.
+105. **Its handwriting:** the notes in the Journal drawn in a hand of its own, another one for each animal.

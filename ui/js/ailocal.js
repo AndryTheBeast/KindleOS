@@ -33,7 +33,12 @@
     if (m === 'never' || KOS.kids.on()) return 'never';
     return m === 'auto' && !S.get('ai.only', false) ? 'auto' : 'ask';
   };
+  // who answers, as the kernel said it last: this Kindle's own model that talks, and the computer.
+  // Forgotten when a computer is connected or let go, or a model came or went.
   L.talker = '';
+  L.pc = null;
+  KOS.events.on('ai', function () { L.pc = null; });
+  KOS.events.on('tiny', function (e) { if (e && e.state !== 'getting') L.pc = null; });
   L.here = function (pc) {
     var w = S.get('ai.chat', '');
     return !!L.talker && !KOS.kids.on() && (w === 'kindle' || w !== 'computer' && !(pc && pc.paired));

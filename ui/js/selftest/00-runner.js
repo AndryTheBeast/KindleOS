@@ -162,7 +162,7 @@
   // Every element that gets a tap or a hold handler is a control. Once it has
   // been seen on screen its key (app › label) must be used by a test.
   var controls = [];
-  var state = load() || { idx: 0, results: [], seen: {}, fired: {}, started: Date.now(), marks: {} };
+  var state = load() || { run: window.KOS_SELFTEST.run, idx: 0, results: [], seen: {}, fired: {}, started: Date.now(), marks: {} };
   ST.state = state;
   ST.marks = state.marks;
 
@@ -315,9 +315,15 @@
   // ------------------------------------------------------------ state
 
   function load() {
-    try { return JSON.parse(localStorage.getItem(SAVE)); } catch (e) { return null; }
+    // (only this run's own: kernel/selftest.go, injectRunner)
+    try { var s = JSON.parse(localStorage.getItem(SAVE)); return s && s.run === window.KOS_SELFTEST.run ? s : null; } catch (e) { return null; }
   }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  ST.born = today();
+  ST.nights = function () { return state.nights || 0; };
+  var over = false; // the run has ended: nothing is kept any more
   function save() {
+    if (over) return;
     try { localStorage.setItem(SAVE, JSON.stringify(state)); } catch (e) {}
   }
   ST.save = save;
@@ -1031,6 +1037,15 @@
         if (ST.counted) setTimeout(said, 5000); else said();
         return;
       }
+      // A run that goes over midnight: the suites lay down their "today" and "tomorrow" when the page is
+      // loaded, and a day later nothing of it is where the questions look (31 Dec 2026, on the Kindle:
+      // four of the Companion's fell between 0:45 and 0:55). The page is loaded anew, and the run goes on.
+      if (today() !== ST.born) {
+        state.nights = (state.nights || 0) + 1;
+        save();
+        location.reload();
+        return;
+      }
       var t = ST.tests[state.idx];
       // the place the run goes on in (cleanup): the one its first test outside the Welcome begins with
       if (!state.place && t.suite !== 'Welcome' && KOS.settings.get('setupDone')) state.place = placeNow();
@@ -1041,6 +1056,7 @@
       save();
       runOne(t, function (res) {
         state.pending = null;
+        if (res.state !== 'pass') res.at = Date.now(); // (by the real clock: did others fall in the same minute, and what else ran then?)
         state.results.push(res);
         save();
         tell({ type: 'result', i: state.idx - 1, total: ST.tests.length, res: res });
@@ -1088,7 +1104,6 @@
       setTimeout(wait, 150);
     })();
   };
-  ST.reset = function () { try { localStorage.removeItem(SAVE); } catch (e) {} };
   window.addEventListener('load', function () {
     // the Self-test app starts it; opened on its own (for development) it
     // starts after a second
@@ -1099,5 +1114,7 @@
     var d = e.data;
     if (typeof d === 'string') { try { d = JSON.parse(d); } catch (x) { return; } }
     if (d && d.st && d.type === 'start') { ST.only = d.only || null; ST.skip = d.skip || null; ST.counted = !!d.counted; ST.tour = !!d.tour; ST.start(); }
+    // the end of it: each run has an address of its own, and what it kept there would lie in the browser for good
+    if (d && d.st && d.type === 'bye') { over = true; try { localStorage.clear(); } catch (x) {} }
   }, false);
 })();

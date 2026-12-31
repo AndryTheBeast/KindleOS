@@ -38,7 +38,110 @@
   }
   function has(l, s) { return l.some(function (x) { return x.indexOf(s) === 0; }); }
 
+  // Who listens to the OS while a page is open, and who still does when it has been left. Whatever
+  // stays holds its whole page with it: the pet's room, never shown behind its talk, was kept with
+  // each talk that was opened (30 Dec 2026). ways: [name, app, params]. Each is opened once first
+  // (what an app begins once for good is right), then twice more: nothing new may stay.
+  function ears() {
+    var on = [], put = [], n = 0;
+    function wrap(o, key, make) { var real = o[key]; o[key] = make(real); put.push(function () { o[key] = real; }); }
+    function began(what, fn) { var e = { what: what, fn: fn }; on.push(e); n++; return e; }
+    function over(e) { for (var i = on.length - 1; i >= 0; i--) if (on[i] === e) on.splice(i, 1); }
+    function named(what, fn) { for (var i = on.length - 1; i >= 0; i--) if (on[i].what === what && on[i].fn === fn) return on[i]; return null; }
+    function giver(what) { // one that gives back how to end it
+      return function (real) { return function (fn) { var e = began(what, fn), off = real.apply(this, arguments); return function () { over(e); return off && off.apply(this, arguments); }; }; };
+    }
+    wrap(KOS.events, 'on', function (real) { return function (type, fn) { began('the event ' + type, fn); return real.apply(this, arguments); }; });
+    wrap(KOS.events, 'off', function (real) { return function (type, fn) { over(named('the event ' + type, fn)); return real.apply(this, arguments); }; });
+    wrap(KOS.settings, 'onChange', giver('a change of the settings'));
+    wrap(KOS.time, 'everyMinute', giver('every minute'));
+    if (KOS.keyboard && KOS.keyboard.onChange) wrap(KOS.keyboard, 'onChange', giver('the keyboard'));
+    if (KOS.notify && KOS.notify.onChange) wrap(KOS.notify, 'onChange', giver('the notifications'));
+    U.each([[document, 'the document'], [window, 'the window']], function (x) {
+      wrap(x[0], 'addEventListener', function (real) { return function (type, fn) { began(x[1] + '\u2019s ' + type, fn); return real.apply(this, arguments); }; });
+      wrap(x[0], 'removeEventListener', function (real) { return function (type, fn) { over(named(x[1] + '\u2019s ' + type, fn)); return real.apply(this, arguments); }; });
+    });
+    wrap(window, 'setInterval', function (real) { return function (fn) { var id = real.apply(window, arguments); began('an interval', id); return id; }; });
+    wrap(window, 'clearInterval', function (real) { return function (id) { over(named('an interval', id)); return real.call(window, id); }; });
+    // (by what it is, not by its place: Home's own clock ends and begins with each visit)
+    function kinds() {
+      var c = {};
+      U.each(on, function (e) { var k = e.what + (typeof e.fn === 'function' ? ' (' + String(e.fn).replace(/\s+/g, ' ').slice(0, 90) + ')' : ''); c[k] = (c[k] || 0) + 1; });
+      return c;
+    }
+    return {
+      kinds: kinds,
+      heard: function () { return n; },
+      more: function (was) { var now = kinds(), l = [], k; for (k in now) if (now[k] > (was[k] || 0)) l.push(now[k] - (was[k] || 0) + ' \u00D7 ' + k); return l; },
+      off: function () { while (put.length) put.pop()(); }
+    };
+  }
+  ST.ears = ears;
+  ST.nobodyStays = function (t, ways) {
+    var e = null, at = null, stayed = [], opened = 0;
+    function open(w, name) {
+      return t['do'](name, function () { ui.closeSheets(); KOS.shell.launch(w[1], w[2] ? U.clone(w[2]) : undefined, { sure: true }); if (KOS.shell.current === w[1]) opened++; }).wait(260)
+        ['do']('and left', function () { ui.closeSheets(); KOS.shell.home(true); }).wait(120);
+    }
+    t['do']('who listens is written down', function () { e = ears(); });
+    U.each(ways, function (w) {
+      open(w, w[0]);
+      t['do']('so many listen', function () { at = e.kinds(); });
+      open(w, w[0] + ', again');
+      open(w, w[0] + ', a third time');
+      t['do']('and now', function () { var l = e.more(at); if (l.length) stayed.push(w[0] + ': ' + l.slice(0, 3).join('; ')); });
+    });
+    return t['do']('nobody writes any more', function () { var h = e.heard(); e.off(); if (h < 5) stayed.push('only ' + h + ' were heard of at all'); })
+      .ok(function () { return opened >= ways.length * 3 || opened + ' openings of ' + ways.length * 3; }, 'each was open')
+      .ok(function () { return !stayed.length || stayed.join(' \u00B7 '); }, 'nobody listens who has gone');
+  };
+
   // ------------------------------------------------------------ the shell
+
+  T('Shell', 'Opened and left, three times each: no page is held by what it began, in every app and every section of Settings', function (t) {
+    var ways = KOS.apps.list().filter(function (a) { return ['selftest', 'koreader', 'setup'].indexOf(a.id) < 0 && !a.store; }).map(function (a) { return [a.name, a.id]; });
+    U.each(KOS.apps.get('settings').sections(), function (id) { ways.push(['Settings, ' + id, 'settings', { section: id, only: true }]); });
+    ST.nobodyStays(t, ways);
+  }, { timeout: 600000 });
+  T('Shell', 'Opened straight at one thing, as from Find: the list behind it, never shown, isn\u2019t held either', function (t) {
+    var day = U.ymd(KOS.time.now()), was = U.ymd(new Date(KOS.time.now().getTime() - 3 * 86400000));
+    K.save(t, ['todo/items', 'cards/decks', 'calendar/events', 'journal/entries'], []);
+    K.put(t, 'todo', 'items', [{ id: 'st-l1', text: 'ST One task', done: false, created: 1 }]);
+    K.put(t, 'cards', 'decks', [{ id: 'st-l2', name: 'ST Words', cards: [] }]);
+    K.put(t, 'calendar', 'events', [{ id: 'st-l3', title: 'ST One event', date: day, time: '10:00', end: '', allDay: false }]);
+    var e = {};
+    e[was] = { text: 'ST a day', mood: '', updated: 1 };
+    K.put(t, 'journal', 'entries', e);
+    ST.nobodyStays(t, [
+      ['a task', 'todo', { id: 'st-l1', only: true }], ['a deck', 'cards', { id: 'st-l2', only: true }],
+      ['an event', 'calendar', { event: 'st-l3', date: day, only: true }], ['a day of the journal', 'journal', { date: was, only: true }],
+      ['the week ahead', 'today', { week: true, only: true }], ['an article', 'wiki', { title: 'Rain', only: true }], ['a word', 'dict', { word: 'rain', only: true }],
+      ['a tab of the Clock', 'clock', { tab: 'alarm' }]
+    ]);
+    K.restore(t);
+  }, { timeout: 180000 });
+
+  // (Settings, asked for a section that doesn't exist, showed nothing: the page before stayed on the
+  // screen, though it was open; found on the Kindle by a wrong name, 31 Dec 2026)
+  T('Shell', 'Opened straight at something that is gone: every app shows a page of its own all the same', function (t) {
+    var none = [], n = 0;
+    U.each(KOS.apps.list(), function (a) {
+      if (['selftest', 'koreader', 'setup'].indexOf(a.id) >= 0 || a.store) return;
+      t['do'](a.name, function () {
+        ui.closeSheets(); KOS.shell.home(true);
+        U.each(document.querySelectorAll('#view .page'), function (p) { p.setAttribute('data-was', '1'); });
+        KOS.shell.launch(a.id, { id: 'st-gone', event: 'st-gone', section: 'st-gone', path: 'st/gone', deck: 'st-gone', list: 'st-gone', tab: 'st-gone', page: 'st-gone', date: 'st-gone', only: true }, { sure: true });
+      }).wait(350)['do']('its page', function () {
+        var own = false;
+        n++;
+        U.each(document.querySelectorAll('#view .page'), function (p) { if (!p.getAttribute('data-was') && p.offsetHeight > 100) own = true; });
+        if (!own || KOS.shell.current !== a.id) none.push(a.name + (KOS.shell.current === a.id ? '' : ' (open: ' + KOS.shell.current + ')'));
+        ui.closeSheets(); KOS.shell.home(true);
+      });
+    });
+    return t.ok(function () { return n > 20 || n + ' apps only'; }, 'every app was tried')
+      .ok(function () { return !none.length || 'nothing to see: ' + none.join(', '); }, 'each showed a page');
+  }, { timeout: 180000 });
 
   T('Shell', 'The kernel back after a while: the bar and the messages ask again', function (t) {
     calls(t, 'it is back', function () { KOS.events.emit('kernel', { online: true }); }, function (l) { return has(l, '/api/system') && has(l, '/api/notify') || l.join(); });

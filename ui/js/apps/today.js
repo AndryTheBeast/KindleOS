@@ -442,7 +442,14 @@
         var g = KOS.pet.around('today') ? KOS.pet.peek() : null, box = ui.clear(petBox);
         if (!g) return;
         box.appendChild(section('Companion', 'pet'));
-        box.appendChild(h('div', { cls: 'list' }, [ui.row({ icon: 'pet', title: g.line || g.word, sub: g.together, titleWrap: true, wrap: true, chevron: true, onclick: function () { openApp('pet'); } })]));
+        // what is new comes first, and how it is under it; its question of the day has a row of its own
+        var rows = [ui.row({ icon: 'pet', title: g.news || g.line || g.word, sub: g.news ? g.line || g.word : g.together, titleWrap: true, wrap: true, chevron: true, onclick: function () { openApp('pet'); } })];
+        if (g.asks) {
+          var ask = ui.row({ icon: 'chat', title: g.asks, sub: g.name + ' would like to know', titleWrap: true, wrap: true, chevron: true, onclick: function () { KOS.pettalk.go(); } });
+          ask.setAttribute('data-kind', 'its question');
+          rows.push(ask);
+        }
+        box.appendChild(h('div', { cls: 'list' }, rows));
       }
 
       function focusSection(b) {
@@ -693,7 +700,7 @@
       // a habit that ticked itself (the kernel wrote it)
       function onChanged(d) { if (d && d.app === 'habits' && KOS.shell.current === 'today') render(); }
       KOS.events.on('kvChanged', onChanged);
-      p.onClose = function () { if (stopClock) { stopClock(); stopClock = null; } KOS.events.off('kvChanged', onChanged); };
+      ctx.onEnd(function () { if (stopClock) { stopClock(); stopClock = null; } KOS.events.off('kvChanged', onChanged); });
       render();
       if (KOS.habitsUtil) KOS.habitsUtil.autoTick();
       var only = ctx.params && ctx.params.week && ctx.params.only;

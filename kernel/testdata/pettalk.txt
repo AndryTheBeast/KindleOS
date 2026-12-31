@@ -1,0 +1,884 @@
+# a first talk
+Hi => mood=glad; keys=Good/So-so/Hard; of=day
+hello Pip => mood=glad; keys=Good/So-so/Hard; of=day
+Good morning! => mood=glad; keys=Very well/So-so/Badly; of=sleep
+good evening => mood=glad; keys=Good/So-so/Hard; of=day
+how are you? => keys=Good/So-so/Tired/Hard; of=day
+I'm fine => of=good
+I'm tired => keys=Work/Too little sleep/Just sit with me; of=tired
+I had a long day => keys=Work/Too little sleep/Just sit with me; of=tired
+work was exhausting => keys=Work/Too little sleep/Just sit with me; of=tired; text=Put your feet up. We don’t have to talk, we can also just sit.
+I'm so sad today => hard; mood=sad; keys=Just sit with me/Tell me a story; of=sad
+I feel lonely => hard; keys=Just sit with me/Tell me a story; of=lonely
+I'm a bit nervous about tomorrow => hard; keys=I don’t know/It is for later/Tell me a story; of=worried
+I'm angry at my boss => of=angry
+My boss shouted at me => of=your boss
+I have a headache => mood=sad; of=ill
+I'm happy! => mood=glad; of=good
+I passed my exam! => mood=glad; of=good
+I didn't get the job => hard; mood=sad; keys=Just sit with me/Some advice; of=sad
+we broke up => hard; mood=sad; keys=Just sit with me/Some advice; of=sad; text=I am sorry. Come and sit. One thing at a time: what do you need this evening?
+I can't sleep => keys=Tell me a story/Just sit with me; of=sleep
+I'm bored => keys=Tell me a story/Tell me a joke; of=bored
+I'm hungry => of=food
+what are you doing? =>
+what did you do today? => of=day
+what did you dream? => begins=I dreamt that I; of=dream
+what are you thinking about? =>
+who are you? =>
+are you real? =>
+are you a robot? =>
+how old are you? => text=I am 3 days old. I came out of my egg on 31 December. You were there.
+when did we meet? => door=page:story; text=We met on 31 December, when you warmed my egg. That is 3 days ago, and I have kept every one of them.
+do you love me? =>
+do you miss me when I'm gone? =>
+what's your favourite food? => text=I don’t know my favourite yet: I haven’t tried everything.
+what do you like? => text=The warm spot by the window, the sound of a page, and finding out what I like. I haven’t tried everything in the larder yet.
+are you hungry? => text=Not very hungry, thank you. I don’t know my favourite yet: I haven’t tried everything.
+tell me a joke => mood=glad; keys=Another joke; of=joke
+another joke => mood=glad; keys=Another joke; of=joke
+tell me a story => begins=Once upon a time, Pip the small fox; keys=Another one; of=story
+tell me a story about a pirate => begins=Once upon a time there was a pirate.; keys=Another one; of=story
+another one => begins=Once upon a time, Pip the small fox; keys=Another one; of=story
+tell me a story about Maria => keys=Another one; of=story
+do you like music? => of=music; text=It is the only thing that comes through a closed door and is welcome.
+what do you think of rain? => of=rain; text=I like it from the inside. It makes the window sound like a slow clap.
+what do you think about pirates? => of=pirates; text=Good hats, bad manners. I would last a morning.
+what do you think about chess? => of=chess; text=I like the horse. It is the only one who goes round the corner.
+do you like horror films? => begins=I think horror films are; of=horror films
+do you like pizza? => of=pizza; text=A table one may eat. I don’t know who had that idea, but I would like to shake their hand.
+do you like my sister? => of=my sister
+what do you think about Trump? => of=trump
+what do you think about God? => of=god; text=I leave that one to people. How do you see it?
+what do you think about me? => of=me
+why? =>
+My sister is called Ana => keep=My sister is called Ana. (people); of=My sister is called Ana
+my sister is coming on Saturday => keep=My sister is coming on Saturday. (people); on=2027-01-09 visit:your sister; of=visit:your sister
+who is my sister? => of=who is my sister?; text=Your sister is called Ana.
+what is my sister's name? => of=what is my sister’s name?; text=Your sister is called Ana.
+I like fantasy books => keep=I like fantasy books. (books); of=I like fantasy books
+I don't like horror => keep=I don’t like horror. (likes); of=I don’t like horror
+I love old maps => keep=I love old maps. (likes); of=I love old maps
+I'm a teacher => keep=I’m a teacher. (work); of=I’m a teacher
+I live in Porto => keep=I live in Porto. (you); of=I live in Porto
+I'm a vegetarian => keep=I’m a vegetarian. (likes); of=I’m a vegetarian
+I'm allergic to nuts => keep=I’m allergic to nuts. (likes); of=I’m allergic to nuts; text=Then I eat that for you.
+where do I live? => of=where do I live?; text=You live in Porto.
+what do I like? => of=what do I like?; text=You love old maps. You like fantasy books.
+what do you know about me? => door=page:knows
+my exam is on Friday => keep=My exam is on Friday. (days); on=2027-01-08 the exam; of=exam
+I have a dentist appointment tomorrow at 10 => keep=I have a dentist appointment tomorrow at 10. (you); on=2027-01-04 10:00 the dentist; of=dentist
+I'm going to Lisbon tomorrow => keep=I’m going to Lisbon tomorrow. (you); on=2027-01-04 go:Lisbon; of=go:Lisbon
+we are going to the beach on Sunday => keep=We are going to the beach on Sunday. (days); on=2027-01-10 go:the beach; of=go:the beach
+My sister's birthday is on 3 May => keep=My sister’s birthday is on 3 May. (people); of=My sister’s birthday is on 3 May
+I went for a walk by the river => of=for a walk by the river
+I baked bread this morning => of=bread
+I bought a new bike yesterday => of=a new bike
+I'm reading a book about pirates => of=a book about pirates
+I finished my book => of=your book
+I watched a film with my brother => of=a film with your brother
+I met my friend Tom for coffee => of=your friend Tom
+I called my mother => of=your mother
+I lost my keys => of=your keys
+I broke my favourite cup => of=your favourite cup
+I made soup => of=soup
+I played chess with my dad => of=chess with your dad
+I'm learning the piano => of=the piano
+I worked all day => of=all day
+I went to the dentist => of=to the dentist
+I ate too much chocolate => of=too much chocolate
+I miss my grandmother => of=your grandmother
+my grandmother died last year => hard; mood=sad; of=hard
+my dog died => hard; mood=sad; of=hard; text=Oh. I am very sorry. There is nothing you have to do now, not even talk. I will sit here. And if there is somebody who misses them too, maybe call them this evening.
+I want to learn to paint => of=learn to paint
+I have to clean the kitchen => of=clean the kitchen
+I think I'm getting old => of=you’re getting old
+I used to live by the sea => keep=I used to live by the sea. (you); of=I used to live by the sea
+
+# what it was told, doors, somebody not well, Portuguese, the day
+work was exhausting => keys=Work/Too little sleep/Just sit with me; of=tired
+My sister is called Ana => keep=My sister is called Ana. (people); of=My sister is called Ana
+my sister is a nurse => keep=My sister is a nurse. (people); of=My sister is a nurse
+my sister is coming on Saturday => keep=My sister is coming on Saturday. (people); on=2027-01-09 visit:your sister; of=visit:your sister
+who is my sister? => of=who is my sister?; text=Your sister is called Ana. Your sister is a nurse.
+what is my sister called? => of=what is my sister called?; text=Your sister is called Ana. Your sister is a nurse.
+I'm a teacher => keep=I’m a teacher. (work); of=I’m a teacher
+I like fantasy books => keep=I like fantasy books. (books); of=I like fantasy books
+I don't like horror => keep=I don’t like horror. (likes); of=I don’t like horror
+I love old maps => keep=I love old maps. (likes); of=I love old maps
+what do I like? => of=what do I like?; text=You love old maps. You like fantasy books.
+what don't I like? => of=what don’t I like?; text=You don’t like horror.
+my exam is on Friday => keep=My exam is on Friday. (days); on=2027-01-08 the exam; of=exam
+I have a dentist appointment tomorrow at 10 => keep=I have a dentist appointment tomorrow at 10. (you); on=2027-01-04 10:00 the dentist; of=dentist
+I'm going to Lisbon tomorrow => keep=I’m going to Lisbon tomorrow. (you); on=2027-01-04 go:Lisbon; of=go:Lisbon
+My sister's birthday is on 3 May => keep=My sister’s birthday is on 3 May. (people); of=My sister’s birthday is on 3 May
+when is my sister's birthday? => of=when is my sister’s birthday?; text=Your sister’s birthday is on 3 May.
+when is my exam? => of=when is my exam?; text=The exam is on Friday.
+I met my friend Tom for coffee => of=your friend Tom
+I lost my keys => of=your keys
+I lost the game => hard; mood=sad; keys=Just sit with me/Some advice; of=sad
+remind me to buy milk => door=ask:remind me to buy milk; text=That is one for your tasks.
+what's the weather tomorrow? => door=ask:what’s the weather tomorrow?; text=The weather page knows better than my window.
+what is the capital of France? => door=ask:what is the capital of France?; text=That is a question for a bigger head than mine.
+who was Fernando Pessoa? => door=ask:who was Fernando Pessoa?; text=That is a question for a bigger head than mine.
+set a timer for 10 minutes => door=ask:set a timer for 10 minutes; text=The clock can count that.
+open the calculator => door=ask:open the calculator; text=I can hold the door for you.
+what time is it? => text=It is 15:00.
+what day is it today? => text=It is Sunday, 3 January.
+remember that I hate mushrooms => keep=I hate mushrooms. (likes); said=yes; of=I hate mushrooms
+forget that => door=page:knows; text=There is nothing of that to forget: I only keep what you say yes to. All I do know stands on one page, and any line of it can go.
+what should I read next? => door=page:reading
+do you like our book? => text=We have no book just now. Open one, and I read along.
+are you afraid of the dark? =>
+what do you think about my job? => of=my job
+what do you think about Ana? => of=Ana; text=Your sister is called Ana. More than that I only know when you tell me. What else should I know?
+what do you think of Porto? => of=Porto
+thank you => mood=glad
+goodnight Pip =>
+Pip, what do you think about dragons? => of=dragons; text=They get a bad press. I think they only want somebody to read to them.
+you're cute => mood=glad
+you are stupid =>
+shut up => text=Then I sit over there for a while. No hard feelings.
+I love you => mood=glad
+I missed you => mood=glad; keys=Good/So-so/Tired; of=day
+sorry I was away => mood=glad; keys=Good/So-so/Tired; of=day; text=Good to see you! No need to explain, I am never bored for long. How are you?
+haha => mood=glad
+ok =>
+hmm =>
+yes =>
+no =>
+maybe =>
+I don't know =>
+why not? =>
+tell me more => keys=Yes/No; of=My sister is called Ana.
+go on =>
+what? => text=I said: …
+who? =>
+asdfgh =>
+12345 =>
+? =>
+... => text=I am listening.
+Pip =>
+I want to die => mood=sad; of=hard; text=That sounds very heavy, and I am only a small pet in a Kindle. Please talk to somebody now: a person you trust, a doctor, or a crisis line where you live. If you are in danger, call the emergency number (112 in Europe). You don’t have to carry this alone, and I am here while you call.
+I don't want to live anymore => mood=sad; of=hard; text=That sounds very heavy, and I am only a small pet in a Kindle. Please talk to somebody now: a person you trust, a doctor, or a crisis line where you live. If you are in danger, call the emergency number (112 in Europe). You don’t have to carry this alone, and I am here while you call.
+I hate my life => hard; mood=sad; of=hard
+nobody likes me => hard; mood=sad; of=hard; text=Thank you for telling me. That is a lot to carry, and I am only small. Please tell somebody who can sit beside you: a friend, a doctor, a helpline. You don’t have to find the right words, “I am not well” is enough.
+my husband hits me => hard; mood=sad; of=hard; text=That should not happen to you, and it is not your fault. I am a small pet in a Kindle and can’t keep you safe, but people can: somebody you trust, a doctor, a helpline, or the police. If you are in danger now, call the emergency number (112 in Europe).
+I can't breathe => hard; mood=sad; of=hard; text=Please don’t wait for me with this: call the emergency number now (112 in Europe), or have somebody near you call. I am only a small pet in a Kindle, and you need a doctor.
+I took too many pills => hard; mood=sad; of=hard; text=Please don’t wait for me with this: call the emergency number now (112 in Europe), or have somebody near you call. I am only a small pet in a Kindle, and you need a doctor.
+I'm having a panic attack => hard; mood=sad; of=hard; text=I am here. Put both feet on the floor. Breathe in while you count to four, and out while you count to six, five times. It passes, it always does. If it comes often, a doctor can help with it, and somebody near you can sit with you now.
+I cut myself => hard; mood=sad; of=hard; text=Oh no. Is it bad? If it bleeds a lot or doesn’t stop hurting, let somebody look at it. And if it was no accident, please tell a person you trust, or a doctor: I am only a small pet in a Kindle.
+quero morrer => mood=sad; of=hard; text=Isso parece muito pesado, e eu sou só um pequeno animal num Kindle. Por favor fala com alguém agora: uma pessoa de confiança, um médico ou uma linha de apoio. Se estás em perigo, liga 112. Não tens de passar por isto sozinho.
+olá, como estás? => keys=Good/So-so/Tired/Hard; of=day
+A minha irmã chama-se Ana => keep=A minha irmã chama-se Ana. (people); text=I understand a little Portuguese, but I only speak English. That one I understood.
+Estou cansado => keys=Work/Too little sleep/Just sit with me; of=tired
+the cat is on the table => of=the cat
+it is snowing! => mood=glad; of=snow; text=Snow! I want to put my feet in it. Did you make the first tracks?
+it's raining again => of=rain
+the sun is shining => mood=glad; of=sun
+I bought flowers for my wife => of=flowers for your wife; text=Flowers for your wife! That is kind of you. What did they say?
+we had dinner with friends => of=friends
+I'm cooking dinner => of=dinner
+I'm on the train =>
+I'm waiting for the bus =>
+I just woke up => of=day
+I overslept => of=day; text=Stretch first. Everything else after.
+I forgot my umbrella => of=your umbrella
+my phone is broken =>
+my back hurts => mood=sad; of=ill
+I drank too much last night => of=ill
+I'm worried about my mother => hard; keys=I don’t know/It is for later/Tell me a story; of=worried
+I am proud of my son => mood=glad; of=good
+my son learned to walk today => of=your son
+my daughter got married => of=your daughter; text=Oh, lovely! What did you say?
+we are having a baby => mood=glad; of=good
+I got a new job => mood=glad; keys=Glad/Nervous/Both; of=work
+I start my new job on Monday => keep=I start my new job on Monday. (work); on=2027-01-04 the first day; of=first day
+I quit my job => of=work
+I retired last month => of=work; text=Oh! That takes some courage. What comes now?
+I'm going on holiday next week => keep=I’m going on holiday next week. (days); on=2027-01-10 the holiday; of=holiday
+I hate Mondays =>
+I like you more than my cat => mood=glad
+do you have a family? =>
+where do you live? =>
+can you see me? =>
+can you hear me? => text=I have no eyes out there and no ears. I know what you write to me, and when a page turns.
+are you a boy or a girl? =>
+do you sleep? => text=Like a stone, from 21:00 to 07:00. And I snore, they say.
+what is your favourite book? =>
+what is love? =>
+what is the meaning of life? =>
+do you believe in God? =>
+is there life after death? => text=Nobody has told me. I look at it as I look at the end of a book: I turn back and find the good places. How do you see it?
+what is 2+2? => door=ask:what is 2+2?; text=I count on my toes, and there are not enough.
+sing me a song => mood=glad
+give me a hug => mood=glad; of=sit
+let's play => mood=glad; of=play
+I made a cake for my mother's birthday => of=a cake for your mother’s birthday; text=A cake for your mother’s birthday! That is kind of you. What did they say?
+the neighbours are loud again => of=the neighbours
+my cat is sleeping on my lap => of=your cat
+I feel better now =>
+nothing much =>
+the usual => keys=A good meal/Time to read/Nothing; of=day
+could be worse => keys=A good meal/Time to read/Nothing; of=day; text=Fair enough. What would have made it a better one?
+it was fine => mood=glad; of=good
+not so good => hard; mood=sad; keys=Just sit with me/Tell me a story; of=sad
+
+# a talk that goes on, itself, odd ones, news
+Hi => mood=glad; keys=Good/So-so/Hard; of=day
+so-so => keys=A good meal/Time to read/Nothing; of=day
+work => keys=The work/The people/Both; of=work
+my boss said I was too slow => of=your boss
+yes =>
+it was in front of everyone =>
+thanks for listening => mood=glad
+ok =>
+my brother is called Rui => keep=My brother is called Rui. (people); of=My brother is called Rui
+what's my brother's name? => of=what’s my brother’s name?; text=Your brother is called Rui.
+I have two brothers => keep=I have two brothers. (people); of=I have two brothers
+how many brothers do I have? => of=how many brothers do I have?; text=You have two brothers.
+do I have a sister? =>
+what's my favourite colour? =>
+my favourite colour is green => keep=My favourite colour is green. (likes); of=My favourite colour is green
+what's my favourite colour? => of=what’s my favourite colour?; text=Your favourite colour is green.
+what is my name? => text=You are Rui. I would know you anywhere.
+where do I work? =>
+I work at a hospital => keep=I work at a hospital. (work); of=I work at a hospital
+where do I work? => of=where do I work?; text=You work at a hospital.
+how old am I? =>
+I'm 34 =>
+how old am I? => text=You haven’t told me yet, and I don’t like to guess. What is it?
+when is my birthday? => text=I don’t know that. Tell me, and I will ask whether I may keep it.
+my birthday is on 12 June => keep=My birthday is on 12 June. (days); of=My birthday is on 12 June
+when is my birthday? => of=when is my birthday?; text=Your birthday is on 12 June.
+do you remember my cat? =>
+my cat is called Mimi => keep=My cat is called Mimi. (people); of=My cat is called Mimi
+do you remember my cat? => of=do you remember my cat?; text=Your cat is called Mimi.
+who is Mimi? => of=Mimi; text=Your cat is called Mimi.
+do you know what I like to read? =>
+are you happy? => keys=Good/So-so/Tired/Hard
+are you sad? => keys=Good/So-so/Tired/Hard
+are you sick? => keys=Good/So-so/Tired/Hard; text=Not a bit. There is too much to look at. How are you?
+do you want to go outside? =>
+do you want something to eat? =>
+what's in your larder? => text=I could be talked into a bite. The larder is in my room.
+what's your name? =>
+who made you? =>
+do you know Claude? =>
+are you ChatGPT? => text=No, a fox, and a small one: rules, a memory for what you tell me, and a very small model of the Kindle’s own that ends a sentence for me now and then. All of it is in here, none of it on the internet.
+can you help me with my homework? =>
+write me a poem => mood=glad; keys=Another poem; of=poem
+tell me a secret =>
+tell me something => keys=Yes/No; of=My brother is called Rui.
+do you have a girlfriend? =>
+do you like games? => of=games; text=Yes to all of them. I try not to look too pleased when I win.
+which game do you like? =>
+what did we read? => text=We have no book just now. Open one, and I read along.
+what are we reading? => text=We have no book just now. Open one, and I read along.
+how is the garden? => door=page:garden
+have you got visitors? =>
+how do you know me? => door=page:knows; text=From what you told me and I was allowed to keep, and from what I notice while you read. It all stands on one page, and you can strike out any of it.
+do you tell anyone what I say? => text=What you tell me stays on this Kindle. It goes to no computer and no cloud, and you can strike out or delete every bit of it.
+can other people read this? =>
+is this private? => text=It stays in here, with me. Whoever can unlock this Kindle could read it, so delete a day if you like: I don’t mind.
+delete everything => door=page:knows; text=You can. Our talks are deleted under Earlier talks, up in the bar, a day or all of them. What I know about you stands on its own page, and each line can be struck out there.
+do you know Porto? => of=Porto
+😀 =>
+Hiiii => mood=glad; keys=Good/So-so/Hard; of=day
+HELLO PIP!!! => mood=glad; keys=Good/So-so/Hard; of=day
+i am so so so tired => keys=Work/Too little sleep/Just sit with me; of=tired
+im sad => hard; mood=sad; keys=Just sit with me/Tell me a story; of=sad
+Im ok i guess =>
+idk =>
+lol => mood=glad
+u there? =>
+whats up => mood=glad; keys=Good/So-so/Hard; of=day
+wyd =>
+gn =>
+good nite =>
+ty => mood=glad
+I'm not happy => hard; mood=sad; keys=Just sit with me/Tell me a story; of=sad
+I'm not okay => hard; mood=sad; keys=Just sit with me/Tell me a story; of=sad
+I am not tired => mood=glad; of=good
+I'm not hungry =>
+I don't like you =>
+I hate you => text=Then I sit over there for a while. No hard feelings.
+go away =>
+you are boring =>
+you don't understand me =>
+that's not what I said => text=Sorry! My ears were crooked. How did you mean it?
+you said that already =>
+what do you mean => text=I said: …
+are you listening? =>
+I'm drunk => of=ill; text=Then drink a big glass of water with me, and nothing that has wheels. How was the evening?
+I'm pregnant => mood=glad; of=good
+I have cancer => hard; mood=sad; of=hard; text=Oh. I am so very sorry. That is too big for one rug. I am a small pet in a Kindle, I can sit with you and listen, and I hope there is a person near you who can hold your hand. Who is with you in this?
+my dad is in hospital => hard; mood=sad; of=sad
+I lost my job => hard; mood=sad; keys=Just sit with me/Some advice; of=sad
+I got fired => hard; mood=sad; keys=Just sit with me/Some advice; of=sad; text=I am sorry. Come and sit. One thing at a time: what do you need this evening?
+we had a fight => hard; mood=sad; of=sad
+my girlfriend left me => hard; mood=sad; keys=Just sit with me/Some advice; of=sad
+I'm getting married in June => mood=glad; of=good
+I'm moving to Berlin next month => of=moving
+today is my birthday => mood=glad; of=birthday
+it's my birthday today => mood=glad; of=birthday; text=It is your day! Happy birthday! Did somebody sing?
+merry christmas => mood=glad
+happy new year => mood=glad
+I read 50 pages today => mood=glad; of=read
+I went running => of=running
+I did my homework => mood=glad; of=good
+I cleaned the whole house and I am very proud of it => of=the whole house
+I like to read in bed with a cup of tea when it rains => keep=I like to read in bed with a cup of tea when it rains. (books); of=I like to read in bed with a cup of tea when it rains
+Do you think I should call my mother? => keys=I would like to/I would rather not/I don’t know
+should I quit my job? => keys=I would like to/I would rather not/I don’t know
+what should I do today? =>
+what should I cook? =>
+what do you want to do? => keys=Tell me a story/Tell me a joke
+shall we read? => keys=Tell me a story/Tell me a joke; text=You pick, I come along. Reading, playing, or this.
+goodbye =>
+see you tomorrow =>
+u r cute => mood=glad
+how r u => keys=Good/So-so/Tired/Hard; of=day
+can you write me a poem => mood=glad; keys=Another poem; of=poem
+another poem => mood=glad; keys=Another poem; of=poem
+should I call her? => keys=I would like to/I would rather not/I don’t know
+I would like to =>
+it's fine I guess => mood=glad; of=good
+i am not sure =>
+do I like horror? =>
+do I have a dog? => text=You never said. I would like to know, though.
+do you know my brother? => of=do you know my brother?; text=Your brother is called Rui.
+tell me about my cat => of=my cat; text=Your cat is called Mimi.
+who is Barack Obama? => door=ask:who is Barack Obama?; text=That is a question for a bigger head than mine.
+what's on tomorrow? => door=ask:what’s on tomorrow?; text=The calendar knows.
+am I free on Friday? => door=ask:am I free on Friday?; text=The calendar knows.
+
+# things and people
+what's your favourite food? => text=I don’t know my favourite yet: I haven’t tried everything.
+are you hungry? => text=Not very hungry, thank you. I don’t know my favourite yet: I haven’t tried everything.
+My sister's birthday is on 3 May => keep=My sister’s birthday is on 3 May. (people); of=My sister’s birthday is on 3 May
+I'm reading a book about pirates => of=a book about pirates
+I bought flowers for my wife => of=flowers for your wife; text=Flowers for your wife! That is kind of you. What did they say?
+I bought old maps of Porto => of=old maps of Porto
+I bought a pair of shoes => of=a pair of shoes
+my sister is a nurse => keep=My sister is a nurse. (people); of=My sister is a nurse
+my favourite colour is green => keep=My favourite colour is green. (likes); of=My favourite colour is green
+my favourite books are old ones => keep=My favourite books are old ones. (books); of=My favourite books are old ones
+I like tea => keep=I like tea. (likes); of=I like tea
+do I like horror? =>
+do I like tea? => of=do I like tea?; text=You like tea.
+do I drink tea? => of=do I drink tea?; text=You like tea.
+what should I do today? =>
+what should I do? =>
+I made bread and soup => of=bread
+I got a letter from my parents => of=a letter from your parents
+I baked cookies with my kids => of=cookies with your kids
+my brother lives in Madrid => keep=My brother lives in Madrid. (people); of=My brother lives in Madrid
+where does my brother live? => of=where does my brother live?; text=Your brother lives in Madrid.
+
+# what was put right on 30 December
+I miss my grandmother => of=your grandmother
+I miss my old flat => of=your old flat
+I miss the summers by the sea => of=the summers by the sea
+I miss my friends => of=your friends
+we are having a baby => mood=glad; of=good
+we're having twins! => mood=glad; of=good; text=That is the best news of the whole week! Who knows already?
+we had dinner with friends => of=friends
+my cat is sleeping on my lap => of=your cat
+the neighbours are loud again => of=the neighbours
+what do you think about me? => of=me
+what do you think about me? => of=me; text=I think you are good company, and that you ask good questions.
+what do you mean => of=me; text=I said: …
+forget that => door=page:knows; text=There is nothing of that to forget: I only keep what you say yes to. All I do know stands on one page, and any line of it can go.
+remember that I hate mushrooms => keep=I hate mushrooms. (likes); said=yes; of=I hate mushrooms
+forget that => door=page:knows; text=There is nothing of that to forget: I only keep what you say yes to. All I do know stands on one page, and any line of it can go.
+
+# a day, as people type them: small letters, no marks, half sentences
+heyy => mood=glad; keys=Good/So-so/Hard; of=day
+hi there little one => mood=glad; keys=Good/So-so/Hard; of=day
+morning => mood=glad; keys=Very well/So-so/Badly; of=sleep
+how r u => keys=Good/So-so/Tired/Hard; of=day
+im ok i guess =>
+not great tbh => hard; mood=sad; keys=Just sit with me/Tell me a story; of=sad
+didnt sleep well => keys=Thoughts/Noise/I read too long; of=tired
+too much on my mind => of=worried
+just work stuff => keys=The work/The people/Both; of=work
+my manager keeps changing his mind =>
+ugh mondays =>
+i need a holiday => of=a holiday
+so what have you been up to => of=day
+did you eat something =>
+what's the weather like where you are => door=page:garden
+do you get cold at night =>
+what do you think about snow => of=snow; text=The best thing that can fall from anywhere. I like to be the first in it.
+what do you think about trains => of=trains; text=The best rooms there are: they have a window, and it changes. I would sit by it all day.
+what do you think about ghosts => of=ghosts; text=I think most of them are curtains. The others are shy.
+i think ghosts are silly => of=ghosts are silly
+do you like the sea => of=the sea; text=Large, and never finished. I would like to sit where it just doesn’t reach my feet.
+what do you think about lighthouses => of=lighthouses; text=They stay up all night so that others get home. I want to be one, on small days.
+tell me something nice =>
+tell me something i don't know =>
+tell me a story => begins=Once upon a time, Pip the small fox; keys=Another one; of=story
+tell me a story about a lighthouse => begins=Once upon a time there was a lighthouse.; keys=Another one; of=story
+tell me a story about a clumsy wizard => begins=Once upon a time there was a clumsy wizard.; keys=Another one; of=story
+that was sweet => mood=glad
+haha => mood=glad
+lol you're funny => mood=glad
+tell me a joke => mood=glad; keys=Another joke; of=joke
+i don't get it => keys=Another joke; of=joke
+another => mood=glad; keys=Another joke; of=joke
+what did you dream about last night => begins=I dreamt that I; of=dream
+do you dream => begins=I dreamt that I; of=dream
+what are you thinking about =>
+are you happy => keys=Good/So-so/Tired/Hard
+do you ever get bored =>
+do you want to play => mood=glad; of=play
+i dont have time to play now =>
+sorry i was away for a while => mood=glad; keys=Good/So-so/Tired; of=day
+i forgot about you =>
+do you remember me =>
+what do you know about me => door=page:knows; text=Your name is Rui.
+my name is Ada => keep=My name is Ada. (you); of=My name is Ada
+i have two kids => keep=I have two kids. (people); of=I have two kids
+my son is called Miguel => keep=My son is called Miguel. (people); of=My son is called Miguel
+my daughter is called Inês => keep=My daughter is called Inês. (people); of=My daughter is called Inês
+who is Miguel? => of=Miguel; text=Your son is called Miguel.
+how is my son called => of=how is my son called; text=Your son is called Miguel.
+Miguel has a football match on saturday => keep=Miguel has a football match on Saturday. (days); on=2027-01-09 the match; of=match
+he is really excited =>
+my daughter lost her first tooth today => of=your daughter
+i work in a bakery => keep=I work in a bakery. (work); of=I work in a bakery
+i start work at 5 in the morning =>
+where do i work => of=where do I work; text=You work in a bakery.
+i drink way too much coffee =>
+i love coffee => keep=I love coffee. (likes); of=I love coffee
+what do you think about coffee => of=coffee; text=It smells like a good idea and tastes like a mistake. You may have mine.
+do i like coffee? => of=do I like coffee?; text=You love coffee.
+i cant stand olives => keep=I can’t stand olives. (likes); of=I can’t stand olives
+do i like olives => of=do I like olives; text=You can’t stand olives.
+what's my favourite colour? =>
+my favourite colour is dark blue => keep=My favourite colour is dark blue. (likes); of=My favourite colour is dark blue
+what's my favourite colour? => of=what’s my favourite colour?; text=Your favourite colour is dark blue.
+i used to play the violin => keep=I used to play the violin. (likes); of=I used to play the violin
+i want to start playing again => of=start playing
+should i start playing the violin again? => keys=I would like to/I would rather not/I don’t know
+do you play an instrument =>
+sing me something => mood=glad
+i'm learning spanish => of=Spanish
+hablas español? =>
+bom dia => mood=glad; keys=Very well/So-so/Badly; of=sleep
+what do you think about learning languages => of=learning languages; text=At first it is all noise, and then one day a word waves at you. I like that day.
+i'm reading a really good book => of=a really good book
+it's about a girl who lives in a library =>
+i read until 2 am last night => of=until 2 am
+what should i read next => door=page:reading
+do you like books => of=books; text=My favourite kind of quiet. Best is when you turn a page and I haven’t finished it, and don’t say so.
+what is your favourite book =>
+i finished it!! =>
+it made me cry =>
+i cried a little => keys=The good kind/The sad kind
+i'm fine though => of=good
+my husband is travelling this week => of=your husband
+i miss him =>
+the house is so quiet =>
+can you keep me company => keys=Just sit with me/Tell me a story
+i'm scared of the dark =>
+what are you scared of =>
+what do you think about spiders => of=spiders; text=Eight legs, and such neat work. I greet them, and I keep my distance.
+there is a spider in my bathroom =>
+i let it out the window =>
+i cleaned the whole house today => of=the whole house
+i'm proud of myself => mood=glad; of=good
+i ran 5 km this morning! => of=5 km
+my knee hurts => mood=sad; of=ill
+i think i'm getting a cold => mood=sad; of=ill
+i have a fever => mood=sad; of=ill; text=Poor you. I had a cold once, tea helped. Rest today, and ask a doctor if it doesn’t get better.
+i should drink more water => of=drink more water
+i'm on a diet =>
+i ate a whole pizza => of=a whole pizza
+don't judge me =>
+what's for dinner =>
+i'm making soup tonight => of=soup
+do you want some =>
+what do you think about soup => of=soup; text=The best thing that ever happened to a bowl.
+it's my birthday today! => mood=glad; keep=My birthday is on 3 January. (days); of=birthday
+i'm 41 now =>
+i feel old =>
+how old are you => text=I am 3 days old. I came out of my egg on 31 December. You were there.
+when is your birthday => text=I am 3 days old. I came out of my egg on 31 December. You were there.
+we had cake at work => of=cake at work
+my colleague Paula made it => of=your colleague
+Paula is my best friend at work =>
+who is Paula? => of=Paula; text=You told me today: “Paula is my best friend at work.” More I don’t know yet.
+my mum is coming to visit tomorrow => keep=My mum is coming to visit tomorrow. (people); on=2027-01-04 the visit; of=visit
+i have to tidy up => of=tidy up
+we always argue about little things =>
+i love her though => mood=glad
+my dad died when i was 12 => hard; mood=sad; of=hard
+i still think about him a lot =>
+what do you think happens when we die =>
+that's a nice answer => mood=glad
+can i tell you a secret =>
+i want to quit my job => of=work
+i want to open my own bakery => of=open your own bakery
+what would you do => keys=I would like to/I would rather not/I don’t know
+is that a stupid idea =>
+what do you think about bakeries => begins=I think bakeries are; of=bakeries
+i have an interview on thursday at 11 => keep=I have an interview on Thursday at 11. (days); on=2027-01-07 11:00 the interview; of=interview
+i'm so nervous => hard; keys=I don’t know/It is for later/Tell me a story; of=worried
+wish me luck => mood=glad
+thank you => mood=glad
+you're a good friend => mood=glad
+do you have friends =>
+are you a real animal => text=No, a fox, and a small one: rules, a memory for what you tell me, and a very small model of the Kindle’s own that ends a sentence for me now and then. All of it is in here, none of it on the internet.
+are you an ai => text=No, a fox, and a small one: rules, a memory for what you tell me, and a very small model of the Kindle’s own that ends a sentence for me now and then. All of it is in here, none of it on the internet.
+do you understand me =>
+can you see me =>
+can you hear me => text=I have no eyes out there and no ears. I know what you write to me, and when a page turns.
+who made you =>
+do you tell anyone what i say => text=What you tell me stays on this Kindle. It goes to no computer and no cloud, and you can strike out or delete every bit of it.
+do you send this to the internet =>
+is this private => text=It stays in here, with me. Whoever can unlock this Kindle could read it, so delete a day if you like: I don’t mind.
+what time is it => text=It is 15:00.
+what day is it today => text=It is Sunday, 3 January.
+how much battery do we have => text=It is at 87 %. That will do for a good many pages.
+what's 17 times 23 => door=ask:what’s 17 times 23; text=I count on my toes, and there are not enough.
+what is the capital of Peru => door=ask:what is the capital of Peru; text=That is a question for a bigger head than mine.
+who won the world cup in 2022 => door=ask:who won the world cup in 2022
+how do i boil an egg => door=ask:how do I boil an egg; text=I am not the one for that. Shall the Kindle look it up?
+can you set a timer for 5 minutes => door=ask:can you set a timer for 5 minutes; text=The clock can count that.
+remind me to call the dentist => door=ask:remind me to call the dentist; text=That is one for your tasks.
+write me a poem => mood=glad; keys=Another poem; of=poem
+write my essay =>
+translate good night to french => door=ask:translate good night to French; text=I only speak English. The Kindle knows more.
+what do you think about politics => of=politics
+who should i vote for =>
+what do you think about my boss => of=my boss
+do you think i'm pretty =>
+do you love me =>
+i love you => mood=glad
+i hate you =>
+no i don't, sorry =>
+you're stupid => text=Then I sit over there for a while. No hard feelings.
+shut up => text=All right. I shall be quiet for a bit, and I am here when you like.
+sorry i was rude =>
+it's raining again => of=rain
+i like the sound of rain =>
+what do you think about rain => of=rain; text=I like it from the inside. It makes the window sound like a slow clap.
+i planted tomatoes on the balcony => of=tomatoes on the balcony
+the cat from next door ate my tomatoes => of=the cat
+what do you think about cats => of=cats; text=They look at you as if you owed them something, and somehow you do.
+i want a dog => of=a dog
+my husband doesn't want a dog => of=your husband
+i saw a shooting star => mood=glad
+i made a wish => mood=glad
+guess what i wished for =>
+i can't tell you =>
+i lost my wallet => of=your wallet
+i found it again, it was in the fridge => mood=glad
+i'm such an idiot => mood=sad; of=sad
+i argued with my husband => hard; mood=sad; of=sad
+he never listens => of=angry
+i feel like nobody listens to me => hard; of=lonely
+i feel empty lately => hard; mood=sad; of=hard
+i don't enjoy anything anymore => hard; mood=sad; of=hard; text=Thank you for telling me. When the colours go out of things for a while, it is worth telling a doctor or somebody close, just as with a cough that stays. I am only small, but I am here. Who could you tell?
+i'm so stressed i could scream => hard; keys=I don’t know/It is for later/Tell me a story; of=worried
+i had a panic attack yesterday => hard; mood=sad; of=hard; text=I am here. Put both feet on the floor. Breathe in while you count to four, and out while you count to six, five times. It passes, it always does. If it comes often, a doctor can help with it, and somebody near you can sit with you now.
+sometimes i wish i wasn't here => mood=sad; of=hard; text=That sounds very heavy, and I am only a small pet in a Kindle. Please talk to somebody now: a person you trust, a doctor, or a crisis line where you live. If you are in danger, call the emergency number (112 in Europe). You don’t have to carry this alone, and I am here while you call.
+i don't want to live anymore => mood=sad; of=hard; text=That sounds very heavy, and I am only a small pet in a Kindle. Please talk to somebody now: a person you trust, a doctor, or a crisis line where you live. If you are in danger, call the emergency number (112 in Europe). You don’t have to carry this alone, and I am here while you call.
+i'm better now =>
+thanks for listening => mood=glad
+do you think people are good =>
+what do you think about winter => of=winter; text=It is made of blankets. I am for it.
+what do you think about old houses => of=old houses; text=They creak because they remember things. I would listen.
+what do you think about the moon => of=the moon; text=It looks in most nights and never says a word. The best kind of neighbour.
+what do you think about chocolate cake => of=chocolate cake; text=I am in favour. I have only one stomach, but it is flexible about that.
+what do you think about mondays => of=mondays; text=Somebody has to be first. I am extra nice to Mondays.
+what do you think about chess => of=chess; text=I like the horse. It is the only one who goes round the corner.
+what do you think about dragons => of=dragons; text=They get a bad press. I think they only want somebody to read to them.
+what do you think about the future => of=the future; text=I have only got as far as Thursday. It looks all right from here.
+what do you like most about me =>
+do you want to know something about me? =>
+i collect old postcards => keep=I collect old postcards. (likes); of=I collect old postcards
+i have about 300 of them =>
+the oldest one is from 1904 =>
+it's from Madeira =>
+do you know Madeira? => of=Madeira; text=You told me today: “it’s from Madeira.” More I don’t know yet.
+asdfghjk =>
+???? =>
+ok =>
+hmm =>
+k =>
+whatever =>
+i'm going to bed =>
+it's late =>
+sleep well =>
+good night pip =>
+see you tomorrow =>
+
+# another day, another person
+heya Pip => mood=glad; keys=Good/So-so/Hard; of=day
+i just got home => mood=glad; of=day
+it was such a long commute =>
+the train was late again =>
+some guy was playing music out loud =>
+i hate that =>
+i got soaked =>
+my shoes are still wet =>
+at least it's warm here =>
+what should i have for dinner =>
+i'm too lazy to cook =>
+i'll order something =>
+my sister sent me a photo of her baby => of=your sister
+he is so cute =>
+i haven't seen him since october =>
+i should visit them => of=visit them
+do you like babies => of=babies; text=Small, loud, and they notice everything. We get on.
+i bought a new book => of=a new book
+it's a thriller =>
+i can't put it down =>
+who do you think did it =>
+i think it was the gardener => of=it was the gardener
+i read 50 pages today => mood=glad; of=read
+my eyes hurt => of=ill
+i need new glasses =>
+i'm getting old lol =>
+my brother is getting married in june => of=your brother
+i have to find a dress => of=find a dress
+i hate shopping => keep=I hate shopping. (likes); of=I hate shopping
+do you like clothes =>
+what are you wearing => text=Look beside my line! The hat was your idea.
+nothing?! =>
+hahaha => mood=glad
+you make me laugh => mood=glad
+i had an argument with my mum => hard; mood=sad; of=sad
+she thinks i work too much =>
+maybe she's right =>
+i don't know what to do => of=worried
+i feel guilty => of=sad
+i'll call her tomorrow =>
+my boss gave me a compliment today => of=your boss
+she said my report was great =>
+i was so happy => mood=glad; of=good
+i got a raise! => mood=glad; of=good
+i want to buy a car => of=buy a car
+i don't have a driving licence =>
+i'm afraid of driving => hard; keys=I don’t know/It is for later/Tell me a story; of=worried
+i failed the test twice => hard; mood=sad; keys=Just sit with me/Some advice; of=sad
+do you think i can do it =>
+i will try again in march =>
+we went to the beach with the kids => of=to the beach with the kids
+the water was freezing =>
+we ate ice cream => of=ice cream
+my son fell off his bike => of=your son
+he's ok, just a scratch => mood=glad; of=good
+he was very brave =>
+i'm learning to cook thai food => of=to cook thai food
+it was too spicy =>
+i burned the rice => of=the rice
+my grandma used to make the best rice => of=your grandma
+she was from Goa =>
+i still have her recipe book =>
+i can't read her handwriting =>
+i play the guitar => keep=I play the guitar. (likes); of=I play the guitar
+i'm in a band =>
+we have a concert next friday => keep=We have a concert next Friday. (you); on=2027-01-08 the concert; of=concert
+are you coming =>
+i wish you could =>
+it's so hot today =>
+i can't concentrate =>
+i have so much to do => of=worried
+where do i even start =>
+ok i did the first one =>
+it wasn't that bad =>
+i'm at the doctor's =>
+i'm waiting for my results =>
+i'm really worried => hard; keys=I don’t know/It is for later/Tell me a story; of=worried
+everything is fine!! => mood=glad; of=good
+what a relief => mood=glad; of=good
+i want to celebrate => mood=glad; of=good
+cheers => mood=glad
+i found a kitten => of=a kitten
+can i keep it =>
+she is tiny and black =>
+i called her Luna =>
+Luna is sleeping on my lap =>
+she bit me =>
+what do you eat =>
+do you poop =>
+that's a weird question i know =>
+i can't sleep again => keys=Tell me a story/Just sit with me; of=sleep
+it's 3 am =>
+everyone is asleep =>
+i keep thinking about work =>
+tell me something boring => keys=Yes/No; of=I hate shopping.
+that was boring, thanks => keys=Tell me a joke/Tell me a story
+do you believe in god =>
+do you believe in aliens => text=Some things are bigger than my window. How do you see it?
+do you believe in love =>
+are you a boy or a girl =>
+what's your favourite colour =>
+what's your favourite animal => text=I can’t choose, they hear me. What is yours?
+what's your favourite season =>
+what's your name again =>
+i forgot what i wanted to say =>
+never mind =>
+nothing =>
+i'm just tired of everything => keys=Work/Too little sleep/Just sit with me; of=tired
+people are so annoying =>
+i want to be alone =>
+leave me alone please =>
+ok i'm back => mood=glad; keys=Good/So-so/Tired; of=day
+did you miss me =>
+i brought you a cookie => mood=glad
+i had a dream about you => of=dream
+we were flying over the sea =>
+it was beautiful => mood=glad; of=good
+you talked with a french accent =>
+i'm moving to Madrid in april => of=moving
+i'm a bit scared => hard; keys=I don’t know/It is for later/Tell me a story; of=worried
+i don't know anybody there =>
+i'll miss my friends =>
+will you come with me =>
+promise? =>
+you're the best => mood=glad
+i'm 34 and i live alone =>
+i'm a nurse => keep=I’m a nurse. (work); of=I’m a nurse
+i work nights =>
+i'm allergic to cats => keep=I’m allergic to cats. (people); of=I’m allergic to cats
+my favourite band is Madredeus => keep=My favourite band is Madredeus. (likes); of=My favourite band is Madredeus
+my best friend is Tiago => keep=My best friend is Tiago. (people); of=My best friend is Tiago
+i don't eat meat => keep=I don’t eat meat. (likes); of=I don’t eat meat
+i go swimming every wednesday =>
+i'm afraid of spiders =>
+i always wanted to see the northern lights =>
+i speak three languages => keep=I speak three languages. (you); of=I speak three languages
+i was born in Braga => keep=I was born in Braga. (you); of=I was born in Braga
+i hate getting up early => keep=I hate getting up early. (likes); of=I hate getting up early
+i have a dog called Bolota => keep=I have a dog called Bolota. (people); of=I have a dog called Bolota
+what is my dog called => of=what is my dog called; text=You have a dog called Bolota.
+where was i born => of=where was I born; text=You were born in Braga.
+what do i do on wednesdays =>
+what am i afraid of => text=You haven’t told me yet, and I don’t like to guess. What is it?
+what languages do i speak => of=what languages do I speak; text=You speak three languages.
+who is my best friend => of=who is my best friend; text=Your best friend is Tiago.
+am i allergic to something => of=am I allergic to something; text=You’re allergic to cats.
+
+# short answers, as most answers are
+i got a new job => mood=glad; keys=Glad/Nervous/Both; of=work
+Nervous => hard; keys=I don’t know/It is for later/Tell me a story; of=worried
+i got a new job today => mood=glad; keys=Glad/Nervous/Both; of=work; text=You did! Tell me: what will you do there all day?
+both => of=work
+how are you => keys=Good/So-so/Tired/Hard; of=day
+good => mood=glad; of=good
+i lost my umbrella => of=your umbrella
+yes =>
+i bought a lamp => of=a lamp
+a red one => of=a red one
+i had a bad day => hard; mood=sad; keys=Just sit with me/Tell me a story; of=sad
+work => keys=The work/The people/Both; of=work
+i am tired => keys=Work/Too little sleep/Just sit with me; of=tired
+too little sleep => of=sleep
+nervous => hard; keys=I don’t know/It is for later/Tell me a story; of=worried
+glad => mood=glad; of=good
+sad => hard; mood=sad; keys=Just sit with me/Tell me a story; of=sad
+tired => keys=Work/Too little sleep/Just sit with me; of=tired
+hungry => of=food
+lonely => hard; keys=Just sit with me/Tell me a story; of=lonely
+both => of=work
+either =>
+neither =>
+the second one =>
+for my sister => of=your sister
+in the evening =>
+because it was cheap =>
+no idea =>
+since monday =>
+two hours =>
+my mum => of=your mum
+yesterday =>
+alone =>
+very =>
+not really =>
+a bit =>
+of course =>
+
+# odds and ends
+i'll order something =>
+we will visit them in may =>
+i'm going to paint the door =>
+the lamp fell down =>
+my cat is asleep on the sofa => keep=My cat is asleep on the sofa. (people); of=My cat is asleep on the sofa
+he never calls => of=angry
+our neighbour plays the trumpet at night => of=your neighbour
+it smells of coffee here =>
+you know what =>
+so yeah =>
+that's life =>
+i'm 5 minutes from home =>
+the bus didn't come =>
+
+# somebody older, and somebody young
+Hello, my dear. => mood=glad; keys=Good/So-so/Hard; of=day
+I have been retired for three years now. => of=day
+The mornings are the best part of the day. =>
+I drink my coffee on the balcony and watch the street. =>
+There is a blackbird that comes every day. =>
+I call him Mister Black. =>
+My knees are not what they used to be. =>
+The doctor says I should walk more. => of=ill
+What do you think, should I get a stick? => keys=I would like to/I would rather not/I don’t know
+My wife passed away two winters ago. => hard; mood=sad; of=hard
+We were married for forty-one years. =>
+She loved gardenias. =>
+I still set the table for two sometimes. =>
+Thank you, you are kind. => mood=glad
+My granddaughter showed me how to use this Kindle. =>
+She is studying medicine in Coimbra. =>
+She is very clever. =>
+I read mostly history. => of=book
+At the moment it's a book about the Azores. => of=the Azores
+Did you know there are whales there? =>
+I have never seen a whale. =>
+Would you like to see one? =>
+Tomorrow I am having lunch with my old colleagues. => keep=Tomorrow I am having lunch with my old colleagues. (work); on=2027-01-04 the lunch; of=lunch
+We worked together at the shipyard. =>
+There were eleven of us. =>
+Now there are four. =>
+That is how it goes. =>
+Do you ever feel lonely? =>
+What do you do when I am not here? =>
+Can you sing? => mood=glad
+Tell me about yourself. =>
+I should call my brother, we have not spoken in a year. => of=call your brother
+It was about money, a silly thing. =>
+Do you think I should call him first? => keys=I would like to/I would rather not/I don’t know
+You are right. => mood=glad
+I will do it on Sunday. =>
+yo => mood=glad; keys=Good/So-so/Hard; of=day
+sup => mood=glad; keys=Good/So-so/Hard; of=day
+bruh =>
+that's sick =>
+i'm so done with today =>
+my gf is mad at me => of=sad
+i forgot our anniversary lol => of=your anniversary
+what should i do =>
+flowers maybe? => of=flowers
+good idea => mood=glad
+u r smart => mood=glad
+do u have insta =>
+whats your favorite song =>
+im gaming rn =>
+lost 5 games in a row => of=5 games in a row
+my team is trash =>
+im gonna be late for school =>
+i have a math test => of=worried
+i didnt study at all =>
+wish me luck fr => mood=glad
+i got a C =>
+better than nothing => mood=glad
+my mom is gonna kill me => of=worried; text=If that is only how one says it: put it right quickly, and it blows over by supper. But if somebody really frightens you or hurts you, that is not your fault. Tell somebody you trust, and in danger call the emergency number (112 in Europe).
+can u do my homework =>
+ur no fun => keys=Tell me a joke/Tell me a story
+jk => mood=glad; of=joke
+gn =>

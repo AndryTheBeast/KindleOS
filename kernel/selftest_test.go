@@ -197,3 +197,42 @@ func TestEveryRouteHasASelfTest(t *testing.T) {
 		}
 	}
 }
+
+// Each run has a name of its own, and what another run left in the browser at
+// the same port is thrown away before the shell reads anything (31 Dec 2026: a
+// run on the Kindle went on from an old one's place and had its results).
+func TestSelftestRunIsItsOwn(t *testing.T) {
+	k, err := NewKernel(t.TempDir(), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	k.uiDir, _ = filepath.Abs(filepath.Join("..", "ui"))
+	defer k.stopSandbox()
+	seen := map[string]bool{}
+	for i := 0; i < 3; i++ {
+		sb, err := k.startSandbox()
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, err := sb.page()
+		if err != nil {
+			t.Fatal(err)
+		}
+		page := string(b)
+		m := regexp.MustCompile(`window\.KOS_SELFTEST = \{fixtures: "[^"]+", run: "(run-\w+)"`).FindStringSubmatch(page)
+		if m == nil || seen[m[1]] {
+			t.Fatalf("run %d: its name is %v, before it %v", i, m, seen)
+		}
+		seen[m[1]] = true
+		guard, first := strings.Index(page, "KOS_SELFTEST.fresh(window.localStorage"), strings.Index(page, "<script src=")
+		if guard < 0 || first < guard {
+			t.Fatalf("a script is loaded (%d) before the old run's things are gone (%d)", first, guard)
+		}
+		if n := strings.Count(page, "window.KOS_SELFTEST = "); n != 1 {
+			t.Fatalf("it is named %d times", n)
+		}
+	}
+	if _, err := injectRunner([]byte("<html></html>"), nil, "x", "run-1"); err == nil {
+		t.Fatal("a page without a head is taken")
+	}
+}

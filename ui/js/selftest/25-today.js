@@ -321,6 +321,9 @@
       .until(function () { return !!K.row(/^21° Clear$/); }, 'a forecast without place or days')
       .ok(function () { return !K.row(/^21° Clear$/).querySelector('.r-sub') && K.iconIs(K.row(/^21° Clear$/).querySelector('.r-ic'), 'sun'); }, 'no subtitle, the sun icon');
     opens(t, 'that forecast', /^21° Clear$/, 'weather');
+    // the page has been under another one: a newer forecast still comes to it (31 Dec 2026: never again after the first Back)
+    K.put(t, 'weather', 'last', { temp: 9, text: 'Fog', icon: 'fog' })['do']('a look, as each minute has', function () { KOS.events.emit('shown'); })
+      .until(function () { return !!K.row(/^9° Fog$/) || 'the row says ' + (K.titles ? K.titles().slice(0, 1) : '?'); }, 'after Back a new forecast is on the page by itself', 6000);
     // another city's is not yours
     K.put(t, 'weather', 'last', { place: 'Lisbon', temp: 16, text: 'Clear', icon: 'sun' });
     t.launch('today').see('The forecast needs Wi-Fi').ok(function () { return !K.row(/^16°/); }, 'not Lisbon’s for Oslo');

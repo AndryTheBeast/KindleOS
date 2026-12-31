@@ -596,7 +596,7 @@
         load(false);
       }
 
-      p.onClose = function () { KOS.events.off('dict', onDict); };
+      ctx.onEnd(function () { KOS.events.off('dict', onDict); });
       p.onShow = function () { if (dirty) render(); };
       if (want.word) { loadInfo(); wordPage(want.word, want.lang || ''); return; }
       render();

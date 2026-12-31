@@ -493,6 +493,7 @@ func (l *Lockscreen) drawTab(c *canvas, W, H int, now time.Time, u float64, extr
 	// ---- clock and date
 	y := px(388)
 	c.clock(now, k.Settings.Bool("clock24h", true), W, y, "light", sz(250), px(40), inner, fg, mid)
+	l.drawPetByClock(c, now, W, y, m, "light", sz(250), u, false) // the Companion, where there is one (petlife.go)
 	y += px(78)
 	c.text(now.Format("Monday, 2 January"), W/2, y, "regular", sz(46), fg, "c")
 

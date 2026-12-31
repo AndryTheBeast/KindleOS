@@ -44,6 +44,7 @@ type Request struct {
 	Max    int      `json:"max,omitempty"`
 	Temp   float32  `json:"temp,omitempty"`
 	Seed   int64    `json:"seed,omitempty"`
+	Begin  string   `json:"begin,omitempty"`  // say: how its answer begins; it goes on from there (Reply.Text is what it wrote after it)
 	Shape  string   `json:"shape,omitempty"`  // bench: a model of chance in this shape, when no model is named
 	Dir    string   `json:"dir,omitempty"`    // bench: where it may write it
 	Pieces int      `json:"pieces,omitempty"` // bench: how many to read and to write (8)
@@ -414,6 +415,9 @@ func (s *server) speak(q Request) error {
 	}
 	m := s.lm
 	prompt, first := m.Chat(q.System, q.User)
+	if q.Begin != "" {
+		prompt = append(prompt, m.Tok.Encode(q.Begin)...)
+	}
 	if len(prompt)+8 > m.Cfg.Ctx {
 		return ErrFull
 	}

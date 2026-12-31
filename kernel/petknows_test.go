@@ -241,7 +241,7 @@ func TestPetKnowsTold(t *testing.T) {
 		t.Fatal(err)
 	}
 	v := knowsOf(t, k)
-	if len(v.Told) != 2 || v.Told[0].Text != "My sister is called Ana." || len([]rune(v.Told[1].Text)) > petToldLong || v.Room != petToldMost-2 {
+	if len(v.Told) != 2 || v.Told[1].Text != "My sister is called Ana." || len([]rune(v.Told[0].Text)) > petToldLong || v.Room != petToldMost-2 {
 		t.Fatalf("what it was told: %+v", v)
 	}
 	for q, want := range map[string]int{"who is Ana?": 1, "what do you know about my sister": 1, "ANA": 1, "who is Bob": 0, "what is the": 0, "": 0} {
@@ -258,10 +258,10 @@ func TestPetKnowsTold(t *testing.T) {
 			t.Errorf("%q finds %v", q, got)
 		}
 	}
-	if _, err := k.Pet.knowsDo(petKnowsIn{Strike: "told:" + strconv.Itoa(v.Told[0].ID)}); err != nil {
+	if _, err := k.Pet.knowsDo(petKnowsIn{Strike: "told:" + strconv.Itoa(v.Told[1].ID)}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := k.Pet.knowsDo(petKnowsIn{Strike: "told:" + strconv.Itoa(v.Told[0].ID)}); petCode(err) != 404 {
+	if _, err := k.Pet.knowsDo(petKnowsIn{Strike: "told:" + strconv.Itoa(v.Told[1].ID)}); petCode(err) != 404 {
 		t.Errorf("struck out twice: %v", err)
 	}
 	if got := k.Pet.knowsAbout("who is Ana?"); len(got) != 0 {
@@ -278,7 +278,7 @@ func TestPetKnowsTold(t *testing.T) {
 	}
 	ids := map[int]bool{}
 	for _, told := range knowsOf(t, k).Told {
-		if ids[told.ID] || told.ID == v.Told[0].ID {
+		if ids[told.ID] || told.ID == v.Told[1].ID {
 			t.Fatalf("id %d twice, or the struck one's again", told.ID)
 		}
 		ids[told.ID] = true

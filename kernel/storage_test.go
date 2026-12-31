@@ -3,8 +3,10 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"testing"
 )
@@ -76,6 +78,54 @@ func TestWakeEvery(t *testing.T) {
 			t.Errorf("wakeEvery(%d, %v, %+v) = %d, want %d", c.set, c.smart, c.st, got, c.want)
 		}
 	}
+}
+
+// What Get and Path give and what Merge takes stay the caller's own: the event of
+// a change holds the patch, and pages read it while the next change is saved. One
+// map in two hands ends the program ("concurrent map iteration and map write").
+func TestSettingsAreNobodysMap(t *testing.T) {
+	k := newTestKernel(t)
+	patch := map[string]any{"pet": map[string]any{"kinds": map[string]any{"a": true}, "list": []any{map[string]any{"x": 1.0}}}}
+	if err := k.Settings.Merge(patch); err != nil {
+		t.Fatal(err)
+	}
+	k.Events.Publish("settings", patch)
+	got, path := k.Settings.Get("pet").(map[string]any), k.Settings.Path("pet.kinds").(map[string]any)
+	if err := k.Settings.Merge(map[string]any{"pet": map[string]any{"kinds": map[string]any{"b": true}}}); err != nil {
+		t.Fatal(err)
+	}
+	for what, m := range map[string]any{"the patch": patch["pet"].(map[string]any)["kinds"], "Get": got["kinds"], "Path": path} {
+		if len(m.(map[string]any)) != 1 {
+			t.Errorf("%s changed with the next save: %v", what, m)
+		}
+	}
+	got["list"].([]any)[0].(map[string]any)["x"] = 2.0
+	if v := k.Settings.Path("pet.list").([]any)[0].(map[string]any)["x"]; v != 1.0 {
+		t.Errorf("a list handed out is the kept one: %v", v)
+	}
+	if b := k.Settings.All()["pet"].(map[string]any)["kinds"].(map[string]any); len(b) != 2 {
+		t.Errorf("kept: %v", b)
+	}
+	// many at once, readers and writers
+	var w sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		w.Add(1)
+		go func(i int) {
+			defer w.Done()
+			for n := 0; n < 40; n++ {
+				p := map[string]any{"pet": map[string]any{"many": map[string]any{strconv.Itoa(i): map[string]any{strconv.Itoa(n): true}}}}
+				if i%2 == 0 {
+					k.Settings.mergeUnsaved(p)
+					k.Events.Publish("settings", p)
+				} else {
+					_, _ = json.Marshal(k.Settings.Get("pet"))
+					r := httptest.NewRequest("GET", "/api/events?since=1", nil)
+					k.Events.Handle(httptest.NewRecorder(), r)
+				}
+			}
+		}(i)
+	}
+	w.Wait()
 }
 
 func TestSettingsFloatReadsDefaults(t *testing.T) {

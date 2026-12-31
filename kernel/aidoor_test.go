@@ -644,7 +644,11 @@ func TestDoorFix(t *testing.T) {
 		friday = friday.AddDate(0, 0, 1)
 	}
 	fri := friday.Format("2006-01-02")
-	work := aiLast{Title: "Work", Date: day(1), Time: "19:30", End: "20:30", Turns: 1}
+	on := day(1)
+	if on == fri { // (on a Thursday it stood there already: nothing to move, and the test fell on 31 Dec 2026)
+		on = day(2)
+	}
+	work := aiLast{Title: "Work", Date: on, Time: "19:30", End: "20:30", Turns: 1}
 	at := func(turns int) aiLast { l := work; l.Turns = turns; return l }
 	what := "“Work” is in your Calendar. " + toolWhatFix
 	type m = map[string]any

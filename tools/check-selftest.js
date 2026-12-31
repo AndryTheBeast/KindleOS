@@ -72,7 +72,7 @@ function walk(node, parent, fn) {
 
 files.forEach(function (f) {
   var p = path.join(dir, f);
-  var src = fs.readFileSync(p, 'utf8');
+  var src = fs.readFileSync(p, 'utf8').replace(/\r/g, '');
   var ast = acorn.parse(src, { ecmaVersion: 5, sourceType: 'script', locations: true });
   var prog = { file: path.relative(process.cwd(), p), src: src, lines: src.split('\n'), ast: ast, calls: [] };
   walk(ast, null, function (n) {

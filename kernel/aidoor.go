@@ -284,6 +284,7 @@ func (d *aiDoor) forget() {
 	d.gen++
 	d.mu.Unlock()
 	_ = d.k.KV.Delete("ai", "computer")
+	d.k.Events.Publish("ai", map[string]any{"who": true}) // (a page that remembers who answers asks again)
 }
 
 func sentenceCase(s string) string {

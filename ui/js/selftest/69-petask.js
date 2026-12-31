@@ -324,7 +324,7 @@
       .until(function () { return written(/^Post the letter$/); }, 'To-Do, on that task', 8000)
       .back()
       .until(function () { return KOS.shell.current === '__find' || KOS.shell.current; }, 'Back from the task', 8000);
-    ask(t, 'next year', /^Next year: \d+ events?( and \d+ tasks? due)?\. Here are the first 20\.$/)
+    ask(t, 'next year', /^Next year: (\d+ events\. Here are the first 20|\d+ events and \d tasks? due\. Here are the first 20 events)\.$/)
       .ok(function () { return rows('Events').length === 20 || rows('Events').length + ' rows'; }, 'a year of a weekly evening: twenty rows, the rest counted');
     ask(t, 'the day after tomorrow', 'The day after tomorrow: nothing planned, and nothing due.', '');
     ask(t, 'what did I do on 1 january 2020', 'On 1 January 2020: nothing in your calendar, tasks, journal or notes.', '');
@@ -728,14 +728,19 @@
       .until(function () { var r = own(); return !!r && r.sub === 'This Kindle\u2019s own model writes it: about a minute' || found() + ': ' + titles('In its own words'); }, 'the row says who writes, and how long that takes', 8000);
     K.unfake(t);
     // Settings \u203a Companion \u203a Its voice
+    // (a switch's name is no button: the switch is tapped)
+    function thought() { var r = ST.layer().querySelectorAll('.row'), i; for (i = 0; i < r.length; i++) if (r[i].querySelector('.switch') && r[i].textContent.indexOf('A thought of its own') === 0) return r[i].querySelector('.switch'); return null; }
     function segOn() { var b = ST.layer().querySelectorAll('.seg button.on'), out = []; for (var i = 0; i < b.length; i++) out.push(ST.norm(b[i].textContent)); return out.join('|'); }
     function note() { var n = ST.layer().querySelectorAll('.seg.col'); n = n.length ? n[n.length - 1].nextSibling : null; return n ? ST.norm(n.textContent) : ''; }
     t.home().launch('settings', { section: 'companion', only: true })
       .until(function () { return D.bar() === 'Companion' || D.bar(); }, 'Settings \u203a Companion', 8000)
       .see('Its voice')
+      .ok(function () { return KOS.settings.get('pet.talkModel') === true || 'pet.talkModel: ' + KOS.settings.get('pet.talkModel'); }, 'in the talk this Kindle\u2019s model may end a sentence, as it comes');
+    K.pick(t, 'the switch of A thought of its own', thought).until(function () { return KOS.settings.get('pet.talkModel') === false; }, 'not any more', 5000);
+    K.pick(t, 'the switch of A thought of its own', thought).until(function () { return KOS.settings.get('pet.talkModel') === true; }, 'and again', 5000)
       .ok(function () { return /This Kindle\u2019s model/.test(segOn()) || segOn(); }, 'the choice made is the one marked')
       .tap('Its own rules')
-      .until(function () { return KOS.settings.get('pet.voice') === 'rules' && /^It answers by its own rules: at once, with the computer and Wi-Fi off/.test(note()) || KOS.settings.get('pet.voice') + ': ' + note(); }, 'its own rules: kept, and said in a line', 5000)
+      .until(function () { return KOS.settings.get('pet.voice') === 'rules' && /^There it answers by its own rules: at once, with the computer and Wi-Fi off/.test(note()) || KOS.settings.get('pet.voice') + ': ' + note(); }, 'its own rules: kept, and said in a line', 5000)
       .tap('Local AI')
       .until(function () { return KOS.settings.get('pet.voice') === 'computer' && /your computer\u2019s own model writes when you tap .What do you think\?. where you ask it\. It is given the question and how your companion is: nothing of your notes, books or calendar, and nothing you told it\.$/.test(note()) || KOS.settings.get('pet.voice') + ': ' + note(); }, 'the computer\u2019s model: what it is given, and what not', 5000)
       .tap('This Kindle\u2019s model')

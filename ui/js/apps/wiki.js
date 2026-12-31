@@ -797,7 +797,7 @@
         load();
       }
 
-      p.onClose = function () { KOS.events.off('wikipack', onPack); };
+      ctx.onEnd(function () { KOS.events.off('wikipack', onPack); });
       p.onShow = function () {
         if (dirty) render();
         p.setTitle('Wikipedia', langName(lang));

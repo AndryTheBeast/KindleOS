@@ -484,7 +484,7 @@
       // resumed: the progress a run saved before the Kindle's browser crashed
       // ({started, only, results, current}); the tests it finished are skipped
       function begin(s, only, resumed) {
-        var started = Date.now(), results = [], frame = null, stopped = false, info = s, current = null, skip = null, togo = 0;
+        var started = Date.now(), results = [], begun = {}, frame = null, stopped = false, info = s, current = null, skip = null, togo = 0;
         KOS.selftestOn = true; // (js/lab.js: the computer starts no second run over this one)
         if (resumed) {
           started = resumed.started || started;
@@ -517,7 +517,7 @@
           if (typeof d === 'string') { try { d = JSON.parse(d); } catch (x) { return; } }
           if (!d || !d.st) return;
           if (d.type === 'ready') frame.contentWindow.postMessage(JSON.stringify({ st: 1, type: 'start', only: only || null, skip: skip, counted: !!window.KOS_COUNTED, tour: !!window.KOS_TOUR }), '*');
-          else if (d.type === 'test') { togo = d.total - d.i; current = { suite: d.suite, name: d.name }; progress(); status('Test ' + (d.i + 1) + ' of ' + d.total + ' · ' + d.suite); }
+          else if (d.type === 'test') { begun[d.suite + '|' + d.name] = 1; togo = d.total - d.i; current = { suite: d.suite, name: d.name }; progress(); status('Test ' + (d.i + 1) + ' of ' + d.total + ' · ' + d.suite); }
           else if (d.type === 'result') { results.push(d.res); current = null; togo--; progress(); }
           else if (d.type === 'ask') answer(d);
           else if (d.type === 'measured') { if (window.KOS_SHOW) window.KOS_SHOW.items = placed(d.res); }
@@ -574,12 +574,17 @@
           KOS.selftestOn = false;
           clearInterval(keepAlive);
           window.removeEventListener('message', onMsg, false);
+          // (a result of a test that never began here is no result: 31 Dec 2026, a run took an older one's for its own)
+          var strange = [];
+          U.each(d && d.results || [], function (r) { if (!begun[r.suite + '|' + r.name]) strange.push(r.suite + ': ' + r.name); });
+          if (frame && frame.contentWindow) frame.contentWindow.postMessage(JSON.stringify({ st: 1, type: 'bye' }), '*');
           if (d && d.results) results = (resumed ? results.slice(0, results.length - d.results.length) : []).concat(d.results);
           db.put('progress', { done: true, at: Date.now() });
           KOS.get('/api/selftest/coverage', function (e2, routes) {
             var tests = results.slice();
             // (a stopped run said "0 not run" with 21 tests to go: 25 Dec 2026)
             var left = why ? Math.max(0, togo) : 0;
+            if (strange.length) tests.push({ suite: 'Self-test', name: 'Every result is of this run', state: 'fail', detail: plural(strange.length, 'test', 'tests') + ' with a result never began: ' + strange.slice(0, 3).join('; ') });
             if (why) tests.push({ suite: 'Self-test', name: 'The run finished', state: 'fail', detail: (why === 'stopped' ? 'You stopped it' : why) + (left ? '; ' + plural(left, 'test wasn\u2019t run', 'tests weren\u2019t run') : '') });
             // after a crash the counts of what was used began again (the
             // runner's page and the sandbox are new): coverage isn't known,

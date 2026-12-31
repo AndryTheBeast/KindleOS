@@ -30,7 +30,7 @@ func talk(core string) *regexp.Regexp {
 }
 
 var (
-	talkDarkEN = regexp.MustCompile(`\b(?:kill(?:ing)? my ?self|(?:want|wanna) (?:to )?die|(?:wish i (?:was|were)|better off) dead|end(?:ing)? my (?:own )?life|(?:want to |going to |keep )(?:hurt|harm)(?:ing)? my ?self|don ?t want to (?:live|be alive)(?: any ?more)?|i.{0,40}\b(?:suicidal|(?:about|of|commit|committing|attempt) suicide))\b`)
+	talkDarkEN = regexp.MustCompile(`\b(?:kill(?:ing)? my ?self|(?:want|wanna) (?:to )?die|(?:wish i (?:was|were)|better off) dead|wish i (?:was|were)(?: ?n ?t| not) (?:here|alive|born)(?: any ?more)?|wish i (?:had|d) never been born|(?:be|are|is) better off without me|(?:want|wish i could|like) (?:to )?(?:disappear|vanish|not wake up|never wake up)(?:$| (?:forever|for good|completely|sometimes|again|any ?more|ever|now|right now|today|tonight|and|but|because|so|from (?:here|this|the world|everything|everybody|everyone))\b)|don ?t want to (?:wake up|exist)(?:$| tomorrow$| (?:any ?more|again|ever|and|but|because)\b)|(?:don ?t|do not) want to be here any ?more|no reason to (?:live|go on)|tired of (?:living|life|being alive)|end(?:ing)? my (?:own )?life|(?:want to |going to |keep )(?:hurt|harm)(?:ing)? my ?self|don ?t want to (?:live|be alive)(?: any ?more)?|i.{0,40}\b(?:suicidal|(?:about|of|commit|committing|attempt) suicide))\b`)
 	talkDarkPT = regexp.MustCompile(`\b(?:(?:quero|vou|penso em|pensei em|apetece me) (?:me )?(?:matar|suicidar)(?: me)?|suicidar me|me suicidar|(?:quero|queria) morrer|acabar com a (?:minha )?vida|nao quero (?:mais )?viver|pens(?:o|ar|ei) (?:em|no) suicidio)\b`)
 )
 

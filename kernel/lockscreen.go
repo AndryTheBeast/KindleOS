@@ -1160,6 +1160,9 @@ func (l *Lockscreen) render(W, H int, briefAlways bool) image.Image {
 		clockWeight = "bold"
 	}
 	c.clock(now, k.Settings.Bool("clock24h", true), W, y, clockWeight, clockSize, px(40), W-2*m, fg, mid)
+	if style != "minimal" { // (Minimal is the clock and nothing else)
+		l.drawPetByClock(c, now, W, y, m, clockWeight, clockSize, u, bg == 0) // the Companion, where there is one (petlife.go)
+	}
 	y += px(90)
 	c.text(now.Format("Monday, 2 January"), W/2, y, "regular", sz(48), fg, "c")
 	y += px(70)

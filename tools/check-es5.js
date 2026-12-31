@@ -47,7 +47,7 @@ function walk(p) {
     return;
   }
   if (!/\.js$/.test(p)) return;
-  var src = fs.readFileSync(p, 'utf8');
+  var src = fs.readFileSync(p, 'utf8').replace(/\r/g, '');
   read++;
   try {
     nested(acorn.parse(src, { ecmaVersion: 5, sourceType: 'script', locations: true }), p, true);

@@ -52,6 +52,14 @@
     return t.replace(/(\d) (?=(min|h|[KMG]B|km|kg|cm|mm)\b)/g, '$1\u00A0');
   };
 
+  // A pill in the bar gets as much of itself as there is room for: whole, then a step less each
+  // time (el.kosLess, live.js), and false when even its least doesn't fit.
+  ui.fitPill = function (el, fits) {
+    if (el.kosFull) el.kosFull();
+    while (!fits()) if (!el.kosLess || !el.kosLess()) return false;
+    return true;
+  };
+
   // A time as it is drawn: a font's colon stands on the line, as in a
   // sentence, with its dots at the height of small letters. Between figures it
   // looked dropped (18:38: 5.5 px too low at the largest text, seen by the
@@ -1089,11 +1097,15 @@
       if (titleText && tab.offsetHeight) ui.inkCentre(titleEl, words.slice(0, seen), tab);
     };
     var acts = [];
+    // Is one of the page's own buttons this one? (live.js: two of the same face don't stand in one bar)
+    api.shows = function (icon) { return acts.some(function (a) { return a.icon === icon; }); };
     api.setActions = function (list) {
+      var pet = api.shows('pet');
       acts = [];
       // ⋯ is always the last one, in the corner, where the finger looks for it
       U.each(list || [], function (a) { if (a && a.icon !== 'more') acts.push(a); });
       U.each(list || [], function (a) { if (a && a.icon === 'more') acts.push(a); });
+      if (pet !== api.shows('pet') && KOS.live) KOS.live.soon();
       showActions(acts.length);
       // on screen: fit now, in the same frame (no flash of buttons on E-Ink)
       if (api.bar && api.bar.clientWidth) fitTab(); else setTimeout(fitTab, 0);
@@ -1107,6 +1119,7 @@
       liveTold = told;
       if (api.bar && api.bar.clientWidth) fitTab();
     };
+    // (0.6rem between the title's tab and it, as on Home: 0.35 of them are the bar's own margin)
     function fitLive() {
       if (!live) return;
       if (live.parentNode) live.parentNode.removeChild(live);
@@ -1115,7 +1128,7 @@
       var want = Math.min(tab.offsetWidth, api.bar.clientWidth * 0.86);
       right.insertBefore(live, right.firstChild);
       liveIn = null;
-      if (room() < want || right.childNodes.length - 1 < acts.length) right.removeChild(live);
+      if (right.childNodes.length - 1 < acts.length || !ui.fitPill(live, function () { return room() >= want + 0.25 * (parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16); })) right.removeChild(live);
       else liveIn = liveFor();
     }
     // what the button's place depends on: while this is the same it stays where it is, untouched
@@ -1269,7 +1282,8 @@
    * foot of a ui.page (Claude, Gemini, AI chat): the field and Send, with the
    * same space above and below. Returns its element; show(on) shows or hides
    * it and keeps the page's text clear of it; hint(text) says something in the
-   * empty field for a while; words(text) gives it other words of its own.
+   * empty field for a while; words(text, short) gives it other words of its
+   * own (short: what stands there when the others don't fit, a long name).
    */
   ui.composer = function (page, input, sendBtn) {
     // The hint ("Message Claude…") is our own line over the empty field, not
@@ -1282,7 +1296,13 @@
     if (hintText && !input.getAttribute('aria-label')) input.setAttribute('aria-label', hintText);
     var hint = h('div', { cls: 'c-hint', text: hintText });
     var field = h('div', { cls: 'c-field' }, [input, hint]);
-    function hinted() { var want = input.value ? 'none' : ''; if (hint.style.display !== want) hint.style.display = want; }
+    var hintShort = '', saying = '';
+    function hinted() {
+      var want = input.value ? 'none' : '', t = saying || hintText;
+      if (hint.style.display !== want) hint.style.display = want;
+      if (hint.textContent !== t && hint.textContent !== hintShort) hint.textContent = t;
+      if (!saying && hintShort && !want && hint.clientWidth && hint.scrollWidth > hint.clientWidth && hint.textContent !== hintShort) hint.textContent = hintShort;
+    }
     var el = h('div', { cls: 'composer' }, [h('div', { cls: 'c-row' }, [h('div', { cls: 'c-main' }, [field]), h('div', { cls: 'c-send' }, [sendBtn])])]);
     page.el.appendChild(el);
     // the box is the field: a tap on its edge writes too
@@ -1304,6 +1324,7 @@
         if (gap > 0 && gap <= 4 && pad > gap) el.style.paddingBottom = (pad - gap) + 'px';
       }
       page.scroller.style.bottom = on ? (el.offsetHeight ? el.offsetHeight + 'px' : '3.9rem') : '0';
+      if (on) hinted();
     };
     // one line, growing to three as the message does (then it scrolls)
     var lines = 1;
@@ -1318,13 +1339,15 @@
     }
     el.grow = grow;
     /** The line over the empty field: hint('Still writing…'), and hint('') for its own words again. */
-    el.hint = function (text) { text = text || hintText; if (hint.textContent !== text) hint.textContent = text; };
+    el.hint = function (text) { saying = text || ''; hint.textContent = saying || hintText; hinted(); };
     /** Its own words from now on (Local AI: the computer answers, or this Kindle). */
-    el.words = function (text) {
-      if (text === hintText) return;
+    el.words = function (text, short) {
+      if (text === hintText && (short || '') === hintShort) return;
       if (input.getAttribute('aria-label') === hintText) input.setAttribute('aria-label', text);
-      if (hint.textContent === hintText) hint.textContent = text;
       hintText = text;
+      hintShort = short || '';
+      if (!saying) hint.textContent = text;
+      hinted();
     };
     U.each(['input', 'keyup', 'change', 'focus', 'blur'], function (ev) { input.addEventListener(ev, grow, false); });
     el.show(true);
@@ -2106,7 +2129,13 @@
     overlay.appendChild(layer);
     ui.moved();
     U.addClass(overlay, 'on');
-    if (U.hasClass(content, 'dialog')) midTitle(content.querySelector('h2'));
+    if (U.hasClass(content, 'dialog')) {
+      // One-handed it hangs from its foot, and a height of so many pixels and a
+      // half put its title 2 px off its strip's middle: it stands on a whole pixel.
+      var off = content.getBoundingClientRect().top % 1;
+      if (off) content.style.marginBottom = (off < 0.5 ? off : off - 1) + 'px';
+      midTitle(content.querySelector('h2'));
+    }
     var closed = false;
     function close() {
       if (closed) return;
@@ -2139,6 +2168,14 @@
     if (!t || !t.offsetWidth) return;
     var cs = window.getComputedStyle(t), tall = t.offsetHeight, one = tall - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) < 2 * parseFloat(cs.fontSize);
     if (!one) return;
+    // and up and down on the middle of the black that is seen: it begins at the frame's own line,
+    // which is as black (on the Kindle 2 px high in one size and 2 low in the next, 30 Dec 2026)
+    var fs = window.getComputedStyle(t.parentNode), edge = fs.borderTopColor === cs.backgroundColor ? parseFloat(fs.borderTopWidth) || 0 : 0;
+    // (counted from all the room there is: a font's own share in os.css is not added a second time)
+    var room = Math.floor(parseFloat(cs.paddingTop)) + Math.floor(parseFloat(cs.paddingBottom)), px = parseFloat(cs.fontSize);
+    var up = Math.max(0, Math.round((room - edge) / 2 - ui.lowPx(px, 1, cs.fontWeight === 'normal' ? 400 : cs.fontWeight === 'bold' ? 700 : cs.fontWeight, tall - room)));
+    t.style.paddingTop = up + 'px';
+    t.style.paddingBottom = room - up + 'px';
     t.style.textIndent = 2 * ui.inkShift(cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily, t.textContent) + 'px';
     if (t.offsetHeight > tall) t.style.textIndent = ''; // it filled its line
   }
@@ -2607,6 +2644,14 @@
       if (/\S/.test(input.value)) go();
       else input.focus(); // nothing written yet: the keyboard, not a tap that does nothing
     } }))]);
+  };
+
+  /** An empty field's hint that doesn't fit its field (a long name in it) gives way to a shorter one. The field is on the page already. */
+  ui.hintFits = function (input, short) {
+    var cs = window.getComputedStyle(input), pen = document.createElement('canvas').getContext('2d');
+    if (!input.clientWidth) return;
+    pen.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+    if (pen.measureText(input.getAttribute('placeholder') || '').width > input.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2) input.setAttribute('placeholder', short);
   };
 
   /**

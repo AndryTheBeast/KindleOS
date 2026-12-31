@@ -281,6 +281,33 @@ func TestNewsRefreshWaits(t *testing.T) {
 	}
 }
 
+// "Read without Wi-Fi" off: the headlines come, no article is asked for before it
+// is opened. (Its switch was read under a name nobody writes, and did nothing.)
+func TestNewsAheadIsASwitch(t *testing.T) {
+	for _, on := range []bool{false, true} {
+		r := newNewsRig(t)
+		r.items.Store(newsRSS("one", 5, "First.") + newsRSS("two", 4, "Second."))
+		if err := r.k.Settings.Merge(map[string]any{"news": map[string]any{"ahead": on}}); err != nil {
+			t.Fatal(err)
+		}
+		if code := r.ask(t, "POST", "/api/news/add", map[string]any{"url": r.srv.URL + "/"}, nil); code != 200 {
+			t.Fatalf("add: %d", code)
+		}
+		r.k.News.Refresh(true)
+		r.k.News.run.Lock() // (what runs behind has ended)
+		here := 0
+		for _, x := range r.k.News.all(0, "") {
+			if x.Here {
+				here++
+			}
+		}
+		r.k.News.run.Unlock()
+		if want := map[bool]int{true: 2}[on]; here != want || int(r.asked.Load()) != want {
+			t.Errorf("on %v: %d articles are here, %d pages were asked", on, here, r.asked.Load())
+		}
+	}
+}
+
 func newsHash(guid string) string {
 	it, _ := newsFinish(newsItem{Title: "x"}, guid)
 	return it.ID

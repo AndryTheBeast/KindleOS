@@ -130,10 +130,10 @@
     // three weeks alone: it has not died, it is not ill, and it is glad
     passed(t, 20 * P.DAY);
     there(t, 'young', 'glad')
-      .ok(function () { return said() === 'Pip has waited for you, and is so glad you are here.' || '\u201c' + said() + '\u201d'; }, 'no blame: it is glad')
+      .ok(function () { return said() === 'Pip is so glad that you are here.' || '\u201c' + said() + '\u201d'; }, 'no blame: it is glad')
       .ok(function () { return level('food') === 10 && level('clean') === 10 && level('fun') === 10 && level('close') === 10 && level('health') === 100 || levels(); }, 'every level at \u201cit wants something\u201d, none lower, and it is well');
     passed(t, 9000);
-    t.until(function () { return (is('mood') === 'wants' || is('mood') === 'sleepy') && said() !== 'Pip has waited for you, and is so glad you are here.' || is('mood') + ': \u201c' + said() + '\u201d'; }, 'then it says what it would like', 8000);
+    t.until(function () { return (is('mood') === 'wants' || is('mood') === 'sleepy') && said() !== 'Pip is so glad that you are here.' || is('mood') + ': \u201c' + said() + '\u201d'; }, 'then it says what it would like', 8000);
     tidy(t);
   });
 
@@ -769,7 +769,7 @@
       .until(function () {
         var m = P.menu();
         if (title() !== 'Pip\u2019s book') return 'the sheet is \u201c' + title() + '\u201d';
-        return m._ === 'Diary,Album,Growth,Collection,Reading together' && m.Album === '3 pictures' && /^\d+(\.\d)? cm \u00B7 \d+(\.\d)? k?g$/.test(m.Growth) && /^\d+ of 83$/.test(m.Collection) || JSON.stringify(m);
+        return m._ === 'Diary,Album,Growth,Collection,Our story,Reading together' && m.Album === '3 pictures' && /^\d+(\.\d)? cm \u00B7 \d+(\.\d)? k?g$/.test(m.Growth) && /^\d+ of 83$/.test(m.Collection) || JSON.stringify(m);
       }, 'its book: the album with its pictures counted, how tall and heavy it is, and how much it has found', 6000)
       .tap(/^Album/)
       .until(count(3), 'the album: three pictures, one of each age it has been', 8000)
@@ -1387,6 +1387,53 @@
 
   // ------------------------------------------------------------------ the biggest text
 
+  // On the Kindle, 30 Dec 2026: 18 px too long in the serif, 74 px in Mono, where the line under a name of
+  // twenty-three letters took a third line and the tiles were cut off at the foot. The simulator's serif is
+  // narrower and passed: so each font is tried, and the line is held to the height of two by itself.
+  T('A name of twenty-three letters, hungry, the biggest text with larger targets, in every font: the line under its room is as high as two, and the page has nothing to scroll', function (t) {
+    function line() { return document.querySelector('#view .pt-line'); }
+    function even() {
+      var sc = room(), a, z;
+      while (sc && !/(^| )body( |$)/.test(sc.className || '')) sc = sc.parentNode;
+      a = boxOf(room()).top - boxOf(sc).top; z = boxOf(sc).bottom - boxOf(document.querySelector('#view .pt-care .qs-tile > div')).bottom;
+      return Math.abs(a - z) <= ST.near(2.2) || a + ' px above the room, ' + z + ' px under the tiles';
+    }
+    K.save(t, [], ['textScale', 'bigTargets', 'scrollMode', 'font']);
+    given(t, { kind: 'rabbit', name: 'Wilhelmina Featherstone', out: true });
+    shape(t, 'hungry', function (v, now) { well(v, now); v.food = 15; });
+    U.each(['mono', 'serif', 'sans'], function (f) {
+      K.set(t, { textScale: 1.4, bigTargets: true, scrollMode: 'finger', font: f });
+      t.home().launch('pet');
+      there(t, 'baby', 'wants')
+        .until(function () { return fits(room().firstChild); }, f + ': its picture as large as its frame', 8000)
+        .ok(P.whole, f + ': nothing to scroll')
+        .ok(function () {
+          var h = line().offsetHeight, em = parseFloat(window.getComputedStyle(line()).fontSize);
+          return h <= 3 * em + 1.5 || 'the line is ' + h + ' high, with letters of ' + em;
+        }, f + ': its line is no higher than two')
+        .ok(function () {
+          var w = boxOf(line().querySelector('span span')), b = boxOf(line()), k = boxOf(line().querySelector('.pt-tk'));
+          return w.top >= b.top + 1 && w.bottom <= b.bottom - 1 && w.right <= k.left || 'its words from ' + w.top + ' to ' + w.bottom + ' in ' + b.top + ' to ' + b.bottom + ', right at ' + w.right + ' with the sign at ' + k.left;
+        }, f + ': its words inside the frame and clear of the sign')
+        .ok(function () {
+          var l = document.querySelectorAll('#view .pt-care .qs-tile > div'), i, b, p, w, a, z;
+          for (i = 0; i < l.length; i++) {
+            b = boxOf(l[i]); p = boxOf(l[i].querySelector('.ic')); w = boxOf(l[i].querySelector('span'));
+            a = p.top - b.top; z = b.bottom - w.bottom;
+            // (boxes: a word's reaches 16 px below its letters here. The ink is measured in the pictures of "On show")
+            if (a < 0.4 * parseFloat(window.getComputedStyle(document.documentElement).fontSize) || z < 2) return 'tile ' + (i + 1) + ': ' + a + ' px over its picture, ' + z + ' px under its word';
+          }
+          return l.length === 5 || l.length + ' tiles';
+        }, f + ': the tiles give, and stay tiles')
+        .ok(even, f + ': as much white under the tiles as above the room');
+    });
+    K.set(t, { textScale: 1, bigTargets: false, scrollMode: 'finger', font: 'sans' });
+    t.home().launch('pet');
+    there(t, 'baby', 'wants').until(function () { return fits(room().firstChild); }, 'the usual text: its picture as large as its frame', 8000)
+      .ok(even, 'the usual text: as much white under the tiles as above the room');
+    K.restore(t);
+    tidy(t);
+  }, { timeout: 120000 });
   T('The biggest text with larger targets, in a serif: its room on one screen, five tiles with their words whole, and the larder\u2019s last shelf by page and by finger', function (t) {
     function tilesOK() {
       var ts = document.querySelectorAll('#view .pt-care .qs-tile'), i, a = boxOf(ts[0]);

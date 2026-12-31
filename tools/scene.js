@@ -93,7 +93,7 @@ const USE = `(function () {
         await sleep(500);
       }
       if (s.then) v = await js(s.then);
-      for (let i = 0; s.wait && i < 60; i++) { if (await js(s.wait)) break; if (i === 59) errors.push('never: ' + s.wait); await sleep(150); }
+      for (let i = 0; s.wait && i < (s.tries || 60); i++) { if (await js(s.wait)) break; if (i === (s.tries || 60) - 1) errors.push('never: ' + s.wait); await sleep(150); }
       await sleep(s.ms || 300);
       if (s.after) v = await js(s.after); // (what the picture shows, read when it is taken: `then` is read before the wait)
       if (s.weigh) {

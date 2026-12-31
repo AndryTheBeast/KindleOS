@@ -190,7 +190,7 @@
     given(t, { kind: 'fox', name: 'Pip', out: true, days: 3 });
     back(t);
     places(t)
-      .ok(function () { var m = menu(); return /,A friend\u2019s$/.test(m._) && m['A friend\u2019s'] === 'Over to a Kindle you know, for an hour' || m._ + ': ' + m['A friend\u2019s']; }, 'after its own five places, with what it is');
+      .ok(function () { var m = menu(); return /,A friend\u2019s,Beside the clock$/.test(m._) && m['A friend\u2019s'] === 'Over to a Kindle you know, for an hour' || m._ + ': ' + m['A friend\u2019s']; }, 'after its own five places, with what it is');
     t.tap(/^A friend\u2019s/)
       .until(function () { return D.bar() === 'Friends' && !!ST.layer().querySelector('.card[data-kind="no Kindle known"]') || D.bar(); }, 'the page Friends', 9000)
       .see('Visit a friend')

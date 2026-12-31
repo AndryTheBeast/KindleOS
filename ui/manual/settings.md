@@ -21,7 +21,7 @@ Open **Settings** from Home, quick settings or Find. The card at the top shows y
 ### Apps
 
 - **AI assistants**: **Local AI** (your computer’s own AI: the model and whether it is awake), Claude (its computer connected or not) and Gemini (key set or not). Tap one to open it. **Your computer** leads to its own page. **This Kindle**: its own small AI, with what it understands, its models and **Get a model**. **Only my computer**: Gemini and Claude are never asked, anywhere in KindleOS. **Translate and Ask**: the language for words you hold, and who is asked first. **Ask it a test question** shows the answer and the time it took (**Stop** ends it); **Asked this week** counts the questions and the words, never what was asked. **The morning brief → In sentences**: see Morning brief.
-- **Companion**: Where your pet shows itself outside its room: **Today**, **Focus**, **Habits**, **Journal**, **Weather**, and whether it is on **Home** and the **Lock screen**. **Quiet** keeps it to its room. See Companion.
+- **Companion**: Where your pet shows itself outside its room (the bar at the top, Home, the lock screen’s clock, its notes in the Journal), its question of the day, what it looks at, and in your apps: **Today**, **Focus**, **Habits**, **Journal**, **Weather**, and whether it is on **Home** and the **Lock screen**. **Quiet** keeps it to its room. See Companion.
 - **Kids profile**: See Kids profile.
 - **App lock**: See App lock.
 - **Store**: The **Main catalog** address, an optional **GitHub token** (**Save token**), **Open Store**.

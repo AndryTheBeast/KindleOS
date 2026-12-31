@@ -254,7 +254,7 @@ async function main() {
     }
     const bad = v.tests.filter((x) => x.state !== 'pass');
     console.log(`${v.tests.length} tests, ${v.tests.length - bad.length} passed, ${Math.round(v.ms / 1000)} s`);
-    for (const x of bad) console.log(`${x.suite} | ${x.name} | ${x.state} | ${String(x.detail).slice(0, x.suite === 'Coverage' ? 9000 : 300)}`);
+    for (const x of bad) console.log(`${x.suite} | ${x.name} | ${x.state} | ${x.at ? new Date(x.at).toTimeString().slice(0, 8) + " " : ""}${String(x.detail).slice(0, x.suite === 'Coverage' ? 9000 : 300)}`);
     // SIM_COVER=library,files: of some suites run alone, what they showed in
     // these apps and never used (Coverage itself needs a whole run)
     if (process.env.SIM_COVER && v.raw && v.raw.controls) {

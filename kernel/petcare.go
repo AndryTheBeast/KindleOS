@@ -244,7 +244,31 @@ func (p *petKeeper) bedtime(t time.Time) (int, int) {
 			return from, to
 		}
 	}
-	return petNightAt * 60, petDayAt * 60
+	// (nobody has told it when their night begins: who reads late has a companion that is up late)
+	return p.nightOwl(), petDayAt * 60
+}
+
+// nightOwl is when it goes to bed by its own clock: at nine, at ten where the
+// evening is when its owner reads, and at eleven where they read into the
+// night. It picks that up from the hours it counts (petknows.go), and drops it
+// where those are struck out.
+func (p *petKeeper) nightOwl() int {
+	s := p.load()
+	if s == nil || len(s.ReadsAt) < 4 || petHas(s.Struck, "reads") || !p.sees("reading") {
+		return petNightAt * 60
+	}
+	sum := 0
+	for _, n := range s.ReadsAt {
+		sum += n
+	}
+	switch night, evening := s.ReadsAt[3], s.ReadsAt[2]; {
+	case sum < petNoticeRead:
+	case night*5 >= sum:
+		return 23 * 60
+	case evening*2 > sum:
+		return 22 * 60
+	}
+	return petNightAt * 60
 }
 
 // nextAt is the next moment after t (or t itself) at that minute of the day.

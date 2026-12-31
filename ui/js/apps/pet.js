@@ -88,6 +88,11 @@
       '.pt-line{display:table;width:100%;height:2.7em;margin:0.6rem 0;line-height:1.35}' +
       '.pt-line>span{display:table-cell;vertical-align:middle;text-align:center}' +
       '.pt-line>span>span{position:relative;display:inline-block}' +
+      '.pt-tk{display:none!important;position:absolute;right:0.75rem;top:50%;margin-top:-0.6rem;line-height:0}.pt-tk .ic{width:1.2rem;height:1.2rem}' +
+      '.pt-says{border:2px solid #000;border-radius:0.55rem;position:relative;padding:0 2.3rem;-webkit-box-sizing:border-box;box-sizing:border-box;height:3em}' +
+      '.pt-says .pt-tk{display:block!important}' +
+      '.pt-says:active{background:#000;color:#fff}' +
+      'body.t-ink .pt-says{border-color:#fff}body.t-ink .pt-says:active{background:#fff;color:#000}' +
       '.pt-acts{margin-top:0}' +
       '.pt-mean{margin:0 0 0.6rem;line-height:1.4;word-wrap:break-word}' +
       '.pt-wacts{margin-bottom:0.9rem}' +
@@ -113,6 +118,10 @@
       '.pt-axis span:first-child{text-align:left}' +
       '.pt-axis span:last-child{text-align:right}' +
       '.pt-ch{margin:1.2rem 0 0.5rem}' +
+      // (a line down the left with a dot at each day: 0.7rem dots, the 2px line through their middle, from the first to the last)
+      '.pt-st{position:relative;padding:0 0 1.1rem 1.4rem}.pt-st:last-child{padding-bottom:0}.pt-stt{line-height:1.45;margin-top:0.25rem}' +
+      '.pt-st:before,.pt-st:after{content:"";position:absolute;background:#000}.pt-st:before{left:0;top:0.15rem;width:0.7rem;height:0.7rem;border-radius:50%}' +
+      '.pt-st:after{left:0.35rem;margin-left:-1px;top:0.5rem;bottom:-0.5rem;width:2px}.pt-st:last-child:after{display:none}body.t-ink .pt-st:before,body.t-ink .pt-st:after{background:#fff}' +
       // its diary: a card a day (its date in small capitals, then the day as it wrote it; a Sunday's letter
       // under a rule, each of its lines on a line of its own), and what it knows about its owner
       '.pt-day .caps{margin-bottom:0.45rem}.pt-daytext{line-height:1.45}' +
@@ -253,8 +262,9 @@
     open: function (ctx) {
       css();
       var p = ui.page({ title: 'Companion' });
+      var toGarden = false; // opened from its talk: it goes out as soon as its room is there
       var view = null, timer = null, busy = false, asking = false, closed = false, mode = '', rubbedAt = 0, stale = false;
-      var room = null, restEl = null, picEl = null, lineEl = null, wordEl = null, needEls = null, careEl = null, size = { w: 0, h: 0 };
+      var room = null, restEl = null, picEl = null, lineEl = null, wordEl = null, talkEl = null, needEls = null, careEl = null, spare = 0, size = { w: 0, h: 0 };
 
       // ---------------------------------------------------------- asking
 
@@ -363,7 +373,7 @@
         p.setTitle('Companion');
         p.kosBar = '';
         p.setActions([]);
-        ui.clear(p.body).appendChild(ui.empty('pet', 'The companion didn’t answer', err && err.message || 'Something went wrong.', { icon: 'refresh', label: 'Try again', onclick: start }));
+        ui.clear(p.body).appendChild(KOS.pet.sorry(err, 'The companion didn’t answer', start, 'pet'));
         p.refreshPager();
       }
 
@@ -415,6 +425,30 @@
         careEl.className = 'qs-grid pt-care ' + (key === 'bath' ? 'c3' : key === 'hiding' || key === 'visiting' ? 'c2' : 'c5');
         ui.clear(careEl);
         U.each(tiles(f), function (t) { careEl.appendChild(ui.tile(t)); });
+        given();
+      }
+      // The biggest letters with larger targets leave the room less than a third of the page: its tiles, tall
+      // then and mostly white, give what is missing (18 px on the Kindle in its serif, 30 Dec 2026), as much
+      // above as below. Until then the page was a little too long there, and scrolled.
+      function given() {
+        U.each(careEl.querySelectorAll('.qs-tile > div'), function (b) {
+          b.style.paddingTop = b.style.paddingBottom = '';
+          if (!spare) return;
+          var cs = window.getComputedStyle(b);
+          b.style.paddingTop = Math.floor(parseFloat(cs.paddingTop)) - spare / 2 + 'px';
+          b.style.paddingBottom = Math.floor(parseFloat(cs.paddingBottom)) - spare / 2 + 'px';
+        });
+      }
+      // Its line has the height of two, whatever its name: a long one in the widest letters took a third
+      // line and pushed the tiles off the page. It is written a little smaller then.
+      function twoLines() {
+        var em = parseFloat(window.getComputedStyle(lineEl).fontSize), most = em * (U.hasClass(lineEl, 'pt-says') ? 3 : 2.7) + 1.5, s;
+        // (the size on its place, not on the words: smaller words in a place with large letters' line
+        // stood 8 px above its middle)
+        var cell = wordEl.parentNode;
+        cell.style.fontSize = '';
+        // (three smaller lines no higher than two of the usual ones: they stood a hair from the frame)
+        for (s = 0.94; (lineEl.offsetHeight > most || wordEl.offsetHeight > 2.7 * em + 1.5) && s > 0.6; s -= 0.06) cell.style.fontSize = s.toFixed(2) + 'em';
       }
 
       // The room: its picture, a line, and what can be done. Built once for an
@@ -422,6 +456,7 @@
       // page leaves, in whole pixels.
       function build(kind) {
         mode = kind;
+        spare = 0;
         ui.clear(p.body);
         picEl = h('div', { cls: 'pt-in' });
         // (data-scene: a drawing of a place, for the pixel audit: nothing in it is "centred in its box")
@@ -430,9 +465,17 @@
         // by their ink: a serif's letters stood 2 px low, Mono's 2 px high and,
         // with the white round its full stop, 2.5 px to the left)
         wordEl = h('span');
-        lineEl = h('div', { cls: 'pt-line' }, h('span', null, wordEl));
+        // (its line is the way into a talk with it, pettalk.js: its own words, in a frame of their own, and
+        // the mark of a talk; an egg can't answer, and nobody who is out or hides)
+        talkEl = kind === 'egg' ? null : h('span', { cls: 'pt-tk', html: KOS.icon('chat') });
+        lineEl = h('div', { cls: 'pt-line' + (talkEl ? ' pt-says' : '') }, [h('span', null, wordEl), talkEl]);
+        if (talkEl) {
+          lineEl.setAttribute('role', 'button');
+          ui.tap(lineEl, function () { if (U.hasClass(lineEl, 'pt-says')) KOS.pettalk.open(ctx); });
+        }
         wordEl.kosCentre = function () {
           var cell = wordEl.parentNode;
+          twoLines();
           wordEl.style.left = '0px';
           ui.inkCentre(wordEl, 'H', cell);
           // one line: across too (two lines are as wide as their place)
@@ -460,9 +503,14 @@
         room.style.width = wide + 'px';
         room.style.height = '4px';
         var others = rest.getBoundingClientRect().bottom - room.getBoundingClientRect().bottom + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+        // (its tiles end 0.3rem further down than they are seen to, and their margin takes that back, outside of
+        // `rest`: not counted, there were 14 px more white under the tiles than above the room. 30 Dec 2026)
+        if (careEl && kind !== 'egg') others += parseFloat(window.getComputedStyle(careEl).marginBottom) || 0;
         var free = Math.floor(sc.clientHeight - others) - 1;
-        // (never lower than a good third of its width: the biggest text with larger targets leaves 0.38 of it)
-        var tall = Math.max(Math.round(wide * 0.36), Math.min(Math.round(wide * 0.82), free));
+        // (never lower than a good third of its width: the biggest text with larger targets leaves about that)
+        var least = Math.round(wide * 0.36);
+        if (careEl && kind !== 'egg' && free < least) { spare = Math.min(2 * Math.ceil((least - free) / 2), 2 * Math.floor(0.6 * rem())); given(); free += spare; }
+        var tall = Math.max(least, Math.min(Math.round(wide * 0.82), free));
         room.style.height = tall + 'px';
         size = { w: Math.round((wide - 4) * ratio()), h: Math.round((tall - 4) * ratio()) };
       }
@@ -548,7 +596,12 @@
         room.setAttribute('data-mood', f.mood);
         room.setAttribute('data-night', v.night ? '1' : '0');
         room.setAttribute('data-place', f.where || 'room');
-        if (lineEl.kosSaid !== f.line) { ui.put(wordEl, ui.lastTwo(ui.counts(f.line))); lineEl.kosSaid = f.line; ui.centreWords(wordEl); }
+        var can = !!talkEl && !f.hiding && !f.visiting, says = can + f.line;
+        if (talkEl) {
+          U.toggleClass(lineEl, 'pt-says', can); // (first: its frame leaves its words less room)
+          lineEl.setAttribute('aria-label', can ? 'Talk with ' + f.name : f.line);
+        }
+        if (lineEl.kosSaid !== says) { ui.put(wordEl, ui.lastTwo(ui.counts(f.line))); lineEl.kosSaid = says; ui.centreWords(wordEl); }
         if (!egg) {
           U.each(f.needs || [], function (n) {
             var bar = needEls[n.id], w = n.v + '%';
@@ -636,6 +689,8 @@
           });
           // and over to a Kindle this one knows (petfriends.go), on a page of its own
           items.push({ label: 'A friend\u2019s', kind: 'Friends', sub: f.visiting ? f.name + ' is here' : f.guest ? f.guest.name + ' is visiting' : 'Over to a Kindle you know, for an hour', onclick: friends });
+          // and beside its owner: the time, with its own day under it (standby.js)
+          if (KOS.standby && !KOS.kids.on()) items.push({ label: 'Beside the clock', kind: 'Beside the clock', sub: 'It keeps you company while the Kindle stands', onclick: function () { KOS.standby.show('pet'); } });
           ui.menu('Where to, ' + f.name + '?', items, OVER);
         });
       }
@@ -726,7 +781,7 @@
             if (gone) return;
             if (err || !d || !(d.list instanceof Array)) {
               ui.clear(fp.body);
-              fp.body.appendChild(ui.empty('heart', 'Its friends didn\u2019t open', err && err.message || 'Something went wrong.', { icon: 'refresh', label: 'Try again', onclick: draw }));
+              fp.body.appendChild(KOS.pet.sorry(err, 'Its friends didn\u2019t open', draw, 'heart'));
               return fp.refreshPager();
             }
             // the postcards are asked for as wide as the page is: once it is known how wide that is
@@ -808,8 +863,48 @@
           { label: 'Album', kind: 'Album', sub: n === 1 ? '1 picture' : n ? n + ' pictures' : 'No pictures yet', onclick: album },
           { label: 'Growth', kind: 'Growth', sub: f.height + ' \u00B7 ' + f.weight, onclick: growth },
           { label: 'Collection', kind: 'Collection', sub: f.finds + ' of ' + f.findsOf, onclick: collection },
+          { label: 'Our story', kind: 'Story', sub: f.days ? 'From the first day to today' : 'It begins today', onclick: story },
           { label: 'Reading together', kind: 'Reading', sub: f.readPages === 1 ? '1 page' : f.readPages ? f.readPages + ' pages' : 'Nothing read yet', onclick: reading }
         ], OVER);
+      }
+
+      // ---------------------------------------------------------- our story
+      // The days that counted, the oldest first, what has come together, and how
+      // well they knew each other then and now (kernel/petlife.go, story).
+      function story() {
+        var sp = ui.page({ title: 'Our story' }), gone = false;
+        function draw() {
+          KOS.get('/api/pet/story', function (err, d) {
+            if (gone) return;
+            ui.clear(sp.body);
+            if (err || !d || !(d.entries instanceof Array)) {
+              sp.body.appendChild(KOS.pet.sorry(err, 'The page didn\u2019t open', draw, 'pet'));
+              return sp.refreshPager();
+            }
+            sp.setTitle('Our story', 'Day ' + (d.days + 1));
+            var list = h('div', { cls: 'pt-story', 'data-rows': d.entries.length });
+            U.each(d.entries, function (e) {
+              list.appendChild(kind(h('div', { cls: 'pt-st' }, [h('div', { cls: 'caps', text: dayName(e.day) }), h('div', { cls: 'pt-stt', text: ui.said(e.text) })]), 'a day of our story'));
+            });
+            sp.body.appendChild(list);
+            if (d.now !== undefined && d.week) {
+              sp.body.appendChild(h('div', { cls: 'caps pt-ch', text: 'How well I know you' }));
+              sp.body.appendChild(h('div', { cls: 'list boxed' }, [
+                ui.row({ title: 'After our first week', end: d.then === 1 ? '1 thing' : (d.then || 'No') + ' things' }),
+                ui.row({ title: 'Today', end: d.now === 1 ? '1 thing' : (d.now || 'No') + ' things', chevron: true, onclick: knows })
+              ]));
+            }
+            sp.body.appendChild(h('div', { cls: 'caps pt-ch', text: 'So far' }));
+            var num = h('div', { cls: 'list boxed' });
+            U.each(d.numbers || [], function (n) { num.appendChild(ui.row({ title: n.label, end: n.value })); });
+            sp.body.appendChild(num);
+            sp.refreshPager();
+          });
+        }
+        sp.onShow = function () { if (!gone) draw(); };
+        sp.onClose = function () { gone = true; };
+        ctx.show(sp);
+        draw();
       }
 
       // ---------------------------------------------------------- about it
@@ -951,7 +1046,7 @@
             ui.clear(tp.body);
             tiles = {};
             if (err || !t || !(t.groups instanceof Array)) {
-              tp.body.appendChild(ui.empty('leaf', 'The shop didn’t open', err && err.message || 'Something went wrong.', { icon: 'refresh', label: 'Try again', onclick: draw }));
+              tp.body.appendChild(KOS.pet.sorry(err, 'The shop didn’t open', draw, 'leaf'));
               return tp.refreshPager();
             }
             var grids = [], pics = {};
@@ -1009,7 +1104,7 @@
             if (gone) return;
             ui.clear(lp.body);
             if (err || !l || !(l.days instanceof Array)) {
-              lp.body.appendChild(ui.empty('leaf', 'The list didn’t open', err && err.message || 'Something went wrong.', { icon: 'refresh', label: 'Try again', onclick: draw }));
+              lp.body.appendChild(KOS.pet.sorry(err, 'The list didn’t open', draw, 'leaf'));
               return lp.refreshPager();
             }
             lp.setTitle('Leaves', l.leaves + ' to spend');
@@ -1091,7 +1186,7 @@
             if (gone) return;
             ui.clear(ap.body);
             if (err || !a || !(a.photos instanceof Array)) {
-              ap.body.appendChild(ui.empty('camera', 'The album didn’t open', err && err.message || 'Something went wrong.', { icon: 'refresh', label: 'Try again', onclick: draw }));
+              ap.body.appendChild(KOS.pet.sorry(err, 'The album didn’t open', draw, 'camera'));
               return ap.refreshPager();
             }
             ap.setTitle('Album', a.photos.length === 1 ? '1 picture' : a.photos.length + ' pictures');
@@ -1140,7 +1235,7 @@
             if (gone) return;
             ui.clear(cp.body);
             if (err || !b || !(b.groups instanceof Array)) {
-              cp.body.appendChild(ui.empty('star', 'The collection didn\u2019t open', err && err.message || 'Something went wrong.', { icon: 'refresh', label: 'Try again', onclick: draw }));
+              cp.body.appendChild(KOS.pet.sorry(err, 'The collection didn\u2019t open', draw, 'star'));
               return cp.refreshPager();
             }
             cp.setTitle('Collection', b.have + ' of ' + b.of);
@@ -1194,7 +1289,7 @@
             if (gone) return;
             ui.clear(gp.body);
             if (err || !g || !(g.marks instanceof Array)) {
-              gp.body.appendChild(ui.empty('graph', 'The chart didn’t open', err && err.message || 'Something went wrong.', { icon: 'refresh', label: 'Try again', onclick: draw }));
+              gp.body.appendChild(KOS.pet.sorry(err, 'The chart didn’t open', draw, 'graph'));
               return gp.refreshPager();
             }
             if (!g.marks.length) {
@@ -1307,7 +1402,7 @@
               if (before && failed) failed();
               if (before) return ui.toast(err && err.message || 'The earlier days didn\u2019t open.');
               ui.clear(dp.body);
-              dp.body.appendChild(ui.empty('book', 'The diary didn\u2019t open', err && err.message || 'Something went wrong.', { icon: 'refresh', label: 'Try again', onclick: draw }));
+              dp.body.appendChild(KOS.pet.sorry(err, 'The diary didn\u2019t open', draw, 'book'));
               return dp.refreshPager();
             }
             name = d.name || '';
@@ -1330,7 +1425,7 @@
       // (petknows.go). A tap strikes a line out; what was struck out stands
       // below and can be known again. The field tells it something new.
       function knows() {
-        var kp = ui.page({ title: 'What I know' }), gone = false;
+        var kp = ui.page({ title: 'What I know' }), gone = false, whole = {}; // (the groups unfolded)
         function send(body, ok) {
           KOS.api('POST', '/api/pet/knows', body, function (err, k) {
             if (KOS.petask) KOS.petask.untold(); // (what the Ask page remembers of its answers is old now)
@@ -1344,31 +1439,56 @@
           var n = k.name, words = 0;
           U.each(k.facts, function (f) { var m = f.id === 'words' && /(\d+) word/.exec(f.text); if (m) words = +m[1]; });
           if (/^told:/.test(id)) return n + ' forgets the sentence.';
+          if (/^day:/.test(id)) return n + ' won\u2019t ask how it was.';
           if (/^tip:/.test(id)) return n + ' may bring it up again.';
           return ({ name: n + ' calls you \u201Cyou\u201D from now on.', birthday: n + ' forgets the day, and keeps no cake for it.',
             bedtime: n + ' keeps its own bedtime: nine in the evening.', sky: 'Its garden gets the sky of the season.',
             book: n + ' still reads along, and keeps no book\u2019s name.', words: n + ' forgets the ' + (words === 1 ? 'word' : words + ' words') + ' it keeps, and keeps no new ones.',
+            author: n + ' stops saying so.', habit: n + ' stops saying so.', focus: n + ' stops saying so.', done: n + ' stops saying so.', busy: n + ' stops saying so.',
             reads: n + ' forgets what it counted, and stops counting.', looks: n + ' forgets what it counted, and stops counting.', game: n + ' stops saying so.' })[id] || '';
         }
         function strike(id, text, k) {
           if (ui.hasOverlay()) return; // (a second finger on the line: one question)
-          ui.confirm('Strike it out?', '\u201C' + text + '\u201D ' + after(id, k), 'Strike out', function () { send({ strike: id }, 'Struck out.'); }, true);
+          ui.confirm('Strike it out?', U.quote(text) + ' ' + after(id, k), 'Strike out', function () { send({ strike: id }, 'Struck out.'); }, true);
         }
         function paint(k) {
           ui.clear(kp.body);
           kp.setTitle('What I know', 'about you');
           kp.body.appendChild(h('div', { cls: 'small muted pt-kn-top', text: ui.said(k.name + ' keeps this about you and nothing else, and it stays on this Kindle. Tap a line to strike it out.') }));
-          if (k.room > 0) kp.body.appendChild(ui.adder('Tell ' + k.name + ' something', function (text) { send({ tell: text }, k.name + ' will remember.'); }));
-          var list = h('div', { cls: 'list boxed', 'data-rows': k.facts.length + k.told.length });
-          U.each(k.facts, function (f) {
-            list.appendChild(kind(ui.row({ title: f.text, sub: f.from, wrap: true, titleWrap: true, onclick: function () { strike(f.id, f.text, k); } }), f.id));
+          if (k.room > 0) {
+            var tell = ui.adder('Tell ' + k.name + ' something', function (text) { send({ tell: text }, k.name + ' will remember.'); });
+            kp.body.appendChild(tell);
+            ui.hintFits(tell.querySelector('input'), 'Tell it something');
+          }
+          // What it was told stands in groups (people, likes, days…), what has a day of its own first,
+          // and what it noticed by itself after that: 200 sentences in one list are no page to read.
+          var first = true;
+          function group(name, rows) {
+            if (!rows.length) return;
+            kp.body.appendChild(h('div', { cls: 'caps pt-ch', style: first ? 'margin-top:0.9rem' : '', text: name }));
+            first = false;
+            var l = h('div', { cls: 'list boxed', 'data-rows': rows.length, 'data-group': name });
+            U.each(rows, function (r) { l.appendChild(r); });
+            kp.body.appendChild(l);
+          }
+          group('Coming up', (k.days || []).map(function (d) {
+            return kind(ui.row({ title: d.text, sub: d.sub, wrap: true, titleWrap: true, onclick: function () { strike('day:' + d.id, d.text, k); } }), 'day');
+          }));
+          U.each(k.groups || [], function (g) {
+            // (a long group is folded: two hundred sentences at the largest text were over ninety screens)
+            var l = k.told.filter(function (t) { return t.group === g.id; }), all = l.length, few = all > 14 && !whole[g.id];
+            var rows = (few ? l.slice(0, 10) : l).map(function (t) {
+              return kind(ui.row({ title: U.quote(t.text), sub: 'You told me', wrap: true, titleWrap: true, onclick: function () { strike('told:' + t.id, t.text, k); } }), 'told');
+            });
+            if (few) rows.push(kind(ui.row({ title: 'Show all ' + all, chevron: true, onclick: function () { whole[g.id] = true; paint(k); } }), 'show all ' + g.id));
+            group(g.name, rows);
           });
-          U.each(k.told, function (t) {
-            list.appendChild(kind(ui.row({ title: '\u201C' + t.text + '\u201D', sub: 'You told me', wrap: true, titleWrap: true, onclick: function () { strike('told:' + t.id, t.text, k); } }), 'told'));
-          });
-          if (k.facts.length + k.told.length) kp.body.appendChild(list);
+          group('Noticed', k.facts.map(function (f) {
+            return kind(ui.row({ title: f.text, sub: f.from, wrap: true, titleWrap: true, onclick: function () { strike(f.id, f.text, k); } }), f.id);
+          }));
+          var all = k.facts.length + k.told.length + (k.days || []).length;
           // (its words in the middle of their box by their ink, in every font: ui.mid)
-          else kp.body.appendChild(h('div', { cls: 'card soft pt-kn-none' }, [ui.mid(ui.said(k.name + ' knows nothing about you yet.'))]));
+          if (!all) kp.body.appendChild(h('div', { cls: 'card soft pt-kn-none' }, [ui.mid(ui.said(k.name + ' knows nothing about you yet.'))]));
           if (k.struck.length) {
             kp.body.appendChild(h('div', { cls: 'caps pt-ch', text: 'Struck out' }));
             var gone2 = h('div', { cls: 'list boxed', 'data-rows': k.struck.length });
@@ -1379,6 +1499,14 @@
             });
             kp.body.appendChild(gone2);
           }
+          kp.body.appendChild(h('div', { cls: 'caps pt-ch', text: 'How it learns' }));
+          var ways = h('div', { cls: 'list boxed' });
+          ways.appendChild(ui.row({ title: 'What it looks at', sub: 'Reading, habits, your calendar: a switch each', wrap: true, chevron: true, onclick: function () { KOS.shell.launch('settings', { section: 'petlooks', only: true }, { stack: true }); } }));
+          if (k.told.length) ways.appendChild(kind(ui.row({ title: 'Forget all you told it', sub: k.told.length === 1 ? 'One sentence' : k.told.length + ' sentences of ' + (k.told.length + k.room), onclick: function () {
+            if (ui.hasOverlay()) return;
+            ui.confirm('Forget all of it?', 'Everything you told ' + k.name + ' is gone for good. What it noticed by itself stays, and your talks stay.', 'Forget it', function () { send({ strike: 'told' }, 'Forgotten.'); }, true);
+          } }), 'forget told'));
+          kp.body.appendChild(ways);
           kp.refreshPager();
         }
         function draw() {
@@ -1386,12 +1514,13 @@
             if (gone) return;
             if (err || !k || !(k.facts instanceof Array)) {
               ui.clear(kp.body);
-              kp.body.appendChild(ui.empty('user', 'The page didn\u2019t open', err && err.message || 'Something went wrong.', { icon: 'refresh', label: 'Try again', onclick: draw }));
+              kp.body.appendChild(KOS.pet.sorry(err, 'The page didn\u2019t open', draw, 'user'));
               return kp.refreshPager();
             }
             paint(k);
           });
         }
+        kp.onShow = function () { if (!gone) draw(); };
         kp.onClose = function () { gone = true; };
         ctx.show(kp);
         draw();
@@ -1407,7 +1536,7 @@
             if (gone) return;
             ui.clear(rp.body);
             if (err || !r || !r.level) {
-              rp.body.appendChild(ui.empty('book', 'Its reading didn\u2019t open', err && err.message || 'Something went wrong.', { icon: 'refresh', label: 'Try again', onclick: draw }));
+              rp.body.appendChild(KOS.pet.sorry(err, 'Its reading didn\u2019t open', draw, 'book'));
               return rp.refreshPager();
             }
             rp.setTitle('Reading together', r.level.name);
@@ -1443,6 +1572,18 @@
             l = box();
             l.appendChild(kind(ui.row({ icon: 'dictionary', title: 'Words', sub: r.words ? r.known + ' of ' + r.words + ' known' : 'Look one up in a book: ' + r.name + ' keeps it', end: r.words ? String(r.words) : '', chevron: true, onclick: words }), 'its words'));
             l.appendChild(ui.row({ icon: 'quote', title: 'Chapter questions', sub: r.quizzes ? (r.quizzes === 1 ? '1 round' : r.quizzes + ' rounds') : 'Behind ' + r.name + '\u2019s button in a book\u2019s menu', end: r.asked ? r.right + ' of ' + r.asked : '' }));
+
+            // what it makes of the names in this book (said at a chapter's end)
+            var minds = h('div', { cls: 'level' });
+            rp.body.appendChild(minds);
+            if (r.now && r.now.path) KOS.get('/api/pet/minds?path=' + encodeURIComponent(r.now.path), function (e3, m) {
+              if (gone || e3 || !m || !(m.minds || []).length || !document.body.contains(minds) || minds.firstChild) return;
+              minds.appendChild(h('div', { cls: 'caps pt-ch', text: 'What I make of them' }));
+              var ml = h('div', { cls: 'list boxed', 'data-rows': m.minds.length });
+              U.each(m.minds, function (x) { ml.appendChild(kind(ui.row({ title: x.name, sub: x.text, wrap: true }), 'an opinion')); });
+              minds.appendChild(ml);
+              rp.refreshPager();
+            });
 
             if ((r.finished || []).length) {
               head('Finished together');
@@ -1519,7 +1660,7 @@
             if (gone) return;
             ui.clear(wp.body);
             if (err || !d || !(d.words instanceof Array)) {
-              wp.body.appendChild(ui.empty('dictionary', 'Its words didn\u2019t open', err && err.message || 'Something went wrong.', { icon: 'refresh', label: 'Try again', onclick: draw }));
+              wp.body.appendChild(KOS.pet.sorry(err, 'Its words didn\u2019t open', draw, 'dictionary'));
               return wp.refreshPager();
             }
             var n = d.words.length, fresh = d.words.filter(function (w) { return !w.card; });
@@ -1699,6 +1840,7 @@
           if (closed) return;
           if (err || !v) return failed(err);
           show(v);
+          if (toGarden) { toGarden = false; if (v.pet && v.pet.age !== 'egg') act({ what: 'go', where: 'garden' }); }
         });
       }
       p.onShow = function () { if (view) load(); };
@@ -1712,7 +1854,6 @@
         if (ui.hasOverlay()) { stale = true; return; }
         load();
       }
-      KOS.events.on('pet', door);
       p.onClose = function () {
         closed = true;
         KOS.events.off('pet', door);
@@ -1724,6 +1865,13 @@
       if (ctx.params && ctx.params.page === 'reading') return reading();
       // { page: 'knows' } (its answer to "what do you know about me"): that page alone
       if (ctx.params && ctx.params.page === 'knows' && !KOS.kids.on()) return knows();
+      // { page: 'story' }: our story
+      if (ctx.params && ctx.params.page === 'story') return story();
+      // { page: 'garden' } (from its talk): its room, and it goes out into the garden
+      if (ctx.params && ctx.params.page === 'garden') toGarden = true;
+      // { page: 'talk' }: a talk with it, from any line of its around the OS
+      if (ctx.params && ctx.params.page === 'talk') return KOS.pettalk.open(ctx);
+      KOS.events.on('pet', door); // (its room is what is shown: the pages above are never closed by p.onClose)
       ctx.show(p);
       start();
     }

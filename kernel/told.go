@@ -187,6 +187,7 @@ var toldFacts = sync.OnceValue(func() []toldRule {
 		{`i (?:do not|don['’]?t|never|can['’]?t|cannot) (?:like|eat|drink|stand|speak|smoke|drive|enjoy) ` + toldAny, ""},
 		{`i have (?:an? |two |three |four |five |no |\d{1,2} )(?:(?:young|older|younger|little|big|small|old|black|white|twin) )?(?:cats?|dogs?|birds?|horses?|rabbits?|sons?|daughters?|kids?|child|children|brothers?|sisters?|wife|husband|partner|girlfriend|boyfriend|grandchild(?:ren)?|allerg(?:y|ies)|asthma|garden|car|bike)\b[^.!?]{0,60}`, ""},
 		{`i have (?:diabetes|asthma|dyslexia|adhd|migraines?|high blood pressure|[\p{L} ]{2,30} allerg(?:y|ies))`, ""},
+		{`my ((?:(?:best|oldest|youngest|older|younger|little|big|eldest|twin) )?(?:sister|brother|mother|father|mum|mom|dad|wife|husband|partner|girlfriend|boyfriend|son|daughter|friend|boss|grandmother|grandfather|grandma|grandpa|aunt|uncle|cousin|niece|nephew)['’]s birthday)(?: is|['’]s)(?: on| in)? ` + toldAny, "my $1"},
 		{`my ((?:(?:best|oldest|youngest|older|younger|little|big|eldest|twin) )?(?:sister|brother|mother|father|mum|mom|dad|wife|husband|partner|girlfriend|boyfriend|son|daughter|friend|boss|neighbou?r|grandmother|grandfather|grandma|grandpa|aunt|uncle|cousin|cat|dog|horse|bird|rabbit|teacher|doctor|dentist)(?:['’]s name| name)?)(?:['’]s| is| are)(?: called| named)? ` + toldAny, "my $1"},
 		{`my (birthday|native language|mother tongue|first language|job|profession|star sign|shoe size|blood type|home town|hometown)(?: is|['’]s)(?: on| in)? ` + toldAny, "my $1"},
 		{`my (favou?rite [\p{L}]+(?: [\p{L}]+)?)(?: is| are|['’]s) ` + toldAny, "my $1"},
@@ -213,7 +214,7 @@ var toldFacts = sync.OnceValue(func() []toldRule {
 })
 
 // not one of those after all: "I love it", "I like your answer", "I'm a bit tired"
-var toldPassing = regexp.MustCompile(`(?i)^(?:i(?:['’]m| am)?|eu)?\s*(?:really |always |absolutely )?(?:like|love|hate|prefer|enjoy|dislike|adore|don['’]?t like|do not like|don['’]?t enjoy|can['’]?t stand|play|gosto (?:muito )?(?:disto|disso|dessa?|desta?|da tua|do teu)|adoro (?:isto|isso|a tua|o teu)|prefiro (?:isto|isso|est\w|ess\w))\b\s*(?:it|this|that|these|those|you|your|the (?:answer|idea|sound|first|second|last|other)|how you|what you|when you|to know|to see|to hear)?\s*$|(?i)^i\s+(?:really |always |absolutely )?(?:like|love|hate|prefer|enjoy|dislike|don['’]?t like|do not like)\s+(?:it|this|that|these|those|you|your|the (?:answer|idea|sound|first|second|last|other)|how you|what you|when you|to know|to see|to hear)\b|(?i)^i(?:['’]m| am)(?: also)? an? (?:bit|little|lot|mess|idiot|fool|while|huge fan of (?:you|this|that))\b|(?i)^(?:eu )?(?:só )?falo (?:com|de|sobre)\b|(?i)\b(?:today|tonight|right now|at the moment|this (?:morning|week|evening)|hoje|agora|neste momento)\b`)
+var toldPassing = regexp.MustCompile(`(?i)^my [\p{L}’' ]{2,40} (?:is|are) (?:\p{L}+ly )?(?:com|go|sleep|play|sitt|sit|stay|visit|leav|mov|cry|bark|wait|talk|try|eat|look|gett|feel|be|hav|mak|do|call|sing|work|snor|purr)ing\b|(?i)^(?:i(?:['’]m| am)?|eu)?\s*(?:really |always |absolutely )?(?:like|love|hate|prefer|enjoy|dislike|adore|don['’]?t like|do not like|don['’]?t enjoy|can['’]?t stand|play|gosto (?:muito )?(?:disto|disso|dessa?|desta?|da tua|do teu)|adoro (?:isto|isso|a tua|o teu)|prefiro (?:isto|isso|est\w|ess\w))\b\s*(?:it|this|that|these|those|you|your|the (?:answer|idea|sound|first|second|last|other)|how you|what you|when you|to know|to see|to hear)?\s*$|(?i)^i\s+(?:really |always |absolutely )?(?:like|love|hate|prefer|enjoy|dislike|don['’]?t like|do not like)\s+(?:it|this|that|these|those|you|your|the (?:answer|idea|sound|first|second|last|other)|how you|what you|when you|to know|to see|to hear)\b|(?i)^i(?:['’]m| am)(?: also)? an? (?:bit|little|lot|mess|idiot|fool|while|huge fan of (?:you|this|that))\b|(?i)^(?:eu )?(?:só )?falo (?:com|de|sobre)\b|(?i)\b(?:today|tonight|right now|at the moment|this (?:morning|week|evening)|hoje|agora|neste momento)\b`)
 
 // how to answer: what is kept, and what it is in place of
 var toldManners = []struct {
@@ -297,11 +298,18 @@ func toldOne(s string) *toldNotice {
 		frame := r.frame
 		if strings.Contains(frame, "$1") && len(m) > 1 {
 			frame = strings.Replace(frame, "$1", strings.ToLower(m[1]), 1)
+			// (there is one name of a sister, and any number of other things to say of her:
+			// "My sister is a nurse" took the place of "My sister is called Ana" until 30 Dec 2026)
+			if toldKin.MatchString(s) && !petCalled.MatchString(s) {
+				frame = ""
+			}
 		}
 		return &toldNotice{Text: toldUp(toldSentence(s, 139)) + ".", Frame: frame}
 	}
 	return nil
 }
+
+var toldKin = regexp.MustCompile(`(?i)^my (?:(?:best|oldest|youngest|older|younger|little|big|eldest|twin) )?(?:sister|brother|mother|father|mum|mom|dad|wife|husband|partner|girlfriend|boyfriend|son|daughter|friend|boss|neighbou?r|grandmother|grandfather|grandma|grandpa|aunt|uncle|cousin|cat|dog|horse|bird|rabbit|teacher|doctor|dentist)(?:['’]s| is| are) `)
 
 var toldThen = regexp.MustCompile(`(?i)(?:,\s*(?:so|and|but|what|how|which|can|could|please|e|mas|por isso|então|que|o que|como|podes)\b|\s+(?:so what|so how|so please|por isso)\b)`)
 

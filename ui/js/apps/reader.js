@@ -559,13 +559,22 @@
       if (!f.tiles.filter(function (t) { return t.im && !t.ok; }).length) { f.then = null; then(); }
     }
     function pageCount() { return 'Page ' + (part + 1) + ' of ' + book.pages; }
-    // the printed page we are at, from 0: also in the running text
+    // the printed page we are at, from 0: also in the running text. There several begin on one screen:
+    // the one that was asked for is the one we are at as long as its beginning is on the screen (page 3
+    // shown as text and as pages again was page 2, where it began low on the screen: 31 Dec 2026).
+    var told = -1;
     function printed() {
       if (!book || !book.pages) return -1;
       if (!as) return part;
       var f = flows[part], best = -1, i, l;
       if (f && f.pages) {
         var top = f.el.getBoundingClientRect().top, y = scrolls ? into() : f.pages[at].off;
+        l = f.el.querySelectorAll('a[id="b-pg' + told + '"]');
+        if (l.length) {
+          var mid = l[0].getBoundingClientRect();
+          mid = (mid.top + mid.bottom) / 2 - top;
+          if (mid >= y - 2 && mid < (scrolls || at === f.pages.length - 1 ? y + H : f.pages[at + 1].off)) return told;
+        }
         l = f.el.querySelectorAll('a[id^="b-pg"]');
         for (i = 0; i < l.length; i++) if (l[i].getBoundingClientRect().top - top <= y + 0.35 * H) best = +l[i].id.slice(4);
       }
@@ -575,6 +584,7 @@
     function toPage(n) {
       n = Math.max(0, Math.min(book.pages - 1, n));
       if (!as) return go(n, function () { return 0; });
+      told = n;
       go(book.pageParts[n], function (f) { return pageOfID(f, 'pg' + n); });
     }
     // a bookmark or a highlight made in the pages, looked at in the running text, or the other way round
@@ -842,7 +852,8 @@
       ui.menu(g.name + ' reads along', [
         { label: 'Who is who', kind: 'Who is who', sub: 'Up to this page, and no further', onclick: whoPage },
         { label: 'Ask me about this chapter', kind: 'Quiz', sub: 'Questions from the book’s own words', onclick: function () { quizPage(0); } },
-        { label: 'Reading together', kind: 'Reading together', sub: 'Pages, your streak and the words you looked up', onclick: function () { tellPet(); KOS.shell.launch('pet', { page: 'reading' }, { stack: true }); } }
+        { label: 'Reading together', kind: 'Reading together', sub: 'Pages, your streak and the words you looked up', onclick: function () { tellPet(); KOS.shell.launch('pet', { page: 'reading' }, { stack: true }); } },
+        { label: 'Talk with ' + g.name, kind: 'Talk', sub: 'The book waits where it is', onclick: function () { tellPet(); KOS.pettalk.go(); } }
       ]);
     }
     function whoPage() {
@@ -975,7 +986,18 @@
         if (next.part === part) over = !scrolls && pageOfID(f, next.id) === at + 1;
         else over = lastOfPart && next.part === part + 1;
       }
-      return over ? [KOS.pet.words.chapter(g, e, end), KOS.pet.words.chapter(g, e, end, true)] : null;
+      // (what it makes of whom the chapter named most: asked for a page before, so that it is there with
+      // the chapter's last page, and that page is drawn once; at a part's end alone, for a part's text goes on
+      // behind a chapter that ends in its middle, and what is not read yet is not spoken of)
+      if (!scrolls && !g.asleep && f.kosMind === undefined && at >= f.pages.length - 2) mindOf(f, end);
+      if (!over) return null;
+      return f.kosMind && e % 3 !== 2 ? [f.kosMind, KOS.pet.words.chapter(g, e, end, true)] : [KOS.pet.words.chapter(g, e, end), KOS.pet.words.chapter(g, e, end, true)];
+    }
+    function mindOf(f, end) {
+      f.kosMind = '';
+      if (/^de/.test(String(book.lang || book.language || ''))) return; // (every noun has a capital there)
+      var name = KOS.pet.names(f.el ? f.el.textContent : '');
+      if (name) KOS.pet.mind(path, name, end || part === book.parts.length - 1, function (text) { if (!closed) f.kosMind = text; });
     }
     // what is known of it has changed (it hatched, Quiet, a switch in Settings, its app locked)
     function petChanged(g) {

@@ -644,8 +644,9 @@ func TestLockScreenPetDayEnds(t *testing.T) {
 		if next.IsZero() || next.Add(k.Pet.ahead()).Format("15:04") != want {
 			t.Fatalf("the next wake-up for its card is at %v, it is to be at %s", next.Add(k.Pet.ahead()).Format("15:04"), want)
 		}
-		if s, ok := k.Lock.wakeSeconds(time.Now()); !ok || s > int(time.Until(next).Seconds())+2 {
-			t.Fatalf("the lock screen sleeps %d s (%v), past its card's hour in %v", s, ok, time.Until(next))
+		at := time.Now() // (on a busy computer the answer itself took three seconds)
+		if s, ok := k.Lock.wakeSeconds(at); !ok || s > int(next.Sub(at).Seconds())+2 {
+			t.Fatalf("the lock screen sleeps %d s (%v), past its card's hour in %v", s, ok, next.Sub(at))
 		}
 	}
 	gap("07:00")

@@ -74,6 +74,36 @@
     t.launch('computer').tap(FERRY).ok(function () { return /07:40/.test(text()) && last().querySelectorAll('.aic-p').length === 2 || text(); }, 'kept with the chat').home();
   });
 
+  // Until 31 Dec 2026 the list said \u201cAsk your computer anything\u201d for a moment, on a Kindle that answers by itself.
+  T('Before it is known who answers, its list says nothing of it; known once, it stands there at once; and it is forgotten when a computer is let go', function (t) {
+    var api = KOS.api, held = [], seen = [], look = null;
+    function hold() {
+      held = []; seen = [];
+      KOS.api = function (method, path, b, cb) {
+        var args = arguments, me = this;
+        if (path !== '/api/ai') return api.apply(me, args);
+        held.push(function () { api.apply(me, args); });
+      };
+      look = setInterval(function () { var p = page(); if (/Ask (your computer|this Kindle)|No chats yet/.test(p) && seen.length < 3) seen.push(p.slice(0, 160)); }, 40);
+      var mine = look;
+      setTimeout(function () { if (look === mine) free(); }, 20000); // (a test that fell in between leaves nothing held)
+    }
+    function free() { KOS.api = api; clearInterval(look); look = null; var l = held; held = []; U.each(l, function (f) { f(); }); }
+    clean(t, { model: 'talk' });
+    t.ok(function () { return KOS.localAI.pc === null || 'it still knows ' + JSON.stringify(KOS.localAI.pc).slice(0, 80); }, 'forgotten: no computer any more')
+      ['do']('the answer is kept back', hold).launch('computer')
+      .wait(700).ok(function () { return held.length > 0 || 'it did not ask'; }, 'it asked who answers')
+      .ok(function () { return seen.length === 0 || seen.join(' / '); }, 'and says nothing before it knows')
+      ['do']('the answer comes', free)
+      .until(function () { return /No chats yet Ask this Kindle anything|No chats yet .*Its own small model answers/.test(page()) || page(); }, 'this Kindle answers', 6000)
+      .home()
+      // the next time it stands there at once, the answer still kept back
+      ['do']('kept back again', hold).launch('computer')
+      .until(function () { return seen.length > 0; }, 'there at once', 2000)
+      .ok(function () { return !/Ask your computer anything/.test(seen.join(' ')) || 'it says ' + seen[0]; }, 'and right')
+      ['do']('the answer comes', free).home();
+  });
+
   T('What its own model writes says so, and has a key to look it up', function (t) {
     clean(t, { model: 'talk' });
     chat(t);

@@ -10,6 +10,7 @@
   KOS.apps.register({
     id: 'settings', name: 'Settings', icon: 'settings', category: 'system',
     description: 'Make KindleOS yours',
+    sections: function () { var l = [], k; for (k in sections) if (sections.hasOwnProperty(k)) l.push(k); return l; }, // (each opens alone by { section, only: true })
     open: function (ctx) {
       var p = ui.page({ title: 'Settings' });
       // back from a section, the summaries show what was just changed
@@ -27,7 +28,8 @@
       function computer() { KOS.computer.known(function (d, changed) { if (changed && ctx.front(p)) { draw(); p.refreshPager(); } }); }
       // { section } opens that section over Settings; with only: true (Find,
       // Notifications) the section alone, so Back returns to where it came from
-      if (!(ctx.params.section && ctx.params.only)) ctx.show(p);
+      // (a section nobody knows, from an old note or a wrong name: Settings itself, never a page that isn't there)
+      if (!(sections.hasOwnProperty(ctx.params.section) && ctx.params.only)) ctx.show(p);
       if (ctx.params.section) section(ctx, ctx.params.section);
 
       function draw() {
@@ -409,6 +411,19 @@
     ['backup', 'Backups', 'The daily one is off, and the last is old']
   ];
 
+  // What the Companion may look at to know its owner, as kernel/petcurious.go names it
+  // (petSeesKinds), and whether it does so unless told otherwise.
+  var PET_LOOKS = [
+    ['reading', 'Reading', 'Your books, when you read, who wrote them', true],
+    ['habits', 'Habits', 'Which you keep, and for how long', true],
+    ['focus', 'Focus', 'Which days you work on', true],
+    ['tasks', 'To-Do', 'When you get things done', true],
+    ['calendar', 'Calendar', 'Your fuller days, and how something went', true],
+    ['games', 'Games', 'What you two play most', true],
+    ['notes', 'Notes', 'What you wrote about yourself there', false],
+    ['journal', 'Journal', 'What you wrote about yourself there', false]
+  ];
+
   function switchRow(list, title, sub, path, def, after) {
     list.appendChild(ui.row({ title: title, sub: sub, end: ui.switchEl(S.get(path, def), function (v) { S.set(path, v); if (after) after(v); }), endCls: 'narrow' }));
   }
@@ -566,9 +581,9 @@
       p.onShow = sync;
       // words typed in Try it are counted as soon as the keyboard goes away
       var offKb = KB.onChange(function (on) {
-        if (!document.body.contains(note)) { offKb(); return; }
-        if (!on && S.get('keyboard.on', true) !== false) { paintLearned(); p.refreshPager(); }
+        if (document.body.contains(note) && !on && S.get('keyboard.on', true) !== false) { paintLearned(); p.refreshPager(); }
       });
+      p.onClose = offKb;
       ctx.show(p);
     },
 
@@ -1003,9 +1018,9 @@
         afterBox.appendChild(h('div', { cls: 'small muted', style: 'margin:0.8rem 0 0.4rem', text: 'Show' }));
         var wallHint = h('div', { cls: 'small muted', style: 'margin-top:0.4rem' });
         function syncShow(v) {
-          ui.line(wallHint, v === 'wall' ? 'The Wall app’s tiles, weather, events and tasks. Taps work its tiles; its menu leaves it.' : 'A big clock, the next event, the weather and the charge. A tap leaves it.');
+          ui.line(wallHint, v === 'wall' ? 'The Wall app’s tiles, weather, events and tasks. Taps work its tiles; its menu leaves it.' : v === 'pet' ? 'The time, and your companion living its day under it. Without one, or with it on Quiet, it is the desk clock.' : 'A big clock, the next event, the weather and the charge. A tap leaves it.');
         }
-        afterBox.appendChild(ui.seg([{ value: 'clock', label: 'Desk clock' }, { value: 'wall', label: 'The Wall' }], S.get('standby.show', 'clock'),
+        afterBox.appendChild(ui.seg([{ value: 'clock', label: 'Desk clock' }, { value: 'wall', label: 'The Wall' }, { value: 'pet', label: 'Companion' }], S.get('standby.show', 'clock'),
           function (v) { S.set('standby.show', v); syncShow(v); }));
         afterBox.appendChild(wallHint);
         syncShow(S.get('standby.show', 'clock'));
@@ -1498,6 +1513,11 @@
         switchRow(l, 'Journal', 'Today’s question comes from it', 'pet.journal', true);
         switchRow(l, 'Weather', 'What it makes of the day: an umbrella, or none', 'pet.weather', true);
         switchRow(l, 'Find', 'Ask it there: “notes from last week”, “what’s tomorrow”', 'pet.find', true, function () { paint(); });
+        // its interest in its owner (kernel/petcurious.go): one question a day, and what it may look at
+        switchRow(l, 'Its question of the day', 'One a day at most, in your talk with it', 'pet.asks', true);
+        var looksOn = 0;
+        U.each(PET_LOOKS, function (k) { if (S.get('pet.sees.' + k[0], k[3]) !== false) looksOn++; });
+        l.appendChild(ui.row({ title: 'What it looks at', sub: 'To know you better: your reading, habits, calendar', wrap: true, end: looksOn + ' of ' + PET_LOOKS.length, chevron: true, onclick: function () { section(ctx, 'petlooks'); } }));
         // its suggestions are made on its Ask page, and nowhere else (kernel/petsuggest.go)
         var kindsOn = 0;
         U.each(TIP_KINDS, function (k) { if (S.get('pet.suggestKinds.' + k[0], true) !== false) kindsOn++; });
@@ -1505,8 +1525,21 @@
           end: S.get('pet.suggest', true) === false || S.get('pet.find', true) === false ? 'Off' : kindsOn === TIP_KINDS.length ? 'On' : kindsOn + ' of ' + TIP_KINDS.length, chevron: true,
           onclick: function () { section(ctx, 'suggestions'); } }));
         rest.appendChild(l);
+        // Where else it shows itself (kernel/petlife.go): each with its switch
+        heading(rest, 'Beside you');
+        var bl = h('div', { cls: 'list boxed' });
+        switchRow(bl, 'In the top bar', 'Its face, and in a word what it would like', 'live.companion', true);
+        switchRow(bl, 'On Home', 'It looks over the edge of a widget now and then', 'pet.peek', true);
+        switchRow(bl, 'On the lock screen', 'Beside the clock, in another pose by the hour', 'pet.clock', true);
+        switchRow(bl, 'Notes in the Journal', 'After a hard day, or when a book has ended', 'pet.notes', true);
+        bl.appendChild(ui.row({ title: 'Beside the clock on the charger', sub: 'Its own day under the time, instead of the desk clock', wrap: true, end: S.get('standby.on', false) && S.get('standby.show', 'clock') === 'pet' ? 'On' : 'Off', chevron: true, onclick: function () { section(ctx, 'display'); } }));
+        rest.appendChild(bl);
         // Its voice (kernel/petsay.go): who writes what its rules have no answer to. Never a cloud.
         heading(rest, 'Its voice');
+        var vl = h('div', { cls: 'list boxed', style: 'margin-bottom:0.8rem' });
+        switchRow(vl, 'A thought of its own', 'This Kindle\u2019s own model may end a sentence for it', 'pet.talkModel', true);
+        rest.appendChild(vl);
+        rest.appendChild(h('div', { cls: 'small muted', style: 'margin-bottom:0.5rem', text: 'Where you ask it (Find), for what its rules can\u2019t answer:' }));
         var voice = S.get('pet.voice', 'rules'), note = h('div', { cls: 'small muted', style: 'margin-top:0.6rem' });
         if (voice !== 'kindle' && voice !== 'computer') voice = 'rules';
         function voiceNote(v) {
@@ -1515,7 +1548,7 @@
               (can ? '' : ' There is no model on this Kindle yet: Settings \u203a AI assistants \u203a This Kindle.')
             : v === 'computer' ? 'What its rules can\u2019t answer, your computer\u2019s own model writes when you tap \u201CWhat do you think?\u201D where you ask it. It is given the question and how your companion is: nothing of your notes, books or calendar, and nothing you told it.' +
               (can ? '' : noPc ? ' No computer is connected: Settings \u203a Your computer.' : ' Your computer has no local AI yet: the app Local AI says how to get it.')
-            : 'It answers by its own rules: at once, with the computer and Wi-Fi off, and nothing is written by a model.');
+            : 'There it answers by its own rules: at once, with the computer and Wi-Fi off, and nothing is written by a model.');
         }
         rest.appendChild(ui.seg([{ value: 'rules', label: 'Its own rules' }, { value: 'kindle', label: 'This Kindle\u2019s model' }, { value: 'computer', label: 'Local AI' }], voice, function (v) {
           function put() { S.set('pet.voice', v); voiceNote(v); p.refreshPager(); }
@@ -1557,6 +1590,23 @@
       }
       p.onShow = paint;
       paint();
+      ctx.show(p);
+    },
+
+    // What the Companion may look at to know its owner (kernel/petcurious.go,
+    // petSeesKinds): a switch each. Notes and the journal are off until wanted.
+    petlooks: function (ctx) {
+      var p = ui.page({ title: 'What it looks at' }), b = p.body;
+      b.appendChild(h('div', { cls: 'small muted', style: 'margin-bottom:0.9rem', text: 'What your companion notices there stands on its page \u201CWhat I know\u201D, and each line can be struck out. Switched off, it says no more about it.' }));
+      var l = h('div', { cls: 'list boxed' });
+      U.each(PET_LOOKS.slice(0, 6), function (k) { switchRow(l, k[1], k[2], 'pet.sees.' + k[0], k[3]); });
+      b.appendChild(l);
+      heading(b, 'What you write');
+      var m = h('div', { cls: 'list boxed' });
+      U.each(PET_LOOKS.slice(6), function (k) { switchRow(m, k[1], k[2], 'pet.sees.' + k[0], k[3]); });
+      b.appendChild(m);
+      b.appendChild(h('div', { cls: 'small muted', style: 'margin-top:0.6rem', text: 'There it looks for sentences about you (\u201CMy sister is called Ana\u201D), and asks before it keeps one. All of it happens on this Kindle; no computer and no cloud gets any of it, and in the Kids profile it learns nothing.' }));
+      p.refreshPager();
       ctx.show(p);
     },
 
@@ -2233,10 +2283,7 @@
         });
       }
       ctx.show(p);
-      var stop = KOS.time.everyMinute(function () {
-        if (stop && !document.body.contains(box)) return stop();
-        load();
-      });
+      p.onClose = KOS.time.everyMinute(function () { if (!document.body.contains(box)) return; load(); });
     },
 
     backup: function (ctx) {

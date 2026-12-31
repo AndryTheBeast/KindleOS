@@ -9,6 +9,12 @@
  * belongs to doesn't show it: it is on its page already. Where the bar has no room beside the
  * title, a mark stands in the bottom bar's corner instead (a low battery stands there anyway).
  *
+ * The Companion has a pill of its own there, after that one (KOS.pet.pal, petaround.js): its face and
+ * the fewest words for what it wants or has to say ("Hungry", "A question", "News"), else its name. A
+ * tap is a talk with it, or its room when it wants something done. It is never counted in "+1", so a
+ * timer's button still opens the timer. Where there is less room it is its face alone, then nothing,
+ * as on a page that has a button of the Companion's own in the bar (a book: "reads along").
+ *
  * What it costs on E-Ink: whole minutes, looked at in the same moment as the clock's own minute,
  * and drawn only when the words are others. A timer's last minute goes in steps of ten seconds.
  * The stopwatch shows minutes, never running seconds. Nothing is asked of the kernel for it.
@@ -23,7 +29,7 @@
 (function (KOS) {
   'use strict';
   var U = KOS.util, ui = KOS.ui, h = ui.h, MIN = 60000;
-  var kinds = [], bar = null, el = null, shown = '', marked = '', timer = null, asked = null;
+  var kinds = [], bar = null, el = null, shown = '', palWas = '', marked = '', timer = null, asked = null;
   var L = KOS.live = {};
 
   // "50 s" in the last minute, "12 min", "2 h 5 min"
@@ -41,7 +47,7 @@
   L.list = function (all) {
     var now = Date.now(), out = [], here = KOS.shell.current;
     U.each(kinds, function (k) {
-      if (!L.on(k) || !k.kids && !KOS.kids.allows(k.app) || !all && k.id !== 'ai' && (here === k.app || here === k.also)) return; // (an answer has the app that writes it)
+      if (k.pal || !L.on(k) || !k.kids && !KOS.kids.allows(k.app) || !all && k.id !== 'ai' && (here === k.app || here === k.also)) return; // (an answer has the app that writes it)
       var x = null;
       try { x = k.get(now, all); } catch (e) { if (window.console) console.log(e); }
       if (!x) return;
@@ -90,18 +96,48 @@
   }
   L.button = function (before) { return button(L.list(), before); };
 
+  // The Companion's own: its face and a word. Not in its own room, and not where it isn't to be seen.
+  function pal() {
+    var k = null;
+    U.each(kinds, function (x) { if (x.pal) k = x; });
+    if (!k || !KOS.pet || !L.on(k) || !KOS.kids.allows('pet') || KOS.shell.current === 'pet') return null;
+    if (bar && bar.shows && bar.shows('pet')) return null; // (a book's bar has its button already: the same face twice)
+    return KOS.pet.pal();
+  }
+  function palButton(p) {
+    var says = p.word === p.name ? 'Talk to ' + p.name : p.name + ': ' + p.word;
+    return h('button', { cls: 'btn small lv-pal', html: (p.asleep ? KOS.face.asleep() : KOS.icon('pet')) + '<span class="lv-w">' + U.esc(p.word) + '</span>', 'aria-label': says, 'data-kind': 'the Companion', onclick: function () {
+      // (hungry, or in need of a wash: that is done in its room)
+      if (p.wish) KOS.shell.launch('pet', null, { stack: true }); else KOS.pettalk.go();
+    } });
+  }
+  // Both, in one piece: with less room the pet gives up its word, then its place (ui.fitPill).
+  function both(l, p) {
+    var b = button(l);
+    if (!p) return b;
+    var pb = palButton(p), box = h('span', { cls: 'lv-two' }, b ? [b, pb] : [pb]);
+    box.kosFull = function () { U.removeClass(pb, 'face'); if (pb.parentNode !== box) box.appendChild(pb); };
+    box.kosLess = function () {
+      if (!U.hasClass(pb, 'face')) { U.addClass(pb, 'face'); return true; }
+      if (b && pb.parentNode === box) { box.removeChild(pb); return true; }
+      return false;
+    };
+    return box;
+  }
+
   // Looks again; draws only what is other than before.
   function look() {
     clearTimeout(timer);
     timer = null;
     clearTimeout(asked);
     asked = null;
-    var l = L.list(), next = 0, says = l.map(function (x) { return x.id + x.text; }).join('|');
+    var l = L.list(), next = 0, says = l.map(function (x) { return x.id + x.text; }).join('|'), p = pal(), pals = p ? [p.kind, p.name, p.word, p.asleep].join('|') : '';
     U.each(l, function (x) { if (x.next && (!next || x.next < next)) next = x.next; });
     if (next) timer = setTimeout(function () { KOS.drawn(look); }, next + 30);
-    if (says !== shown || bar && l.length && !el) {
+    if (says !== shown || pals !== palWas || bar && (l.length || p) && !el) {
       shown = says;
-      el = button(l);
+      palWas = pals;
+      el = both(l, p);
       if (bar) bar.setLive(el, mark);
     }
     mark();
@@ -123,7 +159,7 @@
     if (bar && bar !== on && bar.setLive) bar.setLive(null);
     bar = on && on.setLive ? on : null;
     el = null;
-    shown = '';
+    shown = palWas = '';
     look();
   };
   L.start = function () {
@@ -258,11 +294,6 @@
     return { text: SAYS[a.state][0], title: a.title || app.name, sub: (app.name || '') + ' · ' + SAYS[a.state][1] + (l.length > 1 ? ' · and ' + (l.length - 1) + ' more' : ''), left: 6e8, open: a.open };
   } });
 
-  // (off until it is turned on: a Companion asks often)
-  var WISH = { food: 'Hungry', sleep: 'Tired', wash: 'A wash', play: 'Play', cuddle: 'A cuddle' };
-  L.add({ id: 'pet', name: 'What the Companion wants', app: 'pet', icon: 'pet', off: true, get: function () {
-    var g = KOS.pet && KOS.pet.open() && KOS.pet.peek();
-    if (!g || !WISH[g.wish] || g.asleep || g.egg) return null;
-    return { text: WISH[g.wish], title: g.name, sub: 'Would like ' + { food: 'something to eat', sleep: 'to sleep', wash: 'a wash', play: 'a game', cuddle: 'a cuddle' }[g.wish], left: 95e7, open: to('pet') };
-  } });
+  // (its name here, for its switch in Settings; what it says is KOS.pet.pal's)
+  L.add({ id: 'companion', name: 'Your companion', app: 'pet', icon: 'pet', pal: true, get: function () { return null; } });
 })(window.KOS);

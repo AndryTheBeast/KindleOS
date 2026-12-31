@@ -54,6 +54,7 @@ function some() {
       { id: 'h3', name: 'Water', icon: 'drop', target: 7, log: log('1111011111111011111'), created: now - 30 * DAY }],
     'journal/entries': journal,
     'pet/state': pet(noon(), 12, 2),
+    ...petLife(noon(), (n) => dayKey(noon() + n * DAY), 0),
     'focus/log': [0, 0, 1, 2, 2, 4, 5].map((n) => ({ date: ymd(-n), minutes: 25 })),
     'clock/cities': [{ id: 'tk', name: 'Tokyo', tz: 'Asia/Tokyo', off: 540, dst: '' }, { id: 'ny', name: 'New York', tz: 'America/New_York', off: -300, dst: 'us' }],
     'clock/alarms': [{ id: 'a1', time: ALARM(), days: [1, 2, 3, 4, 5], on: true, sunrise: 20, level: 12, label: 'Work' }, { id: 'a2', time: '09:30', days: [], on: false, sunrise: 0, level: 24, label: '' }],
@@ -128,6 +129,28 @@ function pet(now, days, own, all) {
     read: reading(now, days, all),
     marks: Array.from({ length: Math.min(days + 1, 400) }, (_, i) => { const d = days + 1 > 400 ? Math.round(i * days / 399) : i; return Object.assign({ d }, size(d)); })
   });
+}
+
+// What it was told, the talks it has had, its question of the day, its notes in
+// the Journal and what it makes of the names in a book (kernel/pettalk.go,
+// petcurious.go, petlife.go). `many`: as full as it gets.
+function petLife(now, ymd, many) {
+  const told = [['My name is Ada.', 9], ['My sister is called Ana.', 8], ['I live in Porto.', 7], ['I\u2019m a teacher.', 6], ['I love old maps.', 5], ['I don\u2019t like horror.', 5], ['My best friend is Tiago.', 3], ['I could eat soup every day.', 1],
+    ['My grandmother lives in a small house by the sea and bakes an apple cake with cinnamon every single Sunday afternoon in winter.', 1]]
+    .concat(Array.from({ length: many ? 190 : 0 }, (_, i) => ['I like ' + ['the colour', 'the smell', 'the sound'][i % 3] + ' of thing number ' + (i + 1) + '.', 1])).slice(0, 200)
+    .map((x, i) => ({ id: i + 1, text: x[0], at: now - x[1] * DAY }));
+  const line = (id, who, text, more) => Object.assign({ id, who, text, at: now - 7200000 + id * 60000 }, more || {});
+  const talk = [line(1, 'pet', 'Hello, Ada. How is your day going?', { mood: 'glad' }), line(2, 'you', 'I am tired'),
+    line(3, 'pet', 'Then sit down with me. What took the most out of you?', { mood: 'calm' }), line(4, 'you', 'what do you think about hedgehogs?'),
+    line(5, 'pet', 'I think hedgehogs are very shy and very clever. Do you like them?', { by: 'kindle' }), line(6, 'you', 'write me a poem'),
+    line(7, 'pet', 'The rain came by, and stayed for tea.\nIt tapped the glass, and talked to me.\nI told it all I know of you.\nIt said: \u201cHow nice. I like them too.\u201d', { mood: 'glad' }), line(8, 'you', 'I have a new job'),
+    line(9, 'pet', 'A new job! Are you more glad, or more nervous?', { quick: ['Glad', 'Nervous', 'Both'], keep: { text: 'I have a new job.' } })];
+  const out = { 'pet/knows': { told, next: told.length },
+    'pet/asks': { day: ymd(0), id: 'travel', text: 'Where would you like to travel, if you could leave tomorrow?', next: 3, days: [{ id: 1, text: 'I have an exam.', what: 'exam', day: ymd(3) }, { id: 2, text: 'I have a dentist appointment at 10.', what: 'the dentist', day: ymd(5), time: '10:00' }], was: { travel: { day: ymd(0), n: 1 } } },
+    'pet/life': { begun: true, day: ymd(0), notes: [{ day: ymd(0), kind: 'mark', text: 'You marked this today: \u201cIt is good to have an end to journey toward; but it is the journey that matters, in the end\u201d. I went back to it, too.' }, { day: ymd(-1), kind: 'hard', text: 'Ada had a hard day. I moved up on the rug.' }] },
+    ['pet/talk-' + ymd(0)]: { lines: talk, next: talk.length } };
+  for (let i = 1; i <= (many ? 60 : 3); i++) out['pet/talk-' + ymd(-i)] = { lines: talk.slice(0, 2 + (i * 2) % 7).map((l) => Object.assign({}, l, { at: l.at - i * DAY })), next: 9 };
+  return out;
 }
 
 // names and texts a person writes: these get long, or many
@@ -237,10 +260,11 @@ exports.write = (dir, kind, epub) => {
   // (the simulator shows sample highlights when there is no file of them)
   if (kind === 'none') { fs.writeFileSync(path.join(docs, 'My Clippings.txt'), ''); return; }
   const all = some();
+  if (kind === 'lots') Object.assign(all, petLife(noon(), (n) => dayKey(noon() + n * DAY), true)); // (its own many: 200 sentences, 61 talks)
   for (const key of Object.keys(all)) {
     let v = all[key]; const app = key.split('/')[0];
-    if (kind === 'long') v = lengthen(v, '', app);
-    if (kind === 'lots' && !/^(bin|wall|focus)\//.test(key)) v = multiply(v);
+    if (kind === 'long' && !/^pet\/(told|asks|life|talk)/.test(key)) v = lengthen(v, '', app);
+    if (kind === 'lots' && !/^(bin|wall|focus|pet)\//.test(key)) v = multiply(v);
     if (kind === 'lots' && key === 'pet/state') v = pet(noon(), 500, 24, true); // an old one: a full album, a chart of more days than it has bars, every thing the shop has
     const f = path.join(data, key + '.json'); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(v));
   }

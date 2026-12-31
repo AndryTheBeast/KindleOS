@@ -253,7 +253,7 @@
 
   // ------------------------------------------------------------ window manager
 
-  var view, stack = []; // [{app, page}]
+  var view, stack = []; // [{app, page, of: what one opening of the app has begun}]
   var shell = KOS.shell = {};
 
   function mount(page) {
@@ -271,7 +271,17 @@
     if (page.refreshPager) page.refreshPager();
     if (KOS.live) KOS.live.at(page.bar ? page : null);
     if (shell.updateNav) shell.updateNav();
+    setTimeout(function () { KOS.events.emit('shown'); }, 0);
   }
+  // Is the page that el stands on under another one, to come back? (Off the screen a page isn't in the
+  // document: whoever took that for "gone" let it go for good. The Companion's small figure under a book
+  // stayed awake all evening once "Who is who" had lain over the book, 31 Dec 2026.)
+  shell.holds = function (el) {
+    var i;
+    while (el.parentNode) el = el.parentNode;
+    for (i = 0; i < stack.length; i++) if (stack[i].page.el === el) return true;
+    return false;
+  };
 
   // A page that another one opens over comes back where it was being read (off
   // the screen the browser forgets it: Back always showed the top. 2026-12-25).
@@ -305,13 +315,28 @@
     else if (!top && homePager) homePager.update();
   };
 
+  // What an app began for all of its pages, a listener most of all, ends when the last of them
+  // has gone: ctx.onEnd(fn). A page's own onClose is no place for it where an app may open
+  // straight on one thing (a task from Find, the pet's talk): the page behind is never shown
+  // then, so never closed, and what it had begun held on to it for good (30 Dec 2026).
+  function ended(top) {
+    var me = top && top.of;
+    if (!me || !me.ends.length) return;
+    for (var i = 0; i < stack.length; i++) if (stack[i].of === me) return;
+    var l = me.ends;
+    me.ends = [];
+    U.each(l, function (fn) { try { fn(); } catch (e) { if (window.console) console.log(e); } });
+  }
+
   function makeCtx(app, params) {
+    var me = { ends: [] };
     return {
       app: app,
+      onEnd: function (fn) { me.ends.push(fn); },
       params: params || {},
       show: function (page) {
         placeOf(stack[stack.length - 1]);
-        stack.push({ app: app, page: page });
+        stack.push({ app: app, page: page, of: me });
         setSilk(!(app.fullscreen || page.fullscreen)); // a book has the whole screen, its contents page the bottom bar
         mount(page);
         KOS.screen.changed(1);
@@ -319,7 +344,8 @@
       replace: function (page) {
         var top = stack.pop();
         if (top && top.page.onClose) top.page.onClose();
-        stack.push({ app: app, page: page });
+        stack.push({ app: app, page: page, of: me });
+        ended(top);
         setSilk(!(app.fullscreen || page.fullscreen));
         mount(page);
         KOS.screen.changed(1);
@@ -393,6 +419,7 @@
     while (stack.length) {
       var top = stack.pop();
       if (top.page.onClose) try { top.page.onClose(); } catch (e) {}
+      ended(top);
     }
   }
 
@@ -404,6 +431,7 @@
     if (sure !== true && asks(false, function () { shell.back(true); })) return;
     var top = stack.pop();
     if (top && top.page.onClose) try { top.page.onClose(); } catch (e) {}
+    ended(top);
     if (!stack.length) return shell.home();
     var prev = stack[stack.length - 1];
     if (prev.app && prev.app.id) shell.current = prev.app.id;
@@ -782,8 +810,8 @@
   }
   // The clock and the battery % centred by their ink, like the icons beside them.
   function centreBarText() {
-    ui.inkCentre(sb.clock, '0123456789');
-    ui.inkCentre(sb.batt && sb.batt.firstChild, '0123456789');
+    ui.inkCentre(sb.clock, '0');
+    ui.inkCentre(sb.batt && sb.batt.firstChild, '0');
     // (the battery is drawn in the pixels of this text size)
     if (sb.batt && shell.status.battery !== undefined && sb.batt.lastChild) {
       sb.batt.removeChild(sb.batt.lastChild);
@@ -823,7 +851,7 @@
     if (sb.batt.getAttribute('data-v') !== b) {
       sb.batt.setAttribute('data-v', b);
       sb.batt.innerHTML = '<span class="sk-pct">' + U.esc(s.battery + '%') + '</span>' + batteryIcon(s.battery, s.charging);
-      ui.inkCentre(sb.batt.firstChild, '0123456789');
+      ui.inkCentre(sb.batt.firstChild, '0');
       levelBar();
     }
     // The status got wider or narrower: re-fit the middle of the bar. For the battery's figures
@@ -1256,12 +1284,13 @@
     var dEl = h('span', { cls: 'hh-date' }), gEl = h('span', { cls: 'hh-greet' });
     head.appendChild(h('div', { cls: 'home-head' }, [dEl, gEl]));
     // the clock on its tab centred by its digits' ink, as every page's title
-    // (by the line box alone it sat 5 px low at 140%: the Kindle's pixel audit)
-    function centreClock() { if (tabT.parentNode) { ui.inkCentre(tabT, '0123456789', tabT.parentNode); ui.inkAcross(tabT, tabT.parentNode); } }
+    // (by the line box alone it sat 5 px low at 140%: the Kindle's pixel audit; and by all ten
+    // figures 4 px high in its Mono, whose 3, 4, 5, 7 and 9 hang below the line as a "g" does)
+    function centreClock() { if (tabT.parentNode) { ui.inkCentre(tabT, '0', tabT.parentNode); ui.inkAcross(tabT, tabT.parentNode); } }
     // widgets that show a time of day are drawn again with the minute: Home
     // is where the Kindle rests, and the World clock stood still on it (the
     // Kindle's full run, 2026-12-22: read just before a minute turned)
-    var minuteW = [];
+    var minuteW = [], wBox = null;
     // measured on the page: before Home was on it, a long name stayed cut
     // ("Good morning, AndryTheB…") until the next minute (Kindle, 2026-12-23)
     function greet() { ui.greet(gEl, KOS.kids.on() ? 'Kids profile' : KOS.time.greeting() + (s.get('owner') ? ', ' + s.get('owner') : ''), KOS.kids.on() ? 'Kids' : ''); }
@@ -1269,6 +1298,7 @@
       ui.put(tabT, KOS.time.clock());
       centreClock();
       U.each(minuteW, function (m) { if (document.body.contains(m.box)) { try { m.w.render(m.box); } catch (e) {} } });
+      if (wBox && KOS.pet) KOS.pet.overEdge(wBox); // (the Companion looks over an edge, or no longer)
       dEl.textContent = KOS.time.dateLong();
       greet();
     });
@@ -1285,7 +1315,10 @@
       var nCols = ids.length + (ids.length < 3 ? 1 : 0);
       var wList = (window.innerWidth / remPx() - 1.5) / Math.max(1, nCols) - 0.7 < 6;
       var wRow = h('div', { cls: 'cols' });
-      head.appendChild(h('div', { cls: 'widgets' + (wList ? ' wlist' : '') }, [wRow]));
+      wBox = h('div', { cls: 'widgets' + (wList ? ' wlist' : '') }, [wRow]);
+      head.appendChild(wBox);
+      // (once the widgets have their words and their size; and again when it says something else)
+      if (KOS.pet) KOS.pet.watch(wBox, function () { setTimeout(function () { KOS.pet.overEdge(wBox); }, 60); });
       U.each(ids, function (id, i) {
         var w = widgetDefs[id];
         var cell = h('div');
@@ -1491,7 +1524,16 @@
       if (live) {
         if (live.parentNode) live.parentNode.removeChild(live);
         picker.parentNode.insertBefore(live, picker);
-        if (live.getBoundingClientRect().left < tabT.parentNode.getBoundingClientRect().right + 0.6 * remPx()) picker.parentNode.removeChild(live);
+        if (!ui.fitPill(live, function () { return live.getBoundingClientRect().left >= tabT.parentNode.getBoundingClientRect().right + 0.6 * remPx(); })) picker.parentNode.removeChild(live);
+        else {
+          // (on the bar's middle, as in every app: the category beside it has a line of its own, and took it
+          // 2 px down with it, 4 in the serif: 30 Dec 2026)
+          var pill = live.querySelector('.btn') || live, br = picker.parentNode.getBoundingClientRect();
+          live.style.position = 'relative';
+          live.style.top = '0px';
+          var pr = pill.getBoundingClientRect();
+          live.style.top = Math.round(((br.top + br.bottom) - (pr.top + pr.bottom)) * 50) / 100 + 'px';
+        }
       }
       if (liveTold) liveTold();
     }
@@ -1501,6 +1543,8 @@
       var n = picker.firstChild, tab = tabT.parentNode;
       if (!n || !tab || !tab.offsetWidth) return;
       n.style.maxWidth = '';
+      picker.style.position = 'relative';
+      picker.style.top = '0px';
       var over = tab.getBoundingClientRect().right + 0.6 * remPx() - picker.getBoundingClientRect().left;
       if (over > 0) n.style.maxWidth = Math.floor(n.offsetWidth - over) + 'px';
       // the triangle in the middle of the name's small letters, by the line
@@ -1512,6 +1556,10 @@
       tri.style.top = '0px';
       var b = tri.getBoundingClientRect();
       if (x) tri.style.top = Math.round(base - x.above / 2 - (b.top + b.bottom) / 2) + 'px';
+      // and both on the bar's middle by the ink of a capital: the word stood 1.5 px low, 3.5 in the serif
+      // (30 Dec 2026, seen beside the Companion's pill)
+      var cap = ui.inkOf(fontOf(n), 'H'), br = picker.parentNode.getBoundingClientRect();
+      if (cap) picker.style.top = Math.round((br.top + br.bottom) / 2 - (base - cap.above / 2)) + 'px';
     }
     function fontOf(el) { var c = window.getComputedStyle(el); return c.fontStyle + ' ' + c.fontWeight + ' ' + c.fontSize + ' ' + c.fontFamily; }
     function remPx() { return parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16; }
@@ -1663,9 +1711,10 @@
   });
 
   // A system page (Find, Notifications): not an app, but shown like one.
-  shell.systemCtx = function (id, name) {
+  // (over: on top of the page one is on, and Back leads there)
+  shell.systemCtx = function (id, name, over) {
     var ctx = makeCtx({ id: id, name: name });
-    closeAll();
+    if (!over || !stack.length) closeAll();
     shell.current = id;
     return ctx;
   };
@@ -1703,8 +1752,10 @@
   // (petask.js), answers in one line over the results, and looks a word up in
   // the dictionaries and the Wikipedia pack of this Kindle. Without one, or
   // with it kept to its room, this is Find as ever.
-  shell.openFind = function () {
-    var ctx = shell.systemCtx('__find', 'Find');
+  // (text: something to look for at once: the Companion passes on what it was asked, pettalk.js;
+  // over: Back leads to the page it was asked on)
+  shell.openFind = function (text, over) {
+    var ctx = shell.systemCtx('__find', 'Find', over);
     var p = ui.page({ title: 'Find' });
     var LONG = 'Search apps, notes, tasks, events…';
     var q = ui.input('', ui.hint(LONG, 'Search everything'));
@@ -2053,6 +2104,7 @@
     var kbOff = KOS.keyboard && KOS.keyboard.onChange ? KOS.keyboard.onChange(function () { setTimeout(place, 0); }) : null;
     var lookOff = KOS.settings.onChange(function (ch) { if ('textScale' in ch || 'font' in ch || 'bigTargets' in ch) setTimeout(function () { if (!closed) hint(); }, 0); });
     p.onClose = function () { closed = true; hush(); if (findAgain === again) findAgain = null; if (kbOff) kbOff(); if (lookOff) lookOff(); };
+    if (typeof text === 'string' && text) q.value = text;
     who();
     run(false);
     ctx.show(p);
@@ -2060,7 +2112,7 @@
     place();
     // the Companion comes, changes its look, or is sent to its room: the page follows
     if (KOS.pet && KOS.petask) KOS.pet.watch(p.el, function () { var was = pet ? pet.name : ''; who(); if ((pet ? pet.name : '') !== was) run(true); });
-    setTimeout(function () { try { q.focus(); } catch (e) {} }, 50);
+    if (!q.value) setTimeout(function () { try { q.focus(); } catch (e) {} }, 50); // (what is asked already needs no keys: the answer has the room)
   };
 
   function appTile(a, cols, onclick) {

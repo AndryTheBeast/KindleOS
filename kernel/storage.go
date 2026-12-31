@@ -50,7 +50,7 @@ func DefaultSettings() map[string]any {
 		// left: the line about the books it leaves out
 		"books": map[string]any{"folders": map[string]any{}, "left": true},
 		// what the top bar tells of (ui/js/live.js), each kind by its name
-		"live":     map[string]any{"timer": true, "cook": true, "stopwatch": true, "focus": true, "alarm": true, "event": true, "download": true, "battery": true, "ai": true, "pet": false},
+		"live":     map[string]any{"timer": true, "cook": true, "stopwatch": true, "focus": true, "alarm": true, "event": true, "download": true, "battery": true, "ai": true, "companion": true},
 		"location": map[string]any{"name": "", "lat": 0.0, "lon": 0.0, "zone": ""},
 		// a desk clock on the charger (standby.go, KOS.standby)
 		"standby": map[string]any{"on": false, "after": 2},
@@ -124,7 +124,14 @@ func DefaultSettings() map[string]any {
 			// its card on the lock screen at the two ends of the day (petaround.go)
 			"morning": true, "evening": true,
 			// its quiet suggestions on its Ask page, and the kinds it may make (petsuggest.go)
-			"suggest": true, "suggestKinds": map[string]any{"alarm": true, "overdue": true, "habit": true, "book": true, "journal": true, "backup": true}},
+			"suggest": true, "suggestKinds": map[string]any{"alarm": true, "overdue": true, "habit": true, "book": true, "journal": true, "backup": true},
+			// its question of the day, and what it may look at to know its owner better (petcurious.go)
+			"asks": true, "sees": map[string]any{"reading": true, "habits": true, "focus": true, "tasks": true, "calendar": true, "games": true, "notes": false, "journal": false},
+			// more of it about (petlife.go): beside the clock on the lock screen, over a widget's edge on
+			// Home, its little notes in the Journal
+			"clock": true, "peek": true, "notes": true,
+			// this Kindle's model may end a sentence for it in the talk (pettalk.go)
+			"talkModel": true},
 		// Highlights review: new highlights that join the review each day.
 		"highlights": map[string]any{
 			"newPerDay": 5,
@@ -199,10 +206,32 @@ func OpenJSONStore(path string, mode os.FileMode, defaults map[string]any) (*JSO
 	return s, nil
 }
 
+// Get reads one value of the first level ("theme", "lockscreen"); Path reads
+// further in. What they give is the caller's own: a map still in use here was
+// written by the next save while somebody read it, which ends the program.
 func (s *JSONStore) Get(key string) any {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	return s.data[key]
+	return ownCopy(s.data[key])
+}
+
+// ownCopy is a value of JSON with its maps and lists made anew.
+func ownCopy(v any) any {
+	switch x := v.(type) {
+	case map[string]any:
+		m := make(map[string]any, len(x))
+		for k, e := range x {
+			m[k] = ownCopy(e)
+		}
+		return m
+	case []any:
+		l := make([]any, len(x))
+		for i, e := range x {
+			l[i] = ownCopy(e)
+		}
+		return l
+	}
+	return v
 }
 
 // Path reads a nested value such as "lockscreen.liveClock".
@@ -217,7 +246,7 @@ func (s *JSONStore) Path(path string) any {
 		}
 		cur = m[p]
 	}
-	return cur
+	return ownCopy(cur)
 }
 
 func (s *JSONStore) Bool(path string, def bool) bool {
@@ -364,13 +393,21 @@ func deepMerge(dst, src map[string]any) {
 		if v == nil {
 			delete(dst, k)
 		} else {
-			dst[k] = v
+			// (a copy: src goes out as an event as well, and pages read it while
+			// the next change is written into dst)
+			dst[k] = ownCopy(v)
 		}
 	}
 }
 
 // writeFileAtomic avoids half-written files if the Kindle dies mid-write.
 func writeFileAtomic(path string, b []byte, mode os.FileMode) error {
+	t0 := time.Now()
+	defer func() { // (a page gives up after 30 s: the log says then what it waited for)
+		if d := time.Since(t0); d > 3*time.Second {
+			log.Printf("slow storage: %s (%d bytes) took %.1f s to write", filepath.Base(path), len(b), d.Seconds())
+		}
+	}()
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}

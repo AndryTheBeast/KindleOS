@@ -246,11 +246,20 @@
   // animal that was chosen (pet-fox), an egg while it is one (pet-egg), the general one while there is
   // nobody, or no drawing of that animal. Who it is, petaround.js says. What hangs on the screen
   // changes where it hangs: no page is drawn anew for it.
+  // (its eyes are the last two dots of one height: before them come the feelers of the bookworm)
+  var DOT = '<circle cx="([\\d.]+)" cy="([\\d.]+)" r="([\\d.]+)" class="f"/>', EYES = new RegExp(DOT + '(?=<circle cx="[\\d.]+" cy="\\2" )' + DOT + '(?![^]*<circle cx="([\\d.]+)" cy="([\\d.]+)" r="[\\d.]+" class="f"/><circle cx="[\\d.]+" cy="\\8" )');
+  function shut(all, x1, y, r1, x2) {
+    var w = Math.max(1.05, +r1 * 1.25);
+    function lid(x) { return '<path stroke-width="1.4" d="M' + (Math.round((x - w) * 100) / 100) + ' ' + (Math.round((+y - 0.25) * 100) / 100) + 'q' + (Math.round(w * 100) / 100) + ' 1.3 ' + (Math.round(2 * w * 100) / 100) + ' 0"/>'; }
+    return lid(+x1) + lid(+x2);
+  }
   var KEPT = 'kos.face', who = '';
   try { who = window.localStorage.getItem(KEPT) || ''; } catch (e) { /* asked for a moment later */ }
   KOS.face = {
     of: function (kind) { return kind && I.hasOwnProperty('pet-' + kind) ? 'pet-' + kind : 'pet'; },
     now: function () { return KOS.face.of(who); },
+    // asleep: the same face with its eyes shut
+    asleep: function () { return KOS.icon('pet').replace(/ data-face="1"/, '').replace(EYES, shut); },
     // kind: an animal, 'egg', or '' for nobody (or nobody to be seen: the Kids profile, a locked app)
     wear: function (kind) {
       var was = KOS.face.now();

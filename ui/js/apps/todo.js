@@ -474,7 +474,7 @@
       KOS.events.on('kvChanged', onKv);
       KOS.events.on('share', onShare);
       KOS.events.on('day', render); // midnight: what is due today is another list
-      p.onClose = function () { KOS.events.off('day', render); KOS.events.off('kvChanged', onKv); KOS.events.off('share', onShare); };
+      ctx.onEnd(function () { KOS.events.off('day', render); KOS.events.off('kvChanged', onKv); KOS.events.off('share', onShare); });
       // a shared list is brought up to date when To-Do opens
       loadShares(function () {
         if (!shares.length) return;

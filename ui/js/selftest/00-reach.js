@@ -75,6 +75,7 @@
     at.part = 'letters cut off'; shorn(document.body, window, out);
     at.part = 'round corners'; corners(document.body, window, out);
     at.part = 'the empty pages'; alike(out);
+    at.part = 'keys that touch'; touching(out);
     at.part = 'sums gone wrong'; rubbish(out);
     at.part = 'the message'; stands(out);
     at.part = 'an app’s own page';
@@ -83,6 +84,33 @@
     at.part = '';
     return out;
   };
+  // Two framed keys with no room between them. A group of keys that wraps gives its last row's
+  // room back (margin-bottom: -0.5rem), so a second group put under it began on the first one's
+  // frame: "Quiet" and "Not now" in the talk with the Companion. The user saw it in a picture; the
+  // page sweep had known the fault, the self-tests hadn't (30 Dec 2026).
+  function touching(out) {
+    var l = document.querySelectorAll('.btn'), b = [], rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 19, i, j;
+    for (i = 0; i < l.length && b.length < 80; i++) {
+      var r = l[i].getBoundingClientRect();
+      if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.top >= window.innerHeight) continue;
+      for (var p = l[i], no = false; p && p.nodeType === 1 && !no; p = p.parentNode) no = /(^|\s)(seg|keys|pager|kbd)(\s|$)/.test(typeof p.className === 'string' ? p.className : '');
+      if (!no) b.push([l[i], r, layerOf(l[i])]);
+    }
+    for (i = 0; i < b.length; i++) for (j = i + 1; j < b.length; j++) {
+      if (b[i][2] !== b[j][2] || b[i][0].contains(b[j][0]) || b[j][0].contains(b[i][0])) continue;
+      var u = b[i][1], v = b[j][1];
+      var across = Math.max(u.left, v.left) - Math.min(u.right, v.right), down = Math.max(u.top, v.top) - Math.min(u.bottom, v.bottom);
+      if (!(down < -0.5 * rem && across < 0.2 * rem || across < -0.5 * rem && down < 0.2 * rem)) continue;
+      out.push('the keys \u201C' + words(b[i][0]) + '\u201D and \u201C' + words(b[j][0]) + '\u201D stand ' + Math.round(Math.max(across, down) * 10) / 10 + ' px apart');
+      return;
+    }
+  }
+  // what a thing lies in: a sheet over the page has keys of its own, and so has the bar at a page's foot,
+  // and each of several dialogs one over another
+  function layerOf(el) {
+    for (var p = el; p && p !== document.body; p = p.parentNode) if (p.parentNode && p.parentNode.id === 'overlay' || p.id === 'silk' || p.id === 'toast' || /(^|\s)(scrim|bar|foot|composer|page)(\s|$)/.test(typeof p.className === 'string' ? p.className : '')) return p;
+    return null;
+  }
   // An icon wider than the button it is in lies over what stands beside it (the
   // bottom bar's favourites, put in while the keyboard hid the bar, 2026-12-24).
   // The system's own short words, cut or past the box they stand in: "Nothing

@@ -41,6 +41,7 @@ package main
 // brings it back. Everything about it stays on the Kindle.
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"math"
@@ -165,6 +166,13 @@ type petState struct {
 	LooksAt []int       `json:"looksAt,omitempty"`
 	ReadsAt []int       `json:"readsAt,omitempty"`
 
+	// Talking (pettalk.go): the day of the last talk and what was said to it
+	// that day, everything ever said to it, and the last day that was a hard one.
+	TalkDay string `json:"talkDay,omitempty"`
+	TalkN   int    `json:"talkN,omitempty"`
+	Talks   int    `json:"talks,omitempty"`
+	HardDay string `json:"hardDay,omitempty"`
+
 	found *petFound // what the look that is being answered has brought (never kept)
 	home  int       // called back just now, after so many days and one (never kept): the diary says so
 }
@@ -263,6 +271,16 @@ type petKeeper struct {
 	booksAt  time.Time
 	was      *petWas         // the state as load last saw it: what save compares with, for the diary
 	strk     map[string]bool // what its owner struck out of what it knows, as load last saw it
+	// the talk (pettalk.go): its opening line until something is said back, the
+	// model at work on a sentence, and a child's talk, which is kept nowhere else
+	talkOpen  *petLine
+	thinkStop context.CancelFunc
+	ends      func(ctx context.Context, system, user, begin string, max int) (string, error) // (the tests' stand-in for the model)
+	kidsTalk  *petTalkDay
+	kidsAt    time.Time
+	// when it looked for news last (petlife.go); what it found is kept, this is not
+	looked    time.Time
+	lookedDay string
 }
 
 func newPet(k *Kernel) *petKeeper { return &petKeeper{k: k} }
@@ -729,13 +747,9 @@ func (p *petKeeper) face(s *petState, t time.Time) (*petFace, petScene, time.Dur
 	}
 	switch f.Where {
 	case "room":
-	case "garden":
-		sky := p.sky(t)
-		sc.Place, sc.Sky, sc.Snowy, sc.Season = f.Where, sky.Kind, sky.Snowy, p.season(t)
-	case "library":
-		sc.Place, sc.Books = f.Where, p.shelf(false)
 	default:
 		sc.Place = f.Where
+		p.furnish(&sc, t)
 	}
 	there := p.lineIn(s.Said, sc, name)
 	switch {
@@ -792,7 +806,7 @@ func (p *petKeeper) face(s *petState, t time.Time) (*petFace, petScene, time.Dur
 	case s.Missed > 0 && ms < s.Back:
 		f.Mood = "glad"
 		if s.Missed >= 7 {
-			f.Line = name + " has waited for you, and is so glad you are here."
+			f.Line = name + " is so glad that you are here."
 		} else {
 			f.Line = "You are back! " + name + " is glad to see you."
 		}
@@ -818,6 +832,9 @@ func (p *petKeeper) face(s *petState, t time.Time) (*petFace, petScene, time.Dur
 		f.Mood, f.Line = "sleepy", petSay(petWish["sleep"], s.Said, name)
 	case f.Wish != "":
 		f.Mood, f.Line = "wants", petSay(petWish[f.Wish], s.Said, name)
+		if g := s.ownGame(); f.Wish == "play" && g != "" && s.Said%2 == 0 { // (fond of what you two play most)
+			f.Line = name + " would like to play " + g + " with you."
+		}
 	case bedtime && there != "":
 		f.Mood, f.Line = "sleepy", petSay(petLateAway, s.Said/2, name)
 		if s.Said%2 == 1 { // it still looks about, where it is
@@ -833,6 +850,8 @@ func (p *petKeeper) face(s *petState, t time.Time) (*petFace, petScene, time.Dur
 		f.Mood, f.Line = "glad", p.feastLine(s, feasts, t)
 	case len(s.Mess) > 0 && s.Said%2 == 0:
 		f.Line = "Something lies on the floor."
+	case s.Said%2 == 0 && p.newsFor(s, t) != "": // something is new today (petlife.go): said every other time
+		f.Line = p.newsFor(s, t)
 	case s.Said%3 == 1 && p.powerLine(s.Said/3, name) != "": // the charger is in, or the battery is low: said now and then
 		f.Line = p.powerLine(s.Said/3, name)
 	case there != "":
@@ -1775,6 +1794,8 @@ func (p *petKeeper) routes(mux *routeMux) {
 	p.diaryRoutes(mux)
 	p.knowsRoutes(mux)
 	p.sayRoutes(mux)
+	p.talkRoutes(mux)
+	p.lifeRoutes(mux)
 	p.friendRoutes(mux)
 	p.awayRoutes(mux)
 	size := func(r *http.Request) (int, int) {

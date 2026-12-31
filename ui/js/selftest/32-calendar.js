@@ -294,7 +294,7 @@
     tapCell(t, function () { return D.ymd(1).slice(0, 7) === D.ymd(0).slice(0, 7) ? D.ymd(1) : D.ymd(0); }, 'tap tomorrow (or today at a month’s end)')
       .ok(function () { return D.ymd(1).slice(0, 7) !== D.ymd(0).slice(0, 7) || (dayTitle() === 'Tomorrow · ' + longDate(1) && /sel/.test(cell(D.ymd(1)).className) && !/sel/.test(cell(D.ymd(0)).className)); }, 'Tomorrow is picked')
       .ok(function () { return D.ymd(1).slice(0, 7) !== D.ymd(0).slice(0, 7) || D.titles().join('|') === 'ST Tomorrow thing'; }, 'its event is listed')
-      .ok(function () { return !!pick('Today'); }, 'the Today button shows off today');
+      .ok(function () { return !!pick('Today') === (D.ymd(1).slice(0, 7) === D.ymd(0).slice(0, 7)); }, 'the Today button shows off today, and only there (a month\u2019s last day has today itself tapped)');
     tapCell(t, function () { return D.ymd(-1).slice(0, 7) === D.ymd(0).slice(0, 7) ? D.ymd(-1) : D.ymd(0); }, 'tap yesterday (or today at a month’s start)')
       .ok(function () { return D.ymd(-1).slice(0, 7) !== D.ymd(0).slice(0, 7) || (dayTitle() === 'Yesterday · ' + longDate(-1) && D.titles().join('|') === 'ST Yesterday thing'); }, 'Yesterday is picked with its event')
       // a lead-in or trailing day of another month switches to that month

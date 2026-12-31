@@ -8,7 +8,7 @@
   if (!window.ST) return;
   var U = KOS.util, A = ST.sa, MIN = 60000;
   var KEYS = ['clock/timer', 'clock/stopwatch', 'clock/alarms', 'focus/state', 'calendar/events', 'calendar/feedEvents', 'cook/recipes'];
-  var ALL = { timer: true, cook: true, stopwatch: true, focus: true, alarm: true, event: true, download: true, battery: true, ai: true, folder: true, pet: false };
+  var ALL = { timer: true, cook: true, stopwatch: true, focus: true, alarm: true, event: true, download: true, battery: true, ai: true, folder: true, companion: false };
   var T = function (name, fn, o) {
     ST.test('Top bar', name, function (t) {
       A.adult(t);
@@ -33,7 +33,7 @@
     var r = p.getBoundingClientRect(), b = bar().getBoundingClientRect(), tab = bar().querySelector('.bar-tab').getBoundingClientRect(), n = p.nextSibling && p.nextSibling.getBoundingClientRect();
     if (r.left < tab.right + 8) return 'it begins at ' + Math.round(r.left) + ', the title ends at ' + Math.round(tab.right);
     if (r.top < b.top || r.bottom > b.bottom) return 'it stands ' + Math.round(r.top) + '..' + Math.round(r.bottom) + ' in a bar of ' + Math.round(b.top) + '..' + Math.round(b.bottom);
-    if (Math.abs((r.top + r.bottom) - (b.top + b.bottom)) > 6) return 'not in the middle of the bar: ' + Math.round(r.top - b.top) + ' above, ' + Math.round(b.bottom - r.bottom) + ' under';
+    if (Math.abs((r.top + r.bottom) - (b.top + b.bottom - 2)) > 2) return 'not in the middle of the bar: ' + Math.round(r.top - b.top) + ' above, ' + Math.round(b.bottom - r.bottom) + ' under';
     if (!p.nextSibling) {
       var pad = document.querySelector('#view > .page:last-child .pad'), edge = pad && pad.getBoundingClientRect().right - parseFloat(window.getComputedStyle(pad).paddingRight);
       if (pad && Math.abs(r.right - edge) > 2) return 'alone in the bar it ends at ' + Math.round(r.right) + ', the page\u2019s margin is at ' + Math.round(edge);
@@ -308,9 +308,9 @@
       .home();
     t.hold('$#view > .page .bar .lv').tap('What is shown here').until(function () { return KOS.shell.current === 'settings' && ST.norm(bar().querySelector('.bar-t').textContent) === 'Top bar' || KOS.shell.current; }, 'its page')
       .ok(function () { return document.querySelectorAll('#view > .page:last-child .row').length === KOS.live.kinds().length; }, 'every kind has a row');
-    U.each(['Timer', 'A cooking step\u2019s timer', 'Stopwatch', 'Focus round', 'Alarm within the hour', 'Event that begins soon', 'Downloads', 'A low battery', 'An AI\u2019s answer', 'Files from your computer', 'What the Companion wants'], function (n, i) {
-      var id = ['timer', 'cook', 'stopwatch', 'focus', 'alarm', 'event', 'download', 'battery', 'ai', 'folder', 'pet'][i];
-      t.tap('switch ' + n).setting('live.' + id, function (v) { return v === (id === 'pet'); });
+    U.each(['Timer', 'A cooking step\u2019s timer', 'Stopwatch', 'Focus round', 'Alarm within the hour', 'Event that begins soon', 'Downloads', 'A low battery', 'An AI\u2019s answer', 'Files from your computer', 'Your companion'], function (n, i) {
+      var id = ['timer', 'cook', 'stopwatch', 'focus', 'alarm', 'event', 'download', 'battery', 'ai', 'folder', 'companion'][i];
+      t.tap('switch ' + n).setting('live.' + id, function (v) { return v === (id === 'companion'); });
     });
     none(t, 'the timer is not said any more');
     t.launch('settings', { section: 'home', only: true }).see('1 of 11 kinds of things shown').tap('What is going on').tap('switch Timer').setting('live.timer', function (v) { return v === true; });

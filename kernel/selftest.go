@@ -329,18 +329,32 @@ func (sb *sandbox) page() ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return injectRunner(b, runnerScripts(sb.k.ui()), sb.fix.url)
+	return injectRunner(b, runnerScripts(sb.k.ui()), sb.fix.url, filepath.Base(sb.dir))
 }
 
-func injectRunner(index []byte, scripts []string, fixtures string) ([]byte, error) {
+// run is this run's own name. A sandbox stands at a free port of its own, and what the
+// browser kept for an earlier run at the same port was taken for this one's: a run began
+// at the place an old one had stopped, left out 36 tests, and its report had the old
+// one's 36 results in their place, all passed (on the Kindle, 31 Dec 2026). So before
+// anything else is loaded, what isn't this run's own is thrown away.
+func injectRunner(index []byte, scripts []string, fixtures, run string) ([]byte, error) {
 	s := string(index)
+	head := strings.Index(s, "<head>")
+	if head < 0 {
+		return nil, errors.New("index.html has no head")
+	}
+	head += len("<head>")
+	first := "\n<script>window.KOS_SELFTEST = {fixtures: " + strconv.Quote(fixtures) + ", run: " + strconv.Quote(run) + ", bad: [], " +
+		`fresh: function (store, run) { if (String(store.getItem('kos.selftest.state')).indexOf('"run":"' + run + '"') < 0) store.clear(); }}; ` +
+		"try { KOS_SELFTEST.fresh(window.localStorage, KOS_SELFTEST.run); } catch (e) {}</script>\n"
+	s = s[:head] + first + s[head:]
 	at := strings.Index(s, "<script>KOS.shell.boot()")
 	if at < 0 {
 		return nil, errors.New("index.html has no boot script")
 	}
 	var b strings.Builder
 	// (a file the Kindle's browser refuses would only be missing: the runner says it)
-	b.WriteString("<script>window.KOS_SELFTEST = {fixtures: " + strconv.Quote(fixtures) + ", bad: []}; window.onerror = function (m, u, l) { if (/selftest\\//.test(u || '')) KOS_SELFTEST.bad.push(String(u).replace(/^.*\\//, '').replace(/\\?.*/, '') + ':' + l + ' ' + m); };</script>\n")
+	b.WriteString("<script>window.onerror = function (m, u, l) { if (/selftest\\//.test(u || '')) KOS_SELFTEST.bad.push(String(u).replace(/^.*\\//, '').replace(/\\?.*/, '') + ':' + l + ' ' + m); };</script>\n")
 	for _, p := range scripts {
 		b.WriteString(`<script src="` + p + `"></script>` + "\n")
 	}
